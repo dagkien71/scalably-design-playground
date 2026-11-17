@@ -12,16 +12,32 @@ import type { PresencePeer, PresenceServerMsg } from './types'
 
 const CLIENT_ID_KEY = 'scalably-presence-client-id'
 
-function getClientId() {
+function getSessionUser() {
   try {
-    let id = localStorage.getItem(CLIENT_ID_KEY)
+    let id = sessionStorage.getItem(CLIENT_ID_KEY)
     if (!id) {
       id = `u-${Math.random().toString(36).slice(2, 10)}`
-      localStorage.setItem(CLIENT_ID_KEY, id)
+      sessionStorage.setItem(CLIENT_ID_KEY, id)
     }
-    return id
+    const profile = loadProfile()
+    let hue = profile.hue
+    let name = profile.name
+    // If two tabs on same machine with default profile, distinguish them
+    let tabIdx = sessionStorage.getItem('scalably-presence-tab-index')
+    if (!tabIdx) {
+      tabIdx = String(Math.floor(Math.random() * 8))
+      sessionStorage.setItem('scalably-presence-tab-index', tabIdx)
+    }
+    const idx = Number(tabIdx)
+    const hues = [262, 210, 152, 18, 330, 38, 185, 280]
+    hue = hues[idx % hues.length]
+    if (name === 'You' && idx > 0) {
+      name = `You (${idx + 1})`
+    }
+    return { id, name, hue }
   } catch {
-    return `u-${Math.random().toString(36).slice(2, 10)}`
+    const id = `u-${Math.random().toString(36).slice(2, 10)}`
+    return { id, name: 'You', hue: 262 }
   }
 }
 
@@ -30,6 +46,7 @@ type PresenceContextValue = {
   connected: boolean
   peers: PresencePeer[]
   setViewMeta: (meta: { mode?: string; page?: string; frameId?: string }) => void
+  sendPointer: (coords: { x: number; y: number; worldX?: number; worldY?: number }) => void
 }
 
 const PresenceContext = createContext<PresenceContextValue | null>(null)
@@ -42,7 +59,8 @@ export function PresenceProvider({
   /** Off in production static host without WS */
   enabled?: boolean
 }) {
-  const selfId = useMemo(() => getClientId(), [])
+  const sessionUser = useMemo(() => getSessionUser(), [])
+  const selfId = sessionUser.id
   const [connected, setConnected] = useState(false)
   const [peers, setPeers] = useState<PresencePeer[]>([])
   const wsRef = useRef<WebSocket | null>(null)
@@ -55,6 +73,15 @@ export function PresenceProvider({
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'meta', ...metaRef.current }))
     }
+  }, [])
+
+  const sendPointer = useCallback((coords: { x: number; y: number; worldX?: number; worldY?: number }) => {
+    const ws = wsRef.current
+    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    const now = performance.now()
+    if (now - lastPointerAt.current < 30) return
+    lastPointerAt.current = now
+    ws.send(JSON.stringify({ type: 'pointer', ...coords }))
   }, [])
 
   useEffect(() => {
@@ -75,13 +102,12 @@ export function PresenceProvider({
 
       ws.onopen = () => {
         setConnected(true)
-        const profile = loadProfile()
         ws.send(
           JSON.stringify({
             type: 'join',
-            id: selfId,
-            name: profile.name || 'Guest',
-            hue: profile.hue ?? 262,
+            id: sessionUser.id,
+            name: sessionUser.name,
+            hue: sessionUser.hue,
             ...metaRef.current
           })
         )
@@ -126,7 +152,11 @@ export function PresenceProvider({
         }
         if (msg.type === 'pointer') {
           setPeers((list) =>
-            list.map((p) => (p.id === msg.id ? { ...p, x: msg.x, y: msg.y } : p))
+            list.map((p) =>
+              p.id === msg.id
+                ? { ...p, x: msg.x, y: msg.y, worldX: msg.worldX, worldY: msg.worldY }
+                : p
+            )
           )
         }
       }
@@ -146,14 +176,9 @@ export function PresenceProvider({
     connect()
 
     const onMove = (e: PointerEvent) => {
-      const ws = wsRef.current
-      if (!ws || ws.readyState !== WebSocket.OPEN) return
-      const now = performance.now()
-      if (now - lastPointerAt.current < 40) return
-      lastPointerAt.current = now
       const x = e.clientX / Math.max(window.innerWidth, 1)
       const y = e.clientY / Math.max(window.innerHeight, 1)
-      ws.send(JSON.stringify({ type: 'pointer', x, y }))
+      sendPointer({ x, y })
     }
     window.addEventListener('pointermove', onMove, { passive: true })
 
@@ -165,8 +190,8 @@ export function PresenceProvider({
         JSON.stringify({
           type: 'join',
           id: selfId,
-          name: profile.name || 'Guest',
-          hue: profile.hue ?? 262,
+          name: profile.name || sessionUser.name,
+          hue: profile.hue ?? sessionUser.hue,
           ...metaRef.current
         })
       )
@@ -182,11 +207,11 @@ export function PresenceProvider({
       wsRef.current?.close()
       wsRef.current = null
     }
-  }, [enabled, selfId])
+  }, [enabled, selfId, sessionUser, sendPointer])
 
   const value = useMemo(
-    () => ({ selfId, connected, peers, setViewMeta }),
-    [selfId, connected, peers, setViewMeta]
+    () => ({ selfId, connected, peers, setViewMeta, sendPointer }),
+    [selfId, connected, peers, setViewMeta, sendPointer]
   )
 
   return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>

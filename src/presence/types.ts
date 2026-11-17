@@ -7,6 +7,8 @@ export type PresencePeer = {
   frameId?: string
   x?: number
   y?: number
+  worldX?: number
+  worldY?: number
 }
 
 export type PresenceServerMsg =
@@ -14,5 +16,5 @@ export type PresenceServerMsg =
   | { type: 'peer-join'; peer: PresencePeer }
   | { type: 'peer-leave'; id: string }
   | { type: 'peer-meta'; id: string; mode?: string; page?: string; frameId?: string }
-  | { type: 'pointer'; id: string; x: number; y: number }
+  | { type: 'pointer'; id: string; x: number; y: number; worldX?: number; worldY?: number }
   | { type: 'pong' }

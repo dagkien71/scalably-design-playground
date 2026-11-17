@@ -12,13 +12,15 @@ type PeerInfo = {
   frameId?: string
   x?: number
   y?: number
+  worldX?: number
+  worldY?: number
   updatedAt: number
 }
 
 type ClientMsg =
   | { type: 'join'; id: string; name: string; hue: number; mode?: string; page?: string; frameId?: string }
   | { type: 'meta'; mode?: string; page?: string; frameId?: string }
-  | { type: 'pointer'; x: number; y: number }
+  | { type: 'pointer'; x: number; y: number; worldX?: number; worldY?: number }
   | { type: 'ping' }
 
 /**
@@ -41,7 +43,9 @@ export function presencePlugin(): Plugin {
           page: p.page,
           frameId: p.frameId,
           x: p.x,
-          y: p.y
+          y: p.y,
+          worldX: p.worldX,
+          worldY: p.worldY
         }))
 
       const send = (ws: WebSocket, data: unknown) => {
@@ -126,8 +130,25 @@ export function presencePlugin(): Plugin {
             if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return
             self.x = Math.min(1, Math.max(0, msg.x))
             self.y = Math.min(1, Math.max(0, msg.y))
+            if (Number.isFinite(msg.worldX) && Number.isFinite(msg.worldY)) {
+              self.worldX = Math.round(msg.worldX!)
+              self.worldY = Math.round(msg.worldY!)
+            } else {
+              self.worldX = undefined
+              self.worldY = undefined
+            }
             self.updatedAt = Date.now()
-            broadcast({ type: 'pointer', id: self.id, x: self.x, y: self.y }, ws)
+            broadcast(
+              {
+                type: 'pointer',
+                id: self.id,
+                x: self.x,
+                y: self.y,
+                worldX: self.worldX,
+                worldY: self.worldY
+              },
+              ws
+            )
           }
         })
 

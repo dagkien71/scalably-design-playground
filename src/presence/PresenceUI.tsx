@@ -65,6 +65,8 @@ export function PresenceCursors() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[10030] overflow-hidden" aria-hidden>
       {presence.peers.map((p) => {
+        // Lab canvas peers with world coordinates are rendered directly on the BoardCanvas
+        if (p.mode === 'lab' && p.worldX != null && p.worldY != null) return null
         if (p.x == null || p.y == null) return null
         const color = `hsl(${p.hue} 62% 48%)`
         return (

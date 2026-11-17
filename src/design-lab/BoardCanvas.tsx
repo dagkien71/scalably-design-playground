@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Eye, EyeOff, Hand, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
+import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { CommentOverlay } from './CommentLayer'
 import { ConnectPickLayer } from './ConnectPickLayer'
@@ -103,6 +104,7 @@ export function BoardCanvas({
   onCopied
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const presence = usePresenceOptional()
   const [pan, setPan] = useState(() => boardCameraMemory.pan)
   const panRef = useRef(pan)
   const zoomRef = useRef(zoom)
@@ -563,6 +565,12 @@ export function BoardCanvas({
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (presence?.connected) {
+      const world = clientToWorld(e.clientX, e.clientY)
+      const x = e.clientX / Math.max(window.innerWidth, 1)
+      const y = e.clientY / Math.max(window.innerHeight, 1)
+      presence.sendPointer({ x, y, worldX: world.x, worldY: world.y })
+    }
     if (toolRef.current === 'connect' && connectFrom && !dragRef.current.active) {
       setConnectCursor(clientToWorld(e.clientX, e.clientY))
     }
@@ -728,6 +736,39 @@ export function BoardCanvas({
               onDeleteComment={onDeleteComment}
               onCopied={onCopied}
             />
+          )
+        })}
+
+        {/* Remote collaborative cursors on canvas */}
+        {presence?.peers.map((peer) => {
+          if (peer.worldX == null || peer.worldY == null) return null
+          const color = `hsl(${peer.hue} 62% 48%)`
+          return (
+            <div
+              key={`peer-cursor-${peer.id}`}
+              className="absolute pointer-events-none transition-transform duration-75 ease-out z-[9999]"
+              style={{
+                left: peer.worldX,
+                top: peer.worldY,
+                transform: 'translate(-2px, -2px)'
+              }}
+            >
+              <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
+                <path
+                  d="M1 1L1 18L6.2 13.5L10.5 21L13 19.5L8.5 12.2L15 12.2L1 1Z"
+                  fill={color}
+                  stroke="white"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span
+                className="absolute left-4 top-4 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md pointer-events-none"
+                style={{ background: color }}
+              >
+                {peer.name}
+              </span>
+            </div>
           )
         })}
       </div>
