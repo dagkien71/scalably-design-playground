@@ -265,7 +265,7 @@ export const FastPageNavigator: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[10000] w-[min(960px,96vw)] pointer-events-auto">
+    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[10000] w-[min(860px,96vw)] pointer-events-auto">
       <div className="scalably-studio-toolbar rounded-2xl overflow-hidden">
         {/* Row 1: Studio controls */}
         <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
