@@ -1,0 +1,307 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import type { Plugin } from 'vite'
+
+/**
+ * Dev-only: POST /__brief writes Brief files OUTSIDE `src/` so Vite watch
+ * does not full-reload the app in a loop.
+ */
+export function briefSyncPlugin(): Plugin {
+  let root = process.cwd()
+
+  const outDir = () => path.join(root, 'brief-active')
+  const mdPath = () => path.join(outDir(), 'ACTIVE_BRIEF.md')
+  const jsonPath = () => path.join(outDir(), 'ACTIVE_BRIEF.json')
+  const statusPath = () => path.join(outDir(), 'LAB_STATUS.json')
+  const historyPath = () => path.join(outDir(), 'PROMPT_HISTORY.json')
+  const latestPath = () => path.join(outDir(), 'PROMPT_LATEST.json')
+
+  type HistoryEntry = {
+    id: string
+    at: string
+    source: string
+    signal: string
+    generatingFrameId: string
+    intent: string
+    status: string
+    prompt: string
+    promptPreview: string
+    labFrameId?: string
+    message?: string
+  }
+
+  type HistoryFile = {
+    version: 1
+    latestId: string | null
+    entries: HistoryEntry[]
+  }
+
+  const emptyHistory = (): HistoryFile => ({ version: 1, latestId: null, entries: [] })
+
+  const readHistory = (): HistoryFile => {
+    try {
+      if (!fs.existsSync(historyPath())) return emptyHistory()
+      const parsed = JSON.parse(fs.readFileSync(historyPath(), 'utf8')) as HistoryFile
+      if (!parsed || !Array.isArray(parsed.entries)) return emptyHistory()
+      return {
+        version: 1,
+        latestId: parsed.latestId ?? parsed.entries[0]?.id ?? null,
+        entries: parsed.entries
+      }
+    } catch {
+      return emptyHistory()
+    }
+  }
+
+  const writeHistory = (file: HistoryFile) => {
+    fs.mkdirSync(outDir(), { recursive: true })
+    fs.writeFileSync(historyPath(), JSON.stringify(file, null, 2), 'utf8')
+    const latest = file.entries.find((e) => e.id === file.latestId) ?? file.entries[0] ?? null
+    fs.writeFileSync(
+      latestPath(),
+      JSON.stringify(
+        latest
+          ? {
+              id: latest.id,
+              at: latest.at,
+              source: latest.source,
+              signal: latest.signal,
+              generatingFrameId: latest.generatingFrameId,
+              intent: latest.intent,
+              status: latest.status,
+              promptPreview: latest.promptPreview,
+              labFrameId: latest.labFrameId,
+              message: latest.message,
+              updatedAt: new Date().toISOString()
+            }
+          : { id: null, status: 'idle', updatedAt: new Date().toISOString() },
+        null,
+        2
+      ),
+      'utf8'
+    )
+  }
+
+  return {
+    name: 'scalably-brief-sync',
+    configResolved(config) {
+      root = config.root
+    },
+    configureServer(server) {
+      // Never watch brief output — writing it must not restart the client
+      server.watcher.unwatch(outDir())
+      server.watcher.addListener?.('add', () => undefined)
+
+      server.middlewares.use('/__prompt-history', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        const wantLatest = (req.url || '').includes('latest=1')
+
+        if (req.method === 'GET') {
+          try {
+            const file = readHistory()
+            if (wantLatest) {
+              const latest =
+                file.entries.find((e) => e.id === file.latestId) ?? file.entries[0] ?? null
+              res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              res.end(JSON.stringify({ latest }))
+              return
+            }
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify(file))
+          } catch (e) {
+            res.statusCode = 500
+            res.end(JSON.stringify({ error: String(e) }))
+          }
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as {
+              action?: string
+              entry?: HistoryEntry
+              maxEntries?: number
+              id?: string
+              status?: string
+              labFrameId?: string
+              message?: string
+            }
+            const file = readHistory()
+            const action = body.action || 'append'
+
+            if (action === 'append' && body.entry?.id) {
+              const max = Math.min(Math.max(body.maxEntries ?? 30, 5), 50)
+              const nextEntries = [body.entry, ...file.entries.filter((e) => e.id !== body.entry!.id)].slice(
+                0,
+                max
+              )
+              writeHistory({ version: 1, latestId: body.entry.id, entries: nextEntries })
+              res.setHeader('Content-Type', 'application/json')
+              res.end(
+                JSON.stringify({
+                  ok: true,
+                  path: 'brief-active/PROMPT_HISTORY.json',
+                  latest: 'brief-active/PROMPT_LATEST.json',
+                  id: body.entry.id
+                })
+              )
+              return
+            }
+
+            if (action === 'patch' && body.id && body.status) {
+              const entries = file.entries.map((e) =>
+                e.id === body.id
+                  ? {
+                      ...e,
+                      status: body.status!,
+                      labFrameId: body.labFrameId ?? e.labFrameId,
+                      message: body.message ?? e.message
+                    }
+                  : e
+              )
+              writeHistory({
+                version: 1,
+                latestId: file.latestId,
+                entries
+              })
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, id: body.id, status: body.status }))
+              return
+            }
+
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: 'Invalid prompt-history body' }))
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      server.middlewares.use('/__lab-status', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method === 'GET') {
+          try {
+            const status = fs.existsSync(statusPath())
+              ? JSON.parse(fs.readFileSync(statusPath(), 'utf8'))
+              : { status: 'idle' }
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify(status))
+          } catch (e) {
+            res.statusCode = 500
+            res.end(JSON.stringify({ status: 'idle', error: String(e) }))
+          }
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as Record<string, unknown>
+            fs.mkdirSync(outDir(), { recursive: true })
+            const payload = {
+              ...body,
+              updatedAt: new Date().toISOString()
+            }
+            fs.writeFileSync(statusPath(), JSON.stringify(payload, null, 2), 'utf8')
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, path: 'brief-active/LAB_STATUS.json' }))
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      server.middlewares.use('/__brief', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        const wantJson =
+          (req.url || '').includes('format=json') ||
+          (req.headers.accept || '').includes('application/json')
+
+        if (req.method === 'GET') {
+          try {
+            if (wantJson) {
+              const brief = fs.existsSync(jsonPath())
+                ? JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))
+                : null
+              res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              res.end(JSON.stringify({ brief }))
+              return
+            }
+            const md = fs.existsSync(mdPath())
+              ? fs.readFileSync(mdPath(), 'utf8')
+              : '# Design Brief\n\n_Empty._\n'
+            res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+            res.end(md)
+          } catch (e) {
+            res.statusCode = 500
+            res.end(String(e))
+          }
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as { markdown?: string; brief?: unknown }
+            const markdown =
+              typeof body.markdown === 'string' && body.markdown.trim()
+                ? body.markdown
+                : '# Design Brief\n\n_Empty._\n'
+
+            fs.mkdirSync(outDir(), { recursive: true })
+            fs.writeFileSync(mdPath(), markdown, 'utf8')
+
+            if (body.brief) {
+              fs.writeFileSync(jsonPath(), JSON.stringify(body.brief, null, 2), 'utf8')
+            }
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, path: 'brief-active/ACTIVE_BRIEF.md' }))
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+    }
+  }
+}

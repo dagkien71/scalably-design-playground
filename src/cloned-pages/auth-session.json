@@ -1,0 +1,85 @@
+{
+  "cookies": [
+    {
+      "name": "_ga",
+      "value": "GA1.1.1098862568.1794886710",
+      "domain": ".scalably.com",
+      "path": "/",
+      "expires": 1829446709.65909,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sc_attribution",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwdXJwb3NlIjoidHJhY2tpbmctYXR0cmlidXRpb24iLCJicm93c2VySWQiOiJiMzNhN2JjYi0wODQ4LTQ1ODctOGI5Yy01NzRlOWJkMGU4ODYiLCJndWVzdEtleSI6IjQ2MDY4YjU3LWVkZWItNGE3OC05Mjc0LTZhZTg4ZWVhOTUyYiIsImlhdCI6MTc5NDg4NjcxMCwiZXhwIjoxNzk3NDc4NzEwfQ.qu_R2oUrt9cjixicz4gPT2BiePQcuFIqKazZjKVc__Y",
+      "domain": ".scalably.com",
+      "path": "/",
+      "expires": 1797478711.55515,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "dev-token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4NDdjOTMyNDFiNDZlZTE3ZWVmZTBlNiIsImlkU2NhbGFibHlNZW1iZXJzaGlwIjoyOTMsImlkU2NhbGFibHlDYW1wYWlnblRvb2wiOiI2ODQ3YzlkMjYwNzNhZDI0NjY0NWI5YTEiLCJpZFNjYWxhYmx5QXBwIjpudWxsLCJyb2xlIjoiVXNlciIsImlhdCI6MTc5NDg4NjcxMSwiZXhwIjoxNzk0ODkzOTExfQ.RyZz7Q00Ne5l2-DnW5Xn-RqHvEDfQsk9cApcSos5tJc",
+      "domain": ".scalably.com",
+      "path": "/",
+      "expires": 1797478713.313004,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "dev-refreshToken",
+      "value": "8f5Y3hVYRYD23uN2RWgk4_5viN0HHRt9Vl9rmFj4ZuhcoK2ZNnBuidLxB-TiPIRtNGC3UKQVc2zwDskEDJ1lzlc8F_B5qRqzgJ9V8ln3fm5Ds-RvLAgqijEPOHv50vUVdPpn1-VoB_cFSfLSzyp7YkYWD_5_rhdkCEPCZpxLcBpIdSLONS2HsNkvzai0ywRbXOD14pd3wPi3KYqHo9xDaHx9RCuHTO2IaYUbklDAD0ajAG-lxlw4fR-MY6677ATya9EGVDKEM6zQwtFPZrLmQiJaPhiPYif5-ul0ZI1z4kcJ_OYXQUlFYUuB-e_7mRIHYAXLP2cFBVMVmCwtZjDx72K5V-76w4JYETiYx811x-aeiRrOSMWVMp-ZhmKvLrnBFsh_IlmWnuICHbrNBMggw5dupHjbCCHRARLaCB9_ln9HCeA",
+      "domain": ".scalably.com",
+      "path": "/",
+      "expires": 1797478713.313251,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_ga_BHSQ8NL81L",
+      "value": "GS2.1.s1794886709$o1$g1$t1794886715$j54$l0$h0",
+      "domain": ".scalably.com",
+      "path": "/",
+      "expires": 1829446715.454518,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "https://test-membership.scalably.com",
+      "localStorage": [
+        {
+          "name": "userInfo",
+          "value": "{\"accessToken\":\" eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4NDdjOTMyNDFiNDZlZTE3ZWVmZTBlNiIsImlkU2NhbGFibHlNZW1iZXJzaGlwIjoyOTMsImlkU2NhbGFibHlDYW1wYWlnblRvb2wiOiI2ODQ3YzlkMjYwNzNhZDI0NjY0NWI5YTEiLCJpZFNjYWxhYmx5QXBwIjpudWxsLCJyb2xlIjoiVXNlciIsImlhdCI6MTc5NDg4NjcxMSwiZXhwIjoxNzk0ODkzOTExfQ.RyZz7Q00Ne5l2-DnW5Xn-RqHvEDfQsk9cApcSos5tJc\",\"refreshToken\":\" 8f5Y3hVYRYD23uN2RWgk4_5viN0HHRt9Vl9rmFj4ZuhcoK2ZNnBuidLxB-TiPIRtNGC3UKQVc2zwDskEDJ1lzlc8F_B5qRqzgJ9V8ln3fm5Ds-RvLAgqijEPOHv50vUVdPpn1-VoB_cFSfLSzyp7YkYWD_5_rhdkCEPCZpxLcBpIdSLONS2HsNkvzai0ywRbXOD14pd3wPi3KYqHo9xDaHx9RCuHTO2IaYUbklDAD0ajAG-lxlw4fR-MY6677ATya9EGVDKEM6zQwtFPZrLmQiJaPhiPYif5-ul0ZI1z4kcJ_OYXQUlFYUuB-e_7mRIHYAXLP2cFBVMVmCwtZjDx72K5V-76w4JYETiYx811x-aeiRrOSMWVMp-ZhmKvLrnBFsh_IlmWnuICHbrNBMggw5dupHjbCCHRARLaCB9_ln9HCeA\"}"
+        },
+        {
+          "name": "recentVisitedCommunity",
+          "value": "{\"membershipId\":231,\"alias\":\"beat\",\"campaignId\":\"6a7a8e48ed7fd41b529cf712\",\"magazineIdentityName\":\"beat\"}"
+        },
+        {
+          "name": "isAdmin",
+          "value": "false"
+        },
+        {
+          "name": "firebase:host:scalably-campaign-57ef7-default-rtdb.asia-southeast1.firebasedatabase.app",
+          "value": "\"s-gke-apse1-nssi2-12.asia-southeast1.firebasedatabase.app\""
+        },
+        {
+          "name": "communityId",
+          "value": "231 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4NDdjOTMyNDFiNDZlZTE3ZWVmZTBlNiIsImlkU2NhbGFibHlNZW1iZXJzaGlwIjoyOTMsImlkU2NhbGFibHlDYW1wYWlnblRvb2wiOiI2ODQ3YzlkMjYwNzNhZDI0NjY0NWI5YTEiLCJpZFNjYWxhYmx5QXBwIjpudWxsLCJyb2xlIjoiVXNlciIsImlhdCI6MTc5NDg4NjcxMSwiZXhwIjoxNzk0ODkzOTExfQ.RyZz7Q00Ne5l2-DnW5Xn-RqHvEDfQsk9cApcSos5tJc"
+        },
+        {
+          "name": "isOwner",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

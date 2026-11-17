@@ -1,0 +1,74 @@
+[
+  {
+    "id": "invite-ant",
+    "name": "Community Invite (Ant)",
+    "route": "/en/invites/YB9MMM9VQUZH/member",
+    "finalUrl": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/member",
+    "title": "Ant Community",
+    "htmlLength": 43272,
+    "status": "success"
+  },
+  {
+    "id": "invite-lumaris",
+    "name": "Community Invite (Lumaris)",
+    "route": "/en/invites/TMCNJABURC5L/member",
+    "finalUrl": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/member",
+    "title": "Lumaris - 国境を超えた挑戦とドラマを日本の地で、最高のアリーナ大会を一緒に作りませんか",
+    "htmlLength": 223383,
+    "status": "success"
+  },
+  {
+    "id": "pricing",
+    "name": "Pricing & Plans",
+    "route": "/en/pricing",
+    "finalUrl": "https://test-membership.scalably.com/en",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 13921,
+    "status": "success"
+  },
+  {
+    "id": "terms",
+    "name": "Terms of Service",
+    "route": "/en/terms-services",
+    "finalUrl": "https://test-membership.scalably.com/en/terms-services",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 33844,
+    "status": "success"
+  },
+  {
+    "id": "privacy",
+    "name": "Privacy Policy",
+    "route": "/en/privacy-policy",
+    "finalUrl": "https://test-membership.scalably.com/en/privacy-policy",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 24149,
+    "status": "success"
+  },
+  {
+    "id": "crowdfunding",
+    "name": "Crowdfunding Landing",
+    "route": "/en/crowdfunding-landing",
+    "finalUrl": "https://test-membership.scalably.com/en/crowdfunding-landing",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 66707,
+    "status": "success"
+  },
+  {
+    "id": "login",
+    "name": "Login Page",
+    "route": "/en/login",
+    "finalUrl": "https://test-membership.scalably.com/en/login",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 11610,
+    "status": "success"
+  },
+  {
+    "id": "register",
+    "name": "Register Page",
+    "route": "/en/register",
+    "finalUrl": "https://test-membership.scalably.com/en/register",
+    "title": "Scalably - Global community management system",
+    "htmlLength": 16211,
+    "status": "success"
+  }
+]

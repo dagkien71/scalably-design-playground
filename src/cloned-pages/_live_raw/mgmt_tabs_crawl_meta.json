@@ -1,0 +1,61 @@
+{
+  "at": "2026-11-17T04:39:43.231Z",
+  "results": [
+    {
+      "id": "auth-community-147-promotionCode",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=promotionCode",
+      "bytes": 764888,
+      "hasLoading": false,
+      "note": "tab list"
+    },
+    {
+      "id": "auth-community-147-giftEvent",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=giftEvent",
+      "bytes": 563726,
+      "hasLoading": false,
+      "note": "tab list"
+    },
+    {
+      "id": "auth-community-147-members",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=members",
+      "bytes": 626555,
+      "hasLoading": false,
+      "note": "tab list"
+    },
+    {
+      "id": "auth-community-147-promotion-create",
+      "url": "https://test-membership.scalably.com/en/community/147/promotion-code/create",
+      "bytes": 516097,
+      "hasLoading": false,
+      "note": "create promo"
+    },
+    {
+      "id": "auth-community-147-promotion-detail",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=promotionCode",
+      "bytes": 764888,
+      "hasLoading": false,
+      "note": "promo detail/drawer"
+    },
+    {
+      "id": "auth-community-147-giftEvent-create",
+      "url": "https://test-membership.scalably.com/en/community/147/gift-event/create",
+      "bytes": 514896,
+      "hasLoading": false,
+      "note": "create gift event"
+    },
+    {
+      "id": "auth-community-147-giftEvent-detail",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=giftEvent",
+      "bytes": 563726,
+      "hasLoading": false,
+      "note": "gift event detail"
+    },
+    {
+      "id": "auth-community-147-member-detail",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=members",
+      "bytes": 626555,
+      "hasLoading": false,
+      "note": "member detail via @"
+    }
+  ]
+}

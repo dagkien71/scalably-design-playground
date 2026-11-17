@@ -1,0 +1,264 @@
+{
+  "at": "2026-11-17T07:04:57.787Z",
+  "count": 43,
+  "results": [
+    {
+      "id": "auth-transfer",
+      "kb": 70,
+      "url": "https://test-membership.scalably.com/en/transfer",
+      "isLogin": false
+    },
+    {
+      "id": "auth-withdraw",
+      "kb": 367,
+      "url": "https://test-membership.scalably.com/en/withdraw",
+      "isLogin": false
+    },
+    {
+      "id": "auth-payment",
+      "kb": 67,
+      "url": "https://test-membership.scalably.com/en/payment",
+      "isLogin": false
+    },
+    {
+      "id": "auth-payment-completed",
+      "kb": 105,
+      "url": "https://test-membership.scalably.com/en/community/231/dashboard",
+      "isLogin": false
+    },
+    {
+      "id": "auth-offers",
+      "kb": 482,
+      "url": "https://test-membership.scalably.com/en/offers",
+      "isLogin": false
+    },
+    {
+      "id": "auth-create-scalably",
+      "kb": 520,
+      "url": "https://test-membership.scalably.com/en/community/231/dashboard",
+      "isLogin": false
+    },
+    {
+      "id": "auth-blue-badge-success",
+      "kb": 505,
+      "url": "https://test-membership.scalably.com/en/profile/camtu187?tab=settings&settingTab=myAccount",
+      "isLogin": false
+    },
+    {
+      "id": "auth-scalably-credit-success",
+      "kb": 520,
+      "url": "https://test-membership.scalably.com/en/community/231/dashboard",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-147-crowdfunding",
+      "kb": 544,
+      "url": "https://test-membership.scalably.com/en/community/147?tab=membersIntro",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-147-nftGifting",
+      "kb": 636,
+      "url": "https://test-membership.scalably.com/en/community/147?tab=nftGifting",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-nft-gifting",
+      "kb": 90,
+      "url": "https://test-membership.scalably.com/en/community/147/nft-gifting",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-policy",
+      "kb": 90,
+      "url": "https://test-membership.scalably.com/en/community/147/policy",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-onboarding",
+      "kb": 450,
+      "url": "https://test-membership.scalably.com/en/community/147/onboarding",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-edit",
+      "kb": 84,
+      "url": "https://test-membership.scalably.com/en/community/147/edit",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-request-member",
+      "kb": 81,
+      "url": "https://test-membership.scalably.com/en/community/147/request-member",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-members-page",
+      "kb": 90,
+      "url": "https://test-membership.scalably.com/en/community/147/members",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-campaign-management",
+      "kb": 494,
+      "url": "https://test-membership.scalably.com/en/community/147/campaign-management",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-subscription",
+      "kb": 105,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/subscription",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-feed-all",
+      "kb": 83,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/feed-all",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-direct-marketing",
+      "kb": 131,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard?tab=direct-marketing",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-tracking-link",
+      "kb": 143,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard?tab=tracking-link",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-templates",
+      "kb": 165,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/templates",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-shops",
+      "kb": 134,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/shops",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-items",
+      "kb": 132,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/items",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-campaigns",
+      "kb": 159,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/campaigns",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-articles",
+      "kb": 76,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/articles",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-report",
+      "kb": 106,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/report",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dashboard-reviews-digital-cards",
+      "kb": 165,
+      "url": "https://test-membership.scalably.com/en/community/147/dashboard/reviews/digital-cards",
+      "isLogin": false
+    },
+    {
+      "id": "auth-dm-create",
+      "kb": 82,
+      "url": "https://test-membership.scalably.com/en/community/147/direct-marketing/create",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-write",
+      "kb": 537,
+      "url": "https://test-membership.scalably.com/en/community/147/review/write-review",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-tips",
+      "kb": 528,
+      "url": "https://test-membership.scalably.com/en/community/147/review/tips",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-membership",
+      "kb": 601,
+      "url": "https://test-membership.scalably.com/en/community/147/review/membership",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-item",
+      "kb": 552,
+      "url": "https://test-membership.scalably.com/en/community/147/review/item",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-campaigns",
+      "kb": 545,
+      "url": "https://test-membership.scalably.com/en/community/147/review/campaigns",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-articles",
+      "kb": 497,
+      "url": "https://test-membership.scalably.com/en/community/147/review/articles",
+      "isLogin": false
+    },
+    {
+      "id": "auth-community-review-search",
+      "kb": 75,
+      "url": "https://test-membership.scalably.com/en/community/147/review/search",
+      "isLogin": false
+    },
+    {
+      "id": "invite-ant-item",
+      "kb": 65,
+      "url": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/item",
+      "isLogin": false
+    },
+    {
+      "id": "invite-ant-crowdfunding",
+      "kb": 66,
+      "url": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/crowdfunding",
+      "isLogin": false
+    },
+    {
+      "id": "invite-ant-nft",
+      "kb": 65,
+      "url": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/nft",
+      "isLogin": false
+    },
+    {
+      "id": "invite-lumaris-item",
+      "kb": 65,
+      "url": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/item",
+      "isLogin": false
+    },
+    {
+      "id": "invite-lumaris-crowdfunding",
+      "kb": 66,
+      "url": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/crowdfunding",
+      "isLogin": false
+    },
+    {
+      "id": "invite-lumaris-nft",
+      "kb": 65,
+      "url": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/nft",
+      "isLogin": false
+    },
+    {
+      "id": "auth-nft-placeholder",
+      "kb": 71,
+      "url": "https://test-membership.scalably.com/en/nft/1",
+      "isLogin": false
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "at": "2026-11-17T05:08:56.518Z",
+  "results": [
+    {
+      "id": "auth-community-invites",
+      "url": "https://test-membership.scalably.com/en/community/147/invites",
+      "bytes": 91459,
+      "markers": {
+        "accessLimited": false,
+        "limitedAccessTitle": false,
+        "contactOwner": true
+      },
+      "note": "mgmt"
+    },
+    {
+      "id": "auth-access-limited-cards",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=membership",
+      "bytes": 631333,
+      "markers": {
+        "accessLimited": true,
+        "limitedAccessTitle": true,
+        "contactOwner": true
+      },
+      "note": "membership cards"
+    },
+    {
+      "id": "auth-access-limited-detail",
+      "url": "https://test-membership.scalably.com/en/community/147?tab=membership",
+      "bytes": 631412,
+      "markers": {
+        "accessLimited": true,
+        "limitedAccessTitle": true,
+        "contactOwner": true
+      },
+      "note": "logged-in limited click"
+    },
+    {
+      "id": "invite-ant",
+      "url": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/member",
+      "bytes": 482224,
+      "markers": {
+        "accessLimited": true,
+        "limitedAccessTitle": true,
+        "contactOwner": true
+      },
+      "note": "guest"
+    },
+    {
+      "id": "invite-lumaris",
+      "url": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/member",
+      "bytes": 672999,
+      "markers": {
+        "accessLimited": true,
+        "limitedAccessTitle": true,
+        "contactOwner": true
+      },
+      "note": "guest"
+    },
+    {
+      "id": "invite-ant-nft",
+      "url": "https://test-membership.scalably.com/en/invites/YB9MMM9VQUZH/nft",
+      "bytes": 23521,
+      "markers": {
+        "accessLimited": false,
+        "limitedAccessTitle": false,
+        "contactOwner": false
+      },
+      "note": "nft invite"
+    },
+    {
+      "id": "invite-lumaris-nft",
+      "url": "https://test-membership.scalably.com/en/invites/TMCNJABURC5L/nft",
+      "bytes": 23521,
+      "markers": {
+        "accessLimited": false,
+        "limitedAccessTitle": false,
+        "contactOwner": false
+      },
+      "note": "nft invite"
+    },
+    {
+      "id": "auth-access-limited-detail",
+      "url": "https://test-membership.scalably.com/en/community/147/item/500",
+      "bytes": 489052,
+      "markers": {
+        "accessLimited": true,
+        "limitedAccessTitle": true,
+        "contactOwner": true
+      },
+      "note": "guest item/500"
+    }
+  ]
+}

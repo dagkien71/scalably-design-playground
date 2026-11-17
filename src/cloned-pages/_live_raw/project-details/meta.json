@@ -1,0 +1,84 @@
+{
+  "details": [
+    {
+      "id": "auth-community-project-gift-detail-1372",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/gift/detail/1372",
+      "bytes": 563066,
+      "note": "Gift 0709 Max Supply No Limit Gifted 1 More",
+      "kind": "voucher",
+      "detailId": "1372",
+      "title": "Gift 0709 Max Supply No Limit Gifted 1 More"
+    },
+    {
+      "id": "auth-community-project-item-detail-642",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/items/detail/642",
+      "bytes": 603457,
+      "note": "Public Product A9 ￥1,000 (Tax Included) Max Supply No Limit Available in Store N",
+      "kind": "items",
+      "detailId": "642",
+      "title": "Public Product A9 ￥1,000 (Tax Included) Max Supply No Limit Available in Store N"
+    },
+    {
+      "id": "auth-community-project-item-detail-638",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/items/detail/638",
+      "bytes": 603445,
+      "note": "Public Product A7 ￥1,000 (Tax Included) Max Supply 2 Available in Store 0 Issued",
+      "kind": "items",
+      "detailId": "638",
+      "title": "Public Product A7 ￥1,000 (Tax Included) Max Supply 2 Available in Store 0 Issued"
+    }
+  ],
+  "creates": [
+    {
+      "id": "auth-community-project-create-pass",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/membership/create",
+      "bytes": 152739,
+      "note": "create/edit"
+    },
+    {
+      "id": "auth-community-project-create-gift",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/gift/create",
+      "bytes": 139479,
+      "note": "create/edit"
+    },
+    {
+      "id": "auth-community-project-create-crowdfunding",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/crowdfunding/create",
+      "bytes": 84741,
+      "note": "create/edit"
+    },
+    {
+      "id": "auth-community-project-preview-add-item",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/items/preview-add",
+      "bytes": 77697,
+      "note": "create/edit"
+    },
+    {
+      "id": "auth-community-project-edit",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/edit",
+      "bytes": 553443,
+      "note": "create/edit"
+    }
+  ],
+  "primary": {
+    "gift": {
+      "id": "auth-community-project-gift-detail-1372",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/gift/detail/1372",
+      "bytes": 563066,
+      "note": "Gift 0709 Max Supply No Limit Gifted 1 More",
+      "kind": "voucher",
+      "detailId": "1372",
+      "title": "Gift 0709 Max Supply No Limit Gifted 1 More"
+    },
+    "item": {
+      "id": "auth-community-project-item-detail-642",
+      "url": "https://test-membership.scalably.com/en/community/147/project/394/items/detail/642",
+      "bytes": 603457,
+      "note": "Public Product A9 ￥1,000 (Tax Included) Max Supply No Limit Available in Store N",
+      "kind": "items",
+      "detailId": "642",
+      "title": "Public Product A9 ￥1,000 (Tax Included) Max Supply No Limit Available in Store N"
+    }
+  },
+  "at": "2026-11-17T04:02:55.022Z"
+}

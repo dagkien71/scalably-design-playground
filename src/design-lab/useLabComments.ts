@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  loadComments,
+  saveComments,
+  uid,
+  type CommentAnchor,
+  type CommentAuthor,
+  type LabComment
+} from './comments'
+
+export function useLabComments(frameId: string) {
+  const [comments, setComments] = useState<LabComment[]>(() => loadComments(frameId))
+  const [activeId, setActiveId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setComments(loadComments(frameId))
+    setActiveId(null)
+  }, [frameId])
+
+  useEffect(() => {
+    saveComments(frameId, comments)
+  }, [frameId, comments])
+
+  const addComment = useCallback(
+    (text: string, anchor: CommentAnchor, author: CommentAuthor) => {
+      const next: LabComment = {
+        id: uid(),
+        frameId,
+        text: text.trim(),
+        anchor,
+        createdAt: new Date().toISOString(),
+        author
+      }
+      setComments((prev) => [...prev, next])
+      setActiveId(next.id)
+      return next
+    },
+    [frameId]
+  )
+
+  const removeComment = useCallback((id: string) => {
+    setComments((prev) => prev.filter((c) => c.id !== id))
+    setActiveId((cur) => (cur === id ? null : cur))
+  }, [])
+
+  const resolveComment = useCallback((id: string, resolved = true) => {
+    setComments((prev) => prev.map((c) => (c.id === id ? { ...c, resolved } : c)))
+  }, [])
+
+  const clearSelection = useCallback(() => setActiveId(null), [])
+
+  return {
+    comments,
+    activeId,
+    setActiveId,
+    addComment,
+    removeComment,
+    resolveComment,
+    clearSelection
+  }
+}

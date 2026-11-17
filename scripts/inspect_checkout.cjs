@@ -1,0 +1,11 @@
+const fs = require('fs');
+const html = fs.readFileSync('C:/Users/admin/.gemini/antigravity/scratch/scalably-design-playground/src/cloned-pages/auth-community-checkout.html', 'utf8');
+const idx1 = html.indexOf('Order Confirmation');
+const idx2 = html.indexOf('Order Summary');
+console.log('idx1:', idx1, 'idx2:', idx2);
+console.log('Before Order Confirmation (500 chars):');
+console.log(html.substring(idx1 - 500, idx1));
+console.log('Between Confirmation and Summary (first 300 chars):');
+console.log(html.substring(idx1, idx1 + 300));
+console.log('Around Order Summary:');
+console.log(html.substring(idx2 - 300, idx2 + 300));

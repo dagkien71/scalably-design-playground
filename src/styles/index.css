@@ -1,0 +1,682 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Staatliches&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #36499B;
+  --primary-hover: #2e3e84;
+  --primary-light: #E1EAF8;
+  --secondary: #F2F6FC;
+  --Poppins-font: 'Poppins', 'Noto Sans JP', Inter, system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: 'Poppins', 'Noto Sans JP', Inter, system-ui, sans-serif;
+  font-feature-settings: normal;
+  background-color: #F8FAFF;
+  color: #232323;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scalably typography presets (from membership-web tailwind.config.js) */
+@layer components {
+  .heading-medium-24 { font-size: 24px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .heading-medium-20 { font-size: 20px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .heading-medium-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .title-medium-20 { font-size: 20px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .title-medium-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .title-semibold-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; font-weight: 600; }
+  .title-semibold-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 600; }
+  .body-medium-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .body-regular-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; font-weight: 400; }
+  .body-medium-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .body-regular-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 400; }
+  .body-medium-12 { font-size: 12px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .label-regular-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 400; }
+  .label-regular-12 { font-size: 12px; line-height: 150%; letter-spacing: -0.02em; font-weight: 400; }
+  .button-medium-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 500; }
+  .button-semibold-14 { font-size: 14px; line-height: 150%; letter-spacing: -0.02em; font-weight: 600; }
+  .text-body-16 { font-size: 16px; line-height: 150%; letter-spacing: -0.02em; }
+}
+
+/* 
+ * FIX MOBILE VS WEB CARD ELEMENTS OVERLAPPING:
+ * Explicitly isolate min-[521px] and md breakpoint utilities so mobile elements 
+ * (like the 20px mobile hole SVG, mobile actions) are strictly hidden on desktop!
+ */
+@media (min-width: 521px) {
+  .min-\[521px\]\:hidden {
+    display: none !important;
+  }
+  .min-\[521px\]\:block {
+    display: block !important;
+  }
+  .min-\[521px\]\:h-\[36px\] {
+    height: 36px !important;
+  }
+  .min-\[521px\]\:h-\[24px\] {
+    height: 24px !important;
+  }
+  .min-\[521px\]\:leading-\[24px\] {
+    line-height: 24px !important;
+  }
+  .min-\[521px\]\:text-\[16px\] {
+    font-size: 16px !important;
+  }
+  .min-\[521px\]\:px-3 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+  .min-\[521px\]\:pb-0 {
+    padding-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .hidden.min-\[521px\]\:block {
+    display: none !important;
+  }
+  .block.min-\[521px\]\:hidden {
+    display: block !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .md\:hidden {
+    display: none !important;
+  }
+  .hidden.md\:flex {
+    display: flex !important;
+  }
+  .hidden.md\:block {
+    display: block !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .hidden.md\:flex,
+  .hidden.md\:block {
+    display: none !important;
+  }
+  .md\:hidden {
+    display: flex !important;
+  }
+}
+
+/* Responsive Card Header Hole Mask matching live Scalably */
+.card-hole-mask {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Crect width='100%25' height='100%25' fill='white'/%3E%3Csvg x='0' y='0' width='100%25' height='20' viewBox='0 0 320 20' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='124.68' cy='11' r='3.82' fill='black'/%3E%3Crect x='132.5' y='7.18' width='55' height='7.64' rx='3.82' fill='black'/%3E%3Ccircle cx='195.32' cy='11' r='3.82' fill='black'/%3E%3C/svg%3E%3C/mask%3E%3Crect width='100%25' height='100%25' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Crect width='100%25' height='100%25' fill='white'/%3E%3Csvg x='0' y='0' width='100%25' height='20' viewBox='0 0 320 20' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='124.68' cy='11' r='3.82' fill='black'/%3E%3Crect x='132.5' y='7.18' width='55' height='7.64' rx='3.82' fill='black'/%3E%3Ccircle cx='195.32' cy='11' r='3.82' fill='black'/%3E%3C/svg%3E%3C/mask%3E%3Crect width='100%25' height='100%25' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  width: 100% !important;
+}
+
+@media (min-width: 521px) {
+  .card-hole-mask {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Crect width='100%25' height='100%25' fill='white'/%3E%3Csvg x='0' y='0' width='100%25' height='36' viewBox='0 0 320 36' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='99' cy='18' r='6' fill='black'/%3E%3Crect x='117' y='12' width='86' height='12' rx='6' fill='black'/%3E%3Ccircle cx='221' cy='18' r='6' fill='black'/%3E%3C/svg%3E%3C/mask%3E%3Crect width='100%25' height='100%25' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Crect width='100%25' height='100%25' fill='white'/%3E%3Csvg x='0' y='0' width='100%25' height='36' viewBox='0 0 320 36' preserveAspectRatio='xMidYMid slice'%3E%3Ccircle cx='99' cy='18' r='6' fill='black'/%3E%3Crect x='117' y='12' width='86' height='12' rx='6' fill='black'/%3E%3Ccircle cx='221' cy='18' r='6' fill='black'/%3E%3C/svg%3E%3C/mask%3E%3Crect width='100%25' height='100%25' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Scalably Card Image Cover: exact 3:4 aspect ratio */
+.card-hole-mask .aspect-\[3\/4\] {
+  aspect-ratio: 3 / 4 !important;
+}
+
+/* 
+ * Scalably Responsive Card Grid:
+ * Enforce standard 4 cards per row on desktop screens (>= 1024px) 
+ * instead of letting it collapse into 2 giant stretched cards!
+ */
+@media (min-width: 1024px) {
+  div[class*="3xl:grid-cols-5"],
+  div[class*="min-[1200px]:grid-cols-3"],
+  div[class*="min-[1600px]:grid-cols-4"] {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    column-gap: 16px !important;
+    row-gap: 24px !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  div[class*="3xl:grid-cols-5"],
+  div[class*="min-[1200px]:grid-cols-3"],
+  div[class*="min-[1600px]:grid-cols-4"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    column-gap: 14px !important;
+    row-gap: 20px !important;
+  }
+}
+
+/* 
+ * Scalably Checkout 2-Column Responsive Layout Fix:
+ * Enforce 2 clean balanced side-by-side columns on Desktop & Laptop (>= 860px)
+ * preventing Order Summary from awkwardly dropping into a second row ("rớt hàng")!
+ */
+.checkout-not-have-container-bg-white > div.px-4.sm\:px-6.lg\:px-20 {
+  padding-left: 32px !important;
+  padding-right: 32px !important;
+}
+.checkout-not-have-container-bg-white > div.sm\:pt-2.pb-6.lg\:px-12 {
+  padding-left: 32px !important;
+  padding-right: 32px !important;
+}
+.checkout-not-have-container-bg-white > div.sm\:pt-2.pb-6.lg\:px-12 > div.w-full.px-4.sm\:px-6.lg\:px-8 {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+@media (min-width: 860px) {
+  div.flex.flex-col.lg\:flex-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 24px !important;
+  }
+  div.flex.flex-col.lg\:flex-row > div.flex-1 {
+    width: auto !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+  div.flex.flex-col.lg\:flex-row > div[class*="lg:w-96"],
+  div.flex.flex-col.lg\:flex-row > div[class*="md:min-w-[300px]"] {
+    display: block !important;
+    width: 380px !important;
+    min-width: 320px !important;
+    max-width: 400px !important;
+    flex-shrink: 0 !important;
+    position: sticky !important;
+    top: 24px !important;
+  }
+}
+
+/* 
+ * Scalably Card Detail 2-Column Responsive Layout Fix:
+ * Enforce 2 clean balanced side-by-side columns on Desktop & Laptop (>= 860px)
+ * ONLY applies to Card Detail flex container (has .gallery-wrapper), never affecting Checkout!
+ */
+@media (min-width: 860px) {
+  div.checkout-not-have-container-bg-white.flex {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 40px !important;
+  }
+
+  div.checkout-not-have-container-bg-white.flex > div:first-child,
+  div.checkout-not-have-container-bg-white.flex > div[class*="xl:w-[calc(38%)]"] {
+    width: 42% !important;
+    min-width: 340px !important;
+    max-width: 480px !important;
+    flex-shrink: 0 !important;
+  }
+
+  div.checkout-not-have-container-bg-white.flex > div:last-child,
+  div.checkout-not-have-container-bg-white.flex > div[class*="xl:w-[calc(60%)]"] {
+    width: auto !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Scalably Image Gallery Tokens */
+.image-gallery-slide-wrapper {
+  width: 100% !important;
+  min-width: 280px;
+  height: 100% !important;
+  aspect-ratio: 1 / 1;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 20px;
+  background-color: #0b0f19;
+  overflow: hidden;
+}
+
+.image-gallery-image {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  border-radius: 20px;
+  object-fit: cover;
+}
+
+.image-gallery-thumbnail-inner {
+  height: 80px !important;
+  width: 80px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background-color: #0b0f19 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+
+.image-gallery-thumbnail {
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  margin-right: 8px !important;
+}
+
+.image-gallery-thumbnails-wrapper {
+  margin-top: 12px !important;
+}
+
+/* Button & Hover Tokens */
+button.bg-primary-700,
+button.bg-primary,
+button.bg-\[\#36499B\] {
+  background-color: #36499B !important;
+  transition: all 0.2s ease-in-out !important;
+}
+
+button.bg-primary-700:hover,
+button.bg-primary:hover,
+button.bg-\[\#36499B\]:hover {
+  background-color: #2e3e84 !important;
+}
+
+button.bg-primary-700:active,
+button.bg-primary:active,
+button.bg-\[\#36499B\]:active {
+  transform: scale(0.98) !important;
+}
+
+/* 
+ * SCALABLY TYPOGRAPHY & FONT-SIZE SYSTEM TOKENS (Strictly from dev3 tailwind.config.js & globals.css)
+ * DO NOT use default Tailwind sizes:
+ * Scalably text-s is 12px, text-xs is 14px, text-sm is 16px!
+ */
+.headline-large-32 {
+  font-size: 32px !important;
+  line-height: 40px !important;
+  font-weight: 600 !important;
+}
+.headline-medium-28 {
+  font-size: 28px !important;
+  line-height: 36px !important;
+  font-weight: 600 !important;
+}
+.headline-small-24 {
+  font-size: 24px !important;
+  line-height: 32px !important;
+  font-weight: 500 !important;
+}
+.title-large-22 {
+  font-size: 22px !important;
+  line-height: 28px !important;
+  font-weight: 500 !important;
+}
+.title-medium-22 {
+  font-size: 22px !important;
+  line-height: 28px !important;
+  font-weight: 500 !important;
+}
+.title-medium-20 {
+  font-size: 20px !important;
+  line-height: 28px !important;
+  font-weight: 500 !important;
+}
+.title-medium-16 {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  font-weight: 500 !important;
+}
+.title-small-16 {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  font-weight: 400 !important;
+}
+.title-small-14 {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+}
+.body-large-16 {
+  font-size: 16px !important;
+  line-height: 24px !important;
+}
+.body-large {
+  font-size: 16px !important;
+  line-height: 24px !important;
+}
+.body-medium {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+.body-medium-14 {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+/* Explicit Scalably Font Size Utilities */
+.text-s { font-size: 12px !important; line-height: 16px !important; }
+.text-xs { font-size: 14px !important; line-height: 20px !important; }
+.text-sm { font-size: 16px !important; line-height: 24px !important; }
+.text-md { font-size: 18px !important; line-height: 26px !important; }
+.text-md2 { font-size: 20px !important; line-height: 28px !important; }
+.text-lg { font-size: 22px !important; line-height: 28px !important; }
+.text-xl { font-size: 24px !important; line-height: 32px !important; }
+.text-2xl { font-size: 28px !important; line-height: 36px !important; }
+.text-3xl { font-size: 32px !important; line-height: 40px !important; }
+.text-4xl { font-size: 36px !important; line-height: 44px !important; }
+.text-5xl { font-size: 45px !important; line-height: 52px !important; }
+
+
+/* 
+ * SCALABLY COLOR TOKENS & PROJECT CARD SYSTEM (from dev3 tailwind.config.js)
+ */
+.text-base-black-10 { color: #23262f !important; }
+.text-base-black-20 { color: #353945 !important; }
+.text-base-black-30 { color: #1A202C !important; }
+.bg-base-gray-10 { background-color: #f2f6fc !important; }
+.bg-base-gray-30 { background-color: #b2bbc7 !important; }
+.bg-base-gray-50 { background-color: #E6E8EC !important; }
+.text-base-blue-10 { color: #36499B !important; }
+.bg-primary-700 { background-color: #36499B !important; }
+.text-primary-700 { color: #36499B !important; }
+.border-primary-700 { border-color: #36499B !important; }
+.hover\:text-primary-700:hover { color: #36499B !important; }
+
+/* Scalably ProjectCard shadow and typography */
+.projectCard {
+  box-shadow: 0px 4px 8px 0px rgba(0, 0, 0, 0.2) !important;
+  border-radius: 8px !important;
+  background-color: #ffffff !important;
+  color: #23262f !important;
+}
+.projectCard p, 
+.projectCard span, 
+.projectCard div.line-clamp-3 {
+  color: #23262f !important;
+}
+.projectCard .text-base-black-20 {
+  color: #777e90 !important;
+}
+.projectAvatar {
+  width: 79px !important;
+  height: 79px !important;
+  min-width: 79px !important;
+  border-radius: 9999px !important;
+  object-fit: cover !important;
+}
+.projectName {
+  font-size: 20px !important;
+  color: #23262f !important;
+  font-weight: 500 !important;
+}
+
+/* Isolated modal dumps — keep .app-modal readable on the playground canvas */
+.app-modal {
+  position: relative !important;
+  inset: auto !important;
+  min-height: 100vh;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5) !important;
+  z-index: 1 !important;
+  padding: 24px;
+}
+
+/*
+ * DESKTOP LAYOUT SIMULATOR
+ * Studio IDE panels are often < 1024px wide, so Tailwind lg: utilities never
+ * fire — detail pages lose lg:mx-auto / lg:w-[90%] / lg:pl-[340px].
+ * Force desktop breakpoint behavior whenever Studio Desktop mode is on.
+ */
+.desktop-layout-sim {
+  overflow-x: auto;
+}
+
+.desktop-layout-sim .lg\:pl-\[340px\] { padding-left: 340px !important; }
+.desktop-layout-sim .lg\:pl-\[88px\] { padding-left: 88px !important; }
+.desktop-layout-sim .lg\:pl-\[80px\] { padding-left: 80px !important; }
+.desktop-layout-sim .lg\:w-\[90\%\] { width: 90% !important; max-width: 100%; }
+.desktop-layout-sim .lg\:mx-auto { margin-left: auto !important; margin-right: auto !important; }
+.desktop-layout-sim .lg\:mt-5 { margin-top: 1.25rem !important; }
+.desktop-layout-sim .lg\:mt-6 { margin-top: 1.5rem !important; }
+.desktop-layout-sim .lg\:px-4 { padding-left: 1rem !important; padding-right: 1rem !important; }
+.desktop-layout-sim .lg\:px-6 { padding-left: 1.5rem !important; padding-right: 1.5rem !important; }
+.desktop-layout-sim .lg\:px-8 { padding-left: 2rem !important; padding-right: 2rem !important; }
+.desktop-layout-sim .lg\:w-\[340px\] { width: 340px !important; }
+.desktop-layout-sim .lg\:w-\[80px\] { width: 80px !important; }
+.desktop-layout-sim .lg\:w-\[88px\] { width: 88px !important; }
+.desktop-layout-sim .lg\:fixed { position: fixed !important; }
+.desktop-layout-sim .hidden.lg\:block,
+.desktop-layout-sim .transition-all.hidden.lg\:block.group { display: block !important; }
+.desktop-layout-sim .hidden.lg\:flex { display: flex !important; }
+.desktop-layout-sim .lg\:flex { display: flex !important; }
+.desktop-layout-sim .lg\:block { display: block !important; }
+.desktop-layout-sim .lg\:grid { display: grid !important; }
+.desktop-layout-sim .md\:hidden { display: none !important; }
+.desktop-layout-sim .hidden.md\:flex { display: flex !important; }
+.desktop-layout-sim .hidden.md\:block { display: block !important; }
+.desktop-layout-sim .hidden.md\:grid { display: grid !important; }
+.desktop-layout-sim .md\:flex { display: flex !important; }
+.desktop-layout-sim .md\:block { display: block !important; }
+
+/* Detail content rail — match LayoutContentWrapper isDetailPage */
+.desktop-layout-sim .relative.z-10.theme.w-full.lg\:w-\[90\%\] {
+  width: 90% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  margin-top: 1.25rem !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+
+/* 
+ * SCALABLY MOBILE VIEWPORT SIMULATOR SYSTEM
+ * Studio "Mobile" is a 420px frame inside a wide desktop window, so Tailwind
+ * md/lg/xl media queries still think we are desktop. These rules re-assert the
+ * true mobile layout inside .mobile-device-frame only.
+ */
+.mobile-device-frame {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.mobile-device-frame #sidebar,
+.mobile-device-frame [id="sidebar"] {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.mobile-device-frame .lg\:pl-\[340px\],
+.mobile-device-frame .lg\:pl-\[88px\],
+.mobile-device-frame .lg\:pl-\[80px\],
+.mobile-device-frame .md\:pl-\[340px\],
+.mobile-device-frame .md\:pl-\[88px\],
+.mobile-device-frame .md\:pl-\[80px\] {
+  padding-left: 0 !important;
+}
+
+/* Hide desktop sidebar chrome that stays in the dump DOM */
+.mobile-device-frame .transition-all.hidden.lg\:block.group,
+.mobile-device-frame .sidebar-container,
+.mobile-device-frame div[class*="lg:w-[340px]"],
+.mobile-device-frame div[class*="lg:w-[80px]"],
+.mobile-device-frame div[class*="lg:w-[88px]"],
+.mobile-device-frame .sidebar-expand-toggle,
+.mobile-device-frame aside.sidebar,
+.mobile-device-frame .app-wrapper > .flex.relative > .transition-all.hidden.lg\:block {
+  display: none !important;
+}
+
+/*
+ * Re-show mobile-only nodes that Tailwind hid via window-width md/lg queries.
+ * Match the intended base display — never blanket everything as flex.
+ */
+.mobile-device-frame .flex.md\:hidden,
+.mobile-device-frame .md\:hidden.flex,
+.mobile-device-frame .inline-flex.md\:hidden,
+.mobile-device-frame .md\:hidden.inline-flex {
+  display: flex !important;
+}
+.mobile-device-frame .grid.md\:hidden,
+.mobile-device-frame .md\:hidden.grid {
+  display: grid !important;
+}
+.mobile-device-frame .block.md\:hidden,
+.mobile-device-frame .md\:hidden.block,
+.mobile-device-frame .md\:hidden:not(.flex):not(.inline-flex):not(.grid):not(.hidden) {
+  display: block !important;
+}
+
+/* Keep desktop-only / lg-only chrome hidden inside the phone frame */
+.mobile-device-frame .hidden.md\:flex,
+.mobile-device-frame .hidden.md\:block,
+.mobile-device-frame .hidden.md\:grid,
+.mobile-device-frame .hidden.lg\:block,
+.mobile-device-frame .hidden.lg\:flex,
+.mobile-device-frame .hidden.lg\:grid,
+.mobile-device-frame .hidden.xl\:flex,
+.mobile-device-frame .hidden.xl\:block {
+  display: none !important;
+}
+
+/* Pass / shop detail hero — mobile aspect gallery */
+.mobile-device-frame .aspect-\[3\/4\] {
+  position: relative !important;
+  width: 100% !important;
+  max-height: 560px !important;
+  aspect-ratio: 3 / 4 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+.mobile-device-frame .aspect-\[3\/4\] img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+}
+
+/* Desktop image-gallery dump squeezed into the phone frame */
+.mobile-device-frame .image-gallery,
+.mobile-device-frame .image-gallery-content,
+.mobile-device-frame .image-gallery-slide-wrapper {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.mobile-device-frame .image-gallery-slide-wrapper {
+  aspect-ratio: 3 / 4 !important;
+  max-height: 560px !important;
+  height: auto !important;
+  border-radius: 0 !important;
+}
+.mobile-device-frame .image-gallery-slide img,
+.mobile-device-frame .image-gallery-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+/* Crawl dumps pin the menu FAB with absolute desktop coords — pin to frame */
+.mobile-device-frame button[aria-label="Show bottom navigation"] {
+  left: auto !important;
+  right: 16px !important;
+  top: auto !important;
+  bottom: 88px !important;
+  position: fixed !important;
+}
+
+/* Standardize container paddings inside mobile frame to 16px */
+.mobile-device-frame .lg\:px-20,
+.mobile-device-frame .lg\:px-12,
+.mobile-device-frame .lg\:px-8,
+.mobile-device-frame .px-4.sm\:px-6.lg\:px-20 {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Create Pass/Gift: Pass Preview must sit beside the form on xl, not overlap */
+@media (min-width: 1280px) {
+  .xl\:flex-row {
+    flex-direction: row !important;
+  }
+  .xl\:items-start {
+    align-items: flex-start !important;
+  }
+  .xl\:sticky {
+    position: sticky !important;
+  }
+  .xl\:top-24 {
+    top: 6rem !important;
+  }
+}
+
+/* Project Detail pass/gift/product grid (live HTML uses unprefixed Tailwind) */
+#memberCardContainer {
+  display: grid !important;
+  gap: 0.75rem !important;
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+@media (min-width: 640px) {
+  #memberCardContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1024px) {
+  #memberCardContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1280px) {
+  #memberCardContainer {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+#memberCardContainer > .itemCard,
+#memberCardContainer > [class*="itemCard"] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+#memberCardContainer .aspect-\[256\/343\] {
+  aspect-ratio: 256 / 343;
+}
+#memberCardContainer img[data-nimg="fill"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Preview column width + form takes remaining space */
+.w-\[240px\] {
+  width: 240px;
+}
+.md\:w-\[296px\] {
+  width: 296px;
+}
+@media (min-width: 768px) {
+  .md\:w-\[296px\] {
+    width: 296px !important;
+  }
+}
+.flex.xl\:flex-row > .w-\[240px\].md\:w-\[296px\],
+.flex.xl\:flex-row > .w-\[240px\] {
+  flex-shrink: 0;
+}
+.flex.xl\:flex-row > .w-\[240px\] + div,
+.flex.xl\:flex-row > .md\:w-\[296px\] + div {
+  flex: 1 1 0%;
+  min-width: 0;
+}

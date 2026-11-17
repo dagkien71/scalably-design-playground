@@ -1,0 +1,317 @@
+/**
+ * Scalably Design Lab tokens — sourced from DESIGN_SYSTEM.md
+ * New UI frames MUST use these variables (or Tailwind mapped to them).
+ * Do not invent purple/cream generic AI palettes.
+ */
+
+/* ——— Lab chrome theme (shell / toolbar / panel) ——— */
+.design-lab-shell {
+  --chrome-bg: #0b0e14;
+  --chrome-header: rgba(16, 20, 28, 0.95);
+  --chrome-panel: #10141c;
+  --chrome-border: rgba(255, 255, 255, 0.1);
+  --chrome-border-soft: rgba(255, 255, 255, 0.08);
+  --chrome-text: rgba(255, 255, 255, 0.92);
+  --chrome-text-2: rgba(255, 255, 255, 0.55);
+  --chrome-text-3: rgba(255, 255, 255, 0.35);
+  --chrome-muted: rgba(255, 255, 255, 0.25);
+  --chrome-hover: rgba(255, 255, 255, 0.08);
+  --chrome-active: rgba(255, 255, 255, 0.15);
+  --chrome-seg: rgba(0, 0, 0, 0.4);
+  --chrome-seg-active-bg: #fff;
+  --chrome-seg-active-text: #0b0e14;
+  --chrome-seg-idle: rgba(255, 255, 255, 0.4);
+  --chrome-input-bg: rgba(255, 255, 255, 0.08);
+  --chrome-input-border: rgba(255, 255, 255, 0.15);
+  --chrome-input-text: rgba(255, 255, 255, 0.92);
+  --chrome-canvas-dot: rgba(255, 255, 255, 0.07);
+  --chrome-float: rgba(0, 0, 0, 0.55);
+  --chrome-brand: #34d399;
+  background: var(--chrome-bg);
+  color: var(--chrome-text);
+}
+
+.design-lab-shell[data-theme='light'] {
+  --chrome-bg: #eef1f6;
+  --chrome-header: rgba(255, 255, 255, 0.92);
+  --chrome-panel: #ffffff;
+  --chrome-border: rgba(15, 23, 42, 0.1);
+  --chrome-border-soft: rgba(15, 23, 42, 0.06);
+  --chrome-text: #0f172a;
+  --chrome-text-2: rgba(15, 23, 42, 0.58);
+  --chrome-text-3: rgba(15, 23, 42, 0.4);
+  --chrome-muted: rgba(15, 23, 42, 0.28);
+  --chrome-hover: rgba(15, 23, 42, 0.05);
+  --chrome-active: rgba(54, 73, 155, 0.1);
+  --chrome-seg: rgba(15, 23, 42, 0.06);
+  --chrome-seg-active-bg: #36499b;
+  --chrome-seg-active-text: #fff;
+  --chrome-seg-idle: rgba(15, 23, 42, 0.45);
+  --chrome-input-bg: #fff;
+  --chrome-input-border: rgba(15, 23, 42, 0.12);
+  --chrome-input-text: #0f172a;
+  --chrome-canvas-dot: rgba(15, 23, 42, 0.1);
+  --chrome-float: rgba(255, 255, 255, 0.92);
+  --chrome-brand: #36499b;
+}
+
+.design-lab-shell .lab-chrome-header {
+  background: var(--chrome-header);
+  border-bottom: 1px solid var(--chrome-border);
+  color: var(--chrome-text);
+  backdrop-filter: blur(10px);
+}
+
+.design-lab-shell .lab-chrome-brand {
+  color: var(--chrome-brand);
+}
+
+.design-lab-shell .lab-chrome-divider {
+  color: var(--chrome-muted);
+}
+
+.design-lab-shell .lab-chrome-seg {
+  background: var(--chrome-seg);
+  border: 1px solid var(--chrome-border);
+}
+
+.design-lab-shell .lab-chrome-seg-btn {
+  color: var(--chrome-seg-idle);
+}
+.design-lab-shell .lab-chrome-seg-btn:hover {
+  color: var(--chrome-text);
+}
+.design-lab-shell .lab-chrome-seg-btn.is-active {
+  background: var(--chrome-seg-active-bg);
+  color: var(--chrome-seg-active-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.design-lab-shell .lab-chrome-chip {
+  color: var(--chrome-text-2);
+}
+.design-lab-shell .lab-chrome-chip:hover {
+  background: var(--chrome-hover);
+  color: var(--chrome-text);
+}
+.design-lab-shell .lab-chrome-chip.is-active {
+  background: var(--chrome-active);
+  color: var(--chrome-text);
+}
+
+.design-lab-shell .lab-chrome-tool {
+  border: 1px solid var(--chrome-border);
+  color: var(--chrome-text-2);
+}
+.design-lab-shell .lab-chrome-tool:hover {
+  color: var(--chrome-text);
+}
+.design-lab-shell .lab-chrome-label {
+  color: var(--chrome-text-3);
+}
+.design-lab-shell .lab-chrome-field {
+  color: var(--chrome-text-2);
+}
+
+.design-lab-shell .lab-chrome-panel {
+  background: var(--chrome-panel);
+  border-left: 1px solid var(--chrome-border);
+  color: var(--chrome-text);
+}
+
+.design-lab-shell .lab-chrome-canvas {
+  background-color: var(--chrome-bg);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--chrome-canvas-dot) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+
+.design-lab-shell .lab-chrome-float {
+  background: var(--chrome-float);
+  border: 1px solid var(--chrome-border);
+  backdrop-filter: blur(8px);
+}
+
+/* Lab chrome inputs — override global / crawl CSS */
+.design-lab-shell .lab-chrome-input {
+  background: var(--chrome-input-bg) !important;
+  border: 1px solid var(--chrome-input-border) !important;
+  color: var(--chrome-input-text) !important;
+  -webkit-text-fill-color: var(--chrome-input-text) !important;
+  caret-color: var(--chrome-input-text) !important;
+}
+.design-lab-shell .lab-chrome-input::placeholder {
+  color: var(--chrome-text-3) !important;
+  -webkit-text-fill-color: var(--chrome-text-3) !important;
+}
+.design-lab-shell .lab-chrome-input:focus {
+  border-color: rgba(54, 73, 155, 0.45) !important;
+}
+.design-lab-shell .lab-chrome-input option {
+  background: var(--chrome-panel) !important;
+  color: var(--chrome-text) !important;
+}
+
+.design-lab-root {
+  --lab-primary: #36499b;
+  --lab-primary-hover: #2e3e84;
+  --lab-primary-soft: #e1eaf8;
+  --lab-primary-mid: #5983d8;
+  --lab-surface: #ffffff;
+  --lab-bg: #f2f6fc;
+  --lab-bg-page: #f8faff;
+  --lab-text: #232323;
+  --lab-text-muted: #777e90;
+  --lab-border: #e6e8ec;
+  --lab-success: #22bc4d;
+  --lab-danger: #ea3540;
+  --lab-alert: #ff7a00;
+  --lab-link: #2772f0;
+  --lab-font: 'Poppins', 'Noto Sans JP', system-ui, sans-serif;
+  --lab-font-display: 'Staatliches', 'Poppins', sans-serif;
+  --lab-radius-sm: 8px;
+  --lab-radius: 12px;
+  --lab-radius-lg: 16px;
+  --lab-shadow: 0 4px 16px rgba(3, 7, 18, 0.06);
+
+  /* Artboard width drives layout — not the browser window (Lab Size presets) */
+  container-type: inline-size;
+  container-name: lab;
+
+  /* Contain fixed/portaled overlays (Modal) inside this artboard */
+  position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
+
+  font-family: var(--lab-font);
+  color: var(--lab-text);
+  background: var(--lab-bg-page);
+}
+
+/* @scalably/ui overlays use sui-fixed — keep them in the artboard, not Studio chrome */
+.design-lab-root .sui-fixed,
+.design-lab-root [class*='sui-fixed'] {
+  position: absolute !important;
+}
+
+/* Item detail: stack on narrow artboard, 2-col when Lab width ≥ 900px */
+.design-lab-root .lab-item-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@container lab (min-width: 900px) {
+  .design-lab-root .lab-item-detail-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  }
+
+  .design-lab-root .lab-item-detail-aside {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+.design-lab-root .lab-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--lab-radius-sm);
+  background: var(--lab-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  border: none;
+  cursor: pointer;
+}
+.design-lab-root .lab-btn-primary:hover {
+  background: var(--lab-primary-hover);
+}
+
+.design-lab-root .lab-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--lab-radius-sm);
+  background: var(--lab-primary-soft);
+  color: var(--lab-primary);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  border: none;
+  cursor: pointer;
+}
+
+.design-lab-root .lab-card {
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-border);
+  border-radius: var(--lab-radius);
+  box-shadow: var(--lab-shadow);
+}
+
+.design-lab-root .lab-title {
+  font-size: 20px;
+  line-height: 150%;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  color: var(--lab-text);
+}
+
+.design-lab-root .lab-body {
+  font-size: 14px;
+  line-height: 150%;
+  letter-spacing: -0.02em;
+  color: var(--lab-text-muted);
+}
+
+/* Forked Reference pages — keep clone layout readable inside artboard */
+.lab-fork-frame {
+  color: #232323;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.lab-fork-html {
+  position: relative;
+  isolation: isolate;
+  /* Create containing block so lg:fixed sidebars stay inside artboard (not Lab viewport) */
+  transform: translateZ(0);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.lab-fork-html .min-h-screen {
+  min-height: 100% !important;
+}
+
+/* Live dumps use lg:fixed for app sidebar — rebind to artboard */
+@media (min-width: 1024px) {
+  .lab-fork-html .lg\:fixed {
+    position: absolute !important;
+  }
+}
+
+/* Mobile bottom nav / overlays inside fork */
+.lab-fork-html .sui-fixed,
+.lab-fork-html [class*='sui-fixed'] {
+  position: absolute !important;
+}
+
+/* Sidebar height was tied to viewport — use artboard instead */
+.lab-fork-html .h-\[calc\(100vh-285px\)\] {
+  height: calc(100% - 285px) !important;
+  max-height: none;
+}
+.lab-fork-html .h-full {
+  height: 100%;
+}

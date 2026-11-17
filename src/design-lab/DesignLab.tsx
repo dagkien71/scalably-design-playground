@@ -1,0 +1,396 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { Crosshair, Frame, LayoutGrid, MessageSquare, Moon, Square, Sun } from 'lucide-react'
+import { BoardCanvas } from './BoardCanvas'
+import { CommentOverlay } from './CommentLayer'
+import { CommentsPanel } from './CommentsPanel'
+import { InspectOverlay } from './ElementInspector'
+import { ProfileAvatarButton, ProfileSettings } from './ProfileSettings'
+import { getLabPreset, LAB_PRESETS, type LabPresetId } from './presets'
+import { loadLabTheme, saveLabTheme, type LabChromeTheme } from './labTheme'
+import { loadProfile, saveProfile, type LabProfile } from './profile'
+import { useLabComments } from './useLabComments'
+import { LabPortalProvider } from './labPortal'
+import { useLabFrames } from './useLabFrames'
+import type { LabFrameId } from './types'
+import './tokens.css'
+
+type LabViewMode = 'board' | 'focus'
+
+interface Props {
+  frameId: LabFrameId
+  onSelectFrame: (id: LabFrameId) => void
+  viewport?: 'desktop' | 'mobile'
+}
+
+export default function DesignLab({
+  frameId,
+  onSelectFrame,
+  viewport = 'desktop'
+}: Props) {
+  const { frames: labFrames, frame } = useLabFrames(frameId)
+  const FrameComponent = frame.Component
+  const [focusPortalEl, setFocusPortalEl] = useState<HTMLElement | null>(null)
+
+  const [viewMode, setViewMode] = useState<LabViewMode>('board')
+  const [presetId, setPresetId] = useState<LabPresetId>(() =>
+    viewport === 'mobile' ? 'mobile-390' : 'desktop-1280'
+  )
+  const [customWidth, setCustomWidth] = useState<string>('')
+  const [zoom, setZoom] = useState(50)
+
+  // Forks stay on Board; bump preset to desktop width so full-page clones fit
+  useEffect(() => {
+    if (!String(frameId).startsWith('fork-')) return
+    setPresetId((p) => (p === 'fluid' || String(p).startsWith('mobile') ? 'desktop-1280' : p))
+  }, [frameId])
+
+  useEffect(() => {
+    if (labFrames.some((f) => f.id === frameId)) return
+    if (labFrames[0]) onSelectFrame(labFrames[0].id)
+  }, [labFrames, frameId, onSelectFrame])
+  const [inspectMode, setInspectMode] = useState(false)
+  const [commentMode, setCommentMode] = useState(false)
+  const [copiedHint, setCopiedHint] = useState<string | null>(null)
+  const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [chromeTheme, setChromeTheme] = useState<LabChromeTheme>(() => loadLabTheme())
+
+  const {
+    comments,
+    activeId,
+    setActiveId,
+    addComment,
+    removeComment,
+    resolveComment,
+    clearSelection
+  } = useLabComments(frame.id)
+
+  const preset = getLabPreset(presetId)
+  const parsedCustom = Number.parseInt(customWidth, 10)
+  const useCustom = Number.isFinite(parsedCustom) && parsedCustom >= 280 && parsedCustom <= 1920
+
+  const artboard = useMemo(() => {
+    const width = useCustom ? parsedCustom : preset.width
+    return {
+      width,
+      minHeight: preset.minHeight,
+      maxHeight: preset.device ? preset.minHeight + 40 : preset.maxHeight,
+      radius: useCustom ? (parsedCustom <= 500 ? 24 : 12) : preset.radius,
+      label: useCustom ? `Custom ${parsedCustom}` : preset.label
+    }
+  }, [preset, useCustom, parsedCustom])
+
+  const isForkFrame = String(frame.id).startsWith('fork-')
+
+  const boardStyle: React.CSSProperties = {
+    width: artboard.width == null ? '100%' : artboard.width,
+    maxWidth: artboard.width == null ? 1440 : artboard.width,
+    minHeight: isForkFrame ? Math.max(artboard.minHeight, 900) : artboard.minHeight,
+    // Full-page forks must scroll inside artboard, not get clipped by maxHeight
+    maxHeight: isForkFrame ? undefined : artboard.maxHeight,
+    borderRadius: artboard.radius,
+    transform: zoom === 100 ? undefined : `scale(${zoom / 100})`,
+    transformOrigin: 'top center'
+  }
+
+  const openCount = comments.filter((c) => !c.resolved).length
+
+  const setCommentModeOn = (on: boolean) => {
+    setCommentMode(on)
+    if (!on) clearSelection()
+    if (on) setInspectMode(false)
+  }
+
+  const focusWidth =
+    artboard.width == null ? '100%' : Math.min(artboard.width, 1440)
+
+  const toggleChromeTheme = () => {
+    const next: LabChromeTheme = chromeTheme === 'light' ? 'dark' : 'light'
+    setChromeTheme(next)
+    saveLabTheme(next)
+  }
+
+  return (
+    <div className="design-lab-shell min-h-screen flex flex-col" data-theme={chromeTheme}>
+      <header className="lab-chrome-header shrink-0 flex flex-col gap-2 px-4 py-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
+            <Frame className="w-3.5 h-3.5" />
+            <span className="text-[11px] font-semibold tracking-wide uppercase">Lab</span>
+          </div>
+          <span className="lab-chrome-divider text-xs">|</span>
+
+          <div
+            className="lab-chrome-seg shrink-0 flex p-0.5 rounded-lg"
+            role="tablist"
+            aria-label="Lab view mode"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'board'}
+              onClick={() => {
+                setViewMode('board')
+                setZoom((z) => (z > 75 ? 50 : z))
+              }}
+              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+                viewMode === 'board' ? 'is-active' : ''
+              }`}
+              title="All frames on one canvas"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Board
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'focus'}
+              onClick={() => {
+                setViewMode('focus')
+                setZoom((z) => (z < 75 ? 100 : z))
+              }}
+              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+                viewMode === 'focus' ? 'is-active' : ''
+              }`}
+              title="Single frame"
+            >
+              <Square className="w-3.5 h-3.5" />
+              Focus
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
+            {labFrames.map((f) => {
+              const active = f.id === frame.id
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => onSelectFrame(f.id)}
+                  className={`lab-chrome-chip shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                    active ? 'is-active' : ''
+                  }`}
+                  title={f.title}
+                >
+                  {f.shortLabel}
+                  {f.version ? <span className="ml-1 opacity-50">{f.version}</span> : null}
+                </button>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setInspectMode((v) => !v)
+              setCommentModeOn(false)
+            }}
+            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition ${
+              inspectMode
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
+                : ''
+            }`}
+            title="Click element → copy #id hoặc .class"
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            Inspect
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommentModeOn(!commentMode)}
+            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition ${
+              commentMode
+                ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/45 text-[#6D28D9]'
+                : ''
+            }`}
+            title="Comment mode — tắt thì ẩn hết pin trên artboard"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            Comment
+            {openCount > 0 && (
+              <span
+                className={`min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center ${
+                  commentMode ? 'bg-[#8B5CF6] text-white' : 'lab-chrome-chip is-active'
+                }`}
+              >
+                {openCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={toggleChromeTheme}
+            className="lab-chrome-tool shrink-0 flex items-center justify-center w-8 h-7 rounded-lg"
+            title={chromeTheme === 'light' ? 'Dark chrome' : 'Light chrome'}
+          >
+            {chromeTheme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          </button>
+          <ProfileAvatarButton profile={profile} onClick={() => setProfileOpen(true)} />
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0">Size</span>
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1">
+            {LAB_PRESETS.map((p) => {
+              const active = !useCustom && presetId === p.id
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setPresetId(p.id)
+                    setCustomWidth('')
+                  }}
+                  className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition ${
+                    active ? 'is-active border-[color:var(--chrome-border)]' : 'border-transparent'
+                  }`}
+                  title={p.label}
+                >
+                  {p.shortLabel}
+                </button>
+              )
+            })}
+          </div>
+          <label className="lab-chrome-field shrink-0 flex items-center gap-1.5 text-[11px]">
+            W
+            <input
+              type="number"
+              min={280}
+              max={1920}
+              placeholder="px"
+              value={customWidth}
+              onChange={(e) => setCustomWidth(e.target.value)}
+              className="lab-chrome-input w-16 h-7 rounded-md px-1.5 text-[11px] outline-none"
+            />
+          </label>
+          <label className="lab-chrome-field shrink-0 flex items-center gap-1.5 text-[11px]">
+            Zoom
+            <select
+              value={zoom}
+              onChange={(e) => setZoom(Number(e.target.value))}
+              className="lab-chrome-input h-7 rounded-md px-1.5 text-[11px] outline-none"
+            >
+              {[25, 50, 75, 90, 100, 125].map((z) => (
+                <option key={z} value={z}>
+                  {z}%
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <div className="flex-1 min-h-0 flex">
+        <div className="flex-1 min-w-0 min-h-0 relative">
+          {viewMode === 'board' ? (
+            <BoardCanvas
+              selectedFrameId={frame.id}
+              onSelectFrame={onSelectFrame}
+              artboard={{
+                width: artboard.width ?? 1280,
+                minHeight: artboard.minHeight,
+                maxHeight: artboard.maxHeight,
+                radius: artboard.radius,
+                label: artboard.label
+              }}
+              zoom={zoom}
+              onZoomChange={setZoom}
+              inspectMode={inspectMode}
+              commentMode={commentMode}
+              profile={profile}
+              comments={comments}
+              activeId={activeId}
+              onSelectComment={setActiveId}
+              onAddComment={addComment}
+              onDeleteComment={removeComment}
+              onCopied={(payload) => {
+                setCopiedHint(payload)
+                window.setTimeout(() => setCopiedHint(null), 1600)
+              }}
+            />
+          ) : (
+            <div className="h-full overflow-auto">
+              <div className="lab-chrome-canvas lab-canvas min-h-full p-6 flex justify-center">
+                <section className="flex flex-col items-center gap-2 min-w-0">
+                  <div
+                    className="flex items-center justify-between px-1"
+                    style={{
+                      width: focusWidth,
+                      maxWidth: '100%'
+                    }}
+                  >
+                    <p className="lab-chrome-label text-[11px] truncate" style={{ color: 'var(--chrome-text-2)' }}>
+                      {frame.title}
+                      {frame.notes ? ` · ${frame.notes}` : ''}
+                    </p>
+                    <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0 ml-2">
+                      {artboard.label}
+                      {artboard.width ? ` · ${artboard.width}px` : ''}
+                    </span>
+                  </div>
+                  <div
+                    ref={setFocusPortalEl}
+                    className="design-lab-root overflow-auto shadow-2xl border border-white/10 bg-[var(--lab-bg-page)]"
+                    style={boardStyle}
+                  >
+                    <LabPortalProvider container={focusPortalEl}>
+                      <InspectOverlay
+                        enabled={inspectMode}
+                        screen={{
+                          id: frame.id,
+                          label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
+                        }}
+                        onCopied={(payload) => {
+                          setCopiedHint(payload)
+                          window.setTimeout(() => setCopiedHint(null), 1600)
+                        }}
+                      >
+                        <CommentOverlay
+                          frameId={frame.id}
+                          enabled={commentMode}
+                          profile={profile}
+                          comments={comments}
+                          activeId={activeId}
+                          onSelect={setActiveId}
+                          onAdd={addComment}
+                          onDelete={removeComment}
+                        >
+                          <FrameComponent />
+                        </CommentOverlay>
+                      </InspectOverlay>
+                    </LabPortalProvider>
+                  </div>
+                </section>
+              </div>
+            </div>
+          )}
+
+          {copiedHint && (
+            <div className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-[10001] px-3 py-1.5 rounded-full bg-emerald-500 text-black text-[12px] font-medium shadow-lg max-w-[90vw] truncate">
+              Copied {copiedHint}
+            </div>
+          )}
+        </div>
+
+        {commentMode && (
+          <CommentsPanel
+            comments={comments}
+            activeId={activeId}
+            onSelect={setActiveId}
+            onDelete={removeComment}
+            onResolve={resolveComment}
+          />
+        )}
+      </div>
+
+      <ProfileSettings
+        open={profileOpen}
+        profile={profile}
+        onClose={() => setProfileOpen(false)}
+        onSave={(next) => {
+          saveProfile(next)
+          setProfile(next)
+        }}
+      />
+    </div>
+  )
+}

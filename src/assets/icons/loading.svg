@@ -1,0 +1,11 @@
+<svg width="60" height="20" viewBox="0 0 60 20">
+    <circle cx="10" cy="10" r="5" fill="#b8b8b8">
+        <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="0.6s" repeatCount="indefinite" begin="0s" />
+    </circle>
+    <circle cx="30" cy="10" r="5" fill="#b8b8b8">
+        <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="0.6s" repeatCount="indefinite" begin="0.2s" />
+    </circle>
+    <circle cx="50" cy="10" r="5" fill="#b8b8b8">
+        <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="0.6s" repeatCount="indefinite" begin="0.4s" />
+    </circle>
+</svg>

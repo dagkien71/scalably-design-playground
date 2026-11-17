@@ -1,0 +1,148 @@
+import type { DesignBrief, BriefItem, BriefFlowId } from './types'
+import {
+  dataUrlToBlob,
+  deleteBriefImage,
+  getBriefImageBlob,
+  idbImageKey,
+  isIdbImageRef,
+  putBriefImage
+} from './imageDb'
+
+const KEY = 'scalably-design-brief'
+
+export function emptyBrief(): DesignBrief {
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    flow: 'custom',
+    intent: '',
+    interactive: false,
+    items: []
+  }
+}
+
+function normalizeBrief(parsed: Partial<DesignBrief>): DesignBrief {
+  return {
+    version: 1,
+    updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+    flow: (parsed.flow as BriefFlowId) || 'custom',
+    intent: typeof parsed.intent === 'string' ? parsed.intent : '',
+    interactive: Boolean(parsed.interactive),
+    items: Array.isArray(parsed.items) ? (parsed.items as BriefItem[]) : []
+  }
+}
+
+export function loadBrief(): DesignBrief {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return emptyBrief()
+    return normalizeBrief(JSON.parse(raw) as Partial<DesignBrief>)
+  } catch {
+    return emptyBrief()
+  }
+}
+
+/** Persistable copy: heavy image data URLs → idb: refs so reload survives quota. */
+async function prepareForStorage(brief: DesignBrief): Promise<DesignBrief> {
+  const items: BriefItem[] = []
+
+  for (const item of brief.items) {
+    if (item.kind !== 'image') {
+      items.push(item)
+      continue
+    }
+
+    if (isIdbImageRef(item.src) || item.src.startsWith('http://') || item.src.startsWith('https://')) {
+      items.push(item)
+      continue
+    }
+
+    if (item.src.startsWith('blob:')) {
+      try {
+        const res = await fetch(item.src)
+        const blob = await res.blob()
+        await putBriefImage(item.id, blob)
+        items.push({ ...item, src: `idb:${item.id}` })
+      } catch {
+        items.push(item)
+      }
+      continue
+    }
+
+    if (item.src.startsWith('data:')) {
+      const blob = dataUrlToBlob(item.src)
+      if (blob) {
+        await putBriefImage(item.id, blob)
+        items.push({ ...item, src: `idb:${item.id}` })
+      } else {
+        items.push(item)
+      }
+      continue
+    }
+
+    items.push(item)
+  }
+
+  return { ...brief, version: 1, updatedAt: new Date().toISOString(), items }
+}
+
+/** Resolve idb: refs to object URLs for display. */
+export async function hydrateBriefImages(brief: DesignBrief): Promise<DesignBrief> {
+  const items: BriefItem[] = []
+  for (const item of brief.items) {
+    if (item.kind !== 'image' || !isIdbImageRef(item.src)) {
+      items.push(item)
+      continue
+    }
+    const key = idbImageKey(item.src)
+    const blob = await getBriefImageBlob(key)
+    if (blob) {
+      items.push({ ...item, src: URL.createObjectURL(blob) })
+    } else {
+      items.push({ ...item, detail: (item.detail || '') + ' (image missing from local store)' })
+    }
+  }
+  return { ...brief, items }
+}
+
+export function saveBrief(brief: DesignBrief): DesignBrief {
+  const next: DesignBrief = {
+    ...brief,
+    version: 1,
+    updatedAt: new Date().toISOString()
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch (err) {
+    console.warn('[Brief] localStorage save failed', err)
+  }
+  return next
+}
+
+/** Async save: moves images to IndexedDB then writes lightweight JSON to localStorage. */
+export async function saveBriefDurable(brief: DesignBrief): Promise<DesignBrief> {
+  const prepared = await prepareForStorage(brief)
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prepared))
+  } catch (err) {
+    console.warn('[Brief] durable localStorage save failed', err)
+    throw err
+  }
+  // Return hydrated display version (object URLs) so UI keeps showing images
+  return hydrateBriefImages(prepared)
+}
+
+export async function removeBriefItemAssets(item: BriefItem) {
+  if (item.kind === 'image') {
+    const key = isIdbImageRef(item.src) ? idbImageKey(item.src) : item.id
+    try {
+      await deleteBriefImage(key)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export function briefHasContent(brief: DesignBrief): boolean {
+  return Boolean(brief.intent.trim() || brief.items.length)
+}

@@ -1,0 +1,39 @@
+{
+  "clickedFrom": "https://test-membership.scalably.com/en/community/147",
+  "destinationUrl": "https://test-membership.scalably.com/en/profile/camtu187?tab=settings",
+  "title": "Lumaris",
+  "desktopBytes": 529414,
+  "mobileBytes": 523893,
+  "cssBytes": 1593193,
+  "avatarCandidates": [
+    {
+      "alt": "sidebar.avatar",
+      "src": "https://test-membership.scalably.com/_next/image?url=https%3A%2F%2Fs3.ap-northeast-1.amazonaws.com%2Ftest-membership.sca",
+      "parentTag": "DIV",
+      "parentHref": null,
+      "parentClass": "overflow-hidden flex justify-center items-center object-cover w-12 h-12"
+    },
+    {
+      "alt": "Animated Wallet",
+      "src": "/_next/image?url=%2Fassets%2Fwallet_icon_anim.gif&w=48&q=75",
+      "parentTag": "DIV",
+      "parentHref": null,
+      "parentClass": "transition-opacity relative"
+    },
+    {
+      "alt": "Animated Noti",
+      "src": "/_next/image?url=%2Fassets%2Fnoti_icon_anim.gif&w=48&q=75",
+      "parentTag": "DIV",
+      "parentHref": null,
+      "parentClass": "transition-opacity relative"
+    },
+    {
+      "alt": "sidebar.logo",
+      "src": "/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flogo.1d965716.png&w=3840&q=75",
+      "parentTag": "A",
+      "parentHref": "/en",
+      "parentClass": ""
+    }
+  ],
+  "at": "2026-11-17T03:58:39.704Z"
+}

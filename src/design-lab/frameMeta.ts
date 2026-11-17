@@ -1,0 +1,116 @@
+/** Designer overrides for Lab artboards — rename / hide / duplicate (localStorage). */
+
+export interface FrameRename {
+  title: string
+  shortLabel: string
+}
+
+export interface FrameDuplicate {
+  id: string
+  sourceFrameId: string
+  title: string
+  shortLabel: string
+  version: string
+  createdAt: string
+}
+
+interface FrameMetaStore {
+  renames: Record<string, FrameRename>
+  hidden: string[]
+  duplicates: FrameDuplicate[]
+}
+
+const KEY = 'scalably-lab-frame-meta'
+export const LAB_FRAMES_CHANGED = 'scalably-lab-frames-changed'
+
+function emptyStore(): FrameMetaStore {
+  return { renames: {}, hidden: [], duplicates: [] }
+}
+
+export function loadFrameMeta(): FrameMetaStore {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return emptyStore()
+    const parsed = JSON.parse(raw) as Partial<FrameMetaStore>
+    return {
+      renames: parsed.renames && typeof parsed.renames === 'object' ? parsed.renames : {},
+      hidden: Array.isArray(parsed.hidden) ? parsed.hidden : [],
+      duplicates: Array.isArray(parsed.duplicates) ? parsed.duplicates : []
+    }
+  } catch {
+    return emptyStore()
+  }
+}
+
+function saveFrameMeta(store: FrameMetaStore) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(store))
+  } catch {
+    /* ignore */
+  }
+  notifyLabFramesChanged()
+}
+
+export function notifyLabFramesChanged() {
+  window.dispatchEvent(new Event(LAB_FRAMES_CHANGED))
+}
+
+export function renameLabFrame(id: string, name: string) {
+  const label = name.trim()
+  if (!label) return
+  const store = loadFrameMeta()
+  store.renames[id] = { title: label, shortLabel: label }
+  // If renaming a duplicate entry, keep its record in sync
+  store.duplicates = store.duplicates.map((d) =>
+    d.id === id ? { ...d, title: label, shortLabel: label } : d
+  )
+  saveFrameMeta(store)
+}
+
+export function hideLabFrame(id: string) {
+  const store = loadFrameMeta()
+  if (!store.hidden.includes(id)) store.hidden = [...store.hidden, id]
+  // Remove duplicate record entirely if it's a copy
+  store.duplicates = store.duplicates.filter((d) => d.id !== id)
+  delete store.renames[id]
+  saveFrameMeta(store)
+}
+
+export function isLabFrameHidden(id: string): boolean {
+  return loadFrameMeta().hidden.includes(id)
+}
+
+export function duplicateLabFrame(input: {
+  sourceFrameId: string
+  title: string
+  shortLabel: string
+  version?: string
+}): FrameDuplicate {
+  const store = loadFrameMeta()
+  const baseLabel = (input.shortLabel || input.title).trim() || 'Frame'
+  const dup: FrameDuplicate = {
+    id: `dup-${input.sourceFrameId}-${Date.now().toString(36)}`,
+    sourceFrameId: input.sourceFrameId,
+    title: `${input.title} · copy`,
+    shortLabel: `${baseLabel} copy`,
+    version: input.version || 'copy',
+    createdAt: new Date().toISOString()
+  }
+  store.duplicates = [dup, ...store.duplicates]
+  saveFrameMeta(store)
+  return dup
+}
+
+/** Resolve component source id through duplicate chain. */
+export function resolveSourceFrameId(id: string): string {
+  const store = loadFrameMeta()
+  let cur = id
+  const seen = new Set<string>()
+  while (true) {
+    if (seen.has(cur)) return cur
+    seen.add(cur)
+    const dup = store.duplicates.find((d) => d.id === cur)
+    if (!dup) return cur
+    cur = dup.sourceFrameId
+  }
+}
