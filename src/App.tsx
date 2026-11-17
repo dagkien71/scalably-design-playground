@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react'
+import { Suspense, lazy, useState, useEffect, useRef } from 'react'
 import LiveOriginalHome from './components/LiveOriginalHome'
 
 import CrowdfundingPage from './components/pages/CrowdfundingPage'

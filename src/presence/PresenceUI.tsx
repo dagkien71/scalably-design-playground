@@ -1,4 +1,3 @@
-import React from 'react'
 import { usePresenceOptional } from './PresenceContext'
 
 function initials(name: string) {

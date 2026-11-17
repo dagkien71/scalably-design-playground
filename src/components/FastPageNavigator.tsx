@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import { PageId, PageCategory, PAGES_CATALOG, CATEGORIES_CONFIG, getToolbarPages } from '../types/pages'
 import '../styles/studio-toolbar.css'
 import {
@@ -62,7 +62,7 @@ function StudioChipScroller({
   children,
   className = ''
 }: {
-  children: React.ReactNode
+  children: ReactNode
   className?: string
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -165,7 +165,7 @@ interface Props {
   onForkToLab?: () => void
 }
 
-const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+const ICON_MAP: Record<string, FC<{ className?: string }>> = {
   Home,
   Newspaper,
   Info,
@@ -209,7 +209,7 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   Archive
 }
 
-export const FastPageNavigator: React.FC<Props> = ({
+export const FastPageNavigator: FC<Props> = ({
   studioMode,
   onStudioModeChange,
   activePage,

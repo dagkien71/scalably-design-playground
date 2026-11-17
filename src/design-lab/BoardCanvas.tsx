@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Eye, EyeOff, Hand, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional } from '../presence/PresenceContext'
@@ -311,7 +320,7 @@ export function BoardCanvas({
     return () => window.clearTimeout(t)
   }, [selectedFrameId, displayLayouts, width, height])
 
-  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault()
       setSpaceHeld(true)
@@ -332,7 +341,7 @@ export function BoardCanvas({
     }
   }, [selectedConnectorId])
 
-  const onKeyUp = useCallback((e: React.KeyboardEvent) => {
+  const onKeyUp = useCallback((e: ReactKeyboardEvent) => {
     if (e.code === 'Space') setSpaceHeld(false)
   }, [])
 
@@ -522,7 +531,7 @@ export function BoardCanvas({
     [layouts, onSelectFrame, finishFrameMove]
   )
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (e: ReactPointerEvent) => {
     const t = e.target as HTMLElement | null
     if (t?.closest?.('[data-board-ui="1"]')) return
     // Artboard drag starts from label via beginFrameMove — ignore here
@@ -564,7 +573,7 @@ export function BoardCanvas({
     setPanning(true)
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: ReactPointerEvent) => {
     if (presence?.connected) {
       const world = clientToWorld(e.clientX, e.clientY)
       const x = e.clientX / Math.max(window.innerWidth, 1)
@@ -582,7 +591,7 @@ export function BoardCanvas({
     })
   }
 
-  const endPan = (e: React.PointerEvent) => {
+  const endPan = (e: ReactPointerEvent) => {
     if (frameMoveRef.current) return
     if (!dragRef.current.active) return
     dragRef.current.active = false
@@ -1039,7 +1048,7 @@ function BoardArtboard({
   onCopied
 }: {
   frame: LabFrame
-  FrameComponent: React.ComponentType
+  FrameComponent: ComponentType
   layout: BoardArtboardLayout
   selected: boolean
   showTools: boolean
@@ -1061,7 +1070,7 @@ function BoardArtboard({
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
-  onMovePointerDown: (e: React.PointerEvent) => void
+  onMovePointerDown: (e: ReactPointerEvent) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void

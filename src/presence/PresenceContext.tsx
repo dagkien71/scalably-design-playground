@@ -1,11 +1,12 @@
-import React, {
+import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  type ReactNode
 } from 'react'
 import { loadProfile } from '../design-lab/profile'
 import type { PresencePeer, PresenceServerMsg } from './types'
@@ -14,23 +15,29 @@ const CLIENT_ID_KEY = 'scalably-presence-client-id'
 
 function getSessionUser() {
   try {
-    let id = sessionStorage.getItem(CLIENT_ID_KEY)
+    let id = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(CLIENT_ID_KEY) : null
     if (!id) {
       id = `u-${Math.random().toString(36).slice(2, 10)}`
-      sessionStorage.setItem(CLIENT_ID_KEY, id)
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(CLIENT_ID_KEY, id)
+      }
     }
     const profile = loadProfile()
     let hue = profile.hue
     let name = profile.name
     // If two tabs on same machine with default profile, distinguish them
-    let tabIdx = sessionStorage.getItem('scalably-presence-tab-index')
+    let tabIdx = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('scalably-presence-tab-index') : null
     if (!tabIdx) {
       tabIdx = String(Math.floor(Math.random() * 8))
-      sessionStorage.setItem('scalably-presence-tab-index', tabIdx)
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('scalably-presence-tab-index', tabIdx)
+      }
     }
     const idx = Number(tabIdx)
     const hues = [262, 210, 152, 18, 330, 38, 185, 280]
-    hue = hues[idx % hues.length]
+    if (hue === 262) {
+      hue = hues[idx % hues.length]
+    }
     if (name === 'You' && idx > 0) {
       name = `You (${idx + 1})`
     }
@@ -55,11 +62,13 @@ export function PresenceProvider({
   children,
   enabled = true
 }: {
-  children: React.ReactNode
+  children: ReactNode
   /** Off in production static host without WS */
   enabled?: boolean
 }) {
   const sessionUser = useMemo(() => getSessionUser(), [])
+  const sessionUserRef = useRef(sessionUser)
+  sessionUserRef.current = sessionUser
   const selfId = sessionUser.id
   const [connected, setConnected] = useState(false)
   const [peers, setPeers] = useState<PresencePeer[]>([])
@@ -102,12 +111,13 @@ export function PresenceProvider({
 
       ws.onopen = () => {
         setConnected(true)
+        const user = sessionUserRef.current
         ws.send(
           JSON.stringify({
             type: 'join',
-            id: sessionUser.id,
-            name: sessionUser.name,
-            hue: sessionUser.hue,
+            id: user.id,
+            name: user.name,
+            hue: user.hue,
             ...metaRef.current
           })
         )
@@ -190,8 +200,8 @@ export function PresenceProvider({
         JSON.stringify({
           type: 'join',
           id: selfId,
-          name: profile.name || sessionUser.name,
-          hue: profile.hue ?? sessionUser.hue,
+          name: profile.name || sessionUserRef.current.name,
+          hue: profile.hue ?? sessionUserRef.current.hue,
           ...metaRef.current
         })
       )
@@ -207,7 +217,7 @@ export function PresenceProvider({
       wsRef.current?.close()
       wsRef.current = null
     }
-  }, [enabled, selfId, sessionUser, sendPointer])
+  }, [enabled, selfId, sendPointer])
 
   const value = useMemo(
     () => ({ selfId, connected, peers, setViewMeta, sendPointer }),
