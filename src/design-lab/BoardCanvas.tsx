@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Eye, EyeOff, Hand, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { CommentOverlay } from './CommentLayer'
@@ -145,6 +146,16 @@ export function BoardCanvas({
   const [connectFrom, setConnectFrom] = useState<FlowElementAnchor | null>(null)
   const [connectCursor, setConnectCursor] = useState<{ x: number; y: number } | null>(null)
   const [anchorTick, setAnchorTick] = useState(0)
+  const [dockEl, setDockEl] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('lab-bottom-right-dock') : null
+  )
+
+  useEffect(() => {
+    if (!dockEl && typeof document !== 'undefined') {
+      const el = document.getElementById('lab-bottom-right-dock')
+      if (el) setDockEl(el)
+    }
+  }, [dockEl])
 
   const toggleConnectorsVisible = useCallback(() => {
     setConnectorsVisible((v) => {
@@ -794,41 +805,6 @@ export function BoardCanvas({
             Zoom
           </button>
         </div>
-        <button
-          type="button"
-          className={`lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 ${
-            connectorsVisible ? '' : 'opacity-70'
-          }`}
-          style={{ color: 'var(--chrome-text)' }}
-          title={connectorsVisible ? 'Ẩn mũi tên Connect' : 'Hiện mũi tên Connect'}
-          aria-pressed={connectorsVisible}
-          onClick={toggleConnectorsVisible}
-        >
-          {connectorsVisible ? (
-            <Eye className="w-3.5 h-3.5" />
-          ) : (
-            <EyeOff className="w-3.5 h-3.5" />
-          )}
-          {connectorsVisible ? 'Ẩn flow' : 'Hiện flow'}
-          {connectors.length > 0 ? (
-            <span className="tabular-nums text-[10px] opacity-70">{connectors.length}</span>
-          ) : null}
-        </button>
-        {selectedConnectorId && connectorsVisible ? (
-          <button
-            type="button"
-            className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5"
-            style={{ color: 'var(--chrome-text)' }}
-            title="Xóa mũi tên (Delete)"
-            onClick={() => {
-              removeFlowConnector(selectedConnectorId)
-              setSelectedConnectorId(null)
-            }}
-          >
-            <Trash2 className="w-3.5 h-3.5 text-red-500" />
-            Xóa mũi tên
-          </button>
-        ) : null}
         {tool === 'connect' ? (
           <span
             className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] inline-flex items-center max-w-[220px] truncate"
@@ -877,6 +853,63 @@ export function BoardCanvas({
           </button>
         </div>
       </div>
+
+      {(() => {
+        const flowDockNode = (
+          <div
+            data-board-ui="1"
+            className="flex items-center gap-1.5 pointer-events-auto"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {selectedConnectorId && connectorsVisible ? (
+              <button
+                type="button"
+                className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5"
+                style={{ color: 'var(--chrome-text)' }}
+                title="Xóa mũi tên (Delete)"
+                onClick={() => {
+                  removeFlowConnector(selectedConnectorId)
+                  setSelectedConnectorId(null)
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                Xóa mũi tên
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 ${
+                connectorsVisible ? '' : 'opacity-70'
+              }`}
+              style={{ color: 'var(--chrome-text)' }}
+              title={connectorsVisible ? 'Ẩn mũi tên Connect' : 'Hiện mũi tên Connect'}
+              aria-pressed={connectorsVisible}
+              onClick={toggleConnectorsVisible}
+            >
+              {connectorsVisible ? (
+                <Eye className="w-3.5 h-3.5" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5" />
+              )}
+              {connectorsVisible ? 'Ẩn flow' : 'Hiện flow'}
+              {connectors.length > 0 ? (
+                <span className="tabular-nums text-[10px] opacity-70">{connectors.length}</span>
+              ) : null}
+            </button>
+          </div>
+        )
+        return dockEl ? (
+          createPortal(flowDockNode, dockEl)
+        ) : (
+          <div
+            data-board-ui="1"
+            className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 pointer-events-auto"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {flowDockNode}
+          </div>
+        )
+      })()}
 
       {deleteTarget ? (
         <div

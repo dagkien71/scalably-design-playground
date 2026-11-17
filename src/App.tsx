@@ -895,7 +895,7 @@ export function App() {
           <button
             onClick={() => setShowDevTools(true)}
             title="Mở Studio toolbar"
-            className="fixed bottom-4 right-4 z-[9999] flex items-center gap-2 px-3 py-1.5 bg-[#161B26]/90 hover:bg-[#1F2637] text-white/80 hover:text-white border border-white/10 hover:border-emerald-500/50 rounded-full shadow-2xl backdrop-blur-md transition-all text-xs font-medium cursor-pointer"
+            className="fixed bottom-12 right-3 z-[9999] flex items-center gap-2 px-3 py-1.5 bg-[#161B26]/90 hover:bg-[#1F2637] text-white/80 hover:text-white border border-white/10 hover:border-emerald-500/50 rounded-full shadow-2xl backdrop-blur-md transition-all text-xs font-medium cursor-pointer"
           >
             <Sliders className="w-3.5 h-3.5 text-emerald-400" />
             <span>Studio</span>

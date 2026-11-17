@@ -17,9 +17,10 @@ export function PresenceBar() {
 
   return (
     <div
-      className="fixed top-3 right-3 z-[10040] flex items-center gap-2 pointer-events-none"
+      className="fixed bottom-3 right-3 z-[10040] flex items-center gap-2 pointer-events-none"
       aria-live="polite"
     >
+      <div id="lab-bottom-right-dock" className="pointer-events-auto flex items-center gap-1.5" />
       <div
         className="pointer-events-auto flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full text-[11px] font-medium shadow-lg backdrop-blur-md"
         style={{
