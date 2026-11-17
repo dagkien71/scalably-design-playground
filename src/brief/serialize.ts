@@ -1,4 +1,12 @@
-import { BRIEF_FLOW_META, type BriefItem, type DesignBrief } from './types'
+import {
+  BRIEF_FLOW_META,
+  BRIEF_VIEWPORT_META,
+  normalizeBriefFlow,
+  normalizeBriefScreens,
+  normalizeBriefViewports,
+  type BriefItem,
+  type DesignBrief
+} from './types'
 
 /** Intent quá mỏng → AI phải đoán scope. */
 export function isWeakBriefIntent(intent: string): boolean {
@@ -61,14 +69,16 @@ function itemLine(item: BriefItem): string {
 }
 
 function orderedItems(brief: DesignBrief): BriefItem[] {
-  const pinned = brief.items.filter((i) => i.pinned)
-  const rest = brief.items.filter((i) => !i.pinned)
+  const usable = brief.items.filter((i) => i.kind !== 'note' && i.kind !== 'link')
+  const pinned = usable.filter((i) => i.pinned)
+  const rest = usable.filter((i) => !i.pinned)
   return [...pinned, ...rest]
 }
 
 /** Compact markdown Brief — only sections that have content (no empty Intent noise). */
 export function serializeBriefMarkdown(brief: DesignBrief): string {
-  const flow = BRIEF_FLOW_META[brief.flow]
+  const flowId = normalizeBriefFlow(brief.flow)
+  const flow = BRIEF_FLOW_META[flowId]
   const ordered = orderedItems(brief)
   const bases = ordered.filter((i) => i.kind === 'page' || i.kind === 'frame')
   const rest = ordered.filter((i) => i.kind !== 'page' && i.kind !== 'frame')
@@ -82,18 +92,42 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     lines.push('## Intent', intent, '')
   }
 
-  lines.push('## Flow', `${brief.flow}: ${flow.promptLead}`, '')
+  lines.push('## Flow', `${flowId}: ${flow.promptLead}`, '')
 
+  const viewports = normalizeBriefViewports(brief.viewports)
+  const optionLines: string[] = []
   if (interactive) {
-    lines.push(
-      '## Options',
-      '- interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).',
-      ''
+    optionLines.push(
+      '- interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).'
     )
   }
+  if (viewports.length) {
+    const labels = viewports
+      .map((v) => `**${v}** (${BRIEF_VIEWPORT_META[v].labHint})`)
+      .join(', ')
+    optionLines.push(
+      viewports.length > 1
+        ? `- viewports: ${labels} — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.`
+        : `- viewports: ${labels} — optimize for this size.`
+    )
+  }
+  if (optionLines.length) {
+    lines.push('## Options', ...optionLines, '')
+  }
+
+  const screens = normalizeBriefScreens(brief.screens)
+  if (screens.length) {
+    lines.push('## Screens')
+    screens.forEach((title, i) => {
+      lines.push(`- ${i + 1}. ${title}`)
+    })
+    lines.push('')
+  }
+
+  const multiBase = bases.length > 1
 
   if (bases.length) {
-    lines.push('## Base')
+    lines.push(multiBase ? '## Base screens' : '## Base')
     for (const b of bases) lines.push(itemLine(b))
     lines.push('')
   }
@@ -104,7 +138,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
 
   const matchBits = [
     intent ? 'Intent' : null,
-    bases.length ? 'Base' : null,
+    bases.length ? (multiBase ? 'Base screens' : 'Base') : null,
     rest.length ? 'Items' : null
   ].filter(Boolean)
   const matchLabel = matchBits.length ? matchBits.join(' + ') : 'Brief'
@@ -115,19 +149,43 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '- Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.',
     hasRef
       ? '- Reference base present → fork Lab first (Studio **Fork to Lab** / `createFork`), then redesign the fork.'
-      : '- No Reference base → new Lab frame is fine.',
-    '- One composition per screen; follow playground frontend design rules.',
+      : '- No Reference base → new Lab frame; still anchor to related Scalably UI patterns.',
+    flowId === 'redesign-page'
+      ? '- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.'
+      : screens.length > 1
+        ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
+        : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
+    '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
+    viewports.length > 1
+      ? `- Viewports ${viewports.join(' + ')}: responsive layout that works at each listed width (verify in Lab Size presets).`
+      : `- Viewport ${viewports[0] || 'desktop'}: layout for that width.`,
+    '- One composition per screen (each Lab frame = one screen); follow playground frontend design rules.',
     '',
     '## Done',
-    hasRef
-      ? `- Lab fork or frame exists for the base screen; UI matches ${matchLabel}.`
-      : `- UI visible in Lab; matches ${matchLabel}.`,
+    screens.length > 1
+      ? `- ${screens.length} Lab frames (one per Screen); UI matches ${matchLabel}; shared visual language.`
+      : flowId === 'new-screen'
+        ? `- Lab frame(s) for Screens / Intent; UI matches ${matchLabel}; shared visual language across the flow.`
+        : hasRef
+          ? `- Lab fork or frame exists for the base screen; UI matches ${matchLabel}; parity with base controls/copy.`
+          : `- UI visible in Lab; matches ${matchLabel}; patterns anchored to Scalably UI.`,
+    viewports.length > 1
+      ? `- Checked at listed viewports (${viewports.join(', ')}), not desktop-only.`
+      : `- Layout fits ${viewports[0] || 'desktop'}.`,
     interactive
-      ? '- Key flows demoable in Lab (not static-only chrome).'
+      ? '- Key controls demoable in Lab (not static-only chrome).'
       : '- Visual fidelity first; interaction optional.',
     '- Do not clear Brief unless asked.',
     ''
   )
+
+  if (screens.length > 1) {
+    lines.splice(
+      lines.length - 1,
+      0,
+      '- Optional LAB_STATUS `connectors`: element→element anchors `{ from:{frameId,selector,xPct,yPct}, to:{…}, label? }` (not whole-page links).'
+    )
+  }
 
   return lines.join('\n')
 }
@@ -161,8 +219,8 @@ export function serializeBriefPrompt(
       ? `BRIEF_SIGNAL: brief-active/PROMPT_LATEST.json · PROMPT_ID: ${phId} · status: queued · source: brief-copy`
       : 'BRIEF_SIGNAL: brief-active/PROMPT_LATEST.json · source: brief-copy',
     genId
-      ? `LIVE: Prompt mới được copy (chưa chạy skeleton). Khi BẮT ĐẦU làm: ghi \`brief-active/LAB_STATUS.json\` { "status":"generating", "frameId":"${genId}" } để Studio hiện skeleton. Ghi UI sớm (HMR, không F5). Xong: { "status":"ready", "frameId":"<lab-frame-id>" }.`
-      : 'LIVE: Khi bắt đầu làm ghi LAB_STATUS generating; xong thì ready. Ưu tiên HMR, tránh F5.',
+      ? `LIVE: Prompt mới được copy (chưa chạy skeleton). Khi BẮT ĐẦU làm: ghi \`brief-active/LAB_STATUS.json\` { "status":"generating", "frameId":"${genId}" } — Studio spawn skeleton theo số **Screens** trong Brief. Ghi UI sớm (HMR). Xong: { "status":"ready", "frameId":"<primary>", "frameIds":["…"] }.`
+      : 'LIVE: generating → skeleton = Screens count; ready kèm frameIds. HMR, tránh F5.',
     '',
     '```markdown',
     md,

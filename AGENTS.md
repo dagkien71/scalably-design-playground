@@ -2,7 +2,9 @@
 
 ## Design Brief (core handoff)
 
-Designers collect intent into a **Design Brief** (not a shopping cart): colors, `@scalably/ui` components, page/frame roots, images, notes, and a flow recipe.
+Designers collect intent into a **Design Brief** (not a shopping cart): colors, `@scalably/ui` components, page/frame roots, images, and a flow recipe.
+
+**Brief flows (only two):** `redesign-page` (restyle existing, full parity — usually **1** screen) · `new-screen` (new Lab work, pattern-anchored — use for **new flows**, often **3–4 screens** in one pack). Ignore legacy flow ids if seen.
 
 When the user says things like:
 
@@ -19,9 +21,33 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 1. Follow whatever the Brief actually lists (Intent / Base / Items / Options). Skip missing sections — do not invent an Intent or ask about empty fields unless Base/Items are also empty.
 2. Prefer listed `@scalably/ui` (`ui \`Name\`` lines).
 3. Put new UI in **Lab** (`src/design-lab/frames` / Lab forks). Never edit frozen `src/cloned-pages`. For overlays in Lab frames use **`LabModal`** (`src/design-lab/labPortal.tsx`) — not bare `@scalably/ui` `Modal` (bare Modal portals to the whole Studio).
-4. **Base `ref \`pageId\``:** fork into Lab first (Studio **Fork to Lab** / `createFork`), then redesign the fork — not the frozen clone.
-5. **Options `interactive`:** if **yes**, wire working controls (modal/form/pagination/search). If **no**, visual mock is enough.
-6. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
+4. **Base `ref \`pageId\`` / Lab frame:** fork into Lab first when redesigning Reference (Studio **Fork to Lab** / `createFork`), then redesign the fork — not the frozen clone. **Before redesigning, open/read the Reference clone** and inventory the screen.
+5. **`new-screen` / new flows (often 3–4 screens):** designer lists **Screens** in the Brief tray (not Reference). Studio spawns **one skeleton per Screen** when `LAB_STATUS=generating`. Create **one Lab frame per Screen**, shared tokens/components. **Base/Reference is optional** — pattern only. Never wait for clones that do not exist. Do not collapse N screens into one artboard. Register each frame in `registry.ts`.
+6. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
+7. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
+8. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
+9. Always obey **Product UI parity** and **Pattern anchoring** below — they override “make it look new” instincts.
+
+## Product UI parity (critical)
+
+Scalably features are **already complete**. Redesign / reskin changes **presentation**, not product scope.
+
+1. **Do not drop anything** that exists on the base screen: titles, section headings, helper/description copy, labels, placeholders, buttons, links, inputs, toggles, selects, tabs, badges, icons-with-meaning, empty/error/success states, footnotes, etc.
+2. Every control and every string has a product purpose. You may restyle, regroup, or reorder — you may **not** omit, merge-away, or “simplify out” a feature surface just to make the layout cleaner.
+3. If Brief Items only list some components/colors, that means **prefer those for the restyle** — it does **not** mean rebuild a smaller subset of the page.
+4. Before marking `ready`, mentally diff against the base: missing CTA, field, or copy = **not done**.
+5. Default posture for `redesign-page` / base-listed Briefs: **stay close to the original** (na ná bản gốc). Change what Brief asks (tokens, listed UI, density tweaks) — do **not** invent a wholly different IA unless Intent explicitly says so.
+
+## Pattern anchoring (critical)
+
+You cannot enumerate every Scalably habit. When something is ambiguous, **anchor to existing product UI** — Reference clones, nearby pages of the same family, `@scalably/ui` defaults, and `src/design-lab/tokens.css` (and `DESIGN_SYSTEM.md` when present).
+
+1. **Same building block → same family language.** Example: if the product (or this page family) already uses **cards** for that kind of content, the new/redesigned screen must feel like **those** cards (radius, border, padding, title/body scale, action placement) — not a generic AI card.
+2. Same idea for **tables**, **tabs**, **modals**, **forms**, **list rows**, **toolbars**, **empty states**, **primary/secondary buttons**, etc.: match how Scalably already places and styles them (button order, outline vs solid, denseness, typography steps).
+3. **New screen with related traits:** if the Brief is a new frame but the problem is the same class as an existing surface (settings rows, member cards, project table, shop detail…), design by extending that existing pattern — do not introduce a parallel visual system.
+4. Prefer product fonts/sizes/colors already in use (Poppins / Noto Sans JP, brand `#36499B`, link `#2772F0`, tokens in `tokens.css`) over invented scales.
+5. When Brief colors/components conflict with clone habits, apply Brief Items **on top of** the anchored pattern — restyle the known structure; don’t discard the structure.
+6. **Fill the artboard like the base.** Do not default to a narrow `max-w-[960px]` (or similar) column that leaves a large empty right band on desktop Lab sizes. Match the base’s width system (e.g. aside + `flex-1`, full-bleed content).
 
 ### Prompt history = Brief was copied (not “start” yet)
 
@@ -37,11 +63,33 @@ If the paste contains `BRIEF_SIGNAL` / `PROMPT_ID: ph-…`, or `PROMPT_LATEST` i
 ### Live Design Lab (no F5)
 
 1. **When you start:** write [`brief-active/LAB_STATUS.json`](brief-active/LAB_STATUS.json) `{ "status":"generating", "frameId":"gen-…" }` (use `generatingFrameId` from PROMPT_LATEST if present). Studio then shows the % skeleton and opens Design.
-2. **First paint fast:** create/register a real Lab frame under `src/design-lab/frames/` + `registry.ts` (HMR — no F5).
-3. **When ready:**
+2. **First paint fast:** create/register Lab frame(s) under `src/design-lab/frames/` + `registry.ts` (HMR — no F5). For a multi-screen pack, register every screen early.
+3. **When ready (single screen):**
 
 ```json
 { "status": "ready", "frameId": "your-lab-frame-id", "message": "Done" }
 ```
 
-Studio fades UI in at the skeleton slot and marks the prompt history entry `done`.
+4. **When ready (multi-screen pack):** `frameId` = primary (first / entry screen); `frameIds` = all frames in the pack:
+
+```json
+{
+  "status": "ready",
+  "frameId": "flow-step-1",
+  "frameIds": ["flow-step-1", "flow-step-2", "flow-step-3"],
+  "connectors": [
+    {
+      "from": { "frameId": "flow-step-1", "selector": "button", "xPct": 80, "yPct": 90, "hint": "Continue" },
+      "to": { "frameId": "flow-step-2", "selector": "h1", "xPct": 50, "yPct": 12 },
+      "label": "Continue"
+    }
+  ],
+  "message": "New flow · 3 screens"
+}
+```
+
+Studio fades UI in at the skeleton slot (primary `frameId`) and marks the prompt history entry `done`. Other frames stay on the Lab board.
+
+**Board flow arrows (element→element):** Designers use Board tool **Connect** — click a **UI element** on page A, then an element on page B (not whole artboards). Paths are orthogonal (right-angle); drag the mid handle to dodge UI. Agents may set `connectors` on `ready` with element anchors (`frameId` + `selector` + `xPct`/`yPct`). Do **not** auto-chain whole pages. Delete / double-click removes an arrow.
+
+**Position:** Ready frames are pinned to the same canvas X/Y as their skeletons (`frameIds[i]` ↔ skeleton `i`). Do not expect the result to jump to another board slot.

@@ -18,7 +18,16 @@ export interface GeneratingSession {
 
 export type LabWorkStatus = {
   status: 'idle' | 'generating' | 'ready'
+  /** Primary frame to reveal in Studio (required for ready). */
   frameId?: string
+  /** Multi-screen new-flow pack — all Lab frame ids created for this Brief. */
+  frameIds?: string[]
+  /** Optional Board flow arrows — prefer element anchors (frameId + selector + xPct/yPct). */
+  connectors?: Array<{
+    from: string | { frameId: string; selector?: string; xPct?: number; yPct?: number; hint?: string }
+    to: string | { frameId: string; selector?: string; xPct?: number; yPct?: number; hint?: string }
+    label?: string
+  }>
   message?: string
   updatedAt?: string
 }
@@ -64,71 +73,105 @@ export function createGeneratingSession(input: {
   /** Reuse id from PROMPT_HISTORY / Copy AI (multi-tab restore). */
   id?: string
 }): GeneratingSession {
-  const label = (input.title || input.intent || 'Brief design').trim() || 'Brief design'
-  const short = label.length > 18 ? `${label.slice(0, 16)}…` : label
-  const existing = input.id ? loadGeneratingSessions().find((s) => s.id === input.id) : undefined
-  if (existing && existing.phase !== 'revealing') {
-    const refreshed: GeneratingSession = {
-      ...existing,
-      title: label,
-      intent: input.intent.trim() || existing.intent,
-      progress: Math.min(existing.progress, 12),
-      phase: 'generating',
+  return createGeneratingSessionsPack({
+    intent: input.intent,
+    referencePageId: input.referencePageId,
+    titles: [input.title || input.intent || 'Brief design'],
+    baseId: input.id
+  })[0]
+}
+
+/** One skeleton artboard per screen title (new-flow pack). */
+export function createGeneratingSessionsPack(input: {
+  intent: string
+  referencePageId?: string
+  /** Screen titles — length = number of skeletons */
+  titles: string[]
+  /** Primary gen id (Copy AI reserved id) */
+  baseId?: string
+}): GeneratingSession[] {
+  const titles = (input.titles.length ? input.titles : ['Brief design']).map(
+    (t) => t.trim() || 'Brief design'
+  )
+  const baseId = input.baseId || `gen-${Date.now().toString(36)}`
+  const existing = loadGeneratingSessions()
+  const alreadyPack =
+    existing.length === titles.length &&
+    existing[0]?.id === baseId &&
+    existing.every((s) => s.phase !== 'revealing')
+
+  if (alreadyPack) {
+    const refreshed = existing.map((s, i) => ({
+      ...s,
+      title: titles[i] || s.title,
+      intent: input.intent.trim() || s.intent,
+      progress: Math.min(s.progress, 12),
+      phase: 'generating' as const,
       revealFrameId: undefined,
       shortLabel: 'Generating…'
-    }
-    saveGeneratingSessions([refreshed])
+    }))
+    saveGeneratingSessions(refreshed)
     void writeLabStatus({
       status: 'generating',
-      frameId: refreshed.id,
-      message: short,
+      frameId: refreshed[0].id,
+      frameIds: refreshed.map((s) => s.id),
+      message: titles.join(' · '),
       updatedAt: new Date().toISOString()
     })
     return refreshed
   }
-  const session: GeneratingSession = {
-    id: input.id || `gen-${Date.now().toString(36)}`,
-    title: label,
+
+  const now = new Date().toISOString()
+  const sessions: GeneratingSession[] = titles.map((title, i) => ({
+    id: i === 0 ? baseId : `${baseId}-${i}`,
+    title,
     shortLabel: 'Generating…',
     intent: input.intent.trim(),
     referencePageId: input.referencePageId,
-    createdAt: new Date().toISOString(),
+    createdAt: now,
     progress: 6,
     phase: 'generating'
-  }
-  saveGeneratingSessions([session])
+  }))
+  saveGeneratingSessions(sessions)
   void writeLabStatus({
     status: 'generating',
-    frameId: session.id,
-    message: short,
-    updatedAt: session.createdAt
+    frameId: sessions[0].id,
+    frameIds: sessions.map((s) => s.id),
+    message: titles.join(' · '),
+    updatedAt: now
   })
-  return session
+  return sessions
 }
 
 export function setGeneratingProgress(progress: number) {
   const sessions = loadGeneratingSessions()
-  const cur = sessions[0]
-  if (!cur || cur.phase === 'revealing') return
+  if (!sessions.length || sessions.some((s) => s.phase === 'revealing')) return
   const next = Math.max(0, Math.min(92, Math.round(progress)))
-  if (next === cur.progress) return
+  if (sessions.every((s) => s.progress === next)) return
   // Progress-only: don't rebuild board frame list every tick
-  saveGeneratingSessions([{ ...cur, progress: next }], { framesChanged: false })
+  saveGeneratingSessions(
+    sessions.map((s) => ({ ...s, progress: next })),
+    { framesChanged: false }
+  )
 }
 
-/** Crossfade skeleton → real frame inside the same gen artboard. */
+/** Crossfade skeleton(s) → real frame(s) in the same artboard slots. */
 export function beginGeneratingReveal(revealFrameId: string): GeneratingSession | null {
+  return beginGeneratingRevealPack([revealFrameId])[0] || null
+}
+
+/** Pair each skeleton with a ready frame id (same index = same board slot). */
+export function beginGeneratingRevealPack(revealFrameIds: string[]): GeneratingSession[] {
   const sessions = loadGeneratingSessions()
-  const cur = sessions[0]
-  if (!cur) return null
-  const next: GeneratingSession = {
-    ...cur,
-    phase: 'revealing',
+  if (!sessions.length) return []
+  const next = sessions.map((s, i) => ({
+    ...s,
+    phase: 'revealing' as const,
     progress: 100,
-    revealFrameId,
+    revealFrameId: revealFrameIds[i] || revealFrameIds[0],
     shortLabel: 'Ready'
-  }
-  saveGeneratingSessions([next])
+  }))
+  saveGeneratingSessions(next)
   return next
 }
 

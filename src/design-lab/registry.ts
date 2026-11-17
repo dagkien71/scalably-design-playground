@@ -3,6 +3,14 @@ import type { LabFrame } from './types'
 import WelcomeFrame from './frames/WelcomeFrame'
 import TokensShowcaseFrame from './frames/TokensShowcaseFrame'
 import AccountSettingsV2Frame from './frames/AccountSettingsV2Frame'
+import AccountSettingsV3Frame from './frames/AccountSettingsV3Frame'
+import AccountSettingsV4Frame from './frames/AccountSettingsV4Frame'
+import LoginV2Frame from './frames/LoginV2Frame'
+import NotificationsV2Frame from './frames/NotificationsV2Frame'
+import PerkDropTypeFrame from './frames/PerkDropTypeFrame'
+import PerkDropConfigureFrame from './frames/PerkDropConfigureFrame'
+import PerkDropAudienceFrame from './frames/PerkDropAudienceFrame'
+import PerkDropReviewFrame from './frames/PerkDropReviewFrame'
 import ItemDetailV2Frame from './frames/ItemDetailV2Frame'
 import MemberCardListV2Frame from './frames/MemberCardListV2Frame'
 import MgmtProjectsV2Frame from './frames/MgmtProjectsV2Frame'
@@ -24,6 +32,58 @@ export const LAB_FRAMES: LabFrame[] = [
     version: 'v1',
     notes: 'Starter canvas for new UI prompts',
     Component: WelcomeFrame
+  },
+  {
+    id: 'login-v2',
+    title: 'Login v2',
+    shortLabel: 'Login v2',
+    version: 'v2',
+    referencePageId: 'login',
+    notes:
+      'Parity redesign of login — ENG, hero, Email/Password, Forgot, social (LINE/Apple/Google/Discord), Register',
+    Component: LoginV2Frame
+  },
+  {
+    id: 'notifications-v2',
+    title: 'Notifications v2',
+    shortLabel: 'Notifications',
+    version: 'v2',
+    referencePageId: 'auth-notifications',
+    notes:
+      'Parity redesign of auth-notifications — filters, mark all read, list rows, See all',
+    Component: NotificationsV2Frame
+  },
+  {
+    id: 'perk-drop-type',
+    title: 'Perk Drop · Type',
+    shortLabel: 'Drop Type',
+    version: 'v1',
+    notes: 'Create Perk Drop flow · 1/4 choose type',
+    Component: PerkDropTypeFrame
+  },
+  {
+    id: 'perk-drop-configure',
+    title: 'Perk Drop · Configure',
+    shortLabel: 'Drop Config',
+    version: 'v1',
+    notes: 'Create Perk Drop flow · 2/4 configure perk',
+    Component: PerkDropConfigureFrame
+  },
+  {
+    id: 'perk-drop-audience',
+    title: 'Perk Drop · Audience',
+    shortLabel: 'Drop Audience',
+    version: 'v1',
+    notes: 'Create Perk Drop flow · 3/4 audience & schedule',
+    Component: PerkDropAudienceFrame
+  },
+  {
+    id: 'perk-drop-review',
+    title: 'Perk Drop · Review',
+    shortLabel: 'Drop Review',
+    version: 'v1',
+    notes: 'Create Perk Drop flow · 4/4 review & publish',
+    Component: PerkDropReviewFrame
   },
   {
     id: 'tokens-showcase',
@@ -60,6 +120,26 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-settings',
     notes: 'Brief redesign — TabItem, Card, AvatarGroup, Button, LoadingSpinner, LabModal',
     Component: AccountSettingsV2Frame
+  },
+  {
+    id: 'account-settings-v3',
+    title: 'Account Settings v3',
+    shortLabel: 'Settings v3',
+    version: 'v3',
+    referencePageId: 'auth-settings',
+    notes:
+      'Brief redesign — Tabs + TabItem, Card, AvatarGroup, Button, LoadingSpinner, LabModal · interactive',
+    Component: AccountSettingsV3Frame
+  },
+  {
+    id: 'account-settings-v4',
+    title: 'Account Settings v4',
+    shortLabel: 'Settings v4',
+    version: 'v4',
+    referencePageId: 'auth-settings',
+    notes:
+      'Parity redesign of auth-settings — close to original IA; Brief colors + Tabs/TabItem/Card/AvatarGroup/Button/LoadingSpinner/LabModal',
+    Component: AccountSettingsV4Frame
   },
   {
     id: 'mgmt-projects-v2',
@@ -130,22 +210,40 @@ function applyRename(frame: LabFrame): LabFrame {
   return { ...frame, title: rename.title, shortLabel: rename.shortLabel }
 }
 
-/** Generating + forks + duplicates + static, with rename/hide applied. */
-export function getAllLabFrames(): LabFrame[] {
+/**
+ * Generating + forks + duplicates + static, with rename/hide applied.
+ * While a skeleton is revealing into a ready frame, hide that ready id from the
+ * board so it only appears in the skeleton slot (avoids a second artboard jump).
+ */
+export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabFrame[] {
   const hidden = new Set(loadFrameMeta().hidden)
+  const sessions = loadGeneratingSessions()
+  const revealingInto = new Set(
+    sessions
+      .map((s) => s.revealFrameId)
+      .filter((id): id is string => Boolean(id))
+  )
+  const suppressReveal =
+    !opts?.includeRevealTargets && revealingInto.size > 0
+      ? (id: string) => revealingInto.has(id)
+      : () => false
+
   const generating = generatingAsFrames()
-  const staticVisible = LAB_FRAMES.filter((f) => !hidden.has(f.id)).map(applyRename)
+  const staticVisible = LAB_FRAMES.filter(
+    (f) => !hidden.has(f.id) && !suppressReveal(f.id)
+  ).map(applyRename)
   const dups = duplicatesAsFrames()
-    .filter((f) => !hidden.has(f.id))
+    .filter((f) => !hidden.has(f.id) && !suppressReveal(f.id))
     .map(applyRename)
   const forks = forksAsFrames()
-    .filter((f) => !hidden.has(f.id))
+    .filter((f) => !hidden.has(f.id) && !suppressReveal(f.id))
     .map(applyRename)
   return [...generating, ...forks, ...dups, ...staticVisible]
 }
 
 export function getLabFrame(id: string | null | undefined): LabFrame {
-  const all = getAllLabFrames()
+  // Resolve reveal targets even while hidden from the board list
+  const all = getAllLabFrames({ includeRevealTargets: true })
   return all.find((f) => f.id === id) || getAllLabFrames()[0] || LAB_FRAMES[0]
 }
 

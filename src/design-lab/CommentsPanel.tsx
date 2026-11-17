@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Check, MessageSquare, Trash2 } from 'lucide-react'
+import { Check, MessageSquare, Trash2, X } from 'lucide-react'
 import type { LabComment } from './comments'
 import { Avatar, resolveAuthor } from './avatar'
 
@@ -21,9 +21,17 @@ interface Props {
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onResolve: (id: string, resolved: boolean) => void
+  onClose?: () => void
 }
 
-export function CommentsPanel({ comments, activeId, onSelect, onDelete, onResolve }: Props) {
+export function CommentsPanel({
+  comments,
+  activeId,
+  onSelect,
+  onDelete,
+  onResolve,
+  onClose
+}: Props) {
   const [filter, setFilter] = useState<Filter>('open')
 
   const indexed = useMemo(
@@ -49,12 +57,22 @@ export function CommentsPanel({ comments, activeId, onSelect, onDelete, onResolv
           <h2 className="text-[13px] font-semibold" style={{ color: 'var(--chrome-text)' }}>
             Comments
           </h2>
-          <span
-            className="ml-auto text-[11px] tabular-nums"
-            style={{ color: 'var(--chrome-text-3)' }}
-          >
+          <span className="text-[11px] tabular-nums" style={{ color: 'var(--chrome-text-3)' }}>
             {comments.length}
           </span>
+          {onClose ? (
+            <button
+              type="button"
+              className="ml-auto w-7 h-7 rounded-md inline-flex items-center justify-center hover:opacity-80"
+              style={{ color: 'var(--chrome-text-2)' }}
+              title="Đóng sidebar"
+              onClick={onClose}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <span className="ml-auto" />
+          )}
         </div>
         <div className="lab-chrome-seg flex gap-1 p-0.5 rounded-lg">
           {(

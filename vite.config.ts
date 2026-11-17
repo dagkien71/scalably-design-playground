@@ -2,10 +2,11 @@ import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { briefSyncPlugin } from './plugins/brief-sync'
+import { presencePlugin } from './plugins/presence'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), briefSyncPlugin()],
+  plugins: [react(), briefSyncPlugin(), presencePlugin()],
   server: {
     port: 5173,
     host: true,

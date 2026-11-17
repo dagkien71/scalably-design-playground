@@ -4,14 +4,17 @@ import {
   ChevronDown,
   ClipboardCopy,
   ImagePlus,
-  Link2,
+  Monitor,
+  MousePointerClick,
   Pin,
   Plus,
+  RefreshCw,
   Search,
-  StickyNote,
+  Smartphone,
+  SquarePlus,
+  Tablet,
   Trash2,
-  X,
-  Package
+  X
 } from 'lucide-react'
 import { useBrief } from './BriefContext'
 import { BRIEF_COMPONENT_CATALOG, SCALABLY_PALETTE } from './catalog'
@@ -22,7 +25,13 @@ import {
   type BriefSectionId,
   type BriefSectionOpenMap
 } from './sectionPrefs'
-import { BRIEF_FLOW_META, type BriefFlowId, type BriefItem } from './types'
+import {
+  BRIEF_FLOW_META,
+  BRIEF_VIEWPORT_IDS,
+  BRIEF_VIEWPORT_META,
+  normalizeBriefViewports,
+  type BriefItem
+} from './types'
 import { appendPromptHistory, newPromptHistoryId } from './promptHistory'
 import type { StudioMode } from '../components/FastPageNavigator'
 import './brief.css'
@@ -104,8 +113,6 @@ function itemChipTitle(item: BriefItem): string {
       return `${item.title} · ${item.frameId}`
     case 'image':
       return item.alt || item.title
-    case 'link':
-      return item.url
     default:
       return item.detail ? `${item.title} — ${item.detail}` : item.title
   }
@@ -149,8 +156,6 @@ const KIND_ORDER: BriefItem['kind'][] = [
   'component',
   'image',
   'token',
-  'link',
-  'note',
   'goal'
 ]
 
@@ -175,7 +180,7 @@ function fileToBriefImage(
       title: label,
       src: url,
       alt: label,
-      detail: 'Ảnh lớn (blob session). Nên dùng URL công khai nếu AI cần xem lâu dài.'
+      detail: 'Large image (session blob). Prefer a public URL if AI needs lasting access.'
     })
     return
   }
@@ -208,6 +213,9 @@ export function BriefTray({
     setIntent,
     setFlow,
     setInteractive,
+    toggleViewport,
+    addScreen,
+    removeScreen,
     addItem,
     removeItem,
     clearItems,
@@ -220,17 +228,16 @@ export function BriefTray({
   } = useBrief()
 
   const [copied, setCopied] = useState(false)
-  const [copiedWeak, setCopiedWeak] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const weakIntent = isWeakBriefIntent(brief.intent)
-  const [noteText, setNoteText] = useState('')
-  const [linkUrl, setLinkUrl] = useState('')
+  const [customHex, setCustomHex] = useState('#36499B')
+  const [customHexError, setCustomHexError] = useState(false)
+  const [screenDraft, setScreenDraft] = useState('')
   const [compQuery, setCompQuery] = useState('')
   const [pasteFlash, setPasteFlash] = useState(false)
-  const [dragOver, setDragOver] = useState(false)
+  const [intentDragOver, setIntentDragOver] = useState(false)
   const [sectionOpen, setSectionOpen] = useState<BriefSectionOpenMap>(() => loadBriefSectionPrefs())
   const fileRef = useRef<HTMLInputElement>(null)
-  const pasteRef = useRef<HTMLDivElement>(null)
 
   const toggleSection = useCallback((id: BriefSectionId) => {
     setSectionOpen((prev) => {
@@ -276,12 +283,8 @@ export function BriefTray({
     return set
   }, [brief.items])
 
-  const imageCount = useMemo(
-    () => brief.items.filter((i) => i.kind === 'image').length,
-    [brief.items]
-  )
-  const noteLinkCount = useMemo(
-    () => brief.items.filter((i) => i.kind === 'note' || i.kind === 'link').length,
+  const intentImages = useMemo(
+    () => brief.items.filter((i) => i.kind === 'image'),
     [brief.items]
   )
   const baseCount = useMemo(
@@ -316,11 +319,7 @@ export function BriefTray({
     })
     if (ok) {
       setCopied(true)
-      setCopiedWeak(weakIntent)
-      window.setTimeout(() => {
-        setCopied(false)
-        setCopiedWeak(false)
-      }, weakIntent ? 2800 : 2200)
+      window.setTimeout(() => setCopied(false), 1800)
     }
   }
 
@@ -343,6 +342,34 @@ export function BriefTray({
     })
   }
 
+  const parseHexColor = (raw: string): string | null => {
+    const t = raw.trim()
+    const m = t.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
+    if (!m) return null
+    let h = m[1]
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('')
+    return `#${h.toUpperCase()}`
+  }
+
+  const addCustomHexColor = () => {
+    const hex = parseHexColor(customHex)
+    if (!hex) {
+      setCustomHexError(true)
+      return
+    }
+    setCustomHexError(false)
+    setCustomHex(hex)
+    const existing = brief.items.find(
+      (i) => i.kind === 'color' && i.hex.toUpperCase() === hex
+    )
+    if (existing) {
+      removeItem(existing.id)
+      return
+    }
+    const known = SCALABLY_PALETTE.find((c) => c.hex.toUpperCase() === hex)
+    addPaletteColor(hex, known?.name || 'Custom color', known?.role || 'custom')
+  }
+
   const toggleComponent = (name: string) => {
     const existing = brief.items.find((i) => i.kind === 'component' && i.componentName === name)
     if (existing) {
@@ -355,20 +382,6 @@ export function BriefTray({
       componentName: name,
       title: name
     })
-  }
-
-  const addNote = () => {
-    const t = noteText.trim()
-    if (!t) return
-    addItem({ kind: 'note', title: t })
-    setNoteText('')
-  }
-
-  const addLink = () => {
-    const u = linkUrl.trim()
-    if (!u) return
-    addItem({ kind: 'link', title: 'Reference link', url: u })
-    setLinkUrl('')
   }
 
   const ingestClipboardOrFiles = async (files: FileList | File[] | null, clipboardItems?: DataTransferItemList) => {
@@ -418,27 +431,15 @@ export function BriefTray({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, brief.items])
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="brief-fab"
-        onClick={() => setOpen(true)}
-        title="Open Design Brief"
-      >
-        <Package className="w-4 h-4" />
-        <span>Brief</span>
-        {itemCount > 0 ? <span className="brief-fab-count">{itemCount}</span> : null}
-      </button>
-    )
-  }
+  // Open via Studio toolbar Brief control — no floating FAB
+  if (!open) return null
 
   return (
     <aside className="brief-tray" aria-label="Design Brief">
       <header className="brief-tray-header">
         <div>
           <p className="brief-eyebrow">Design Brief</p>
-          <h2>Intent pack for AI</h2>
+          <h2>Brief</h2>
         </div>
         <button type="button" className="brief-icon-btn" onClick={() => setOpen(false)} title="Close">
           <X className="w-4 h-4" />
@@ -449,26 +450,101 @@ export function BriefTray({
         <BriefSection
           id="intent"
           title="Intent"
-          badge={weakIntent ? 'thin' : brief.intent.trim() ? 'ok' : undefined}
+          badge={
+            weakIntent
+              ? 'thin'
+              : brief.intent.trim() || intentImages.length
+                ? 'ok'
+                : undefined
+          }
           open={sectionOpen.intent}
           onToggle={toggleSection}
         >
           <label className="brief-label brief-label-inline" htmlFor="brief-intent">
-            Outcome cụ thể (1–3 câu)
+            What should change
           </label>
-          <textarea
-            id="brief-intent"
-            className={`brief-intent${weakIntent ? ' is-weak' : ''}`}
-            rows={3}
-            placeholder="VD: Làm lại Projects tab — table list + Create Project wizard 3 bước; giữ passes/gifts/products; dùng primary Brand."
-            value={brief.intent}
-            onChange={(e) => setIntent(e.target.value)}
-          />
-          {weakIntent ? (
-            <p className="brief-hint brief-hint-warn">
-              Intent còn mỏng — AI sẽ đoán layout. Thêm giữ/bỏ gì từ màn gốc + kết quả mong muốn.
-            </p>
-          ) : null}
+          <div
+            className={`brief-intent-composer${intentDragOver ? ' is-drag' : ''}${
+              pasteFlash ? ' is-flash' : ''
+            }`}
+            onDragEnter={(e) => {
+              e.preventDefault()
+              setIntentDragOver(true)
+            }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIntentDragOver(true)
+            }}
+            onDragLeave={() => setIntentDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setIntentDragOver(false)
+              void ingestClipboardOrFiles(e.dataTransfer.files)
+            }}
+          >
+            <textarea
+              id="brief-intent"
+              className="brief-intent brief-intent-field"
+              rows={3}
+              placeholder="e.g. Projects tab → table + create wizard; keep passes/gifts"
+              value={brief.intent}
+              onChange={(e) => setIntent(e.target.value)}
+              onPaste={(e) => {
+                const cd = e.clipboardData
+                if (!cd) return
+                const hasImage =
+                  (cd.files && Array.from(cd.files).some((f) => f.type.startsWith('image/'))) ||
+                  Array.from(cd.items || []).some((i) => i.type.startsWith('image/'))
+                if (!hasImage) return
+                void ingestClipboardOrFiles(cd.files, cd.items)
+                const text = cd.getData('text/plain')
+                if (!text) e.preventDefault()
+              }}
+            />
+            {intentImages.length ? (
+              <div className="brief-intent-thumbs">
+                {intentImages.map((img) =>
+                  img.kind === 'image' ? (
+                    <div key={img.id} className="brief-intent-thumb">
+                      <img src={img.src} alt={img.alt || img.title} />
+                      <button
+                        type="button"
+                        className="brief-intent-thumb-x"
+                        title="Remove image"
+                        onClick={() => removeItem(img.id)}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : null
+                )}
+              </div>
+            ) : null}
+            <div className="brief-intent-toolbar">
+              <button
+                type="button"
+                className="brief-text-btn"
+                onClick={() => fileRef.current?.click()}
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                Image
+              </button>
+              <span className="brief-intent-toolbar-hint">
+                {intentImages.length ? `${intentImages.length}` : 'Paste / drop'}
+              </span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                multiple
+                onChange={(e) => {
+                  void ingestClipboardOrFiles(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </div>
         </BriefSection>
 
         <BriefSection
@@ -478,36 +554,115 @@ export function BriefTray({
           open={sectionOpen.flow}
           onToggle={toggleSection}
         >
-          <div className="brief-flow-grid">
-            {(Object.keys(BRIEF_FLOW_META) as BriefFlowId[]).map((id) => {
-              const meta = BRIEF_FLOW_META[id]
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`brief-flow ${brief.flow === id ? 'is-active' : ''}`}
-                  onClick={() => setFlow(id)}
-                  title={meta.hint}
-                >
-                  {meta.label}
-                </button>
-              )
-            })}
+          <div className="brief-flow-bar">
+            <div className="brief-flow-seg" role="group" aria-label="Flow">
+              <button
+                type="button"
+                className={`brief-flow-seg-btn ${brief.flow === 'redesign-page' ? 'is-active' : ''}`}
+                onClick={() => setFlow('redesign-page')}
+                title={BRIEF_FLOW_META['redesign-page'].hint}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Redesign</span>
+              </button>
+              <button
+                type="button"
+                className={`brief-flow-seg-btn ${brief.flow === 'new-screen' ? 'is-active' : ''}`}
+                onClick={() => setFlow('new-screen')}
+                title={BRIEF_FLOW_META['new-screen'].hint}
+              >
+                <SquarePlus className="w-3.5 h-3.5" />
+                <span>New</span>
+              </button>
+            </div>
+
+            <div className="brief-flow-tools">
+              <button
+                type="button"
+                className={`brief-flow-icon-btn ${brief.interactive ? 'is-on' : ''}`}
+                aria-pressed={Boolean(brief.interactive)}
+                title="Wire controls"
+                onClick={() => setInteractive(!brief.interactive)}
+              >
+                <MousePointerClick className="w-3.5 h-3.5" />
+              </button>
+              <span className="brief-flow-tools-divider" aria-hidden />
+              {BRIEF_VIEWPORT_IDS.map((id) => {
+                const on = normalizeBriefViewports(brief.viewports).includes(id)
+                const Icon = id === 'desktop' ? Monitor : id === 'mobile' ? Smartphone : Tablet
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`brief-flow-icon-btn ${on ? 'is-on' : ''}`}
+                    aria-pressed={on}
+                    title={`${BRIEF_VIEWPORT_META[id].label} · ${BRIEF_VIEWPORT_META[id].labHint}`}
+                    onClick={() => toggleViewport(id)}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <p className="brief-hint">{BRIEF_FLOW_META[brief.flow].hint}</p>
+
+          {brief.flow === 'new-screen' ? (
+            <div className="brief-screens">
+              <div className="brief-screens-list">
+                {(brief.screens || []).map((title, index) => (
+                  <span key={title} className="brief-screen-chip">
+                    <em>{index + 1}</em>
+                    {title}
+                    <button
+                      type="button"
+                      className="brief-screen-chip-x"
+                      title="Remove"
+                      onClick={() => removeScreen(title)}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="brief-quick-row">
+                <input
+                  className="brief-input"
+                  value={screenDraft}
+                  onChange={(e) => setScreenDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return
+                    addScreen(screenDraft)
+                    setScreenDraft('')
+                  }}
+                  placeholder="Screen name · Enter"
+                />
+                <button
+                  type="button"
+                  className="brief-mini-btn"
+                  title="Add screen"
+                  onClick={() => {
+                    addScreen(screenDraft)
+                    setScreenDraft('')
+                  }}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : null}
         </BriefSection>
 
         {(studioMode === 'reference' || studioMode === 'lab') && (
           <BriefSection
             id="base"
-            title="Base screen"
+            title="Base screens"
             badge={baseCount || undefined}
             open={sectionOpen.base}
             onToggle={toggleSection}
           >
-            <p className="brief-hint brief-hint-tight">
-              Attach the screen you are viewing so AI redesigns from it.
-            </p>
+            {brief.flow === 'new-screen' ? (
+              <p className="brief-hint brief-hint-tight">Optional · pattern only</p>
+            ) : null}
             {studioMode === 'reference' && activePageId ? (
               <button
                 type="button"
@@ -591,7 +746,6 @@ export function BriefTray({
           open={sectionOpen.colors}
           onToggle={toggleSection}
         >
-          <p className="brief-hint brief-hint-tight">Tap a swatch to add — tap again to remove.</p>
           <div className="brief-palette">
             {SCALABLY_PALETTE.map((c) => {
               const on = selectedColors.has(c.hex.toUpperCase())
@@ -617,6 +771,47 @@ export function BriefTray({
                 </button>
               )
             })}
+          </div>
+          <div className="brief-quick brief-color-custom">
+            <div className="brief-quick-row">
+              <input
+                type="color"
+                value={parseHexColor(customHex) || '#36499B'}
+                aria-label="Pick color"
+                onChange={(e) => {
+                  setCustomHex(e.target.value.toUpperCase())
+                  setCustomHexError(false)
+                }}
+              />
+              <input
+                className={`brief-input ${customHexError ? 'is-weak' : ''}`}
+                value={customHex}
+                onChange={(e) => {
+                  setCustomHex(e.target.value)
+                  setCustomHexError(false)
+                }}
+                onBlur={() => {
+                  const hex = parseHexColor(customHex)
+                  if (hex) setCustomHex(hex)
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && addCustomHexColor()}
+                placeholder="#36499B"
+                spellCheck={false}
+                aria-label="Hex color"
+              />
+              <button
+                type="button"
+                className="brief-mini-btn"
+                onClick={addCustomHexColor}
+                title="Add hex color"
+                aria-label="Add hex color"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {customHexError ? (
+              <p className="brief-hint brief-hint-warn brief-hint-tight">Invalid hex</p>
+            ) : null}
           </div>
         </BriefSection>
 
@@ -659,125 +854,6 @@ export function BriefTray({
         </BriefSection>
 
         <BriefSection
-          id="images"
-          title="Reference images"
-          badge={imageCount || undefined}
-          open={sectionOpen.images}
-          onToggle={toggleSection}
-        >
-          <div
-            ref={pasteRef}
-            className={`brief-paste ${dragOver ? 'is-drag' : ''} ${pasteFlash ? 'is-flash' : ''}`}
-            tabIndex={0}
-            onClick={() => pasteRef.current?.focus()}
-            onDragEnter={(e) => {
-              e.preventDefault()
-              setDragOver(true)
-            }}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragOver(true)
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setDragOver(false)
-              void ingestClipboardOrFiles(e.dataTransfer.files)
-            }}
-            onPaste={(e) => {
-              e.preventDefault()
-              void ingestClipboardOrFiles(e.clipboardData.files, e.clipboardData.items)
-            }}
-          >
-            <ImagePlus className="w-5 h-5 opacity-50" />
-            <p className="brief-paste-title">Paste image here</p>
-            <p className="brief-paste-hint">Ctrl / ⌘ + V · drag & drop · or browse</p>
-            <button
-              type="button"
-              className="brief-mini-btn brief-mini-wide"
-              onClick={(e) => {
-                e.stopPropagation()
-                fileRef.current?.click()
-              }}
-            >
-              Choose file
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              multiple
-              onChange={(e) => {
-                void ingestClipboardOrFiles(e.target.files)
-                e.target.value = ''
-              }}
-            />
-          </div>
-        </BriefSection>
-
-        <BriefSection
-          id="notes"
-          title="Notes & links"
-          badge={noteLinkCount || undefined}
-          open={sectionOpen.notes}
-          onToggle={toggleSection}
-        >
-          <div className="brief-quick">
-            <div className="brief-quick-row">
-              <StickyNote className="w-3.5 h-3.5 opacity-60" />
-              <input
-                className="brief-input"
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addNote()}
-                placeholder="Constraint / note…"
-              />
-              <button type="button" className="brief-mini-btn" onClick={addNote}>
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            <div className="brief-quick-row">
-              <Link2 className="w-3.5 h-3.5 opacity-60" />
-              <input
-                className="brief-input"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addLink()}
-                placeholder="https://…"
-              />
-              <button type="button" className="brief-mini-btn" onClick={addLink}>
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </BriefSection>
-
-        <BriefSection
-          id="options"
-          title="Options"
-          badge={brief.interactive ? 'interactive' : undefined}
-          open={sectionOpen.options}
-          onToggle={toggleSection}
-        >
-          <label className="brief-check">
-            <input
-              type="checkbox"
-              checked={Boolean(brief.interactive)}
-              onChange={(e) => setInteractive(e.target.checked)}
-            />
-            <span>
-              <strong>Interactive UI</strong>
-              <span className="brief-check-sub">
-                {brief.interactive
-                  ? 'AI sẽ wire state thật (modal, form, pagination…).'
-                  : 'Mock visual là đủ — control có thể không bấm được.'}
-              </span>
-            </span>
-          </label>
-        </BriefSection>
-
-        <BriefSection
           id="collected"
           title="Collected"
           badge={itemCount || undefined}
@@ -786,7 +862,7 @@ export function BriefTray({
         >
           <div className="brief-items-head">
             <span className="brief-hint" style={{ margin: 0 }}>
-              Items in this Brief
+              In Brief
             </span>
             {itemCount > 0 ? (
               <button type="button" className="brief-text-btn" onClick={clearItems}>
@@ -795,10 +871,7 @@ export function BriefTray({
             ) : null}
           </div>
           {ordered.length === 0 ? (
-            <p className="brief-empty">
-              Empty. Add a base screen, Scalably colors, components, or paste images — then Copy AI
-              prompt.
-            </p>
+            <p className="brief-empty">Nothing collected yet</p>
           ) : (
             <div className="brief-collected">
               {groupedCollected.map((group) => (
@@ -830,30 +903,24 @@ export function BriefTray({
             type="button"
             className="brief-primary"
             onClick={handleCopy}
-            title="Chỉ copy prompt + ghi history (queued). Skeleton chỉ chạy khi AI bắt đầu làm."
+            title="Copy prompt (queued until AI starts)"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
-            {copied
-              ? copiedWeak
-                ? 'Copied · paste vào Cursor'
-                : 'Copied'
-              : 'Copy AI prompt'}
+            {copied ? 'Copied' : 'Copy AI prompt'}
           </button>
           <button
             type="button"
             className="brief-secondary"
             onClick={requestClearAll}
             disabled={!brief.intent.trim() && itemCount === 0 && !brief.interactive}
-            title="Xóa toàn bộ Intent + items trong Brief"
+            title="Clear Brief"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Clear all
           </button>
         </div>
         <p className="brief-saved">
-          {savedAt
-            ? `Saved on this browser · ${new Date(savedAt).toLocaleString()}`
-            : 'Saves automatically on this browser'}
+          {savedAt ? `Saved · ${new Date(savedAt).toLocaleString()}` : 'Autosave'}
         </p>
       </footer>
 
@@ -861,11 +928,9 @@ export function BriefTray({
         <div className="brief-confirm" role="dialog" aria-modal="true" aria-labelledby="brief-clear-title">
           <div className="brief-confirm-card">
             <p id="brief-clear-title" className="brief-confirm-title">
-              Clear all Brief?
+              Clear Brief?
             </p>
-            <p className="brief-confirm-body">
-              Xóa Intent, toàn bộ items đã chọn, và tắt Interactive. Không hoàn tác được.
-            </p>
+            <p className="brief-confirm-body">Cannot undo.</p>
             <div className="brief-confirm-actions">
               <button type="button" className="brief-secondary" onClick={() => setConfirmClear(false)}>
                 Cancel

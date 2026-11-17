@@ -9,22 +9,30 @@ import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
 import { getAllLabFrames, isLabFrameId, LAB_FRAMES } from './design-lab/registry'
 import {
-  beginGeneratingReveal,
+  beginGeneratingRevealPack,
   clearGeneratingSessions,
-  createGeneratingSession,
+  createGeneratingSessionsPack,
   fetchLabStatus,
   LAB_ARTBOARD_SWAP,
   LAB_GENERATING_CHANGED,
   loadGeneratingSessions,
   writeLabStatus
 } from './design-lab/generating'
-import { layoutBoardArtboards } from './design-lab/boardLayout'
+import { LAB_FRAMES_CHANGED } from './design-lab/frameMeta'
+import { layoutBoardArtboards, pinArtboardSwap } from './design-lab/boardLayout'
+import {
+  applyFlowConnectorsFromStatus,
+  type StatusConnector
+} from './design-lab/connectors'
+import { loadBrief } from './brief/store'
 import {
   fetchPromptLatest,
   patchPromptHistoryStatus,
   PROMPT_HISTORY_CHANGED
 } from './brief/promptHistory'
 import { BriefProvider, BriefTray } from './brief'
+import { PresenceProvider, usePresenceOptional } from './presence/PresenceContext'
+import { PresenceBar, PresenceCursors } from './presence/PresenceUI'
 
 /** Heavy @scalably/ui catalog — only load when Studio · UI is open */
 const ScalablyUiKit = lazy(() => import('./ui-kit/ScalablyUiKit'))
@@ -306,6 +314,27 @@ function resolvePageHtml(
   return map[pageId]
 }
 
+/** Push Studio location into presence so peers see where you are. */
+function PresenceViewSync({
+  studioMode,
+  activePage,
+  labFrameId
+}: {
+  studioMode: StudioMode
+  activePage: PageId
+  labFrameId: string
+}) {
+  const presence = usePresenceOptional()
+  useEffect(() => {
+    presence?.setViewMeta({
+      mode: studioMode,
+      page: activePage,
+      frameId: studioMode === 'lab' ? labFrameId : undefined
+    })
+  }, [presence, studioMode, activePage, labFrameId])
+  return null
+}
+
 export function App() {
   // Default to Logged In (Admin / TADA) so all features and pages are immediately accessible
   const [role, setRole] = useState<UserRole>('admin')
@@ -345,14 +374,28 @@ export function App() {
   const forkHistoryRef = useRef<Record<string, PageId[]>>({})
   const [, bumpForks] = useState(0)
 
+  // Keep Studio Lab chips in sync when board rename / hide / duplicate / fork changes
+  useEffect(() => {
+    const bump = () => bumpForks((n) => n + 1)
+    window.addEventListener(LAB_FRAMES_CHANGED, bump)
+    window.addEventListener(LAB_GENERATING_CHANGED, bump)
+    return () => {
+      window.removeEventListener(LAB_FRAMES_CHANGED, bump)
+      window.removeEventListener(LAB_GENERATING_CHANGED, bump)
+    }
+  }, [])
+
   const isLoggedIn = role !== 'guest'
 
   const goLabFrame = (id: string) => {
-    setLabFrameId(id)
+    // Prefer visible frames only — deleted/hidden ids fall back to first board frame
+    const visible = getAllLabFrames()
+    const nextId = visible.some((f) => f.id === id) ? id : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+    setLabFrameId(nextId)
     setStudioMode('lab')
-    const next = `#lab/${id}`
+    const next = `#lab/${nextId}`
     if (window.location.hash !== next) {
-      window.history.pushState({ studioMode: 'lab', labFrameId: id }, '', next)
+      window.history.pushState({ studioMode: 'lab', labFrameId: nextId }, '', next)
     }
   }
 
@@ -369,22 +412,44 @@ export function App() {
     let lastGeneratingAt = ''
     let revealTimer: number | null = null
 
-    const finalizeReveal = (genId: string, readyFrameId: string) => {
+    const finalizeReveal = (
+      readyFrameId: string,
+      readyFrameIds?: string[],
+      connectors?: StatusConnector[]
+    ) => {
       const width = 1280
       const height = 900
+      const gens = loadGeneratingSessions()
       const before = layoutBoardArtboards(getAllLabFrames(), width, height)
-      const fromX = before.find((l) => l.id === genId)?.x ?? 80
+      const genIds = gens.map((g) => g.id)
+      const toIds =
+        readyFrameIds && readyFrameIds.length
+          ? readyFrameIds
+          : [readyFrameId]
+      // Keep results on the same canvas slots as their skeletons
+      pinArtboardSwap(genIds, toIds, before)
+      const fromX = before.find((l) => l.id === genIds[0])?.x ?? 80
       clearGeneratingSessions()
       bumpForks((n) => n + 1)
+      applyFlowConnectorsFromStatus(connectors, toIds)
       const after = layoutBoardArtboards(getAllLabFrames(), width, height)
       const toX = after.find((l) => l.id === readyFrameId)?.x ?? fromX
       window.dispatchEvent(
         new CustomEvent(LAB_ARTBOARD_SWAP, {
-          detail: { fromId: genId, toId: readyFrameId, fromX, toX }
+          detail: {
+            fromId: genIds[0],
+            toId: readyFrameId,
+            fromX,
+            toX
+          }
         })
       )
       goLabFrame(readyFrameId)
-      void writeLabStatus({ status: 'idle', frameId: readyFrameId })
+      void writeLabStatus({
+        status: 'idle',
+        frameId: readyFrameId,
+        frameIds: toIds
+      })
     }
 
     const tick = async () => {
@@ -392,33 +457,45 @@ export function App() {
       const status = await fetchLabStatus()
       if (cancelled || !status) return
 
-      // AI started → show skeleton (not on Copy / queued)
+      // AI started → show skeleton(s) (not on Copy / queued)
       if (status.status === 'generating') {
         const key = latest?.id || status.frameId || 'generating'
-        const already = loadGeneratingSessions()[0]
-        if (key !== lastGeneratingAt && !already) {
+        const already = loadGeneratingSessions()
+        if (key !== lastGeneratingAt && !already.length) {
           lastGeneratingAt = key
-          const openId = createGeneratingSession({
-            id:
+          const brief = loadBrief()
+          const screenTitles =
+            brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
+              ? brief.screens!
+              : [
+                  latest?.intent ||
+                    status.message ||
+                    (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+                ]
+          const pack = createGeneratingSessionsPack({
+            baseId:
               (status.frameId && String(status.frameId).startsWith('gen-')
                 ? status.frameId
                 : latest?.generatingFrameId) || undefined,
-            intent: latest?.intent || status.message || 'Brief design',
-            title: latest?.intent || status.message || 'Brief design'
-          }).id
+            intent: latest?.intent || brief.intent || status.message || 'Brief design',
+            titles: screenTitles
+          })
           bumpForks((n) => n + 1)
-          goLabFrame(openId)
+          goLabFrame(pack[0].id)
           if (latest?.id && (latest.status === 'queued' || latest.status === 'pending')) {
             void patchPromptHistoryStatus(latest.id, 'active')
           }
-        } else if (already?.phase === 'generating') {
-          // Keep designer on the skeleton artboard if they navigated away
+        } else if (already.some((s) => s.phase === 'generating')) {
+          // Keep designer on a skeleton artboard if they navigated away
           lastGeneratingAt = key
         }
       }
 
-      if (status.status === 'ready' && status.frameId) {
-        const stamp = status.updatedAt || status.frameId
+      const readyFrameId =
+        status.frameId ||
+        (Array.isArray(status.frameIds) ? status.frameIds.find(Boolean) : undefined)
+      if (status.status === 'ready' && readyFrameId) {
+        const stamp = status.updatedAt || readyFrameId
         if (stamp === lastReadyAt) return
         lastReadyAt = stamp
         if (
@@ -428,29 +505,41 @@ export function App() {
             latest.status === 'active')
         ) {
           void patchPromptHistoryStatus(latest.id, 'done', {
-            labFrameId: status.frameId,
+            labFrameId: readyFrameId,
             message: status.message
           })
         }
 
-        const genId = loadGeneratingSessions()[0]?.id
+        const gens = loadGeneratingSessions()
+        const genId = gens[0]?.id
+        const packIds =
+          Array.isArray(status.frameIds) && status.frameIds.length
+            ? status.frameIds
+            : [readyFrameId]
         if (!genId) {
           // Agent skipped skeleton — open ready frame directly
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
-          goLabFrame(status.frameId)
-          void writeLabStatus({ status: 'idle', frameId: status.frameId, message: status.message })
+          applyFlowConnectorsFromStatus(status.connectors, packIds)
+          goLabFrame(readyFrameId)
+          void writeLabStatus({
+            status: 'idle',
+            frameId: readyFrameId,
+            frameIds: packIds,
+            message: status.message
+          })
           return
         }
 
-        const revealed = beginGeneratingReveal(status.frameId)
+        const revealed = beginGeneratingRevealPack(packIds)
         bumpForks((n) => n + 1)
-        if (revealed?.id) goLabFrame(revealed.id)
+        if (revealed[0]?.id) goLabFrame(revealed[0].id)
+        const readyConnectors = status.connectors
 
         if (revealTimer != null) window.clearTimeout(revealTimer)
         revealTimer = window.setTimeout(() => {
           if (cancelled) return
-          finalizeReveal(genId || revealed?.id || `gen-done`, status.frameId!)
+          finalizeReveal(readyFrameId, packIds, readyConnectors)
         }, 780)
       }
     }
@@ -777,6 +866,7 @@ export function App() {
 
   return (
     <BriefProvider>
+    <PresenceProvider>
     <LabBridgeProvider
       value={{
         isLoggedIn,
@@ -787,6 +877,13 @@ export function App() {
         onLogout: () => setRole('guest')
       }}
     >
+      <PresenceViewSync
+        studioMode={studioMode}
+        activePage={activePage}
+        labFrameId={labFrameId}
+      />
+      <PresenceBar />
+      <PresenceCursors />
       <div
         className={
           studioMode === 'ui'
@@ -864,6 +961,7 @@ export function App() {
         />
       </div>
     </LabBridgeProvider>
+    </PresenceProvider>
     </BriefProvider>
   )
 }

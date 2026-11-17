@@ -3,12 +3,9 @@
 export type BriefSectionId =
   | 'intent'
   | 'flow'
-  | 'options'
   | 'base'
   | 'colors'
   | 'components'
-  | 'images'
-  | 'notes'
   | 'collected'
 
 export type BriefSectionOpenMap = Record<BriefSectionId, boolean>
@@ -19,12 +16,9 @@ const KEY = 'scalably-design-brief-sections'
 export const BRIEF_SECTION_DEFAULTS: BriefSectionOpenMap = {
   intent: true,
   flow: true,
-  options: true,
   base: true,
   colors: true,
   components: true,
-  images: false,
-  notes: false,
   collected: true
 }
 
@@ -32,8 +26,18 @@ export function loadBriefSectionPrefs(): BriefSectionOpenMap {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return { ...BRIEF_SECTION_DEFAULTS }
-    const parsed = JSON.parse(raw) as Partial<BriefSectionOpenMap>
-    return { ...BRIEF_SECTION_DEFAULTS, ...parsed }
+    const parsed = JSON.parse(raw) as Partial<BriefSectionOpenMap> & {
+      notes?: boolean
+      images?: boolean
+      options?: boolean
+    }
+    const {
+      notes: _droppedNotes,
+      images: _droppedImages,
+      options: _droppedOptions,
+      ...rest
+    } = parsed
+    return { ...BRIEF_SECTION_DEFAULTS, ...rest }
   } catch {
     return { ...BRIEF_SECTION_DEFAULTS }
   }

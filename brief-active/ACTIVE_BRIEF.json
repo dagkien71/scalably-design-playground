@@ -1,9 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-17T12:43:30.238Z",
+  "updatedAt": "2026-11-17T15:26:20.883Z",
   "flow": "redesign-page",
   "intent": "",
   "interactive": true,
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "screens": [],
   "items": [
     {
       "kind": "color",
@@ -94,21 +99,21 @@
       "createdAt": "2026-11-17T12:29:49.788Z"
     },
     {
-      "kind": "page",
-      "pageId": "auth-settings",
-      "title": "Account Settings",
-      "route": "/en/profile/camtu187?tab=settings",
-      "detail": "Base screen from Reference",
-      "id": "page_mwkoo21h_avyxj",
-      "createdAt": "2026-11-17T12:43:21.557Z"
-    },
-    {
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Modal",
       "title": "Modal",
       "id": "component_mwkoo8qm_w02c7",
       "createdAt": "2026-11-17T12:43:30.238Z"
+    },
+    {
+      "kind": "page",
+      "pageId": "auth-settings",
+      "title": "Account Settings",
+      "route": "/en/profile/camtu187?tab=settings",
+      "detail": "Base screen from Reference",
+      "id": "page_mwkuhl5z_7qu6s",
+      "createdAt": "2026-11-17T15:26:17.447Z"
     }
   ]
 }
