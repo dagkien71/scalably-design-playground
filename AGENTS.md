@@ -55,7 +55,13 @@ All Lab designs must strictly conform to Scalably's visual system:
 4. **Components**:
    - Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `TabItem`, `Table`, `LoadingSpinner`).
    - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
-5. **Forbidden (Common AI Drift)**:
+5. **Multilingual (EN & JA / Bilingual UI)**:
+   - Scalably serves both Japanese and global English communities.
+   - All Lab screens and components should support bilingual copy (English and Japanese):
+     - English: `Poppins` font, concise Title Case for action buttons, clear product tone.
+     - Japanese: `Noto Sans JP` font, natural phrasing (`です/ます` or concise UI nouns).
+     - When designing UI components or flow steps, support an `EN | 日本語` toggle or bilingual dictionary so designers can inspect both language variants.
+6. **Forbidden (Common AI Drift)**:
    - NO generic purple/indigo AI gradients or terracotta themes.
    - NO marketing landing heroes on product/settings/admin screens.
    - NO decorative emoji or floating sticker badges.
