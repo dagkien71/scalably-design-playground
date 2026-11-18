@@ -13,6 +13,7 @@ export interface BoardSection {
   title: string
   badge: string
   isFlow: boolean
+  isComponent?: boolean
   x: number
   y: number
   width: number
@@ -88,6 +89,14 @@ export function clearArtboardPin(id: string) {
 
 export function getFrameGroupKey(frame: LabFrame): string {
   if (frame.group) return frame.group
+  if (
+    frame.id.startsWith('comp-') ||
+    frame.id.startsWith('modal-') ||
+    frame.id.startsWith('popup-') ||
+    frame.id.startsWith('widget-')
+  ) {
+    return 'components'
+  }
   if (frame.id.startsWith('flow-checkout-')) return 'flow:checkout'
   if (frame.id.startsWith('flow-')) {
     const parts = frame.id.split('-')
@@ -101,7 +110,18 @@ export function isFlowGroup(groupKey: string): boolean {
   return groupKey.startsWith('flow:')
 }
 
-function getGroupMeta(groupKey: string, count: number): { title: string; badge: string; isFlow: boolean } {
+function getGroupMeta(
+  groupKey: string,
+  count: number
+): { title: string; badge: string; isFlow: boolean; isComponent?: boolean } {
+  if (groupKey === 'components' || groupKey.startsWith('component:') || groupKey.startsWith('comp:')) {
+    return {
+      title: 'UI Components & Modals',
+      badge: `${count} Component${count > 1 ? 's' : ''} · Popups, Cards & Widgets`,
+      isFlow: false,
+      isComponent: true
+    }
+  }
   if (groupKey === 'flow:checkout') {
     return {
       title: 'Checkout Flow',
@@ -238,6 +258,7 @@ export function getBoardSections(
       title: meta.title,
       badge: meta.badge,
       isFlow: meta.isFlow,
+      isComponent: meta.isComponent,
       x: minX,
       y: minY,
       width: maxX - minX,

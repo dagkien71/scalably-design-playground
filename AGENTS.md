@@ -4,7 +4,7 @@
 
 Designers collect intent into a **Design Brief** (not a shopping cart): colors, `@scalably/ui` components, page/frame roots, images, and a flow recipe.
 
-**Brief flows (only two):** `redesign-page` (restyle existing, full parity — usually **1** screen) · `new-screen` (new Lab work, pattern-anchored — use for **new flows**, often **3–4 screens** in one pack). Ignore legacy flow ids if seen.
+**Brief flows:** `redesign-page` (restyle existing, full parity — usually **1** screen) · `new-screen` (new Lab work, pattern-anchored — use for **new flows**, often **3–4 screens** in one pack) · `ui-component` (isolated UI component / popup / modal / card / widget showcase).
 
 When the user says things like:
 
@@ -23,11 +23,12 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 3. Put new UI in **Lab** (`src/design-lab/frames` / Lab forks). Never edit frozen `src/cloned-pages`. For overlays in Lab frames use **`LabModal`** (`src/design-lab/labPortal.tsx`) — not bare `@scalably/ui` `Modal` (bare Modal portals to the whole Studio).
 4. **Base `ref \`pageId\`` / Lab frame:** fork into Lab first when redesigning Reference (Studio **Fork to Lab** / `createFork`), then redesign the fork — not the frozen clone. **Before redesigning, open/read the Reference clone** and inventory the screen.
 5. **`new-screen` / new flows (often 3–4 screens):** designer lists **Screens** in the Brief tray (not Reference). Studio spawns **one skeleton per Screen** when `LAB_STATUS=generating`. Create **one Lab frame per Screen**, shared tokens/components. **Base/Reference is optional** — pattern only. Never wait for clones that do not exist. Do not collapse N screens into one artboard. Register each frame in `registry.ts` with `group: 'flow:<flow-name>'` (so the Board automatically groups and isolates them into a dedicated Flow Lane/Section below standalone screens).
-6. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
-7. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
-8. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
-9. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
-10. Always obey **Product UI parity** and **Pattern anchoring** below — they override “make it look new” instincts.
+6. **`ui-component` / isolated widgets & popups (e.g. popup claim thẻ pass, modal, toast):** Do NOT build a full-page 3000px screen for a single popup/component. Create an isolated showcase frame with the component centered, realistic background backdrop, interactive trigger buttons (Open / Close / Action states), and register in `registry.ts` with `group: 'components'` (so the Board automatically groups it into the dedicated `🧩 UI Components & Modals` lane).
+7. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
+8. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
+9. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
+10. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
+11. Always obey **Product UI parity** and **Pattern anchoring** below — they override “make it look new” instincts.
 
 ## Product UI parity (critical)
 

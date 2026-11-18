@@ -689,10 +689,14 @@ export function BoardCanvas({
         {/* Board Section Bounding Boxes and Header Labels */}
         {sections.map((sec) => (
           <div key={sec.id} className="pointer-events-none select-none">
-            {/* Visual dashed boundary for multi-screen Flows */}
-            {sec.isFlow && (
+            {/* Visual dashed boundary for multi-screen Flows & UI Components */}
+            {(sec.isFlow || sec.isComponent) && (
               <div
-                className="absolute rounded-3xl border-2 border-dashed border-[#36499B]/25 bg-[#36499B]/[0.015] transition-all"
+                className={`absolute rounded-3xl border-2 border-dashed transition-all ${
+                  sec.isComponent
+                    ? 'border-indigo-500/25 bg-indigo-500/[0.015]'
+                    : 'border-[#36499B]/25 bg-[#36499B]/[0.015]'
+                }`}
                 style={{
                   left: sec.x - 24,
                   top: sec.y - 32,
@@ -712,22 +716,30 @@ export function BoardCanvas({
             >
               <div
                 className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold tracking-tight shadow-2xs backdrop-blur-xs ${
-                  sec.isFlow
-                    ? 'bg-[#36499B]/10 border-[#36499B]/30 text-[#36499B]'
-                    : 'bg-white/90 border-slate-200 text-slate-700'
+                  sec.isComponent
+                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                    : sec.isFlow
+                      ? 'bg-[#36499B]/10 border-[#36499B]/30 text-[#36499B]'
+                      : 'bg-white/90 border-slate-200 text-slate-700'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    sec.isFlow ? 'bg-[#36499B] animate-pulse' : 'bg-slate-400'
+                    sec.isComponent
+                      ? 'bg-indigo-600 animate-pulse'
+                      : sec.isFlow
+                        ? 'bg-[#36499B] animate-pulse'
+                        : 'bg-slate-400'
                   }`}
                 />
                 <span>{sec.title}</span>
                 <span
                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                    sec.isFlow
-                      ? 'bg-[#36499B] text-white'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    sec.isComponent
+                      ? 'bg-indigo-600 text-white'
+                      : sec.isFlow
+                        ? 'bg-[#36499B] text-white'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200'
                   }`}
                 >
                   {sec.badge}

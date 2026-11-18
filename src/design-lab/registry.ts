@@ -21,6 +21,7 @@ import ProjectDetailV2Frame from './frames/ProjectDetailV2Frame'
 import FlowCheckoutCartFrame from './frames/FlowCheckoutCartFrame'
 import FlowCheckoutPaymentFrame from './frames/FlowCheckoutPaymentFrame'
 import FlowCheckoutSuccessFrame from './frames/FlowCheckoutSuccessFrame'
+import ClaimPassModalFrame from './frames/ClaimPassModalFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -227,6 +228,15 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-community-147-projects',
     notes: 'Brief redesign — Table, Modal+Stepper create flow, @scalably/ui',
     Component: MgmtProjectsV2Frame
+  },
+  {
+    id: 'claim-pass-modal',
+    title: 'Popup · Claim Pass Success',
+    shortLabel: 'Claim Pass Popup',
+    version: 'v1',
+    group: 'components',
+    notes: 'Isolated UI Component · Popup thông báo claim thẻ pass thành công with LabModal & interactive controls',
+    Component: ClaimPassModalFrame
   }
 ]
 

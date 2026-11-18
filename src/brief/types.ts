@@ -11,8 +11,8 @@ export type BriefItemKind =
   | 'link'
   | 'note'
 
-/** Only two product workflows — redesign existing screen, or create a new one. */
-export type BriefFlowId = 'redesign-page' | 'new-screen'
+/** Product workflows: redesign existing screen, create new screen/flow, or design isolated UI component/modal. */
+export type BriefFlowId = 'redesign-page' | 'new-screen' | 'ui-component'
 
 /** Target surfaces for the Brief deliverable (multi-select). */
 export type BriefViewportId = 'desktop' | 'mobile' | 'tablet'
@@ -37,11 +37,15 @@ export function normalizeBriefViewports(raw: unknown): BriefViewportId[] {
   return unique.length ? unique : ['desktop', 'mobile']
 }
 
-/** Legacy Brief flows (pre-simplify) → map into the two supported ids. */
+/** Legacy Brief flows (pre-simplify) → map into the supported ids. */
 const LEGACY_FLOW_MAP: Record<string, BriefFlowId> = {
   'redesign-page': 'redesign-page',
   'new-screen': 'new-screen',
-  'compose-components': 'new-screen',
+  'ui-component': 'ui-component',
+  component: 'ui-component',
+  modal: 'ui-component',
+  popup: 'ui-component',
+  'compose-components': 'ui-component',
   'restyle-tokens': 'redesign-page',
   custom: 'redesign-page'
 }
@@ -174,6 +178,12 @@ export const BRIEF_FLOW_META: Record<
     hint: 'New UI / flow — Intent names the screens; Reference is optional',
     promptLead:
       'New Lab UI or multi-screen flow from Intent (+ Items). Reference Base is optional (pattern only). If Intent lists N screens/steps, create N Lab frames with shared visual language — do not require Reference clones that do not exist yet.'
+  },
+  'ui-component': {
+    label: 'UI Component / Modal',
+    hint: 'Isolated popup, modal, card, widget or toast',
+    promptLead:
+      'Component / Modal design: Create a dedicated showcase frame for the requested isolated UI component/popup (e.g. modal, card, dialog, toast). Include realistic backdrop or context, open/closed interactive states, and trigger controls. Register in registry.ts with group: "components".'
   }
 }
 

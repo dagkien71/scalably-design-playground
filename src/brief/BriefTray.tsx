@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   ClipboardCopy,
+  Component,
   ImagePlus,
   Monitor,
   MousePointerClick,
@@ -614,6 +615,15 @@ export function BriefTray({
               >
                 <SquarePlus className="w-3.5 h-3.5" />
                 <span>New</span>
+              </button>
+              <button
+                type="button"
+                className={`brief-flow-seg-btn ${brief.flow === 'ui-component' ? 'is-active' : ''}`}
+                onClick={() => setFlow('ui-component')}
+                title={BRIEF_FLOW_META['ui-component'].hint}
+              >
+                <Component className="w-3.5 h-3.5" />
+                <span>Component</span>
               </button>
             </div>
 

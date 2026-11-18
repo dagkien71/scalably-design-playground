@@ -152,9 +152,11 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
       : '- No Reference base → new Lab frame; still anchor to related Scalably UI patterns.',
     flowId === 'redesign-page'
       ? '- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.'
-      : screens.length > 1
-        ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
-        : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
+      : flowId === 'ui-component'
+        ? '- UI Component / Modal: create an isolated showcase frame with trigger controls, backdrop/context, open/close states, and register in registry.ts with group: "components". Do not build a massive full-page screen.'
+        : screens.length > 1
+          ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
+          : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
     '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
     viewports.length > 1
       ? `- Viewports ${viewports.join(' + ')}: responsive layout that works at each listed width (verify in Lab Size presets).`
@@ -162,13 +164,15 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '- One composition per screen (each Lab frame = one screen); follow playground frontend design rules.',
     '',
     '## Done',
-    screens.length > 1
-      ? `- ${screens.length} Lab frames (one per Screen); UI matches ${matchLabel}; shared visual language.`
-      : flowId === 'new-screen'
-        ? `- Lab frame(s) for Screens / Intent; UI matches ${matchLabel}; shared visual language across the flow.`
-        : hasRef
-          ? `- Lab fork or frame exists for the base screen; UI matches ${matchLabel}; parity with base controls/copy.`
-          : `- UI visible in Lab; matches ${matchLabel}; patterns anchored to Scalably UI.`,
+    flowId === 'ui-component'
+      ? `- Isolated component/modal frame in Lab registered with group: 'components'; interactive open/close/trigger states working; matches ${matchLabel}.`
+      : screens.length > 1
+        ? `- ${screens.length} Lab frames (one per Screen); UI matches ${matchLabel}; shared visual language.`
+        : flowId === 'new-screen'
+          ? `- Lab frame(s) for Screens / Intent; UI matches ${matchLabel}; shared visual language across the flow.`
+          : hasRef
+            ? `- Lab fork or frame exists for the base screen; UI matches ${matchLabel}; parity with base controls/copy.`
+            : `- UI visible in Lab; matches ${matchLabel}; patterns anchored to Scalably UI.`,
     viewports.length > 1
       ? `- Checked at listed viewports (${viewports.join(', ')}), not desktop-only.`
       : `- Layout fits ${viewports[0] || 'desktop'}.`,
