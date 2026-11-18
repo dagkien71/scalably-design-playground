@@ -22,7 +22,7 @@ export interface BoardSection {
 const GAP = 80
 const ORIGIN_X = 80
 const ORIGIN_Y = 100
-const ROW_GAP = 260
+const ROW_GAP = 280
 const STICKY_KEY = 'scalably-lab-artboard-pins'
 
 type StickyMap = Record<string, { x: number; y: number }>
@@ -46,7 +46,7 @@ function saveSticky(map: StickyMap) {
   }
 }
 
-/** Pin a frame to an absolute board position (e.g. skeleton → ready swap). */
+/** Pin a frame to an absolute board position (e.g. user drag). */
 export function pinArtboardPosition(id: string, x: number, y: number) {
   const map = loadSticky()
   map[id] = { x, y }
@@ -99,7 +99,7 @@ function getGroupMeta(groupKey: string, count: number): { title: string; badge: 
   }
   if (groupKey === 'flow:perk-drop') {
     return {
-      title: 'Perk Drop Creation Flow',
+      title: 'Perk Drop Flow',
       badge: `${count} Screens · Step 1 to 4`,
       isFlow: true
     }
@@ -120,7 +120,12 @@ function getGroupMeta(groupKey: string, count: number): { title: string; badge: 
   }
 }
 
-/** Place frames organized into distinct lanes: Standalone Screens at top, Flows separated below. */
+/**
+ * Place frames organized into distinct non-overlapping lanes:
+ * - Lane 0: Standalone Screens & Page Redesigns (strictly packed left-to-right at top)
+ * - Lane 1+: Each Flow is placed in its own dedicated lane below, strictly packed left-to-right
+ * Guaranteed: NO two screens can ever overlap horizontally or vertically.
+ */
 export function layoutBoardArtboards(
   frames: LabFrame[],
   width: number,
@@ -129,9 +134,11 @@ export function layoutBoardArtboards(
   if (!frames.length) return []
 
   const sticky = loadSticky()
-  const drafts: BoardArtboardLayout[] = []
+  const results: BoardArtboardLayout[] = []
+  const nextSticky: StickyMap = { ...sticky }
+  let stickyChanged = false
 
-  // Group frames: 'screens' first, followed by each distinct flow
+  // Group frames: 'screens' first, followed by each flow group
   const groupOrder: string[] = ['screens']
   const groupedFrames = new Map<string, LabFrame[]>()
 
@@ -144,46 +151,52 @@ export function layoutBoardArtboards(
     groupedFrames.get(gKey)!.push(f)
   }
 
-  let currentY = ORIGIN_Y
+  let laneY = ORIGIN_Y
 
   for (const gKey of groupOrder) {
-    const gList = groupedFrames.get(gKey)
-    if (!gList || !gList.length) continue
+    const gFrames = groupedFrames.get(gKey)
+    if (!gFrames || !gFrames.length) continue
 
-    let rowX = ORIGIN_X
-    const isFlow = isFlowGroup(gKey)
+    // Sort frames within this lane: if pinned, sort by pinned x; otherwise preserve list order
+    const sorted = [...gFrames].sort((a, b) => {
+      const pinA = sticky[a.id]?.x
+      const pinB = sticky[b.id]?.x
+      if (pinA != null && pinB != null) return pinA - pinB
+      if (pinA != null) return -1
+      if (pinB != null) return 1
+      return 0
+    })
 
-    for (const f of gList) {
-      const pin = sticky[f.id]
-      // If frame is in a flow and was previously pinned to the single top row (pin.y < 300),
-      // relocate it to its dedicated flow lane so flows stay grouped together.
-      const shouldRelocate = isFlow && pin && pin.y < 300
+    let laneX = ORIGIN_X
 
-      if (pin && !shouldRelocate) {
-        drafts.push({
-          id: f.id,
-          x: pin.x,
-          y: pin.y,
-          width,
-          height
-        })
-      } else {
-        drafts.push({
-          id: f.id,
-          x: rowX,
-          y: currentY,
-          width,
-          height
-        })
-        rowX += width + GAP
+    for (const f of sorted) {
+      results.push({
+        id: f.id,
+        x: laneX,
+        y: laneY,
+        width,
+        height
+      })
+
+      // Sync sticky coords so future drag or reload matches the clean packed slot
+      if (!sticky[f.id] || sticky[f.id].x !== laneX || sticky[f.id].y !== laneY) {
+        nextSticky[f.id] = { x: laneX, y: laneY }
+        stickyChanged = true
       }
+
+      // Strictly advance X so next screen has exact gap of GAP (80px), preventing any overlap
+      laneX += width + GAP
     }
 
-    // Step down to next row with generous vertical buffer
-    currentY += height + ROW_GAP
+    // Step down to next dedicated flow lane with generous vertical buffer (height + 280px)
+    laneY += height + ROW_GAP
   }
 
-  return drafts
+  if (stickyChanged) {
+    saveSticky(nextSticky)
+  }
+
+  return results
 }
 
 /** Compute section bounding boxes for visual headers and boundary containers on canvas */
