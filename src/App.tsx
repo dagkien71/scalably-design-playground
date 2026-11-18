@@ -542,6 +542,14 @@ export function App() {
           finalizeReveal(readyFrameId, packIds, readyConnectors)
         }, 780)
       }
+
+      if (status.status === 'idle') {
+        const gens = loadGeneratingSessions()
+        if (gens.length > 0 && gens.every((s) => s.phase !== 'revealing')) {
+          clearGeneratingSessions()
+          bumpForks((n) => n + 1)
+        }
+      }
     }
     const id = window.setInterval(() => {
       void tick()

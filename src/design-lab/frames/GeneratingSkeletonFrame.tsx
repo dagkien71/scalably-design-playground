@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react'
 import {
   loadGeneratingSessions,
   setGeneratingProgress,
+  removeGeneratingSession,
+  clearGeneratingSessions,
+  writeLabStatus,
   type GeneratingSession
 } from '../generating'
 import { getLabFrame } from '../registry'
@@ -116,6 +119,20 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
           <div className="gen-shimmer h-2 rounded-full w-[78%] mx-auto" />
           <div className="gen-shimmer h-2 rounded-full w-[56%] mx-auto" />
         </div>
+
+        {!revealing && (
+          <button
+            type="button"
+            onClick={() => {
+              if (session?.id) removeGeneratingSession(session.id)
+              else clearGeneratingSessions()
+              void writeLabStatus({ status: 'idle' })
+            }}
+            className="mt-6 px-3 py-1.5 rounded-lg border border-[#E6E8EC] bg-white text-[11px] font-medium text-[#777E90] hover:text-[#EA3540] hover:border-[#EA3540]/30 transition-colors shadow-xs"
+          >
+            Hủy / Đóng tiến trình này
+          </button>
+        )}
       </div>
 
       {/* Real UI fades in at the same artboard position */}
