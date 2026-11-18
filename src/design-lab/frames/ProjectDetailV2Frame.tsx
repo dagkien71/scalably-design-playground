@@ -270,6 +270,7 @@ export default function ProjectDetailV2Frame() {
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false)
   const [selectedPassForDetail, setSelectedPassForDetail] = useState<PassItem | null>(null)
   const [isNewPassOpen, setIsNewPassOpen] = useState(false)
+  const [claimedPass, setClaimedPass] = useState<PassItem | null>(null)
 
   // Edit Project form state
   const [projectName, setProjectName] = useState('Project 2026')
@@ -741,17 +742,22 @@ export default function ProjectDetailV2Frame() {
                           </p>
                         </div>
 
-                        {/* More Button (exact clone structure) */}
-                        <div className="border-t border-slate-100 pt-3">
-                          <div className="flex flex-col cursor-pointer relative text-black select-none items-center justify-center">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPassForDetail(pass)}
-                              className="font-semibold body-medium-14 flex items-center justify-center gap-3 py-2.5 border border-[#36499B] px-6 bg-[#36499B] text-white rounded-md w-full text-[14px] hover:bg-[#2c3d80] transition-colors shadow-xs"
-                            >
-                              More
-                            </button>
-                          </div>
+                        {/* Action Buttons */}
+                        <div className="border-t border-slate-100 pt-3 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPassForDetail(pass)}
+                            className="flex-1 font-semibold body-medium-14 py-2 border border-slate-200 px-3 bg-white text-slate-700 rounded-md text-[13px] hover:bg-slate-50 transition-colors shadow-2xs text-center"
+                          >
+                            More
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setClaimedPass(pass)}
+                            className="flex-1 font-semibold body-medium-14 py-2 border border-[#36499B] px-3 bg-[#36499B] text-white rounded-md text-[13px] hover:bg-[#2c3d80] transition-colors shadow-2xs text-center"
+                          >
+                            {pass.priceAmount === 0 ? 'Claim Free' : 'Claim Pass'}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -1064,9 +1070,20 @@ export default function ProjectDetailV2Frame() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
               <button
                 onClick={() => setSelectedPassForDetail(null)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#36499B] text-white hover:bg-[#2c3d80]"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-white"
               >
                 Close
+              </button>
+              <button
+                onClick={() => {
+                  const p = selectedPassForDetail
+                  setSelectedPassForDetail(null)
+                  setClaimedPass(p)
+                }}
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#36499B] text-white hover:bg-[#2c3d80] flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Claim This Pass</span>
               </button>
             </div>
           </LabModal>
@@ -1124,6 +1141,75 @@ export default function ProjectDetailV2Frame() {
               >
                 Create Pass
               </button>
+            </div>
+          </LabModal>
+        )}
+
+        {/* Modal 4: Claim Pass Success Modal (Intent: làm một popup thông báo claim thẻ pass thành công) */}
+        {claimedPass && (
+          <LabModal
+            open={!!claimedPass}
+            onClose={() => setClaimedPass(null)}
+            title="Claim Pass Successful!"
+          >
+            <div className="p-6 text-center space-y-5">
+              <div className="relative inline-block">
+                <div className="w-16 h-16 rounded-full bg-emerald-50 text-[#10B981] flex items-center justify-center mx-auto ring-8 ring-emerald-50/50">
+                  <CheckCircle2 className="w-10 h-10 stroke-[2.2]" />
+                </div>
+                <Sparkles className="w-5 h-5 text-[#F59E0B] absolute -top-1 -right-1 animate-bounce" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Claimed {claimedPass.title} Successfully!
+                </h3>
+                <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                  Your digital membership pass has been minted and added to your community profile wallet.
+                </p>
+              </div>
+
+              {/* Minted card preview */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4 text-left">
+                <img
+                  src={claimedPass.imageUrl || COFFEE_IMG}
+                  alt={claimedPass.title}
+                  className="w-14 h-20 object-cover rounded-lg border border-slate-200"
+                />
+                <div className="flex-1 space-y-1 text-xs">
+                  <div className="text-[10px] font-bold text-[#10B981] uppercase tracking-wider">
+                    TOKEN ID: #9842
+                  </div>
+                  <div className="font-bold text-slate-900">{claimedPass.title}</div>
+                  <div className="text-slate-500 text-[11px]">
+                    Access: {claimedPass.accessLevel === 'public' ? 'Public' : 'Members Only'}
+                  </div>
+                  <div className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                    <Check className="w-3 h-3" />
+                    Active in Wallet
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClaimedPass(null)
+                    alert('Navigating to your member wallet...')
+                  }}
+                  className="px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-[#36499B] hover:bg-[#2c3d80] transition-colors"
+                >
+                  View in My Wallet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClaimedPass(null)}
+                  className="px-4 py-2.5 rounded-xl font-semibold text-xs text-slate-600 hover:bg-slate-100 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </LabModal>
         )}

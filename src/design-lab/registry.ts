@@ -18,6 +18,9 @@ import CreateGiftEventV2Frame from './frames/CreateGiftEventV2Frame'
 import CheckoutV2Frame from './frames/CheckoutV2Frame'
 import CheckoutV3Frame from './frames/CheckoutV3Frame'
 import ProjectDetailV2Frame from './frames/ProjectDetailV2Frame'
+import FlowCheckoutCartFrame from './frames/FlowCheckoutCartFrame'
+import FlowCheckoutPaymentFrame from './frames/FlowCheckoutPaymentFrame'
+import FlowCheckoutSuccessFrame from './frames/FlowCheckoutSuccessFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -86,6 +89,30 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Parity redesign of Project Detail Pass Tab — Stats counters, pass cards grid, access & price filters, live countdown drop, BlockEditor guidelines, FileUpload assets, interactive star ratings, and modals',
     Component: ProjectDetailV2Frame
+  },
+  {
+    id: 'flow-checkout-cart',
+    title: 'Checkout Flow · Step 1: Cart & Review',
+    shortLabel: 'checkout A',
+    version: 'v1',
+    notes: 'Multi-screen checkout flow step 1: Cart review, quantity counter, promo code, notes, and order summary',
+    Component: FlowCheckoutCartFrame
+  },
+  {
+    id: 'flow-checkout-payment',
+    title: 'Checkout Flow · Step 2: Payment',
+    shortLabel: 'PAYMENT',
+    version: 'v1',
+    notes: 'Multi-screen checkout flow step 2: Payment methods, card form, billing address, security compliance',
+    Component: FlowCheckoutPaymentFrame
+  },
+  {
+    id: 'flow-checkout-success',
+    title: 'Checkout Flow · Step 3: Success Confirmation',
+    shortLabel: 'SUCCESS',
+    version: 'v1',
+    notes: 'Multi-screen checkout flow step 3: Order confirmation, minted pass digital card, wallet view, and invoice download',
+    Component: FlowCheckoutSuccessFrame
   },
   {
     id: 'notifications-v2',
