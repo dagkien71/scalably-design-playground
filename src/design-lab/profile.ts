@@ -37,6 +37,11 @@ export function loadProfile(): LabProfile {
 }
 
 export function saveProfile(profile: LabProfile) {
+  try {
+    window.dispatchEvent(new Event('scalably-profile-changed'))
+  } catch {
+    /* ignore */
+  }
   localStorage.setItem(
     KEY,
     JSON.stringify({

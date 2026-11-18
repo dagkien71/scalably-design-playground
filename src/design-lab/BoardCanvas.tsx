@@ -1,12 +1,39 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Hand, ZoomIn } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
+import { createPortal } from 'react-dom'
+import { Eye, EyeOff, Hand, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
+import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { CommentOverlay } from './CommentLayer'
+import { ConnectPickLayer } from './ConnectPickLayer'
+import {
+  addFlowConnector,
+  LAB_CONNECTORS_CHANGED,
+  loadFlowConnectors,
+  removeFlowConnector,
+  type FlowConnector,
+  type FlowElementAnchor,
+  type Rect
+} from './connectors'
+import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
-import { boardContentSize, layoutBoardArtboards } from './boardLayout'
+import {
+  boardContentSize,
+  layoutBoardArtboards,
+  pinArtboardPosition
+} from './boardLayout'
 import {
   duplicateLabFrame,
   hideLabFrame,
+  notifyLabFramesChanged,
   renameLabFrame
 } from './frameMeta'
 import { deleteFork, duplicateFork, renameFork } from './forks'
@@ -18,7 +45,11 @@ import type { CommentAnchor, CommentAuthor, LabComment } from './comments'
 import type { LabProfile } from './profile'
 import type { LabFrame, LabFrameId } from './types'
 
-type BoardTool = 'pan' | 'zoom'
+type BoardTool = 'select' | 'pan' | 'zoom' | 'connect'
+
+/** Zoom out to ~5% so many artboards fit; up to 200% for detail. */
+export const BOARD_ZOOM_MIN = 5
+export const BOARD_ZOOM_MAX = 200
 
 interface ArtboardMetrics {
   width: number
@@ -26,6 +57,26 @@ interface ArtboardMetrics {
   maxHeight?: number
   radius: number
   label: string
+}
+
+/** Survive Fast Refresh remounts so HMR while coding does not yank the camera. */
+const boardCameraMemory: {
+  pan: { x: number; y: number }
+  lastPannedTo: string | null
+} = {
+  pan: { x: 40, y: 40 },
+  lastPannedTo: null
+}
+
+type FrameMoveDrag = {
+  id: string
+  originX: number
+  originY: number
+  startClientX: number
+  startClientY: number
+  dx: number
+  dy: number
+  moved: boolean
 }
 
 interface Props {
@@ -62,11 +113,13 @@ export function BoardCanvas({
   onCopied
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const [pan, setPan] = useState({ x: 40, y: 40 })
+  const presence = usePresenceOptional()
+  const [pan, setPan] = useState(() => boardCameraMemory.pan)
   const panRef = useRef(pan)
   const zoomRef = useRef(zoom)
   panRef.current = pan
   zoomRef.current = zoom
+  boardCameraMemory.pan = pan
 
   const dragRef = useRef<{
     active: boolean
@@ -78,22 +131,96 @@ export function BoardCanvas({
   }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, space: false })
   const [spaceHeld, setSpaceHeld] = useState(false)
   const [panning, setPanning] = useState(false)
-  const [tool, setTool] = useState<BoardTool>('pan')
+  const [tool, setTool] = useState<BoardTool>('select')
   const toolRef = useRef<BoardTool>(tool)
   toolRef.current = tool
 
   const width = artboard.width || 1280
   const height = artboard.maxHeight ?? artboard.minHeight
   const { frames: labFrames } = useLabFrames(selectedFrameId)
+  const [pinRev, setPinRev] = useState(0)
   const layouts = useMemo(
     () => layoutBoardArtboards(labFrames, width, height),
-    [labFrames, width, height]
+    [labFrames, width, height, pinRev]
   )
-  const content = useMemo(() => boardContentSize(layouts), [layouts])
+  const [frameMove, setFrameMove] = useState<FrameMoveDrag | null>(null)
+  const frameMoveRef = useRef<FrameMoveDrag | null>(null)
+  const [connectors, setConnectors] = useState<FlowConnector[]>(() => loadFlowConnectors())
+  const [connectorsVisible, setConnectorsVisible] = useState(() => {
+    try {
+      return localStorage.getItem('scalably-lab-connectors-visible') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const [selectedConnectorId, setSelectedConnectorId] = useState<string | null>(null)
+  const [connectFrom, setConnectFrom] = useState<FlowElementAnchor | null>(null)
+  const [connectCursor, setConnectCursor] = useState<{ x: number; y: number } | null>(null)
+  const [anchorTick, setAnchorTick] = useState(0)
+  const [dockEl, setDockEl] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('lab-bottom-right-dock') : null
+  )
+
+  useEffect(() => {
+    if (!dockEl && typeof document !== 'undefined') {
+      const el = document.getElementById('lab-bottom-right-dock')
+      if (el) setDockEl(el)
+    }
+  }, [dockEl])
+
+  const toggleConnectorsVisible = useCallback(() => {
+    setConnectorsVisible((v) => {
+      const next = !v
+      try {
+        localStorage.setItem('scalably-lab-connectors-visible', next ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      if (!next) {
+        setTool((t) => (t === 'connect' ? 'select' : t))
+        setConnectFrom(null)
+        setConnectCursor(null)
+        setSelectedConnectorId(null)
+      }
+      return next
+    })
+  }, [])
+
+  const displayLayouts = useMemo(() => {
+    if (!frameMove) return layouts
+    return layouts.map((l) =>
+      l.id === frameMove.id
+        ? { ...l, x: frameMove.originX + frameMove.dx, y: frameMove.originY + frameMove.dy }
+        : l
+    )
+  }, [layouts, frameMove])
+
+  const layoutsById = useMemo(() => {
+    const map = new Map<string, BoardArtboardLayout>()
+    for (const l of displayLayouts) map.set(l.id, l)
+    return map
+  }, [displayLayouts])
+
+  const content = useMemo(() => boardContentSize(displayLayouts), [displayLayouts])
+
+  useEffect(() => {
+    const sync = () => setConnectors(loadFlowConnectors())
+    window.addEventListener(LAB_CONNECTORS_CHANGED, sync)
+    return () => window.removeEventListener(LAB_CONNECTORS_CHANGED, sync)
+  }, [])
+
+  useEffect(() => {
+    if (tool !== 'connect') {
+      setConnectFrom(null)
+      setConnectCursor(null)
+    }
+  }, [tool])
 
   const scale = zoom / 100
   const [panSmooth, setPanSmooth] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
+  /** Only auto-pan when selection changes — not on HMR / layout refresh. */
+  const lastPannedToRef = useRef<string | null>(boardCameraMemory.lastPannedTo)
 
   // Gen artboard → ready frame: keep the same screen position (no jump)
   useEffect(() => {
@@ -155,9 +282,17 @@ export function BoardCanvas({
     }
   }, [deleteTarget, labFrames, onSelectFrame, selectedFrameId])
 
-  /** Board mode: selecting a frame (header chip or artboard) pans camera to it */
+  /**
+   * Pan camera only when selectedFrameId changes (chip / artboard click).
+   * Do NOT re-center on layouts/HMR refreshes — designer may have scrolled
+   * to inspect another artboard while the agent is coding the selected one.
+   */
   useEffect(() => {
-    const layout = layouts.find((l) => l.id === selectedFrameId)
+    if (lastPannedToRef.current === selectedFrameId) return
+    // Don't steal camera while designer is dragging an artboard
+    if (frameMoveRef.current) return
+
+    const layout = displayLayouts.find((l) => l.id === selectedFrameId)
     const el = viewportRef.current
     if (!layout || !el) return
 
@@ -170,35 +305,153 @@ export function BoardCanvas({
       y: Math.max(24, vh / 2 - (layout.y + layout.height / 2) * s)
     }
 
-    // Skip tiny moves (already framed)
+    // Skip tiny moves (already framed) but still mark as panned for this id
     const dx = Math.abs(nextPan.x - panRef.current.x)
     const dy = Math.abs(nextPan.y - panRef.current.y)
+    lastPannedToRef.current = selectedFrameId
+    boardCameraMemory.lastPannedTo = selectedFrameId
     if (dx < 8 && dy < 8) return
 
     setPanSmooth(true)
     panRef.current = nextPan
+    boardCameraMemory.pan = nextPan
     setPan(nextPan)
     const t = window.setTimeout(() => setPanSmooth(false), 320)
     return () => window.clearTimeout(t)
-  }, [selectedFrameId, layouts, width, height])
+  }, [selectedFrameId, displayLayouts, width, height])
 
-  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
+  const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault()
       setSpaceHeld(true)
     }
-  }, [])
+    if (
+      (e.key === 'Delete' || e.key === 'Backspace') &&
+      selectedConnectorId &&
+      !(e.target as HTMLElement | null)?.closest?.('input,textarea,[contenteditable]')
+    ) {
+      e.preventDefault()
+      removeFlowConnector(selectedConnectorId)
+      setSelectedConnectorId(null)
+    }
+    if (e.key === 'Escape') {
+      setConnectFrom(null)
+      setConnectCursor(null)
+      setSelectedConnectorId(null)
+    }
+  }, [selectedConnectorId])
 
-  const onKeyUp = useCallback((e: React.KeyboardEvent) => {
+  const onKeyUp = useCallback((e: ReactKeyboardEvent) => {
     if (e.code === 'Space') setSpaceHeld(false)
   }, [])
+
+  const clientToWorld = useCallback((clientX: number, clientY: number) => {
+    const el = viewportRef.current
+    if (!el) return { x: 0, y: 0 }
+    const rect = el.getBoundingClientRect()
+    const s = zoomRef.current / 100
+    return {
+      x: (clientX - rect.left - panRef.current.x) / s,
+      y: (clientY - rect.top - panRef.current.y) / s
+    }
+  }, [])
+
+  /**
+   * Anchor → board-world rect. Must NOT use pan in the formula: connectors live
+   * inside `.board-world` (already transformed). Use layout + offset relative to
+   * the artboard node (same CSS transform cancels out) / zoom scale.
+   */
+  const resolveAnchor = useCallback(
+    (anchor: FlowElementAnchor): Rect | null => {
+      void anchorTick
+      const layout = layoutsById.get(anchor.frameId)
+      const viewport = viewportRef.current
+      if (!layout || !viewport) return null
+      const s = Math.max(zoomRef.current / 100, 0.001)
+      const artboard = viewport.querySelector(
+        `[data-board-artboard="1"][data-frame-id="${CSS.escape(anchor.frameId)}"]`
+      ) as HTMLElement | null
+      const root = artboard?.querySelector('.design-lab-root') as HTMLElement | null
+
+      if (!artboard || !root) {
+        return {
+          x: layout.x + (layout.width * anchor.xPct) / 100 - 14,
+          y: layout.y + 28 + (height * anchor.yPct) / 100 - 10,
+          width: 28,
+          height: 20
+        }
+      }
+
+      let el: Element | null = null
+      try {
+        el =
+          !anchor.selector || anchor.selector === ':scope'
+            ? root
+            : root.querySelector(anchor.selector)
+      } catch {
+        el = null
+      }
+
+      const boardRect = artboard.getBoundingClientRect()
+      if (!el) {
+        const w = root.clientWidth || layout.width
+        const h = root.clientHeight || height
+        const rootRect = root.getBoundingClientRect()
+        const rootLocalX = (rootRect.left - boardRect.left) / s
+        const rootLocalY = (rootRect.top - boardRect.top) / s
+        return {
+          x: layout.x + rootLocalX + (w * anchor.xPct) / 100 - 12,
+          y: layout.y + rootLocalY + (h * anchor.yPct) / 100 - 10,
+          width: 24,
+          height: 20
+        }
+      }
+
+      const r = el.getBoundingClientRect()
+      return {
+        x: layout.x + (r.left - boardRect.left) / s,
+        y: layout.y + (r.top - boardRect.top) / s,
+        width: Math.max(r.width / s, 6),
+        height: Math.max(r.height / s, 6)
+      }
+    },
+    [layoutsById, height, anchorTick]
+  )
+
+  const handleConnectPick = useCallback(
+    (anchor: FlowElementAnchor) => {
+      onSelectFrame(anchor.frameId)
+      if (!connectFrom) {
+        setConnectFrom(anchor)
+        return
+      }
+      if (
+        connectFrom.frameId === anchor.frameId &&
+        connectFrom.selector === anchor.selector
+      ) {
+        setConnectFrom(null)
+        setConnectCursor(null)
+        return
+      }
+      if (connectFrom.frameId === anchor.frameId) {
+        // Same page — replace source (element→element must span pages)
+        setConnectFrom(anchor)
+        return
+      }
+      addFlowConnector({ from: connectFrom, to: anchor })
+      setConnectFrom(null)
+      setConnectCursor(null)
+      setAnchorTick((n) => n + 1)
+    },
+    [connectFrom, onSelectFrame]
+  )
 
   const zoomAt = useCallback(
     (clientX: number, clientY: number, nextZoom: number) => {
       const el = viewportRef.current
       if (!el) return
       const oldZoom = zoomRef.current
-      const clamped = Math.min(150, Math.max(25, nextZoom))
+      const clamped = Math.min(BOARD_ZOOM_MAX, Math.max(BOARD_ZOOM_MIN, nextZoom))
       if (Math.abs(clamped - oldZoom) < 0.01) return
 
       const rect = el.getBoundingClientRect()
@@ -219,20 +472,95 @@ export function BoardCanvas({
     [onZoomChange]
   )
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const finishFrameMove = useCallback(() => {
+    const move = frameMoveRef.current
+    if (!move) return
+    frameMoveRef.current = null
+    setFrameMove(null)
+    if (move.moved) {
+      pinArtboardPosition(
+        move.id,
+        Math.round(move.originX + move.dx),
+        Math.round(move.originY + move.dy)
+      )
+      setPinRev((n) => n + 1)
+      notifyLabFramesChanged()
+    }
+  }, [])
+
+  const beginFrameMove = useCallback(
+    (id: string, clientX: number, clientY: number) => {
+      if (frameMoveRef.current) return
+      const layout = layouts.find((l) => l.id === id)
+      if (!layout) return
+      onSelectFrame(id)
+      const next: FrameMoveDrag = {
+        id,
+        originX: layout.x,
+        originY: layout.y,
+        startClientX: clientX,
+        startClientY: clientY,
+        dx: 0,
+        dy: 0,
+        moved: false
+      }
+      frameMoveRef.current = next
+      setFrameMove(next)
+
+      const onWinMove = (ev: PointerEvent) => {
+        const cur = frameMoveRef.current
+        if (!cur) return
+        const s = zoomRef.current / 100
+        const dx = (ev.clientX - cur.startClientX) / s
+        const dy = (ev.clientY - cur.startClientY) / s
+        const moved = cur.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3
+        const updated = { ...cur, dx, dy, moved }
+        frameMoveRef.current = updated
+        setFrameMove(updated)
+      }
+      const onWinUp = () => {
+        window.removeEventListener('pointermove', onWinMove)
+        window.removeEventListener('pointerup', onWinUp)
+        window.removeEventListener('pointercancel', onWinUp)
+        finishFrameMove()
+      }
+      window.addEventListener('pointermove', onWinMove)
+      window.addEventListener('pointerup', onWinUp)
+      window.addEventListener('pointercancel', onWinUp)
+    },
+    [layouts, onSelectFrame, finishFrameMove]
+  )
+
+  const onPointerDown = (e: ReactPointerEvent) => {
     const t = e.target as HTMLElement | null
     if (t?.closest?.('[data-board-ui="1"]')) return
+    // Artboard drag starts from label via beginFrameMove — ignore here
 
     const middle = e.button === 1
-    const onFrame = !!t?.closest?.('.design-lab-root')
-    // Pan tool: drag empty canvas (or Space/Alt anywhere). Middle-mouse always pans.
-    // Don't steal clicks inside frames — those select / interact.
+    const onFrame = !!t?.closest?.('.design-lab-root') || !!t?.closest?.('[data-board-artboard="1"]')
+    const toolNow = toolRef.current
+
+    if (toolNow === 'connect' && e.button === 0 && !spaceHeld && !e.altKey) {
+      if (!onFrame) {
+        setConnectFrom(null)
+        setConnectCursor(null)
+        setSelectedConnectorId(null)
+      }
+      return
+    }
+
+    // Pan tool: drag anywhere. Select: only empty canvas (Space/Alt still pan).
     const leftPan =
       e.button === 0 &&
-      (spaceHeld || e.altKey || (toolRef.current === 'pan' && !onFrame))
+      (spaceHeld ||
+        e.altKey ||
+        toolNow === 'pan' ||
+        (toolNow === 'select' && !onFrame))
 
     if (!middle && !leftPan) return
     e.preventDefault()
+    window.getSelection()?.removeAllRanges()
+    setSelectedConnectorId(null)
     viewportRef.current?.setPointerCapture(e.pointerId)
     dragRef.current = {
       active: true,
@@ -245,7 +573,17 @@ export function BoardCanvas({
     setPanning(true)
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: ReactPointerEvent) => {
+    if (presence?.connected) {
+      const world = clientToWorld(e.clientX, e.clientY)
+      const x = e.clientX / Math.max(window.innerWidth, 1)
+      const y = e.clientY / Math.max(window.innerHeight, 1)
+      presence.sendPointer({ x, y, worldX: world.x, worldY: world.y })
+    }
+    if (toolRef.current === 'connect' && connectFrom && !dragRef.current.active) {
+      setConnectCursor(clientToWorld(e.clientX, e.clientY))
+    }
+    if (frameMoveRef.current) return
     if (!dragRef.current.active) return
     setPan({
       x: dragRef.current.originX + (e.clientX - dragRef.current.startX),
@@ -253,7 +591,8 @@ export function BoardCanvas({
     })
   }
 
-  const endPan = (e: React.PointerEvent) => {
+  const endPan = (e: ReactPointerEvent) => {
+    if (frameMoveRef.current) return
     if (!dragRef.current.active) return
     dragRef.current.active = false
     setPanning(false)
@@ -297,18 +636,31 @@ export function BoardCanvas({
       ref={viewportRef}
       tabIndex={0}
       className={`board-viewport relative w-full h-full min-h-0 overflow-hidden outline-none ${
-        tool === 'zoom'
-          ? 'cursor-zoom-in'
-          : spaceHeld || tool === 'pan' || panning
-            ? 'cursor-grab'
-            : ''
-      } ${panning ? 'cursor-grabbing' : ''}`}
+        frameMove
+          ? 'cursor-grabbing'
+          : tool === 'zoom'
+            ? 'cursor-zoom-in'
+            : tool === 'connect'
+              ? 'cursor-crosshair'
+              : spaceHeld || tool === 'pan' || panning
+                ? 'cursor-grab'
+                : 'cursor-default'
+      } ${panning || frameMove?.moved ? 'cursor-grabbing' : ''}`}
       style={{
         backgroundColor: 'var(--chrome-bg)',
         backgroundImage:
           'radial-gradient(circle at 1px 1px, var(--chrome-canvas-dot) 1px, transparent 0)',
         backgroundSize: '18px 18px',
-        backgroundPosition: `${pan.x}px ${pan.y}px`
+        backgroundPosition: `${pan.x}px ${pan.y}px`,
+        // Pan / Space / active drag — block browser text selection sticking
+        userSelect:
+          tool === 'pan' || tool === 'connect' || spaceHeld || panning || frameMove
+            ? 'none'
+            : undefined,
+        WebkitUserSelect:
+          tool === 'pan' || tool === 'connect' || spaceHeld || panning || frameMove
+            ? 'none'
+            : undefined
       }}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
@@ -327,11 +679,29 @@ export function BoardCanvas({
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
+        {connectorsVisible ? (
+          <FlowConnectors
+            connectors={connectors}
+            resolveAnchor={resolveAnchor}
+            clientToWorld={clientToWorld}
+            selectedId={selectedConnectorId}
+            draftFrom={connectFrom ? resolveAnchor(connectFrom) : null}
+            draftCursor={connectCursor}
+            onSelect={setSelectedConnectorId}
+            onDelete={(id) => {
+              removeFlowConnector(id)
+              if (selectedConnectorId === id) setSelectedConnectorId(null)
+            }}
+          />
+        ) : null}
+
         {labFrames.map((frame) => {
-          const layout = layouts.find((l) => l.id === frame.id)!
+          const layout = displayLayouts.find((l) => l.id === frame.id)!
           const selected = frame.id === selectedFrameId
           const FrameComponent = frame.Component
           const showTools = selected && (inspectMode || commentMode)
+          const moving = frameMove?.id === frame.id && frameMove.moved
+          const connectSource = connectFrom?.frameId === frame.id
 
           return (
             <BoardArtboard
@@ -341,9 +711,13 @@ export function BoardCanvas({
               layout={layout}
               selected={selected}
               showTools={!!showTools}
+              moving={!!moving}
+              connectMode={tool === 'connect'}
+              connectSource={connectSource}
               artboard={artboard}
               width={width}
               height={height}
+              boardZoom={zoom}
               spaceHeld={spaceHeld}
               inspectMode={inspectMode}
               commentMode={commentMode}
@@ -351,6 +725,7 @@ export function BoardCanvas({
               comments={comments}
               activeId={activeId}
               onSelectFrame={onSelectFrame}
+              onConnectPick={handleConnectPick}
               onRename={handleRename}
               onDuplicate={handleDuplicate}
               onRequestDelete={(id) =>
@@ -359,11 +734,50 @@ export function BoardCanvas({
                   label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
                 })
               }
+              onMovePointerDown={(e) => {
+                if (tool === 'connect' || spaceHeld || e.altKey) return
+                e.preventDefault()
+                e.stopPropagation()
+                beginFrameMove(frame.id, e.clientX, e.clientY)
+              }}
               onSelectComment={onSelectComment}
               onAddComment={onAddComment}
               onDeleteComment={onDeleteComment}
               onCopied={onCopied}
             />
+          )
+        })}
+
+        {/* Remote collaborative cursors on canvas */}
+        {presence?.peers.map((peer) => {
+          if (peer.worldX == null || peer.worldY == null) return null
+          const color = `hsl(${peer.hue} 62% 48%)`
+          return (
+            <div
+              key={`peer-cursor-${peer.id}`}
+              className="absolute pointer-events-none transition-transform duration-75 ease-out z-[9999]"
+              style={{
+                left: peer.worldX,
+                top: peer.worldY,
+                transform: 'translate(-2px, -2px)'
+              }}
+            >
+              <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
+                <path
+                  d="M1 1L1 18L6.2 13.5L10.5 21L13 19.5L8.5 12.2L15 12.2L1 1Z"
+                  fill={color}
+                  stroke="white"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span
+                className="absolute left-4 top-4 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md pointer-events-none"
+                style={{ background: color }}
+              >
+                {peer.name}
+              </span>
+            </div>
           )
         })}
       </div>
@@ -381,15 +795,51 @@ export function BoardCanvas({
           <button
             type="button"
             role="tab"
+            aria-selected={tool === 'select'}
+            onClick={() => setTool('select')}
+            className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+              tool === 'select' ? 'is-active' : ''
+            }`}
+            title="Con trỏ mặc định — click / tương tác trong frame"
+          >
+            <MousePointer2 className="w-3.5 h-3.5" />
+            Cursor
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tool === 'pan'}
             onClick={() => setTool('pan')}
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'pan' ? 'is-active' : ''
             }`}
-            title="Kéo / scroll để pan"
+            title="Kéo board (không select text). Space = tạm pan"
           >
             <Hand className="w-3.5 h-3.5" />
             Pan
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tool === 'connect'}
+            onClick={() => {
+              if (!connectorsVisible) {
+                setConnectorsVisible(true)
+                try {
+                  localStorage.setItem('scalably-lab-connectors-visible', '1')
+                } catch {
+                  /* ignore */
+                }
+              }
+              setTool('connect')
+            }}
+            className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+              tool === 'connect' ? 'is-active' : ''
+            }`}
+            title="Nối element: click UI page 1 → UI page 2. Kéo chấm trên thanh dọc/ngang để tránh đè UI"
+          >
+            <Spline className="w-3.5 h-3.5" />
+            Connect
           </button>
           <button
             type="button"
@@ -405,6 +855,17 @@ export function BoardCanvas({
             Zoom
           </button>
         </div>
+        {tool === 'connect' ? (
+          <span
+            className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] inline-flex items-center max-w-[220px] truncate"
+            style={{ color: 'var(--chrome-text-2)' }}
+            title={connectFrom?.hint || connectFrom?.selector}
+          >
+            {connectFrom
+              ? `Đích: click element page khác${connectFrom.hint ? ` ← ${connectFrom.hint}` : ''}`
+              : 'Nguồn: click element trong page'}
+          </span>
+        ) : null}
         <div className="lab-chrome-float flex items-center gap-0.5 p-0.5 rounded-lg">
           <button
             type="button"
@@ -442,6 +903,63 @@ export function BoardCanvas({
           </button>
         </div>
       </div>
+
+      {(() => {
+        const flowDockNode = (
+          <div
+            data-board-ui="1"
+            className="flex items-center gap-1.5 pointer-events-auto"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {selectedConnectorId && connectorsVisible ? (
+              <button
+                type="button"
+                className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5"
+                style={{ color: 'var(--chrome-text)' }}
+                title="Xóa mũi tên (Delete)"
+                onClick={() => {
+                  removeFlowConnector(selectedConnectorId)
+                  setSelectedConnectorId(null)
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                Xóa mũi tên
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 ${
+                connectorsVisible ? '' : 'opacity-70'
+              }`}
+              style={{ color: 'var(--chrome-text)' }}
+              title={connectorsVisible ? 'Ẩn mũi tên Connect' : 'Hiện mũi tên Connect'}
+              aria-pressed={connectorsVisible}
+              onClick={toggleConnectorsVisible}
+            >
+              {connectorsVisible ? (
+                <Eye className="w-3.5 h-3.5" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5" />
+              )}
+              {connectorsVisible ? 'Ẩn flow' : 'Hiện flow'}
+              {connectors.length > 0 ? (
+                <span className="tabular-nums text-[10px] opacity-70">{connectors.length}</span>
+              ) : null}
+            </button>
+          </div>
+        )
+        return dockEl ? (
+          createPortal(flowDockNode, dockEl)
+        ) : (
+          <div
+            data-board-ui="1"
+            className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 pointer-events-auto"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {flowDockNode}
+          </div>
+        )
+      })()}
 
       {deleteTarget ? (
         <div
@@ -505,9 +1023,13 @@ function BoardArtboard({
   layout,
   selected,
   showTools,
+  moving,
+  connectMode,
+  connectSource,
   artboard,
   width,
   height,
+  boardZoom,
   spaceHeld,
   inspectMode,
   commentMode,
@@ -515,22 +1037,28 @@ function BoardArtboard({
   comments,
   activeId,
   onSelectFrame,
+  onConnectPick,
   onRename,
   onDuplicate,
   onRequestDelete,
+  onMovePointerDown,
   onSelectComment,
   onAddComment,
   onDeleteComment,
   onCopied
 }: {
   frame: LabFrame
-  FrameComponent: React.ComponentType
+  FrameComponent: ComponentType
   layout: BoardArtboardLayout
   selected: boolean
   showTools: boolean
+  moving: boolean
+  connectMode: boolean
+  connectSource: boolean
   artboard: ArtboardMetrics
   width: number
   height: number
+  boardZoom: number
   spaceHeld: boolean
   inspectMode: boolean
   commentMode: boolean
@@ -538,9 +1066,11 @@ function BoardArtboard({
   comments: LabComment[]
   activeId: string | null
   onSelectFrame: (id: LabFrameId) => void
+  onConnectPick: (anchor: FlowElementAnchor) => void
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
+  onMovePointerDown: (e: ReactPointerEvent) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
@@ -550,14 +1080,20 @@ function BoardArtboard({
 
   return (
     <div
+      data-board-artboard="1"
+      data-frame-id={frame.id}
       className="absolute"
       style={{
         left: layout.x,
         top: layout.y,
-        width: layout.width
+        width: layout.width,
+        zIndex: moving ? 20 : selected || connectSource ? 5 : 1,
+        opacity: moving ? 0.92 : 1
       }}
       onPointerDown={(e) => {
         if (spaceHeld || e.button === 1 || e.altKey) return
+        if ((e.target as HTMLElement | null)?.closest?.('[data-artboard-drag="1"]')) return
+        if (connectMode) return
         onSelectFrame(frame.id)
       }}
     >
@@ -568,14 +1104,17 @@ function BoardArtboard({
         onRename={onRename}
         onDuplicate={onDuplicate}
         onRequestDelete={onRequestDelete}
+        onMovePointerDown={onMovePointerDown}
       />
 
       <div
         ref={setPortalEl}
         className={`design-lab-root overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
-          selected
-            ? 'outline outline-2 outline-[#8B5CF6] outline-offset-2 border border-[#8B5CF6]/40'
-            : 'border border-white/10 hover:border-white/25'
+          connectSource
+            ? 'outline outline-2 outline-[var(--chrome-brand,#36499B)] outline-offset-2 border border-[var(--chrome-brand,#36499B)]/50'
+            : selected
+              ? 'outline outline-2 outline-[#8B5CF6] outline-offset-2 border border-[#8B5CF6]/40'
+              : 'border border-white/10 hover:border-white/25'
         }`}
         style={{
           width: layout.width,
@@ -587,46 +1126,56 @@ function BoardArtboard({
           borderRadius: artboard.radius
         }}
       >
-        <LabPortalProvider container={portalEl}>
-          {showTools ? (
-            <InspectOverlay
-              enabled={inspectMode && selected}
-              screen={{
-                id: frame.id,
-                label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
-              }}
-              onCopied={onCopied}
-            >
-              <CommentOverlay
-                frameId={frame.id}
-                enabled={commentMode && selected}
-                profile={profile}
-                comments={comments}
-                activeId={activeId}
-                onSelect={onSelectComment}
-                onAdd={onAddComment}
-                onDelete={onDeleteComment}
+        <ConnectPickLayer
+          enabled={connectMode}
+          frameId={frame.id}
+          isSource={connectSource}
+          onPick={onConnectPick}
+        >
+          <LabPortalProvider container={portalEl}>
+            {showTools ? (
+              <InspectOverlay
+                enabled={inspectMode && selected}
+                screen={{
+                  id: frame.id,
+                  label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
+                }}
+                onCopied={onCopied}
+              >
+                <CommentOverlay
+                  frameId={frame.id}
+                  enabled={commentMode && selected}
+                  profile={profile}
+                  comments={comments}
+                  activeId={activeId}
+                  onSelect={onSelectComment}
+                  onAdd={onAddComment}
+                  onDelete={onDeleteComment}
+                  boardZoom={boardZoom}
+                >
+                  <FrameComponent />
+                </CommentOverlay>
+              </InspectOverlay>
+            ) : (
+              <div
+                className={
+                  connectMode || selected ? undefined : 'pointer-events-none'
+                }
+                onClickCapture={
+                  selected || connectMode
+                    ? undefined
+                    : (e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        onSelectFrame(frame.id)
+                      }
+                }
               >
                 <FrameComponent />
-              </CommentOverlay>
-            </InspectOverlay>
-          ) : (
-            <div
-              className={selected ? undefined : 'pointer-events-none'}
-              onClickCapture={
-                selected
-                  ? undefined
-                  : (e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      onSelectFrame(frame.id)
-                    }
-              }
-            >
-              <FrameComponent />
-            </div>
-          )}
-        </LabPortalProvider>
+              </div>
+            )}
+          </LabPortalProvider>
+        </ConnectPickLayer>
       </div>
     </div>
   )

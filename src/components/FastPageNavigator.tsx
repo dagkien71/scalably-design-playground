@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import { PageId, PageCategory, PAGES_CATALOG, CATEGORIES_CONFIG, getToolbarPages } from '../types/pages'
 import '../styles/studio-toolbar.css'
 import {
@@ -62,7 +62,7 @@ function StudioChipScroller({
   children,
   className = ''
 }: {
-  children: React.ReactNode
+  children: ReactNode
   className?: string
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -165,7 +165,7 @@ interface Props {
   onForkToLab?: () => void
 }
 
-const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+const ICON_MAP: Record<string, FC<{ className?: string }>> = {
   Home,
   Newspaper,
   Info,
@@ -209,7 +209,7 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   Archive
 }
 
-export const FastPageNavigator: React.FC<Props> = ({
+export const FastPageNavigator: FC<Props> = ({
   studioMode,
   onStudioModeChange,
   activePage,
@@ -265,7 +265,7 @@ export const FastPageNavigator: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[10000] w-[min(960px,96vw)] pointer-events-auto">
+    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[10000] w-[min(860px,96vw)] pointer-events-auto">
       <div className="scalably-studio-toolbar rounded-2xl overflow-hidden">
         {/* Row 1: Studio controls */}
         <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>

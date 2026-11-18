@@ -44,12 +44,16 @@ export default function DesignLab({
     setPresetId((p) => (p === 'fluid' || String(p).startsWith('mobile') ? 'desktop-1280' : p))
   }, [frameId])
 
+  // Only redirect when the current frame is truly gone (hidden/deleted).
+  // Skip while the list is empty (HMR / brief reload) so we don't yank to frame[0].
   useEffect(() => {
+    if (!labFrames.length) return
     if (labFrames.some((f) => f.id === frameId)) return
-    if (labFrames[0]) onSelectFrame(labFrames[0].id)
+    onSelectFrame(labFrames[0].id)
   }, [labFrames, frameId, onSelectFrame])
   const [inspectMode, setInspectMode] = useState(false)
   const [commentMode, setCommentMode] = useState(false)
+  const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
   const [copiedHint, setCopiedHint] = useState<string | null>(null)
   const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
   const [profileOpen, setProfileOpen] = useState(false)
@@ -97,8 +101,13 @@ export default function DesignLab({
 
   const setCommentModeOn = (on: boolean) => {
     setCommentMode(on)
-    if (!on) clearSelection()
-    if (on) setInspectMode(false)
+    if (!on) {
+      clearSelection()
+      setCommentsPanelOpen(false)
+    } else {
+      setInspectMode(false)
+      setCommentsPanelOpen(true)
+    }
   }
 
   const focusWidth =
@@ -202,7 +211,7 @@ export default function DesignLab({
                 ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/45 text-[#6D28D9]'
                 : ''
             }`}
-            title="Comment mode — tắt thì ẩn hết pin trên artboard"
+            title="Comment mode — tắt ẩn pin. Sidebar đóng/mở riêng bằng X hoặc tab cạnh phải"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             Comment
@@ -269,11 +278,14 @@ export default function DesignLab({
               onChange={(e) => setZoom(Number(e.target.value))}
               className="lab-chrome-input h-7 rounded-md px-1.5 text-[11px] outline-none"
             >
-              {[25, 50, 75, 90, 100, 125].map((z) => (
+              {[5, 10, 15, 25, 50, 75, 90, 100, 125, 150, 200].map((z) => (
                 <option key={z} value={z}>
                   {z}%
                 </option>
               ))}
+              {![5, 10, 15, 25, 50, 75, 90, 100, 125, 150, 200].includes(zoom) ? (
+                <option value={zoom}>{zoom}%</option>
+              ) : null}
             </select>
           </label>
         </div>
@@ -353,6 +365,7 @@ export default function DesignLab({
                           onSelect={setActiveId}
                           onAdd={addComment}
                           onDelete={removeComment}
+                          boardZoom={zoom}
                         >
                           <FrameComponent />
                         </CommentOverlay>
@@ -371,15 +384,42 @@ export default function DesignLab({
           )}
         </div>
 
-        {commentMode && (
+        {commentMode && commentsPanelOpen ? (
           <CommentsPanel
             comments={comments}
             activeId={activeId}
             onSelect={setActiveId}
             onDelete={removeComment}
             onResolve={resolveComment}
+            onClose={() => setCommentsPanelOpen(false)}
           />
-        )}
+        ) : null}
+
+        {commentMode && !commentsPanelOpen ? (
+          <button
+            type="button"
+            className="lab-chrome-panel shrink-0 w-10 flex flex-col items-center justify-center gap-1.5 self-stretch text-[10px] font-semibold hover:opacity-90"
+            style={{ color: 'var(--chrome-text)', borderLeft: '1px solid var(--chrome-border-soft)' }}
+            title="Mở sidebar Comments"
+            onClick={() => setCommentsPanelOpen(true)}
+          >
+            <MessageSquare className="w-3.5 h-3.5" style={{ color: '#8B5CF6' }} />
+            <span
+              className="writing-mode-vertical"
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+            >
+              Comments
+            </span>
+            {openCount > 0 ? (
+              <span
+                className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center text-white"
+                style={{ background: '#8B5CF6' }}
+              >
+                {openCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
       </div>
 
       <ProfileSettings

@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowUp, MoreHorizontal, Trash2, X } from 'lucide-react'
 import { Avatar, authorFromProfile, resolveAuthor } from './avatar'
 import { elementSelector, type CommentAnchor, type CommentAuthor, type LabComment } from './comments'
@@ -41,8 +42,24 @@ function resolvePinPosition(
   }
 }
 
-function clampPopoverLeft(left: number, rootWidth: number, width = 280) {
-  return Math.max(8, Math.min(left, rootWidth - width - 8))
+/** Content coords (scroll-aware) → viewport fixed pixels. */
+function contentToScreen(root: HTMLElement, left: number, top: number) {
+  const rr = root.getBoundingClientRect()
+  const scaleX = rr.width / Math.max(root.offsetWidth, 1)
+  const scaleY = rr.height / Math.max(root.offsetHeight, 1)
+  return {
+    left: rr.left + (left - root.scrollLeft) * (scaleX || 1),
+    top: rr.top + (top - root.scrollTop) * (scaleY || 1)
+  }
+}
+
+function clampFixedPopover(left: number, top: number, width = 280, height = 120) {
+  const maxL = Math.max(8, window.innerWidth - width - 8)
+  const maxT = Math.max(8, window.innerHeight - height - 8)
+  return {
+    left: Math.max(8, Math.min(left, maxL)),
+    top: Math.max(8, Math.min(top, maxT))
+  }
 }
 
 function relativeTime(iso: string) {
@@ -100,22 +117,25 @@ function PinMarker({
   )
 }
 
+/** Float above artboard overflow / board chrome — fixed screen coords via portal. */
 function PopoverCard({
-  left,
-  top,
+  screenLeft,
+  screenTop,
   children,
   width = 280
 }: {
-  left: number
-  top: number
+  screenLeft: number
+  screenTop: number
   children: React.ReactNode
   width?: number
 }) {
-  return (
+  const pos = clampFixedPopover(screenLeft, screenTop, width)
+  return createPortal(
     <div
       data-comment-ui="1"
-      className="absolute z-[50]"
-      style={{ left, top, width }}
+      className="fixed z-[10050]"
+      style={{ left: pos.left, top: pos.top, width }}
+      onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       <div
@@ -131,7 +151,8 @@ function PopoverCard({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -144,6 +165,8 @@ export function CommentOverlay({
   onSelect,
   onAdd,
   onDelete,
+  /** Board/Focus zoom % — popup + pins keep fixed screen size */
+  boardZoom = 100,
   children
 }: {
   frameId: string
@@ -154,8 +177,10 @@ export function CommentOverlay({
   onSelect: (id: string | null) => void
   onAdd: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDelete: (id: string) => void
+  boardZoom?: number
   children: React.ReactNode
 }) {
+  const screenScale = 100 / Math.max(boardZoom, 5)
   const me = authorFromProfile(profile)
   const rootRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -267,7 +292,16 @@ export function CommentOverlay({
 
       {enabled &&
         pins.map(({ c, index, pos }) => (
-          <div key={c.id} className="absolute z-[45]" style={{ left: pos.left, top: pos.top }}>
+          <div
+            key={c.id}
+            className="absolute z-[45]"
+            style={{
+              left: pos.left,
+              top: pos.top,
+              transform: screenScale === 1 ? undefined : `scale(${screenScale})`,
+              transformOrigin: '50% 85%'
+            }}
+          >
             <PinMarker
               index={index}
               active={activeId === c.id}
@@ -284,7 +318,15 @@ export function CommentOverlay({
         ))}
 
       {enabled && draft && draftPos && (
-        <div className="absolute z-[46]" style={{ left: draftPos.left, top: draftPos.top }}>
+        <div
+          className="absolute z-[46]"
+          style={{
+            left: draftPos.left,
+            top: draftPos.top,
+            transform: screenScale === 1 ? undefined : `scale(${screenScale})`,
+            transformOrigin: '50% 85%'
+          }}
+        >
           <PinMarker
             index={comments.length + 1}
             active
@@ -293,11 +335,10 @@ export function CommentOverlay({
         </div>
       )}
 
-      {enabled && draft && draftPos && rootEl && (
-        <PopoverCard
-          left={clampPopoverLeft(draftPos.left - 16, rootEl.clientWidth)}
-          top={draftPos.top + 10}
-        >
+      {enabled && draft && draftPos && rootEl && (() => {
+        const screen = contentToScreen(rootEl, draftPos.left - 16, draftPos.top + 12)
+        return (
+        <PopoverCard screenLeft={screen.left} screenTop={screen.top}>
           <div className="flex gap-2.5 p-3">
             <Avatar author={me} size={28} ring />
             <div className="flex-1 min-w-0">
@@ -339,16 +380,14 @@ export function CommentOverlay({
             </div>
           </div>
         </PopoverCard>
-      )}
+        )
+      })()}
 
-      {enabled && active && rootEl && (
-        <PopoverCard
-          left={clampPopoverLeft(
-            resolvePinPosition(rootEl, active.anchor).left - 16,
-            rootEl.clientWidth
-          )}
-          top={resolvePinPosition(rootEl, active.anchor).top + 10}
-        >
+      {enabled && active && rootEl && (() => {
+        const pin = resolvePinPosition(rootEl, active.anchor)
+        const screen = contentToScreen(rootEl, pin.left - 16, pin.top + 12)
+        return (
+        <PopoverCard screenLeft={screen.left} screenTop={screen.top}>
           <div className="flex items-start gap-2.5 p-3 pr-2">
             <Avatar author={resolveAuthor(active.author)} size={28} ring />
             <div className="flex-1 min-w-0 pt-0.5">
@@ -414,7 +453,8 @@ export function CommentOverlay({
             </div>
           </div>
         </PopoverCard>
-      )}
+        )
+      })()}
     </div>
   )
 }

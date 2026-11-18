@@ -1,4 +1,9 @@
-import type { DesignBrief } from './types'
+import {
+  normalizeBriefFlow,
+  normalizeBriefScreens,
+  normalizeBriefViewports,
+  type DesignBrief
+} from './types'
 import { serializeBriefMarkdown } from './serialize'
 import { emptyBrief } from './store'
 
@@ -28,7 +33,12 @@ export async function loadBriefFromWorkspace(): Promise<DesignBrief | null> {
       ...emptyBrief(),
       ...data.brief,
       version: 1,
-      items: Array.isArray(data.brief.items) ? data.brief.items : []
+      flow: normalizeBriefFlow(data.brief.flow),
+      viewports: normalizeBriefViewports(data.brief.viewports),
+      screens: normalizeBriefScreens(data.brief.screens),
+      items: Array.isArray(data.brief.items)
+        ? data.brief.items.filter((i) => i.kind !== 'note' && i.kind !== 'link')
+        : []
     }
   } catch {
     return null

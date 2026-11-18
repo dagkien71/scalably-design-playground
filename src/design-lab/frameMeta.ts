@@ -1,5 +1,8 @@
 /** Designer overrides for Lab artboards — rename / hide / duplicate (localStorage). */
 
+import { clearArtboardPin } from './boardLayout'
+import { clearFlowConnectorsForFrame } from './connectors'
+
 export interface FrameRename {
   title: string
   shortLabel: string
@@ -74,6 +77,8 @@ export function hideLabFrame(id: string) {
   store.duplicates = store.duplicates.filter((d) => d.id !== id)
   delete store.renames[id]
   saveFrameMeta(store)
+  clearArtboardPin(id)
+  clearFlowConnectorsForFrame(id)
 }
 
 export function isLabFrameHidden(id: string): boolean {

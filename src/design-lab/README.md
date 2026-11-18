@@ -15,9 +15,13 @@ Figma-like preview for **new** Scalably UI. Frozen clones stay in `src/cloned-pa
 
 ## Rules for AI
 
+- Read root [`AGENTS.md`](../../AGENTS.md) (**Product UI parity** + **Pattern anchoring**) before any Brief redesign
 - Read **`SCALABLY_DESIGN_HABITS.md`** + `tokens.css` before designing
+- Read `DESIGN_SYSTEM.md` (when present) + `src/design-lab/tokens.css` before designing
 - Use `.lab-*` helpers / CSS variables — brand blue `#36499B`, Poppins, text `#232323`
 - Dialogs: **`LabModal`** only
+- **Reskin, don’t shrink:** keep every title / copy / control from the base screen; only change presentation unless Intent says otherwise
+- **Anchor to existing Scalably UI:** cards/tables/buttons/forms on related screens set the pattern for new work — don’t invent a parallel system
 - Do **not** invent purple-on-white / cream+serif defaults / marketing heroes on settings-admin
 - Do **not** modify `cloned-pages/`
 - Version frames as `v1`, `v2` via `version` field (new file if major rethink)

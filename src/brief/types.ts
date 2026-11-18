@@ -11,12 +11,47 @@ export type BriefItemKind =
   | 'link'
   | 'note'
 
-export type BriefFlowId =
-  | 'redesign-page'
-  | 'new-screen'
-  | 'compose-components'
-  | 'restyle-tokens'
-  | 'custom'
+/** Only two product workflows — redesign existing screen, or create a new one. */
+export type BriefFlowId = 'redesign-page' | 'new-screen'
+
+/** Target surfaces for the Brief deliverable (multi-select). */
+export type BriefViewportId = 'desktop' | 'mobile' | 'tablet'
+
+export const BRIEF_VIEWPORT_META: Record<
+  BriefViewportId,
+  { label: string; labHint: string }
+> = {
+  desktop: { label: 'Desktop', labHint: '~1280' },
+  mobile: { label: 'Mobile', labHint: '~390' },
+  tablet: { label: 'Tablet', labHint: '~768' }
+}
+
+export const BRIEF_VIEWPORT_IDS: BriefViewportId[] = ['desktop', 'mobile', 'tablet']
+
+export function normalizeBriefViewports(raw: unknown): BriefViewportId[] {
+  const allowed = new Set<BriefViewportId>(BRIEF_VIEWPORT_IDS)
+  const list = Array.isArray(raw)
+    ? raw.filter((v): v is BriefViewportId => typeof v === 'string' && allowed.has(v as BriefViewportId))
+    : []
+  const unique = [...new Set(list)]
+  return unique.length ? unique : ['desktop', 'mobile']
+}
+
+/** Legacy Brief flows (pre-simplify) → map into the two supported ids. */
+const LEGACY_FLOW_MAP: Record<string, BriefFlowId> = {
+  'redesign-page': 'redesign-page',
+  'new-screen': 'new-screen',
+  'compose-components': 'new-screen',
+  'restyle-tokens': 'redesign-page',
+  custom: 'redesign-page'
+}
+
+export function normalizeBriefFlow(flow: unknown): BriefFlowId {
+  if (typeof flow === 'string' && flow in LEGACY_FLOW_MAP) {
+    return LEGACY_FLOW_MAP[flow]
+  }
+  return 'redesign-page'
+}
 
 export interface BriefItemBase {
   id: string
@@ -98,7 +133,30 @@ export interface DesignBrief {
    * When false/undefined, visual mock is enough — controls may be non-functional.
    */
   interactive?: boolean
+  /**
+   * Target viewports for the deliverable. Multi-select.
+   * Default: desktop + mobile. AI should cover every listed viewport (responsive frame
+   * and/or separate Lab artboards at matching widths).
+   */
+  viewports?: BriefViewportId[]
+  /**
+   * Named screens for a **new-screen** flow pack (no Reference required).
+   * Studio spawns one Lab skeleton per entry when generation starts.
+   */
+  screens?: string[]
   items: BriefItem[]
+}
+
+export function normalizeBriefScreens(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const out: string[] = []
+  for (const v of raw) {
+    if (typeof v !== 'string') continue
+    const t = v.trim()
+    if (!t || out.includes(t)) continue
+    out.push(t)
+  }
+  return out
 }
 
 export const BRIEF_FLOW_META: Record<
@@ -107,28 +165,15 @@ export const BRIEF_FLOW_META: Record<
 > = {
   'redesign-page': {
     label: 'Redesign page',
-    hint: 'Fork Reference → Lab trước, rồi redesign trên fork',
-    promptLead: 'Fork Reference→Lab if base listed, then redesign. Keep product intent.'
+    hint: 'Usually 1 screen (or a tight pair)',
+    promptLead:
+      'Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.'
   },
   'new-screen': {
     label: 'New screen',
-    hint: 'Tạo màn mới trong Lab từ Brief',
-    promptLead: 'New Lab screen from Brief; optional fork if Reference base listed.'
-  },
-  'compose-components': {
-    label: 'Compose UI',
-    hint: 'Ghép các component đã chọn thành một layout',
-    promptLead: 'Compose listed @scalably/ui + colors/images into one Lab layout.'
-  },
-  'restyle-tokens': {
-    label: 'Restyle tokens',
-    hint: 'Áp màu / token mới lên UI hiện có',
-    promptLead: 'Fork if Reference base listed, then restyle via colors/tokens.'
-  },
-  custom: {
-    label: 'Custom',
-    hint: 'Chỉ theo intent + items',
-    promptLead: 'Follow Intent + Items; fork first if Reference base listed.'
+    hint: 'New UI / flow — Intent names the screens; Reference is optional',
+    promptLead:
+      'New Lab UI or multi-screen flow from Intent (+ Items). Reference Base is optional (pattern only). If Intent lists N screens/steps, create N Lab frames with shared visual language — do not require Reference clones that do not exist yet.'
   }
 }
 

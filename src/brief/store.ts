@@ -1,4 +1,10 @@
-import type { DesignBrief, BriefItem, BriefFlowId } from './types'
+import {
+  normalizeBriefFlow,
+  normalizeBriefScreens,
+  normalizeBriefViewports,
+  type DesignBrief,
+  type BriefItem
+} from './types'
 import {
   dataUrlToBlob,
   deleteBriefImage,
@@ -14,9 +20,11 @@ export function emptyBrief(): DesignBrief {
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
-    flow: 'custom',
+    flow: 'redesign-page',
     intent: '',
-    interactive: false,
+    interactive: true,
+    viewports: ['desktop', 'mobile'],
+    screens: [],
     items: []
   }
 }
@@ -25,10 +33,15 @@ function normalizeBrief(parsed: Partial<DesignBrief>): DesignBrief {
   return {
     version: 1,
     updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
-    flow: (parsed.flow as BriefFlowId) || 'custom',
+    flow: normalizeBriefFlow(parsed.flow),
     intent: typeof parsed.intent === 'string' ? parsed.intent : '',
-    interactive: Boolean(parsed.interactive),
-    items: Array.isArray(parsed.items) ? (parsed.items as BriefItem[]) : []
+    // Default ON — product redesign needs working controls; only explicit false disables
+    interactive: parsed.interactive === undefined ? true : Boolean(parsed.interactive),
+    viewports: normalizeBriefViewports(parsed.viewports),
+    screens: normalizeBriefScreens(parsed.screens),
+    items: Array.isArray(parsed.items)
+      ? (parsed.items as BriefItem[]).filter((i) => i.kind !== 'note' && i.kind !== 'link')
+      : []
   }
 }
 

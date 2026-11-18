@@ -21,6 +21,7 @@ import {
   type BriefFlowId,
   type BriefItem,
   type BriefItemDraft,
+  type BriefViewportId,
   type DesignBrief
 } from './types'
 
@@ -34,6 +35,10 @@ interface BriefContextValue {
   setIntent: (intent: string) => void
   setFlow: (flow: BriefFlowId) => void
   setInteractive: (interactive: boolean) => void
+  setViewports: (viewports: BriefViewportId[]) => void
+  toggleViewport: (viewport: BriefViewportId) => void
+  addScreen: (title: string) => void
+  removeScreen: (title: string) => void
   addItem: (item: BriefItemDraft) => BriefItem
   updateItem: (id: string, patch: Partial<BriefItem>) => void
   removeItem: (id: string) => void
@@ -147,6 +152,47 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
     [persist]
   )
 
+  const setViewports = useCallback(
+    (viewports: BriefViewportId[]) => {
+      const next = viewports.length ? [...new Set(viewports)] : (['desktop'] as BriefViewportId[])
+      void persist({ ...briefRef.current, viewports: next })
+    },
+    [persist]
+  )
+
+  const toggleViewport = useCallback(
+    (viewport: BriefViewportId) => {
+      const current = briefRef.current.viewports || ['desktop', 'mobile']
+      const has = current.includes(viewport)
+      if (has && current.length === 1) return
+      const next = has ? current.filter((v) => v !== viewport) : [...current, viewport]
+      void persist({ ...briefRef.current, viewports: next })
+    },
+    [persist]
+  )
+
+  const addScreen = useCallback(
+    (title: string) => {
+      const t = title.trim()
+      if (!t) return
+      const current = briefRef.current.screens || []
+      if (current.includes(t)) return
+      void persist({ ...briefRef.current, screens: [...current, t] })
+    },
+    [persist]
+  )
+
+  const removeScreen = useCallback(
+    (title: string) => {
+      const current = briefRef.current.screens || []
+      void persist({
+        ...briefRef.current,
+        screens: current.filter((s) => s !== title)
+      })
+    },
+    [persist]
+  )
+
   const addItem = useCallback(
     (item: BriefItemDraft) => {
       const current = briefRef.current
@@ -217,7 +263,9 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
     void persist({
       ...current,
       intent: '',
-      interactive: false,
+      interactive: true,
+      viewports: ['desktop', 'mobile'],
+      screens: [],
       items: []
     })
   }, [persist])
@@ -260,6 +308,10 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       setIntent,
       setFlow,
       setInteractive,
+      setViewports,
+      toggleViewport,
+      addScreen,
+      removeScreen,
       addItem,
       updateItem,
       removeItem,
@@ -278,6 +330,10 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       setIntent,
       setFlow,
       setInteractive,
+      setViewports,
+      toggleViewport,
+      addScreen,
+      removeScreen,
       addItem,
       updateItem,
       removeItem,

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Copy, Trash2 } from 'lucide-react'
+import { Copy, GripVertical, Trash2 } from 'lucide-react'
 import type { LabFrame } from './types'
 
 interface Props {
@@ -9,6 +9,8 @@ interface Props {
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
+  /** Board: press + drag label to free-place the artboard */
+  onMovePointerDown?: (e: React.PointerEvent) => void
 }
 
 export function ArtboardLabelBar({
@@ -17,7 +19,8 @@ export function ArtboardLabelBar({
   sizeLabel,
   onRename,
   onDuplicate,
-  onRequestDelete
+  onRequestDelete,
+  onMovePointerDown
 }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(frame.shortLabel)
@@ -46,11 +49,29 @@ export function ArtboardLabelBar({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 mb-2 px-0.5 group/artlabel">
-      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+    <div
+      data-artboard-drag="1"
+      data-frame-id={frame.id}
+      className="flex items-center justify-between gap-2 mb-2 px-0.5 group/artlabel cursor-grab active:cursor-grabbing select-none"
+      title="Kéo thanh này để đổi vị trí artboard trên Board"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        const t = e.target as HTMLElement | null
+        // Don't steal rename field / duplicate / delete
+        if (t?.closest?.('[data-no-artboard-drag="1"]')) return
+        onMovePointerDown?.(e)
+      }}
+    >
+      <div className="flex items-center gap-1 min-w-0 flex-1">
+        <GripVertical
+          className="w-3.5 h-3.5 shrink-0 opacity-70"
+          style={{ color: selected ? 'var(--chrome-brand)' : 'var(--chrome-text-3)' }}
+          aria-hidden
+        />
         {editing ? (
           <input
             ref={inputRef}
+            data-no-artboard-drag="1"
             className="min-w-0 flex-1 h-6 px-1.5 rounded-md text-[11px] font-semibold outline-none border"
             style={{
               background: 'var(--chrome-input-bg)',
@@ -75,28 +96,28 @@ export function ArtboardLabelBar({
             onClick={(e) => e.stopPropagation()}
           />
         ) : (
-          <button
-            type="button"
-            className="min-w-0 text-left text-[11px] truncate rounded px-0.5 -mx-0.5 hover:underline decoration-dotted underline-offset-2"
+          <span
+            className="min-w-0 text-left text-[11px] truncate rounded px-0.5 -mx-0.5"
             style={{
               color: selected ? 'var(--chrome-text)' : 'var(--chrome-text-3)',
               fontWeight: selected ? 600 : 400
             }}
-            title="Click to rename"
-            onClick={(e) => {
+            title="Kéo để di chuyển · Double-click để đổi tên"
+            onDoubleClick={(e) => {
               e.stopPropagation()
+              e.preventDefault()
               setEditing(true)
             }}
-            onPointerDown={(e) => e.stopPropagation()}
           >
             {frame.shortLabel}
             {frame.version ? (
               <span className="opacity-50 font-normal"> {frame.version}</span>
             ) : null}
-          </button>
+          </span>
         )}
 
         <div
+          data-no-artboard-drag="1"
           className={`flex items-center gap-0.5 shrink-0 transition ${
             selected ? 'opacity-100' : 'opacity-0 group-hover/artlabel:opacity-100'
           }`}
