@@ -29,6 +29,9 @@ import CancelPassOrderModalFrame from './frames/CancelPassOrderModalFrame'
 import FlowClaimSelectFrame from './frames/FlowClaimSelectFrame'
 import FlowClaimVerifyFrame from './frames/FlowClaimVerifyFrame'
 import FlowClaimSuccessFrame from './frames/FlowClaimSuccessFrame'
+import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
+import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
+import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -307,6 +310,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:claim-pass',
     notes: 'User Claim Pass Flow · 3/3 Minted NFT pass card, wallet sync & share',
     Component: FlowClaimSuccessFrame
+  },
+  {
+    id: 'flow-register-account',
+    title: 'Register · 1: Account Info',
+    shortLabel: '1. Account Info',
+    version: 'v1',
+    group: 'flow:register',
+    notes: 'Scalably Register Flow · 1/3 Account credentials, nickname, password rules & social sign-up',
+    Component: FlowRegisterAccountFrame
+  },
+  {
+    id: 'flow-register-verify',
+    title: 'Register · 2: Verify & Profile',
+    shortLabel: '2. Verify & Profile',
+    version: 'v1',
+    group: 'flow:register',
+    notes: 'Scalably Register Flow · 2/3 6-digit email OTP, avatar preset picker & Web3 wallet connection',
+    Component: FlowRegisterVerifyFrame
+  },
+  {
+    id: 'flow-register-welcome',
+    title: 'Register · 3: Welcome & Onboard',
+    shortLabel: '3. Welcome & Onboard',
+    version: 'v1',
+    group: 'flow:register',
+    notes: 'Scalably Register Flow · 3/3 Genesis Member ID card, welcome bonus points & onboarding actions',
+    Component: FlowRegisterWelcomeFrame
   }
 ]
 

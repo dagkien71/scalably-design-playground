@@ -129,6 +129,13 @@ function getGroupMeta(
       isFlow: true
     }
   }
+  if (groupKey === 'flow:register') {
+    return {
+      title: 'Account Registration Flow',
+      badge: `${count} Screens · Credentials → Verification → Welcome`,
+      isFlow: true
+    }
+  }
   if (groupKey === 'flow:checkout') {
     return {
       title: 'Checkout Flow',
