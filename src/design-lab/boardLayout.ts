@@ -8,9 +8,21 @@ export interface BoardArtboardLayout {
   height: number
 }
 
+export interface BoardSection {
+  id: string
+  title: string
+  badge: string
+  isFlow: boolean
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 const GAP = 80
 const ORIGIN_X = 80
-const ORIGIN_Y = 80
+const ORIGIN_Y = 100
+const ROW_GAP = 260
 const STICKY_KEY = 'scalably-lab-artboard-pins'
 
 type StickyMap = Record<string, { x: number; y: number }>
@@ -62,50 +74,53 @@ export function clearArtboardPin(id: string) {
   saveSticky(map)
 }
 
-/**
- * Group artboards into horizontal rows by Y proximity, then pack each row
- * left→right with even GAP (same look as the default row — even after free-move / resize).
- */
-function packRowsEvenly(
-  items: BoardArtboardLayout[],
-  width: number,
-  height: number
-): BoardArtboardLayout[] {
-  if (!items.length) return items
-
-  // Same row if tops are close (after drag / old pins). Keep below ~1/6 artboard
-  // height so a second row stacked above/below does not merge.
-  const yThreshold = Math.max(56, Math.min(140, Math.round(height * 0.16)))
-  const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x)
-  const rows: BoardArtboardLayout[][] = []
-
-  for (const item of sorted) {
-    const hit = rows.find((row) => {
-      const rowY = row.reduce((s, i) => s + i.y, 0) / row.length
-      return Math.abs(rowY - item.y) <= yThreshold
-    })
-    if (hit) hit.push(item)
-    else rows.push([item])
+export function getFrameGroupKey(frame: LabFrame): string {
+  if (frame.group) return frame.group
+  if (frame.id.startsWith('flow-checkout-')) return 'flow:checkout'
+  if (frame.id.startsWith('flow-')) {
+    const parts = frame.id.split('-')
+    return `flow:${parts[1] || 'custom'}`
   }
-
-  const byId = new Map<string, BoardArtboardLayout>()
-  for (const row of rows) {
-    row.sort((a, b) => a.x - b.x)
-    const rowY = Math.round(row.reduce((s, i) => s + i.y, 0) / row.length)
-    let x = Math.round(Math.min(...row.map((i) => i.x)))
-    // Snap near the default origin so the first row stays tidy
-    if (Math.abs(x - ORIGIN_X) < GAP) x = ORIGIN_X
-
-    for (const item of row) {
-      byId.set(item.id, { id: item.id, x, y: rowY, width, height })
-      x += width + GAP
-    }
-  }
-
-  return items.map((i) => byId.get(i.id)!)
+  if (frame.id.startsWith('perk-drop-')) return 'flow:perk-drop'
+  return 'screens'
 }
 
-/** Place frames left → right; honor sticky pins; reflow rows so resize never overlaps. */
+export function isFlowGroup(groupKey: string): boolean {
+  return groupKey.startsWith('flow:')
+}
+
+function getGroupMeta(groupKey: string, count: number): { title: string; badge: string; isFlow: boolean } {
+  if (groupKey === 'flow:checkout') {
+    return {
+      title: 'Checkout Flow',
+      badge: `${count} Screens · Cart → Payment → Success`,
+      isFlow: true
+    }
+  }
+  if (groupKey === 'flow:perk-drop') {
+    return {
+      title: 'Perk Drop Creation Flow',
+      badge: `${count} Screens · Step 1 to 4`,
+      isFlow: true
+    }
+  }
+  if (groupKey.startsWith('flow:')) {
+    const name = groupKey.replace('flow:', '')
+    const cleanName = name.charAt(0).toUpperCase() + name.slice(1)
+    return {
+      title: `${cleanName} Flow`,
+      badge: `${count} Screens`,
+      isFlow: true
+    }
+  }
+  return {
+    title: 'Standalone Screens & Page Redesigns',
+    badge: `${count} Screens`,
+    isFlow: false
+  }
+}
+
+/** Place frames organized into distinct lanes: Standalone Screens at top, Flows separated below. */
 export function layoutBoardArtboards(
   frames: LabFrame[],
   width: number,
@@ -115,46 +130,108 @@ export function layoutBoardArtboards(
 
   const sticky = loadSticky()
   const drafts: BoardArtboardLayout[] = []
-  let autoX = ORIGIN_X
+
+  // Group frames: 'screens' first, followed by each distinct flow
+  const groupOrder: string[] = ['screens']
+  const groupedFrames = new Map<string, LabFrame[]>()
 
   for (const f of frames) {
-    const pin = sticky[f.id]
-    if (pin) {
-      drafts.push({
-        id: f.id,
-        x: pin.x,
-        y: pin.y,
-        width,
-        height
-      })
-    } else {
-      drafts.push({
-        id: f.id,
-        x: autoX,
-        y: ORIGIN_Y,
-        width,
-        height
-      })
-      autoX += width + GAP
+    const gKey = getFrameGroupKey(f)
+    if (!groupedFrames.has(gKey)) {
+      groupedFrames.set(gKey, [])
+      if (!groupOrder.includes(gKey)) groupOrder.push(gKey)
     }
+    groupedFrames.get(gKey)!.push(f)
   }
 
-  const packed = packRowsEvenly(drafts, width, height)
+  let currentY = ORIGIN_Y
 
-  // Keep pinned frames' stored coords in sync with packed slots (resize / reflow)
-  let pinsDirty = false
-  const nextSticky: StickyMap = { ...sticky }
-  for (const layout of packed) {
-    if (!(layout.id in sticky)) continue
-    const prev = sticky[layout.id]
-    if (!prev || prev.x !== layout.x || prev.y !== layout.y) {
-      nextSticky[layout.id] = { x: layout.x, y: layout.y }
-      pinsDirty = true
+  for (const gKey of groupOrder) {
+    const gList = groupedFrames.get(gKey)
+    if (!gList || !gList.length) continue
+
+    let rowX = ORIGIN_X
+    const isFlow = isFlowGroup(gKey)
+
+    for (const f of gList) {
+      const pin = sticky[f.id]
+      // If frame is in a flow and was previously pinned to the single top row (pin.y < 300),
+      // relocate it to its dedicated flow lane so flows stay grouped together.
+      const shouldRelocate = isFlow && pin && pin.y < 300
+
+      if (pin && !shouldRelocate) {
+        drafts.push({
+          id: f.id,
+          x: pin.x,
+          y: pin.y,
+          width,
+          height
+        })
+      } else {
+        drafts.push({
+          id: f.id,
+          x: rowX,
+          y: currentY,
+          width,
+          height
+        })
+        rowX += width + GAP
+      }
     }
-  }
-  if (pinsDirty) saveSticky(nextSticky)
 
-  return packed
+    // Step down to next row with generous vertical buffer
+    currentY += height + ROW_GAP
+  }
+
+  return drafts
+}
+
+/** Compute section bounding boxes for visual headers and boundary containers on canvas */
+export function getBoardSections(
+  frames: LabFrame[],
+  layouts: BoardArtboardLayout[]
+): BoardSection[] {
+  if (!frames.length || !layouts.length) return []
+
+  const layoutMap = new Map<string, BoardArtboardLayout>()
+  for (const l of layouts) layoutMap.set(l.id, l)
+
+  const groupMap = new Map<string, LabFrame[]>()
+  for (const f of frames) {
+    const gKey = getFrameGroupKey(f)
+    if (!groupMap.has(gKey)) groupMap.set(gKey, [])
+    groupMap.get(gKey)!.push(f)
+  }
+
+  const sections: BoardSection[] = []
+
+  for (const [gKey, gFrames] of groupMap.entries()) {
+    const frameLayouts = gFrames
+      .map((f) => layoutMap.get(f.id))
+      .filter((l): l is BoardArtboardLayout => !!l)
+
+    if (!frameLayouts.length) continue
+
+    const minX = Math.min(...frameLayouts.map((l) => l.x))
+    const minY = Math.min(...frameLayouts.map((l) => l.y))
+    const maxX = Math.max(...frameLayouts.map((l) => l.x + l.width))
+    const maxY = Math.max(...frameLayouts.map((l) => l.y + l.height))
+
+    const meta = getGroupMeta(gKey, gFrames.length)
+
+    sections.push({
+      id: `sec-${gKey}`,
+      title: meta.title,
+      badge: meta.badge,
+      isFlow: meta.isFlow,
+      x: minX,
+      y: minY,
+      width: maxX - minX,
+      height: maxY - minY
+    })
+  }
+
+  return sections
 }
 
 export function boardContentSize(layouts: BoardArtboardLayout[]) {
@@ -162,7 +239,7 @@ export function boardContentSize(layouts: BoardArtboardLayout[]) {
   const maxX = Math.max(...layouts.map((l) => l.x + l.width))
   const maxY = Math.max(...layouts.map((l) => l.y + l.height))
   return {
-    width: maxX + ORIGIN_X,
-    height: maxY + ORIGIN_Y
+    width: maxX + ORIGIN_X + 200,
+    height: maxY + ORIGIN_Y + 300
   }
 }

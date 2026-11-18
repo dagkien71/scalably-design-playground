@@ -27,8 +27,11 @@ import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
 import {
   boardContentSize,
+  getBoardSections,
   layoutBoardArtboards,
-  pinArtboardPosition
+  pinArtboardPosition,
+  type BoardArtboardLayout,
+  type BoardSection
 } from './boardLayout'
 import {
   duplicateLabFrame,
@@ -40,7 +43,6 @@ import { deleteFork, duplicateFork, renameFork } from './forks'
 import { LAB_ARTBOARD_SWAP } from './generating'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
-import type { BoardArtboardLayout } from './boardLayout'
 import type { CommentAnchor, CommentAuthor, LabComment } from './comments'
 import type { LabProfile } from './profile'
 import type { LabFrame, LabFrameId } from './types'
@@ -202,6 +204,10 @@ export function BoardCanvas({
   }, [displayLayouts])
 
   const content = useMemo(() => boardContentSize(displayLayouts), [displayLayouts])
+  const sections = useMemo(
+    () => getBoardSections(labFrames, displayLayouts),
+    [labFrames, displayLayouts]
+  )
 
   useEffect(() => {
     const sync = () => setConnectors(loadFlowConnectors())
@@ -679,6 +685,57 @@ export function BoardCanvas({
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
+        {/* Board Section Bounding Boxes and Header Labels */}
+        {sections.map((sec) => (
+          <div key={sec.id} className="pointer-events-none select-none">
+            {/* Visual dashed boundary for multi-screen Flows */}
+            {sec.isFlow && (
+              <div
+                className="absolute rounded-3xl border-2 border-dashed border-[#36499B]/25 bg-[#36499B]/[0.015] transition-all"
+                style={{
+                  left: sec.x - 24,
+                  top: sec.y - 32,
+                  width: sec.width + 48,
+                  height: sec.height + 64
+                }}
+              />
+            )}
+
+            {/* Section Header Label Pill */}
+            <div
+              className="absolute z-10"
+              style={{
+                left: sec.x,
+                top: sec.y - 50
+              }}
+            >
+              <div
+                className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold tracking-tight shadow-2xs backdrop-blur-xs ${
+                  sec.isFlow
+                    ? 'bg-[#36499B]/10 border-[#36499B]/30 text-[#36499B]'
+                    : 'bg-white/90 border-slate-200 text-slate-700'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    sec.isFlow ? 'bg-[#36499B] animate-pulse' : 'bg-slate-400'
+                  }`}
+                />
+                <span>{sec.title}</span>
+                <span
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    sec.isFlow
+                      ? 'bg-[#36499B] text-white'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  }`}
+                >
+                  {sec.badge}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+
         {connectorsVisible ? (
           <FlowConnectors
             connectors={connectors}

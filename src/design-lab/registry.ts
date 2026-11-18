@@ -95,6 +95,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Checkout Flow · Step 1: Cart & Review',
     shortLabel: 'checkout A',
     version: 'v1',
+    group: 'flow:checkout',
     notes: 'Multi-screen checkout flow step 1: Cart review, quantity counter, promo code, notes, and order summary',
     Component: FlowCheckoutCartFrame
   },
@@ -103,6 +104,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Checkout Flow · Step 2: Payment',
     shortLabel: 'PAYMENT',
     version: 'v1',
+    group: 'flow:checkout',
     notes: 'Multi-screen checkout flow step 2: Payment methods, card form, billing address, security compliance',
     Component: FlowCheckoutPaymentFrame
   },
@@ -111,6 +113,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Checkout Flow · Step 3: Success Confirmation',
     shortLabel: 'SUCCESS',
     version: 'v1',
+    group: 'flow:checkout',
     notes: 'Multi-screen checkout flow step 3: Order confirmation, minted pass digital card, wallet view, and invoice download',
     Component: FlowCheckoutSuccessFrame
   },
@@ -129,6 +132,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Perk Drop · Type',
     shortLabel: 'Drop Type',
     version: 'v1',
+    group: 'flow:perk-drop',
     notes: 'Create Perk Drop flow · 1/4 choose type',
     Component: PerkDropTypeFrame
   },
@@ -137,6 +141,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Perk Drop · Configure',
     shortLabel: 'Drop Config',
     version: 'v1',
+    group: 'flow:perk-drop',
     notes: 'Create Perk Drop flow · 2/4 configure perk',
     Component: PerkDropConfigureFrame
   },
@@ -145,6 +150,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Perk Drop · Audience',
     shortLabel: 'Drop Audience',
     version: 'v1',
+    group: 'flow:perk-drop',
     notes: 'Create Perk Drop flow · 3/4 audience & schedule',
     Component: PerkDropAudienceFrame
   },
@@ -153,6 +159,7 @@ export const LAB_FRAMES: LabFrame[] = [
     title: 'Perk Drop · Review',
     shortLabel: 'Drop Review',
     version: 'v1',
+    group: 'flow:perk-drop',
     notes: 'Create Perk Drop flow · 4/4 review & publish',
     Component: PerkDropReviewFrame
   },

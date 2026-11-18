@@ -10,6 +10,8 @@ export interface LabFrameMeta {
   referencePageId?: string
   version?: string
   notes?: string
+  /** Group / section on board: e.g. 'screens' | 'flow:checkout' | 'flow:perk-drop' */
+  group?: string
 }
 
 export interface LabFrame extends LabFrameMeta {
