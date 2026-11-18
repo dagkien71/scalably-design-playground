@@ -1,139 +1,107 @@
 import React, { useState } from 'react'
-import {
-  ScalablyUIProvider,
-  Button
-} from '@scalably/ui'
-import {
-  MailCheck,
-  ShieldCheck,
-  RotateCcw,
-  Wallet,
-  Check,
-  ArrowRight,
-  ArrowLeft,
-  Sparkles,
-  Camera,
-  Hash
-} from 'lucide-react'
+import { ScalablyUIProvider } from '@scalably/ui'
+import { ArrowLeft, Globe, AlertCircle } from 'lucide-react'
 import { useLabLocale, type LabLocale } from '../labLocale'
 
 type Locale = LabLocale
 
 const I18N = {
   ja: {
-    stepper: 'ステップ 2 / 3: メール認証と初期設定',
-    heroTag: 'セキュリティ & プロフィール',
     title: 'メールアドレスの認証',
-    subtitle: '以下のメールアドレスに送信された6桁の認証コードを入力してください。',
-    emailSent: '送信先: alex.web3@example.com',
-    resendIn: '再送信まで',
-    resendBtn: '認証コードを再送信',
-    profileSection: '初期プロフィール設定',
-    avatarLabel: 'アバターアイコン',
-    avatarHint: 'プリセットまたはお好みのアイコンを選択',
-    interestsLabel: '興味のある分野 (複数選択可)',
-    walletSection: 'Web3 ウォレットの連携 (任意)',
-    walletDesc: 'ウォレットを接続すると、所有パスやNFT特典が自動で同期されます。',
-    walletConnected: 'ウォレット接続済み: 0x71C4...39F2 (Polygon)',
-    connectWalletBtn: 'MetaMask を接続する',
-    backBtn: '前のステップへ戻る',
-    verifyBtn: '認証して登録を完了する'
+    subtitle: 'アカウントが存在する場合、認証コードを送信しました',
+    errorMsg: '入力されたコードが正しくありません。再度ご確認ください。',
+    resendTimer: '再送信まで: 01:59',
+    resendReady: '認証コードを再送信',
+    backBtn: 'メールアドレスを変更する',
+    expiresLabel: 'コードの有効期限: 59:59',
+    stepLabel: 'ステップ 2 / 3',
+    stateNormal: '通常状態 (Screen 3)',
+    stateError: 'エラー状態 (Screen 4)'
   },
   en: {
-    stepper: 'Step 2 of 3: Verification & Preferences',
-    heroTag: 'Security & Profile',
-    title: 'Verify Your Email',
-    subtitle: 'Please enter the 6-digit confirmation code sent to your email address.',
-    emailSent: 'Sent to: alex.web3@example.com',
-    resendIn: 'Resend in',
-    resendBtn: 'Resend Code',
-    profileSection: 'Initial Profile Setup',
-    avatarLabel: 'Avatar Icon',
-    avatarHint: 'Choose a preset emblem or upload your PFP',
-    interestsLabel: 'Areas of Interest (Multi-select)',
-    walletSection: 'Connect Web3 Wallet (Optional)',
-    walletDesc: 'Connect your wallet to automatically sync memberships and NFT perks.',
-    walletConnected: 'Wallet Connected: 0x71C4...39F2 (Polygon)',
-    connectWalletBtn: 'Connect MetaMask',
-    backBtn: 'Back to Step 1',
-    verifyBtn: 'Verify & Complete Setup'
+    title: 'Verify Email',
+    subtitle: "If this account exists, we've sent a request",
+    errorMsg: 'The code you entered is incorrect. Please check again',
+    resendTimer: 'Resend after: 01:59',
+    resendReady: 'Resend Code',
+    backBtn: 'Back to Edit Email',
+    expiresLabel: 'Verification expires after: 59:59',
+    stepLabel: 'Step 2 of 3',
+    stateNormal: 'Normal State (Screen 3)',
+    stateError: 'Error State (Screen 4)'
   }
 }
 
-const INTERESTS = [
-  { id: 'pass', labelJa: 'NFT メンバーシップ', labelEn: 'NFT Membership' },
-  { id: 'drops', labelJa: '限定 Perk Drops', labelEn: 'Perk Drops' },
-  { id: 'defi', labelJa: 'DeFi & キャッシュバック', labelEn: 'DeFi & Rewards' },
-  { id: 'creators', labelJa: 'クリエイター支援', labelEn: 'Creator Support' },
-  { id: 'dao', labelJa: 'コミュニティガバナンス', labelEn: 'DAO Governance' }
-]
-
-const AVATAR_PRESETS = [
-  { id: 'blue', color: 'from-[#36499B] to-[#2772F0]', initial: 'AL' },
-  { id: 'purple', color: 'from-[#6366F1] to-[#8B5CF6]', initial: 'AX' },
-  { id: 'emerald', color: 'from-[#059669] to-[#10B981]', initial: 'SC' },
-  { id: 'amber', color: 'from-[#D97706] to-[#F59E0B]', initial: 'JP' }
-]
-
 export function FlowRegisterVerifyFrame() {
-  const { locale } = useLabLocale()
+  const { locale, setLocale } = useLabLocale()
   const t = I18N[locale]
 
-  const [otp, setOtp] = useState(['4', '8', '2', '9', '1', '6'])
-  const [activeAvatar, setActiveAvatar] = useState('blue')
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(['pass', 'drops'])
-  const [walletConnected, setWalletConnected] = useState(true)
-
-  const toggleInterest = (id: string) => {
-    setSelectedInterests((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    )
-  }
+  const [hasError, setHasError] = useState(false)
+  const [otp, setOtp] = useState(['2', '3', '5', '4', '2', '9'])
 
   return (
     <ScalablyUIProvider>
-      <div className="w-full min-h-[960px] bg-[#F8FAFF] flex flex-col items-center justify-center p-4 sm:p-10 font-sans selection:bg-[#E1EAF8] selection:text-[#36499B]">
-        {/* Main Card Container */}
-        <div className="w-full max-w-[560px] bg-white rounded-2xl border border-[#E6E8EC] shadow-[0_12px_36px_rgba(3,7,18,0.06)] overflow-hidden">
-          {/* Flow Stepper Header */}
-          <div className="px-6 py-4 bg-[#F2F6FC]/80 border-b border-[#E6E8EC] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[#36499B] text-white text-xs font-bold flex items-center justify-center shadow-xs">
-                2
-              </span>
-              <span className="text-xs font-semibold text-[#36499B] tracking-wide">
-                {t.stepper}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-4 h-1.5 rounded-full bg-[#22BC4D]" />
-              <span className="w-7 h-1.5 rounded-full bg-[#36499B]" />
-              <span className="w-4 h-1.5 rounded-full bg-[#E6E8EC]" />
-            </div>
+      <div className="w-full min-h-[820px] bg-[#F8FAFF] flex flex-col items-center justify-center p-4 sm:p-6 font-sans selection:bg-[#E1EAF8] selection:text-[#36499B]">
+        {/* Lab Toolbar to test Screen 3 vs Screen 4 */}
+        <div className="w-full max-w-[420px] mb-3 flex items-center justify-between text-xs text-[#777E90] px-1">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setHasError(false)}
+              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                !hasError
+                  ? 'bg-[#36499B] text-white shadow-xs'
+                  : 'bg-white border border-[#E6E8EC] text-[#777E90]'
+              }`}
+            >
+              {t.stateNormal}
+            </button>
+            <button
+              type="button"
+              onClick={() => setHasError(true)}
+              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                hasError
+                  ? 'bg-[#EA3540] text-white shadow-xs'
+                  : 'bg-white border border-[#E6E8EC] text-[#777E90]'
+              }`}
+            >
+              {t.stateError}
+            </button>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-6">
-            {/* Header */}
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B] text-[11px] font-medium tracking-wide uppercase mb-1.5">
-                <ShieldCheck className="w-3 h-3 text-[#2772F0]" />
-                {t.heroTag}
-              </div>
-              <h1 className="text-[19px] font-medium text-[#232323] tracking-tight">
-                {t.title}
-              </h1>
-              <p className="text-xs text-[#777E90] mt-1 leading-relaxed">
-                {t.subtitle}
-              </p>
-              <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-normal text-[#36499B] bg-[#E1EAF8]/70 px-2.5 py-1 rounded-md">
-                <MailCheck className="w-3.5 h-3.5 text-[#2772F0]" />
-                <span>{t.emailSent}</span>
-              </div>
-            </div>
+          <button
+            type="button"
+            onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#E6E8EC] bg-white text-[11px] text-[#232323]"
+          >
+            <Globe className="w-3 h-3 text-[#777E90]" />
+            <span>{locale === 'ja' ? 'JA' : 'EN'}</span>
+          </button>
+        </div>
 
-            {/* OTP Inputs */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 sm:gap-3">
+        {/* Mobile / Compact Artboard Card */}
+        <div className="w-full max-w-[420px] bg-white rounded-lg border border-[#E6E8EC] shadow-xs overflow-hidden flex flex-col justify-between min-h-[580px]">
+          {/* Top Bar */}
+          <div className="px-5 pt-4 flex items-center justify-between text-xs text-[#777E90]">
+            <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider">
+              {t.stepLabel}
+            </span>
+            <span className="text-[11px] text-[#9CA3AF]">alice@gmail.com</span>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="px-6 sm:px-8 py-8 flex-1 flex flex-col items-center justify-center text-center">
+            {/* Title & Subtitle */}
+            <h1 className="text-[18px] sm:text-[19px] font-medium text-[#232323] tracking-tight">
+              {t.title}
+            </h1>
+            <p className="text-xs text-[#777E90] mt-1.5 max-w-[280px] leading-relaxed">
+              {t.subtitle}
+            </p>
+
+            {/* 6 OTP Boxes (Clean 6px radius, border #D1D5DB, error state #EA3540) */}
+            <div className="w-full mt-7 space-y-3">
+              <div className="flex items-center justify-center gap-2 sm:gap-2.5">
                 {otp.map((digit, idx) => (
                   <input
                     key={idx}
@@ -145,133 +113,55 @@ export function FlowRegisterVerifyFrame() {
                       next[idx] = e.target.value
                       setOtp(next)
                     }}
-                    className="w-11 sm:w-13 h-13 text-center text-xl font-bold rounded-xl border border-[#E6E8EC] bg-[#F8FAFF] text-[#232323] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#36499B]/30 focus:border-[#36499B] transition-all font-mono shadow-xs"
+                    className={`w-11 sm:w-12 h-13 text-center text-lg font-medium rounded-md border text-[#232323] focus:outline-none transition-all font-mono bg-white shadow-xs ${
+                      hasError
+                        ? 'border-[#EA3540] focus:ring-1 focus:ring-[#EA3540]'
+                        : 'border-[#D1D5DB] focus:border-[#36499B] focus:ring-1 focus:ring-[#36499B]'
+                    }`}
                   />
                 ))}
               </div>
-              <div className="flex items-center justify-between text-xs text-[#777E90] pt-1">
-                <span>{t.resendIn}: <span className="font-mono font-medium text-[#232323]">00:45</span></span>
+
+              {/* Error Message banner from Screen 4 */}
+              {hasError ? (
+                <div className="text-[11px] text-[#EA3540] pt-1 flex items-center justify-center gap-1 animate-in fade-in duration-150">
+                  <span>{t.errorMsg}</span>
+                </div>
+              ) : (
+                <div className="h-4" />
+              )}
+
+              {/* Resend Action Button (Muted blue-gray button with 6px radius) */}
+              <div className="pt-2 space-y-2.5">
                 <button
                   type="button"
-                  className="font-medium text-[#2772F0] hover:underline flex items-center gap-1"
+                  disabled
+                  className="w-full h-11 bg-[#9AA8CE]/70 text-white text-xs font-medium rounded-md cursor-not-allowed transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  {t.resendBtn}
+                  {t.resendTimer}
+                </button>
+
+                {/* Back to Edit Email (Clean outline button with arrow icon) */}
+                <button
+                  type="button"
+                  className="w-full h-11 bg-white hover:bg-[#F9FAFB] border border-[#D1D5DB] text-[#232323] text-xs font-medium rounded-md flex items-center justify-center gap-2 transition-colors shadow-xs"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#232323]" />
+                  <span>{t.backBtn}</span>
                 </button>
               </div>
-            </div>
 
-            <div className="border-t border-[#E6E8EC]" />
-
-            {/* Profile Setup Section */}
-            <div className="space-y-4">
-              <h2 className="text-sm font-semibold text-[#232323]">
-                {t.profileSection}
-              </h2>
-
-              {/* Avatar Picker */}
-              <div>
-                <label className="block text-xs font-medium text-[#777E90] mb-2">
-                  {t.avatarLabel} — <span className="font-normal">{t.avatarHint}</span>
-                </label>
-                <div className="flex items-center gap-3">
-                  {AVATAR_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setActiveAvatar(preset.id)}
-                      className={`w-11 h-11 rounded-xl bg-gradient-to-br ${preset.color} text-white font-bold text-xs flex items-center justify-center transition-transform ${
-                        activeAvatar === preset.id
-                          ? 'ring-3 ring-[#36499B] scale-105 shadow-xs'
-                          : 'opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      {preset.initial}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="w-11 h-11 rounded-xl border border-dashed border-[#E6E8EC] hover:border-[#36499B] flex items-center justify-center text-[#777E90] hover:text-[#36499B] transition-colors"
-                    title="Upload Custom PFP"
-                  >
-                    <Camera className="w-4 h-4" />
-                  </button>
-                </div>
+              {/* Verification expires countdown */}
+              <div className="text-center pt-2">
+                <span className="text-[11px] text-[#9CA3AF]">
+                  {t.expiresLabel}
+                </span>
               </div>
-
-              {/* Interests Picker */}
-              <div>
-                <label className="block text-xs font-medium text-[#777E90] mb-2">
-                  {t.interestsLabel}
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {INTERESTS.map((item) => {
-                    const isSelected = selectedInterests.includes(item.id)
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => toggleInterest(item.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                          isSelected
-                            ? 'bg-[#36499B] text-white shadow-xs'
-                            : 'bg-[#F2F6FC] text-[#777E90] hover:bg-[#E1EAF8] hover:text-[#36499B]'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5" />}
-                        <span>{locale === 'ja' ? item.labelJa : item.labelEn}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Web3 Wallet Section */}
-              <div className="p-3.5 rounded-xl border border-[#E6E8EC] bg-[#F8FAFF] space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#232323]">
-                    <Wallet className="w-4 h-4 text-[#2772F0]" />
-                    <span>{t.walletSection}</span>
-                  </div>
-                  {walletConnected && (
-                    <span className="text-[11px] font-medium text-[#22BC4D] bg-[#EAF8F0] px-2 py-0.5 rounded-full">
-                      Connected
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#777E90]">
-                  {walletConnected ? t.walletConnected : t.walletDesc}
-                </p>
-                {!walletConnected && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setWalletConnected(true)}
-                    className="text-xs h-8 px-3 border-[#E6E8EC] text-[#36499B] hover:bg-white"
-                  >
-                    {t.connectWalletBtn}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Stepper Buttons */}
-            <div className="pt-2 flex items-center gap-3">
-              <Button
-                variant="outline"
-                className="flex-1 h-11 border-[#E6E8EC] text-[#232323] hover:bg-[#F8FAFF] font-medium text-xs rounded-xl flex items-center justify-center gap-1.5"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{t.backBtn}</span>
-              </Button>
-              <Button
-                variant="default"
-                className="flex-2 h-11 bg-[#36499B] hover:bg-[#2E3E84] text-white font-medium text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 group"
-              >
-                <span>{t.verifyBtn}</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </Button>
             </div>
           </div>
+
+          {/* Footer spacer */}
+          <div className="py-2" />
         </div>
       </div>
     </ScalablyUIProvider>

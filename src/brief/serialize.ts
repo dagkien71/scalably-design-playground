@@ -145,12 +145,13 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
 
   lines.push(
     '## Scalably Style & Tokens (Mandatory for ALL flows)',
-    '- **Brand Palette**: Primary `#36499B` (hover `#2E3E84`, soft `#E1EAF8`), Link/Info `#2772F0`, Success `#22BC4D`, Danger `#EA3540`, Surface `#FFFFFF`, Page Bg `#F8FAFF`/`#F2F6FC`, Border `#E6E8EC`, Text `#232323`, Muted `#777E90`. Nếu Brief và options không chọn màu, TUYỆT ĐỐI chỉ dùng các màu cơ bản này của hệ thống, không tự ý thêm các màu lạ/ngoại lai ít dùng.',
-    '- **Typography (Refined Scalably Scale & Weight)**: Font family `Poppins`, `Noto Sans JP`. KHÔNG lạm dụng font-bold (700) hay chữ quá đậm/to. Tiêu đề H1/H2 dùng font-weight 500 (18px–22px), labels 12px–13px, body 13px–14px (line-height 150%), subtitle/helper 12px muted `#777E90`.',
-    '- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA dictionary/toggle). Japanese uses Noto Sans JP; English uses Poppins.',
-    '- **Shape & Elevation**: Radius 8px / 12px / 16px (`--lab-radius-sm/md/lg`). Soft shadows `0 4px 16px rgba(3,7,18,0.06)`. Avoid full pill-buttons for primary actions.',
+    '- **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.',
+    '- **Typography**: Font family `Poppins`, `Noto Sans JP`. KHÔNG lạm dụng font-bold (700) hay chữ to thô. Tiêu đề H1/H2 font-weight 500 (18px–22px), labels 12px–13px, body 13px–14px, helper 12px muted `#777E90`.',
+    '- **Geometry & Bo góc (Anti Over-rounded)**: Nút bấm, ô input, OTP boxes bo góc nhỏ gọn `4px–6px` (`rounded` hoặc `rounded-md`). KHÔNG dùng `rounded-xl`, `rounded-2xl` hay pill `rounded-full` cho nút bấm/input. Containers/Cards bo góc `8px–10px` (`rounded-lg`), tối đa `12px` cho modal. Shadow phẳng hoặc `shadow-xs`.',
+    '- **Bố cục thoáng đãng & Tối giản**: Không trang trí rườm rà, không thêm hero tags, không sparkles, không lồng card trong card. Chỉ gồm Logo -> Title -> Subtitle -> Form fields -> 1 CTA chính -> link/nút phụ -> Footnote.',
     '- **Components & Asset Reuse**: Tận dụng tối đa component và SVG có sẵn trong `@scalably/ui` (`CheckBox`, `CheckBoxGroup`, `Button`, `Input`, `PasswordInput`, `Card`, `Badge`, `Tabs`, `Table`, `Avatar`, `Logo`, `CheckIcon`, `SearchIcon`...). KHÔNG tự code thẻ HTML thô (như `<input type="checkbox">`) khi đã có component sẵn. Dùng `LabModal` (`src/design-lab/labPortal.tsx`) cho overlays.',
-    '- **Forbidden (AI Drift)**: NO generic purple/indigo AI themes, NO neon glows, NO marketing hero banners on product screens. Tuyệt đối không tự ý thêm các màu lạ mà hệ thống không dùng.',
+    '- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA dictionary/toggle). Japanese uses Noto Sans JP; English uses Poppins.',
+    '- **Forbidden (AI Drift)**: NO over-colored layouts, NO rainbow badges, NO over-rounded 16px/24px bubbles, NO generic AI purple gradients, NO ambient glows.',
     '',
     '## Rules',
     '- Prefer listed `@scalably/ui` when Items name them.',

@@ -26,8 +26,11 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
   - Subtitle & Helper: **12px**, muted `#777E90`.
   - Badges & meta: **11–12px**.
 - Component & Asset reuse: Tận dụng trực tiếp `@scalably/ui` (`CheckBox`, `Button`, `Input`, `Card`, `Badge`, `Tabs`, `Table`, `Avatar`, `Logo`...) và SVG/icon chuẩn thay vì tự code HTML thô (`<input type="checkbox">`).
-- Radius: **8 / 12 / 16** (`--lab-radius-sm/md/lg`). Avoid `rounded-full` pills for primary chrome.
-- Shadow: soft only (`0 4px 16px rgba(3,7,18,0.06)`). No multi-layer glow.
+- Radius (Gọn gàng, thanh thoát, KHÔNG bo tròn quá mức):
+  - Buttons, Inputs & OTP boxes: **4px–6px** (`rounded-md`). Tuyệt đối tránh `rounded-xl`, `rounded-2xl` hay `rounded-full` dạng viên thuốc.
+  - Containers & Panels: **8px–10px** (`rounded-lg`), tối đa `12px` cho modal. Không dùng `rounded-2xl` (16px) hay `rounded-3xl` gây cảm giác bầu bĩnh trẻ con.
+- Low-color density (Cực kỳ ít màu, đơn sắc thanh lịch): 90% diện tích là nền trắng `#FFFFFF`, viền xám mỏng `#E6E8EC`/`#E5E7EB`, chữ `#232323` và `#777E90`. Chỉ dùng DUY NHẤT 1 màu nhấn Primary `#36499B` cho CTA chính. Không dùng badge cầu vồng, không nền icon nhiều màu pastel.
+- Shadow: Flat hoặc siêu nhẹ (`shadow-xs` / `0 1px 3px rgba(0,0,0,0.04)`). Không đổ bóng đậm, không neon/ambient glow.
 
 ## Composition habits (product screens)
 
