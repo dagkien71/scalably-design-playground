@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import {
   ScalablyUIProvider,
-  Button
+  Button,
+  CheckBox
 } from '@scalably/ui'
 import {
   User,
@@ -123,14 +124,14 @@ export function FlowRegisterAccountFrame() {
           <div className="p-6 sm:p-8 space-y-6">
             {/* Title Section */}
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E1EAF8] text-[#36499B] text-xs font-semibold uppercase tracking-wider mb-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#2772F0]" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B] text-[11px] font-medium tracking-wide uppercase mb-1.5">
+                <Sparkles className="w-3 h-3 text-[#2772F0]" />
                 {t.heroTag}
               </div>
-              <h1 className="text-2xl font-bold text-[#232323] tracking-tight">
+              <h1 className="text-[19px] font-medium text-[#232323] tracking-tight">
                 {t.title}
               </h1>
-              <p className="text-sm text-[#777E90] mt-1 leading-relaxed">
+              <p className="text-xs text-[#777E90] mt-1 leading-relaxed">
                 {t.subtitle}
               </p>
             </div>
@@ -282,27 +283,20 @@ export function FlowRegisterAccountFrame() {
                 </div>
               </div>
 
-              {/* Checkboxes */}
+              {/* Checkboxes using @scalably/ui */}
               <div className="pt-2 space-y-2.5">
-                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#232323] leading-relaxed select-none">
-                  <input
-                    type="checkbox"
-                    checked={terms}
-                    onChange={(e) => setTerms(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-[#E6E8EC] text-[#36499B] focus:ring-[#36499B]"
-                  />
-                  <span>{t.termsAgree}</span>
-                </label>
-
-                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#777E90] leading-relaxed select-none">
-                  <input
-                    type="checkbox"
-                    checked={newsletter}
-                    onChange={(e) => setNewsletter(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-[#E6E8EC] text-[#36499B] focus:ring-[#36499B]"
-                  />
-                  <span>{t.newsletterAgree}</span>
-                </label>
+                <CheckBox
+                  checked={terms}
+                  onChange={(e) => setTerms((e.target as HTMLInputElement).checked)}
+                  label={t.termsAgree}
+                  className="text-xs text-[#232323]"
+                />
+                <CheckBox
+                  checked={newsletter}
+                  onChange={(e) => setNewsletter((e.target as HTMLInputElement).checked)}
+                  label={t.newsletterAgree}
+                  className="text-xs text-[#777E90]"
+                />
               </div>
 
               {/* Action Button */}

@@ -114,15 +114,15 @@ export function FlowRegisterWelcomeFrame() {
 
           <div className="p-6 sm:p-8 space-y-6">
             {/* Header */}
-            <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF8F0] text-[#22BC4D] text-xs font-semibold uppercase tracking-wider mb-1">
+            <div className="text-center space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EAF8F0] text-[#22BC4D] text-[11px] font-medium tracking-wide uppercase mb-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {t.heroTag}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#232323] tracking-tight">
+              <h1 className="text-[20px] sm:text-[22px] font-medium text-[#232323] tracking-tight">
                 {t.title}
               </h1>
-              <p className="text-xs sm:text-sm text-[#777E90] max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-[#777E90] max-w-md mx-auto leading-relaxed">
                 {t.subtitle}
               </p>
             </div>

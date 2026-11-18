@@ -51,15 +51,28 @@ All Lab designs must strictly conform to Scalably's visual system:
    - Text: `#232323` (titles & body), `#777E90` (muted secondary text).
    - Surface / Border: `#FFFFFF` (panels/cards), `#E6E8EC` (dividers/borders).
    - Page background: `#F8FAFF` / `#F2F6FC`.
-2. **Typography**:
-   - Families: `Poppins` & `Noto Sans JP` (never Inter, Roboto, or Arial).
-   - Headers: font-weight 500, `letter-spacing: -0.02em`, 20px–28px.
-   - Body: 14px, line-height 150%.
+2. **Typography (Refined Scalably Scale & Weight — Không làm quá to hoặc quá đậm)**:
+   - Families: `Poppins` & `Noto Sans JP` (tuyệt đối không dùng Inter, Roboto, Arial).
+   - **Font Weight (Thanh mảnh, tinh tế theo phong cách Nhật)**:
+     - Tuyệt đối **KHÔNG lạm dụng `font-bold` (700) hay chữ quá đậm** trên các màn hình chức năng.
+     - Tiêu đề chính (H1, H2, modal title, card header): dùng `font-medium` (500) hoặc `font-semibold` nhẹ (600 max).
+     - Nhãn form (labels), text nội dung, mô tả: dùng `font-normal` (400) hoặc `font-medium` (500).
+     - Nút hành động (buttons): `font-medium` (500), 13px–14px.
+   - **Font Size (Kích thước vừa phải, thanh lịch, tránh phóng to thô kệch)**:
+     - Tiêu đề chính trang / H1: `18px–22px` (`text-lg` đến `text-xl`), không làm `28px–36px` kiểu landing marketing.
+     - Tiêu đề modal / card / section: `15px–17px` (`text-[15px]` đến `text-base`).
+     - Body text & form input: `13px–14px` (`text-[13px]` / `text-sm`), line-height 150%.
+     - Subtitle, helper text, chú thích: `12px–13px` (`text-xs`), màu `#777E90`.
+     - Badges, status pills, meta counters: `11px–12px` (`text-[11px]`).
 3. **Geometry & Shadows**:
    - Corner radius: `8px` (`--lab-radius-sm`), `12px` (`--lab-radius`), `16px` (`--lab-radius-lg`). Avoid full pill-shaped primary buttons.
    - Shadows: Soft elevation `0 4px 16px rgba(3,7,18,0.06)`. No harsh dropshadows or neon glows.
-4. **Components**:
-   - Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `TabItem`, `Table`, `LoadingSpinner`).
+4. **Components & Asset Reuse (Tận dụng tối đa component & SVG sẵn có của Scalably)**:
+   - **Tận dụng component `@scalably/ui` thay vì code thẻ HTML thô**:
+     - Form controls: dùng `CheckBox`, `CheckBoxGroup`, `Input`, `PasswordInput`, `SearchInput`, `Radio`, `Switch`, `CodeInput`. Tuyệt đối không tự gõ `<input type="checkbox">` thô khi đã có `CheckBox` trong `@scalably/ui`.
+     - Actions: dùng `Button` (các variant `"default"` [primary `#36499B`], `"outline"`, `"secondary"`), `IconButton`.
+     - Data & Display: `Card`, `Badge`, `StatusBadge`, `Tag`, `Avatar`, `AvatarGroup`, `Logo`, `Table`, `Tabs`, `TabItem`, `LoadingSpinner`, `Countdown`, `Rating`.
+   - **SVG & Icons**: Tận dụng icon từ `@scalably/ui` (`CheckIcon`, `SearchIcon`, `SettingsIcon`, `BellIcon`, `UserIcon`, `HomeIcon`) hoặc icon Lucide với nét mảnh tinh tế (kích thước `w-4 h-4` [16px], stroke `1.5`–`1.75`), không vẽ lại icon to thô.
    - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
 5. **Multilingual (EN & JA / Bilingual UI)**:
    - Scalably serves both Japanese and global English communities.

@@ -160,17 +160,17 @@ export function CancelPassOrderModalFrame() {
         {isOpen ? (
           <div className="w-full max-w-[520px] bg-white rounded-2xl border border-[#E6E8EC] shadow-[0_12px_36px_rgba(3,7,18,0.08)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Top Bar */}
-            <div className="px-6 pt-6 pb-4 flex items-start justify-between border-b border-[#F4F5F7]">
+            <div className="px-6 pt-5 pb-3.5 flex items-start justify-between border-b border-[#F4F5F7]">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#FFF1F2] border border-[#FFE4E6] flex items-center justify-center text-[#EA3540] shrink-0 shadow-xs">
-                  <XCircle className="w-6 h-6 stroke-[2.2]" />
+                <div className="w-10 h-10 rounded-xl bg-[#FFF1F2] border border-[#FFE4E6] flex items-center justify-center text-[#EA3540] shrink-0 shadow-xs">
+                  <XCircle className="w-5 h-5 stroke-[1.75]" />
                 </div>
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF1F2] text-[#EA3540] text-[11px] font-semibold tracking-wide uppercase mb-1">
+                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF1F2] text-[#EA3540] text-[11px] font-medium tracking-wide uppercase mb-0.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#EA3540]" />
                     {t.badge}
                   </div>
-                  <h2 className="text-[17px] sm:text-[19px] font-semibold text-[#232323] leading-snug tracking-[-0.01em]">
+                  <h2 className="text-[16px] sm:text-[17px] font-medium text-[#232323] leading-snug tracking-tight">
                     {t.title}
                   </h2>
                 </div>
@@ -186,8 +186,8 @@ export function CancelPassOrderModalFrame() {
             </div>
 
             {/* Modal Body */}
-            <div className="px-6 py-5 space-y-4">
-              <p className="text-sm text-[#777E90] leading-relaxed">
+            <div className="px-6 py-4 space-y-3.5">
+              <p className="text-xs text-[#777E90] leading-relaxed">
                 {t.subtitle}
               </p>
 

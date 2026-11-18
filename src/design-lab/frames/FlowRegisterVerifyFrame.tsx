@@ -115,17 +115,17 @@ export function FlowRegisterVerifyFrame() {
           <div className="p-6 sm:p-8 space-y-6">
             {/* Header */}
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E1EAF8] text-[#36499B] text-xs font-semibold uppercase tracking-wider mb-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#2772F0]" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B] text-[11px] font-medium tracking-wide uppercase mb-1.5">
+                <ShieldCheck className="w-3 h-3 text-[#2772F0]" />
                 {t.heroTag}
               </div>
-              <h1 className="text-2xl font-bold text-[#232323] tracking-tight">
+              <h1 className="text-[19px] font-medium text-[#232323] tracking-tight">
                 {t.title}
               </h1>
-              <p className="text-sm text-[#777E90] mt-1 leading-relaxed">
+              <p className="text-xs text-[#777E90] mt-1 leading-relaxed">
                 {t.subtitle}
               </p>
-              <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#36499B] bg-[#E1EAF8]/70 px-2.5 py-1 rounded-md">
+              <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-normal text-[#36499B] bg-[#E1EAF8]/70 px-2.5 py-1 rounded-md">
                 <MailCheck className="w-3.5 h-3.5 text-[#2772F0]" />
                 <span>{t.emailSent}</span>
               </div>

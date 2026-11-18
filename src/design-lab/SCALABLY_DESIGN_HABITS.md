@@ -20,8 +20,12 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
 | Page bg | `#F8FAFF` / `#F2F6FC` | Screen background |
 
 - Font: **Poppins** + **Noto Sans JP** (never Inter/Roboto/Arial as brand).
-- Titles: weight **500**, `letter-spacing: -0.02em`, ~20–28px.
-- Body: **14px**, line-height ~150%, muted for support copy.
+- Typography weight & size: Giữ nét thanh mảnh, thanh lịch (phong cách Nhật). KHÔNG làm quá đậm hay quá to:
+  - Titles (H1, H2, modal header): weight **500** (`font-medium`), ~18–22px, `letter-spacing: -0.02em`. Không dùng `font-bold` (700) hay chữ 28–36px thô to.
+  - Labels & Body: **13–14px**, weight **400** hoặc **500**, line-height ~150%.
+  - Subtitle & Helper: **12px**, muted `#777E90`.
+  - Badges & meta: **11–12px**.
+- Component & Asset reuse: Tận dụng trực tiếp `@scalably/ui` (`CheckBox`, `Button`, `Input`, `Card`, `Badge`, `Tabs`, `Table`, `Avatar`, `Logo`...) và SVG/icon chuẩn thay vì tự code HTML thô (`<input type="checkbox">`).
 - Radius: **8 / 12 / 16** (`--lab-radius-sm/md/lg`). Avoid `rounded-full` pills for primary chrome.
 - Shadow: soft only (`0 4px 16px rgba(3,7,18,0.06)`). No multi-layer glow.
 
