@@ -19,11 +19,13 @@ export interface BoardSection {
   height: number
 }
 
-const GAP = 80
-const ORIGIN_X = 80
-const ORIGIN_Y = 100
-const ROW_GAP = 280
-const STICKY_KEY = 'scalably-lab-artboard-pins'
+export const BOARD_GAP = 80
+export const BOARD_ORIGIN_X = 80
+export const BOARD_ORIGIN_Y = 120
+export const BOARD_ROW_GAP = 360
+export const BOARD_DEFAULT_HEIGHT = 960
+
+const STICKY_KEY = 'scalably-lab-artboard-pins-v3'
 
 type StickyMap = Record<string, { x: number; y: number }>
 
@@ -41,6 +43,16 @@ function loadSticky(): StickyMap {
 function saveSticky(map: StickyMap) {
   try {
     localStorage.setItem(STICKY_KEY, JSON.stringify(map))
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearAllArtboardPins() {
+  try {
+    localStorage.removeItem(STICKY_KEY)
+    localStorage.removeItem('scalably-lab-artboard-pins')
+    localStorage.removeItem('scalably-lab-artboard-pins-v2')
   } catch {
     /* ignore */
   }
@@ -135,8 +147,7 @@ export function layoutBoardArtboards(
 
   const sticky = loadSticky()
   const results: BoardArtboardLayout[] = []
-  const nextSticky: StickyMap = { ...sticky }
-  let stickyChanged = false
+  const effectiveHeight = Math.max(height || 0, BOARD_DEFAULT_HEIGHT)
 
   // Group frames: 'screens' first, followed by each flow group
   const groupOrder: string[] = ['screens']
@@ -151,13 +162,13 @@ export function layoutBoardArtboards(
     groupedFrames.get(gKey)!.push(f)
   }
 
-  let laneY = ORIGIN_Y
+  let laneY = BOARD_ORIGIN_Y
 
   for (const gKey of groupOrder) {
     const gFrames = groupedFrames.get(gKey)
     if (!gFrames || !gFrames.length) continue
 
-    // Sort frames within this lane: if pinned, sort by pinned x; otherwise preserve list order
+    // Sort frames within this lane by their sticky X if available, otherwise preserve order
     const sorted = [...gFrames].sort((a, b) => {
       const pinA = sticky[a.id]?.x
       const pinB = sticky[b.id]?.x
@@ -167,7 +178,7 @@ export function layoutBoardArtboards(
       return 0
     })
 
-    let laneX = ORIGIN_X
+    let laneX = BOARD_ORIGIN_X
 
     for (const f of sorted) {
       results.push({
@@ -175,25 +186,15 @@ export function layoutBoardArtboards(
         x: laneX,
         y: laneY,
         width,
-        height
+        height: effectiveHeight
       })
 
-      // Sync sticky coords so future drag or reload matches the clean packed slot
-      if (!sticky[f.id] || sticky[f.id].x !== laneX || sticky[f.id].y !== laneY) {
-        nextSticky[f.id] = { x: laneX, y: laneY }
-        stickyChanged = true
-      }
-
-      // Strictly advance X so next screen has exact gap of GAP (80px), preventing any overlap
-      laneX += width + GAP
+      // Strictly advance X so next screen has exact gap of BOARD_GAP (80px), preventing any overlap
+      laneX += width + BOARD_GAP
     }
 
-    // Step down to next dedicated flow lane with generous vertical buffer (height + 280px)
-    laneY += height + ROW_GAP
-  }
-
-  if (stickyChanged) {
-    saveSticky(nextSticky)
+    // Step down to next dedicated flow lane with generous vertical buffer (height + 360px)
+    laneY += effectiveHeight + BOARD_ROW_GAP
   }
 
   return results
@@ -248,11 +249,11 @@ export function getBoardSections(
 }
 
 export function boardContentSize(layouts: BoardArtboardLayout[]) {
-  if (!layouts.length) return { width: 2000, height: 1200 }
+  if (!layouts.length) return { width: 3000, height: 2000 }
   const maxX = Math.max(...layouts.map((l) => l.x + l.width))
   const maxY = Math.max(...layouts.map((l) => l.y + l.height))
   return {
-    width: maxX + ORIGIN_X + 200,
-    height: maxY + ORIGIN_Y + 300
+    width: maxX + BOARD_ORIGIN_X + 400,
+    height: maxY + BOARD_ORIGIN_Y + 400
   }
 }

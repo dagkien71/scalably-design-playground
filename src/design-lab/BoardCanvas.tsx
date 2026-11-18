@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, EyeOff, Hand, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
+import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { CommentOverlay } from './CommentLayer'
@@ -27,6 +27,7 @@ import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
 import {
   boardContentSize,
+  clearAllArtboardPins,
   getBoardSections,
   layoutBoardArtboards,
   pinArtboardPosition,
@@ -911,6 +912,22 @@ export function BoardCanvas({
             <ZoomIn className="w-3.5 h-3.5" />
             Zoom
           </button>
+
+          <div className="w-px h-4 bg-slate-300 dark:bg-slate-600 mx-0.5" />
+
+          <button
+            type="button"
+            onClick={() => {
+              clearAllArtboardPins()
+              setPinRev((n) => n + 1)
+              notifyLabFramesChanged()
+            }}
+            className="lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition hover:bg-slate-100"
+            title="Sắp xếp lại các màn hình theo từng khu vực ngay ngắn, dọn sạch mọi chồng đè"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Sắp xếp
+          </button>
         </div>
         {tool === 'connect' ? (
           <span
@@ -1175,11 +1192,8 @@ function BoardArtboard({
         }`}
         style={{
           width: layout.width,
-          minHeight:
-            frame.version === 'fork'
-              ? Math.max(artboard.minHeight, 960)
-              : artboard.minHeight,
-          maxHeight: frame.version === 'fork' ? undefined : artboard.maxHeight,
+          height: layout.height,
+          maxHeight: layout.height,
           borderRadius: artboard.radius
         }}
       >
