@@ -181,9 +181,9 @@ export const BRIEF_FLOW_META: Record<
   },
   'ui-component': {
     label: 'UI Component / Modal',
-    hint: 'Isolated popup, modal, card, widget or toast',
+    hint: 'Component / Modal / Popup đơn lẻ — chỉ code component, không code cả trang',
     promptLead:
-      'Component / Modal design: Create a dedicated showcase frame for the requested isolated UI component/popup (e.g. modal, card, dialog, toast). Include realistic backdrop or context, open/closed interactive states, and trigger controls. Register in registry.ts with group: "components".'
+      'Component-only design: Focus EXCLUSIVELY on coding the requested UI component/popup itself. Do NOT code a full page, mock background, or fake dashboard around it. Render the component centered on a clean canvas with interactive states (open/close/variants). Register in registry.ts with group: "components".'
   }
 }
 

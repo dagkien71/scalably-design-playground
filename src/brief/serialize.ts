@@ -160,7 +160,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     flowId === 'redesign-page'
       ? '- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.'
       : flowId === 'ui-component'
-        ? '- UI Component / Modal: create an isolated showcase frame with trigger controls, backdrop/context, open/close states, and register in registry.ts with group: "components". Do not build a massive full-page screen.'
+        ? '- UI Component / Modal: Focus EXCLUSIVELY on coding the component/popup itself. Do NOT code a full page, mock background, or fake dashboard around it. Render the component directly in the center with interactive controls (open/close/variants).'
         : screens.length > 1
           ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
           : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
@@ -172,7 +172,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '',
     '## Done',
     flowId === 'ui-component'
-      ? `- Isolated component/modal frame in Lab registered with group: 'components'; interactive open/close/trigger states working; matches ${matchLabel}.`
+      ? `- Isolated component/modal in Lab registered with group: 'components'; focused purely on the component (no fake surrounding page); interactive states working; matches ${matchLabel}.`
       : screens.length > 1
         ? `- ${screens.length} Lab frames (one per Screen); UI matches ${matchLabel}; shared visual language.`
         : flowId === 'new-screen'
