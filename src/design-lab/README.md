@@ -15,9 +15,10 @@ Figma-like preview for **new** Scalably UI. Frozen clones stay in `src/cloned-pa
 
 ## Rules for AI
 
-- Read `DESIGN_SYSTEM.md` + `src/design-lab/tokens.css` before designing
-- Use `.lab-*` helpers / CSS variables — keep brand blue `#36499B`, Poppins
-- Do **not** invent purple-on-white / cream+serif defaults
+- Read **`SCALABLY_DESIGN_HABITS.md`** + `tokens.css` before designing
+- Use `.lab-*` helpers / CSS variables — brand blue `#36499B`, Poppins, text `#232323`
+- Dialogs: **`LabModal`** only
+- Do **not** invent purple-on-white / cream+serif defaults / marketing heroes on settings-admin
 - Do **not** modify `cloned-pages/`
 - Version frames as `v1`, `v2` via `version` field (new file if major rethink)
 

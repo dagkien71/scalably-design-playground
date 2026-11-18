@@ -22,6 +22,7 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 4. **Base `ref \`pageId\``:** fork into Lab first (Studio **Fork to Lab** / `createFork`), then redesign the fork — not the frozen clone.
 5. **Options `interactive`:** if **yes**, wire working controls (modal/form/pagination/search). If **no**, visual mock is enough.
 6. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
+7. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
 
 ### Prompt history = Brief was copied (not “start” yet)
 

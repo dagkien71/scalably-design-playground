@@ -344,10 +344,9 @@ export default function MemberCardListV2Frame() {
       <div
         className="mcl-brief min-h-full"
         style={{
-          background:
-            'radial-gradient(70% 45% at 100% 0%, rgba(39,114,240,0.12) 0%, transparent 55%), radial-gradient(55% 40% at 0% 10%, rgba(5,150,105,0.08) 0%, transparent 50%), #F3F5FA',
+          background: 'var(--lab-bg-page, #F8FAFF)',
           fontFamily: "Poppins, 'Noto Sans JP', system-ui, sans-serif",
-          color: INK
+          color: 'var(--lab-text, #232323)'
         }}
       >
         <style>{`

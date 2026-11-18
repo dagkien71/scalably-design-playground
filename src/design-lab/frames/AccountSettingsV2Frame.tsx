@@ -2,448 +2,414 @@ import React, { useState } from 'react'
 import {
   Avatar,
   AvatarFallback,
-  AvatarGroup,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   LoadingSpinner,
   ScalablyUIProvider,
   TabItem
 } from '@scalably/ui'
-import { Check, Link2, LogOut, Pencil } from 'lucide-react'
 import { LabModal } from '../labPortal'
 
-const PRIMARY = '#36499B'
-const INFO = '#2772F0'
-const SURFACE = '#FFFFFF'
-const INK = '#18181B'
-const SUCCESS = '#059669'
-
-type LinkedProvider = {
-  id: string
-  name: string
-  connected: boolean
-}
-
 /**
- * Account Settings — Lab redesign of auth-settings (Brief · Base + Items).
- * @scalably/ui: Button, TabItem, Card, AvatarGroup, LoadingSpinner + LabModal.
+ * Account Settings — redesign of auth-settings.
+ * Follows SCALABLY_DESIGN_HABITS.md + live IA (My Account → Notify → Language → Link → Password → Logout).
  */
 export default function AccountSettingsV2Frame() {
-  const [tab, setTab] = useState(0)
   const [displayName, setDisplayName] = useState('Lumaris')
-  const [scalablyId] = useState('camtu187')
-  const [email] = useState('camtu187zz@gmail.com')
-  const [offers, setOffers] = useState(true)
-  const [language, setLanguage] = useState<'en' | 'ja'>('en')
-  const [providers, setProviders] = useState<LinkedProvider[]>([
-    { id: 'line', name: 'LINE', connected: true },
-    { id: 'google', name: 'Google', connected: false },
-    { id: 'discord', name: 'Discord', connected: true },
-    { id: 'apple', name: 'Apple', connected: false }
-  ])
   const [editOpen, setEditOpen] = useState(false)
-  const [editDraft, setEditDraft] = useState(displayName)
+  const [editDraft, setEditDraft] = useState('Lumaris')
+  const [offers, setOffers] = useState(true)
+  const [language, setLanguage] = useState<'English' | '日本語'>('English')
+  const [links, setLinks] = useState({
+    LINE: true,
+    Google: false,
+    Discord: true,
+    Apple: false
+  })
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [pw1, setPw1] = useState('')
   const [pw2, setPw2] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [savedFlash, setSavedFlash] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
 
-  const onTab = (index: number) => setTab(index)
-
-  const saveName = () => {
-    const next = editDraft.trim()
-    if (!next) return
-    setSaving(true)
-    window.setTimeout(() => {
-      setDisplayName(next)
-      setSaving(false)
-      setEditOpen(false)
-      flashSaved()
-    }, 450)
+  const flash = (msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(null), 1600)
   }
 
-  const savePassword = () => {
-    if (pw1.length < 6 || pw1 !== pw2) return
-    setSaving(true)
-    window.setTimeout(() => {
-      setSaving(false)
-      setPasswordOpen(false)
-      setPw1('')
-      setPw2('')
-      flashSaved()
-    }, 550)
-  }
-
-  const flashSaved = () => {
-    setSavedFlash(true)
-    window.setTimeout(() => setSavedFlash(false), 1600)
-  }
-
-  const toggleProvider = (id: string) => {
-    setProviders((list) =>
-      list.map((p) => (p.id === id ? { ...p, connected: !p.connected } : p))
-    )
-  }
-
-  const fieldStyle: React.CSSProperties = {
-    width: '100%',
-    height: 40,
-    padding: '0 12px',
-    borderRadius: 8,
-    border: '1px solid rgba(24,24,27,0.12)',
-    background: SURFACE,
-    color: INK,
-    fontSize: 13,
-    outline: 'none'
-  }
-
-  const accountPanel = (
-    <div className="space-y-4 pt-4">
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <AvatarGroup max={2} size="md">
-              <Avatar>
-                <AvatarFallback style={{ background: PRIMARY, color: '#fff' }}>
-                  {displayName.slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <Avatar>
-                <AvatarFallback style={{ background: INFO, color: '#fff' }}>SC</AvatarFallback>
-              </Avatar>
-            </AvatarGroup>
-            <div className="min-w-0">
-              <CardTitle className="text-[16px] font-semibold tracking-tight">
-                {displayName}
-              </CardTitle>
-              <CardDescription className="text-[12.5px]">@{scalablyId}</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3 pt-0">
-          {(
-            [
-              ['Display Name', displayName, () => {
-                setEditDraft(displayName)
-                setEditOpen(true)
-              }],
-              ['Scalably ID', `@${scalablyId}`, null],
-              ['Email', email, null]
-            ] as const
-          ).map(([label, value, onEdit]) => (
-            <div
-              key={label}
-              className="flex items-center justify-between gap-3 py-2 border-b last:border-0"
-              style={{ borderColor: 'rgba(24,24,27,0.08)' }}
-            >
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wide" style={{ color: 'rgba(24,24,27,0.45)' }}>
-                  {label}
-                </p>
-                <p className="text-[13.5px] font-medium truncate mt-0.5">{value}</p>
-              </div>
-              {onEdit ? (
-                <Button variant="outline" size="sm" onClick={onEdit}>
-                  <Pencil className="w-3.5 h-3.5 mr-1.5" />
-                  Edit
-                </Button>
-              ) : null}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-[14px] font-semibold">User Verification</CardTitle>
-          <CardDescription className="text-[12.5px]">
-            A blue badge next to your name indicates a verified user.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-2 pt-0">
-          <Button variant="outline" size="sm">
-            View receipts
-          </Button>
-          <Button size="sm" style={{ background: INFO, borderColor: INFO }}>
-            Blue badge
-          </Button>
-        </CardContent>
-      </Card>
+  const row = (
+    label: string,
+    value: React.ReactNode,
+    action?: React.ReactNode
+  ) => (
+    <div className="as-row">
+      <div className="as-row-main">
+        <p className="as-row-label">{label}</p>
+        <div className="as-row-value">{value}</div>
+      </div>
+      {action ? <div className="as-row-action">{action}</div> : null}
     </div>
   )
 
-  const notifyPanel = (
-    <div className="space-y-4 pt-4">
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-[14px] font-semibold">Exclusive offers & news</CardTitle>
-          <CardDescription className="text-[12.5px]">
-            Sales, new features, and promotions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-between gap-3 pt-0">
-          <p className="text-[13px]" style={{ color: 'rgba(24,24,27,0.55)' }}>
-            {offers ? 'On' : 'Off'}
-          </p>
+  const account = (
+    <div className="as-stack">
+      <section className="lab-card as-panel">
+        <div className="as-profile">
+          <Avatar>
+            <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div>
+            <p className="lab-title" style={{ fontSize: 16 }}>
+              My Account
+            </p>
+            <p className="lab-body">Profile details for this Scalably account.</p>
+          </div>
+        </div>
+        {row('Display Name', displayName, (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditDraft(displayName)
+              setEditOpen(true)
+            }}
+          >
+            Edit
+          </Button>
+        ))}
+        {row('Scalably ID', '@camtu187')}
+        {row('Email', 'camtu187zz@gmail.com', (
+          <Button variant="outline" size="sm" disabled>
+            Edit
+          </Button>
+        ))}
+      </section>
+
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 4 }}>
+          User Verification (Blue Badge)
+        </p>
+        <p className="lab-body" style={{ marginBottom: 12 }}>
+          A blue badge next to your user name indicates a verified user.
+        </p>
+        <div className="as-actions">
+          <Button variant="outline" size="sm">
+            View Receipts
+          </Button>
+          <Button size="sm" className="lab-btn-primary" style={{ background: 'var(--lab-link)' }}>
+            Blue Badge
+          </Button>
+        </div>
+      </section>
+    </div>
+  )
+
+  const notifications = (
+    <div className="as-stack">
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 4 }}>
+          Notification Settings
+        </p>
+        {row(
+          'Exclusive Offers and News',
+          <span className="lab-body" style={{ color: offers ? 'var(--lab-success)' : undefined }}>
+            {offers
+              ? 'Get notified about upcoming sales, new features, and special promotions.'
+              : 'Off — you will not receive promotional notifications.'}
+          </span>,
           <Button
             size="sm"
-            variant={offers ? 'default' : 'outline'}
+            variant={offers ? 'outline' : 'default'}
             onClick={() => {
               setOffers((v) => !v)
-              flashSaved()
+              flash(offers ? 'Offers disabled' : 'Offers enabled')
             }}
-            style={offers ? { background: SUCCESS, borderColor: SUCCESS } : undefined}
+            style={
+              offers
+                ? undefined
+                : { background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }
+            }
           >
-            {offers ? 'Enabled' : 'Enable'}
+            {offers ? 'On' : 'Off'}
           </Button>
-        </CardContent>
-      </Card>
+        )}
+      </section>
 
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-[14px] font-semibold">Article language</CardTitle>
-          <CardDescription className="text-[12.5px]">
-            Preferred language for article display.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-2 pt-0">
-          {(['en', 'ja'] as const).map((lang) => {
-            const active = language === lang
-            return (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => {
-                  setLanguage(lang)
-                  flashSaved()
-                }}
-                className="h-9 px-3 rounded-md text-[12px] font-semibold border"
-                style={{
-                  background: active ? PRIMARY : SURFACE,
-                  color: active ? '#fff' : INK,
-                  borderColor: active ? PRIMARY : 'rgba(24,24,27,0.12)'
-                }}
-              >
-                {lang === 'en' ? 'English' : '日本語'}
-              </button>
-            )
-          })}
-        </CardContent>
-      </Card>
-    </div>
-  )
-
-  const linkedPanel = (
-    <div className="space-y-3 pt-4">
-      {providers.map((p) => (
-        <Card
-          key={p.id}
-          className="border-0 shadow-sm"
-          style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-        >
-          <CardContent className="flex items-center justify-between gap-3 py-4">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                style={{ background: 'rgba(54,73,155,0.08)', color: PRIMARY }}
-              >
-                <Link2 className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-[13.5px] font-semibold">{p.name}</p>
-                <p className="text-[11.5px]" style={{ color: p.connected ? SUCCESS : 'rgba(24,24,27,0.45)' }}>
-                  {p.connected ? 'Connected' : 'Not connected'}
-                </p>
-              </div>
-            </div>
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 4 }}>
+          Language
+        </p>
+        <p className="lab-body" style={{ marginBottom: 12 }}>
+          Preferred Language for Article Display. If no language is set, articles appear in their
+          original language.
+        </p>
+        <div className="as-actions">
+          {(['English', '日本語'] as const).map((lang) => (
             <Button
+              key={lang}
               size="sm"
-              variant={p.connected ? 'outline' : 'default'}
-              onClick={() => toggleProvider(p.id)}
+              variant={language === lang ? 'default' : 'outline'}
+              onClick={() => {
+                setLanguage(lang)
+                flash(`Language · ${lang}`)
+              }}
               style={
-                p.connected ? undefined : { background: PRIMARY, borderColor: PRIMARY }
+                language === lang
+                  ? { background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }
+                  : undefined
               }
             >
-              {p.connected ? 'Disconnect' : 'Connect'}
+              {lang}
             </Button>
-          </CardContent>
-        </Card>
-      ))}
+          ))}
+        </div>
+      </section>
     </div>
   )
 
-  const securityPanel = (
-    <div className="space-y-4 pt-4">
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-[14px] font-semibold">Change password</CardTitle>
-          <CardDescription className="text-[12.5px]">
-            You need to log in again after changing your password.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <Button
-            size="sm"
-            onClick={() => setPasswordOpen(true)}
-            style={{ background: PRIMARY, borderColor: PRIMARY }}
-          >
-            Change password
-          </Button>
-        </CardContent>
-      </Card>
+  const linked = (
+    <div className="as-stack">
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 8 }}>
+          Link Account
+        </p>
+        {(Object.keys(links) as (keyof typeof links)[]).map((name) =>
+          row(
+            name,
+            <span
+              style={{
+                color: links[name] ? 'var(--lab-success)' : 'var(--lab-text-muted)',
+                fontSize: 14
+              }}
+            >
+              {links[name] ? 'Connected' : 'Not connected'}
+            </span>,
+            <Button
+              size="sm"
+              variant={links[name] ? 'outline' : 'default'}
+              onClick={() => {
+                setLinks((prev) => ({ ...prev, [name]: !prev[name] }))
+                flash(`${name} ${links[name] ? 'disconnected' : 'connected'}`)
+              }}
+              style={
+                links[name]
+                  ? undefined
+                  : { background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }
+              }
+            >
+              {links[name] ? 'Disconnect' : 'Connect'}
+            </Button>
+          )
+        )}
+      </section>
+    </div>
+  )
 
-      <Card
-        className="border-0 shadow-sm"
-        style={{ background: SURFACE, boxShadow: '0 1px 2px rgba(24,24,27,0.06)' }}
-      >
-        <CardHeader className="pb-2">
-          <CardTitle className="text-[14px] font-semibold">Session</CardTitle>
-          <CardDescription className="text-[12.5px]">
-            Sign out of this device or every device.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2 pt-0">
+  const security = (
+    <div className="as-stack">
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 4 }}>
+          Change Password
+        </p>
+        <p className="lab-body" style={{ marginBottom: 12 }}>
+          You need to login again after changing your password.
+        </p>
+        <Button
+          size="sm"
+          onClick={() => setPasswordOpen(true)}
+          style={{ background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }}
+        >
+          Change Password
+        </Button>
+      </section>
+
+      <section className="lab-card as-panel">
+        <p className="lab-title" style={{ fontSize: 16, marginBottom: 12 }}>
+          Log out
+        </p>
+        <div className="as-actions">
           <Button variant="outline" size="sm" onClick={() => setLogoutOpen(true)}>
-            <LogOut className="w-3.5 h-3.5 mr-1.5" />
             Log out
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setLogoutOpen(true)}
-            style={{ color: '#B91C1C', borderColor: 'rgba(185,28,28,0.35)' }}
+            style={{ color: 'var(--lab-danger)', borderColor: 'rgba(234,53,64,0.35)' }}
           >
-            Log out all devices
+            Log out from all devices
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 
-  const panels = [accountPanel, notifyPanel, linkedPanel, securityPanel]
-
   return (
     <ScalablyUIProvider>
-      <div
-        className="as-brief min-h-full"
-        style={{
-          background:
-            'radial-gradient(70% 45% at 100% 0%, rgba(39,114,240,0.10) 0%, transparent 55%), radial-gradient(50% 40% at 0% 0%, rgba(54,73,155,0.10) 0%, transparent 50%), #F3F5FA',
-          fontFamily: "Poppins, 'Noto Sans JP', system-ui, sans-serif",
-          color: INK
-        }}
-      >
+      <div className="as-root">
         <style>{`
-          .as-brief .as-rise { animation: asRise 480ms cubic-bezier(0.22,1,0.36,1) both; }
-          @keyframes asRise {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+          .as-root {
+            min-height: 100%;
+            background: var(--lab-bg-page, #f8faff);
+            color: var(--lab-text, #232323);
+            font-family: var(--lab-font, Poppins, 'Noto Sans JP', system-ui, sans-serif);
           }
+          .as-header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: rgba(255,255,255,0.94);
+            border-bottom: 1px solid var(--lab-border, #e6e8ec);
+            backdrop-filter: blur(8px);
+          }
+          .as-header-brand {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--lab-primary, #36499b);
+          }
+          .as-main {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 28px 24px 48px;
+          }
+          .as-h1 {
+            font-size: 24px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            margin: 0 0 6px;
+          }
+          .as-lead {
+            font-size: 14px;
+            line-height: 150%;
+            color: var(--lab-text-muted, #777e90);
+            margin: 0 0 20px;
+          }
+          .as-stack { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+          .as-panel { padding: 16px 18px; }
+          .as-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--lab-border, #e6e8ec);
+          }
+          .as-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--lab-border, #e6e8ec);
+          }
+          .as-row:last-child { border-bottom: 0; }
+          .as-row-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--lab-text-muted, #777e90);
+            margin: 0 0 2px;
+          }
+          .as-row-value {
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            color: var(--lab-text, #232323);
+          }
+          .as-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+          .as-toast {
+            position: absolute;
+            top: 64px;
+            right: 16px;
+            z-index: 6;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: var(--lab-primary-soft, #e1eaf8);
+            color: var(--lab-primary, #36499b);
+            box-shadow: var(--lab-shadow);
+          }
+          .as-field {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid var(--lab-border, #e6e8ec);
+            background: #fff;
+            font-size: 14px;
+            color: var(--lab-text, #232323);
+            outline: none;
+          }
+          .as-field:focus { border-color: var(--lab-primary, #36499b); }
         `}</style>
 
-        <header
-          className="sticky top-0 z-10 border-b px-5 md:px-8 py-4"
-          style={{
-            background: 'rgba(255,255,255,0.92)',
-            borderColor: 'rgba(24,24,27,0.08)',
-            backdropFilter: 'blur(10px)'
-          }}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p
-                className="text-[11px] font-semibold tracking-[0.14em] uppercase mb-1"
-                style={{ color: PRIMARY }}
-              >
-                Account
-              </p>
-              <h1 className="text-[22px] md:text-[26px] font-semibold tracking-tight leading-none">
-                Settings
-              </h1>
-              <p className="mt-1.5 text-[13px]" style={{ color: 'rgba(24,24,27,0.55)' }}>
-                Profile, notifications, linked accounts, and security.
-              </p>
-            </div>
-            {savedFlash ? (
-              <span
-                className="inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 h-8 rounded-md"
-                style={{ background: 'rgba(5,150,105,0.12)', color: SUCCESS }}
-              >
-                <Check className="w-3.5 h-3.5" />
-                Saved
-              </span>
-            ) : null}
-          </div>
+        <header className="as-header">
+          <span className="as-header-brand">Settings</span>
+          {busy ? <LoadingSpinner size={18} initialDelay={0} /> : <span />}
         </header>
 
-        <div className="px-5 md:px-8 pt-5 pb-10 max-w-[720px] as-rise">
+        {toast ? <div className="as-toast">{toast}</div> : null}
+
+        <main className="as-main">
+          <h1 className="as-h1">Account Settings</h1>
+          <p className="as-lead">
+            Manage your profile, notifications, linked accounts, and security.
+          </p>
+
           <TabItem
             oneView
-            onChange={onTab}
             items={[
-              { title: 'Account', content: panels[0] },
-              { title: 'Notifications', content: panels[1] },
-              { title: 'Linked', content: panels[2] },
-              { title: 'Security', content: panels[3] }
+              { title: 'My Account', content: account },
+              { title: 'Notifications', content: notifications },
+              { title: 'Link Account', content: linked },
+              { title: 'Security', content: security }
             ]}
           />
-          {/* Keep body in sync if TabItem is display-only */}
-          <div className="sr-only" aria-hidden>
-            tab {tab}
-          </div>
-        </div>
+        </main>
 
         <LabModal
           open={editOpen}
           onClose={() => setEditOpen(false)}
-          title="Edit display name"
-          description="Shown across communities and your profile."
+          title="Edit Display Name"
           footer={
             <>
-              <Button variant="outline" onClick={() => setEditOpen(false)} disabled={saving}>
+              <Button variant="outline" onClick={() => setEditOpen(false)} disabled={busy}>
                 Cancel
               </Button>
               <Button
-                onClick={saveName}
-                loading={saving}
+                loading={busy}
                 disabled={!editDraft.trim()}
-                style={{ background: PRIMARY, borderColor: PRIMARY }}
+                onClick={() => {
+                  setBusy(true)
+                  window.setTimeout(() => {
+                    setDisplayName(editDraft.trim())
+                    setBusy(false)
+                    setEditOpen(false)
+                    flash('Display name updated')
+                  }, 400)
+                }}
+                style={{ background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }}
               >
                 Save
               </Button>
             </>
           }
         >
-          <label className="block space-y-1.5">
-            <span className="text-[12px] font-medium" style={{ color: 'rgba(24,24,27,0.55)' }}>
-              Display name
-            </span>
+          <label className="lab-body" style={{ display: 'block' }}>
+            Display Name
             <input
+              className="as-field"
+              style={{ marginTop: 8 }}
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
-              style={fieldStyle}
-              autoFocus
             />
           </label>
         </LabModal>
@@ -451,49 +417,50 @@ export default function AccountSettingsV2Frame() {
         <LabModal
           open={passwordOpen}
           onClose={() => setPasswordOpen(false)}
-          title="Change password"
-          description="Use at least 6 characters. You’ll sign in again after saving."
+          title="Change Password"
+          description="You need to login again after changing your password."
           footer={
             <>
-              <Button variant="outline" onClick={() => setPasswordOpen(false)} disabled={saving}>
+              <Button variant="outline" onClick={() => setPasswordOpen(false)} disabled={busy}>
                 Cancel
               </Button>
               <Button
-                onClick={savePassword}
-                loading={saving}
+                loading={busy}
                 disabled={pw1.length < 6 || pw1 !== pw2}
-                style={{ background: PRIMARY, borderColor: PRIMARY }}
+                onClick={() => {
+                  setBusy(true)
+                  window.setTimeout(() => {
+                    setBusy(false)
+                    setPasswordOpen(false)
+                    setPw1('')
+                    setPw2('')
+                    flash('Password updated')
+                  }, 500)
+                }}
+                style={{ background: 'var(--lab-primary)', borderColor: 'var(--lab-primary)' }}
               >
-                Update password
+                Change Password
               </Button>
             </>
           }
         >
-          <div className="space-y-3">
-            <label className="block space-y-1.5">
-              <span className="text-[12px] font-medium" style={{ color: 'rgba(24,24,27,0.55)' }}>
-                New password
-              </span>
-              <input
-                type="password"
-                value={pw1}
-                onChange={(e) => setPw1(e.target.value)}
-                style={fieldStyle}
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-[12px] font-medium" style={{ color: 'rgba(24,24,27,0.55)' }}>
-                Confirm password
-              </span>
-              <input
-                type="password"
-                value={pw2}
-                onChange={(e) => setPw2(e.target.value)}
-                style={fieldStyle}
-              />
-            </label>
+          <div style={{ display: 'grid', gap: 12 }}>
+            <input
+              className="as-field"
+              type="password"
+              placeholder="New password"
+              value={pw1}
+              onChange={(e) => setPw1(e.target.value)}
+            />
+            <input
+              className="as-field"
+              type="password"
+              placeholder="Confirm password"
+              value={pw2}
+              onChange={(e) => setPw2(e.target.value)}
+            />
             {pw2 && pw1 !== pw2 ? (
-              <p className="text-[12px]" style={{ color: '#B91C1C' }}>
+              <p className="lab-body" style={{ color: 'var(--lab-danger)' }}>
                 Passwords do not match.
               </p>
             ) : null}
@@ -504,30 +471,25 @@ export default function AccountSettingsV2Frame() {
           open={logoutOpen}
           onClose={() => setLogoutOpen(false)}
           title="Log out?"
-          description="You can sign back in anytime with your account."
+          description="You can sign in again anytime."
           footer={
             <>
               <Button variant="outline" onClick={() => setLogoutOpen(false)}>
-                Stay signed in
+                Cancel
               </Button>
               <Button
                 onClick={() => {
                   setLogoutOpen(false)
-                  flashSaved()
+                  flash('Logged out')
                 }}
-                style={{ background: '#B91C1C', borderColor: '#B91C1C' }}
+                style={{ background: 'var(--lab-danger)', borderColor: 'var(--lab-danger)' }}
               >
                 Log out
               </Button>
             </>
           }
         >
-          <div className="flex items-center gap-3 py-1">
-            <LoadingSpinner size={20} initialDelay={0} />
-            <p className="text-[13px]" style={{ color: 'rgba(24,24,27,0.6)' }}>
-              Session will end on this device.
-            </p>
-          </div>
+          <p className="lab-body">This ends your session on this device.</p>
         </LabModal>
       </div>
     </ScalablyUIProvider>

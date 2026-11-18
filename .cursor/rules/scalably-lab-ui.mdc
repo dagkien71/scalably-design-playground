@@ -1,0 +1,27 @@
+---
+description: Scalably product UI habits for Design Lab frames — follow on every Brief/Lab redesign
+globs: src/design-lab/**/*.{tsx,ts,css}
+alwaysApply: false
+---
+
+# Scalably Lab UI rules
+
+Before designing or editing any Lab frame, read and follow:
+
+[`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md)
+
+Also use [`src/design-lab/tokens.css`](src/design-lab/tokens.css) variables.
+
+## Hard requirements
+
+1. Palette: primary `#36499B`, link `#2772F0`, text `#232323`, muted `#777E90`, border `#E6E8EC`, page `#F8FAFF`, success `#22BC4D`, danger `#EA3540`.
+2. Font: Poppins + Noto Sans JP. Title weight 500, tracking `-0.02em`.
+3. Product layout: sticky compact header + H1 + one support line + white bordered panels — **not** marketing heroes on settings/admin/list.
+4. Prefer `@scalably/ui`. Dialogs = **`LabModal`** from `labPortal.tsx` (never bare `Modal` in Lab).
+5. Keep Reference clone **IA** when Base is listed; restyle with tokens.
+6. Never edit `src/cloned-pages/**`.
+7. Avoid AI defaults: purple gradients, cream+serif, emoji, glow, pill clusters.
+
+## Done bar
+
+Interactive Brief → working controls. Self-test in Lab until it feels like Scalably product UI, then `LAB_STATUS` ready.
