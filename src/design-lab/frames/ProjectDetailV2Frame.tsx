@@ -73,7 +73,10 @@ interface PassItem {
   reviewCount: number
   status: 'active' | 'limited' | 'sold-out'
   tagColor: string
+  imageUrl?: string
 }
+
+const COFFEE_IMG = 'https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/template/%C3%A2%C2%80%C2%94Pngtree%C3%A2%C2%80%C2%94coffee+preparation+with+an+espresso_19835817-dcffeb6dfec3b264e54764b031a040a1.png'
 
 const INITIAL_PASSES: PassItem[] = [
   {
@@ -89,7 +92,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 5.0,
     reviewCount: 3,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-08',
@@ -104,7 +108,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.8,
     reviewCount: 12,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-07',
@@ -119,7 +124,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.9,
     reviewCount: 19,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-06',
@@ -134,7 +140,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.7,
     reviewCount: 8,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-05',
@@ -149,7 +156,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 5.0,
     reviewCount: 24,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-03',
@@ -164,7 +172,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.6,
     reviewCount: 14,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-02',
@@ -179,7 +188,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.9,
     reviewCount: 31,
     status: 'active',
-    tagColor: SUCCESS
+    tagColor: SUCCESS,
+    imageUrl: COFFEE_IMG
   },
   {
     id: 'pass-dog',
@@ -194,7 +204,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 5.0,
     reviewCount: 42,
     status: 'active',
-    tagColor: INFO
+    tagColor: INFO,
+    imageUrl: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80'
   },
   {
     id: 'pass-editor',
@@ -209,7 +220,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.8,
     reviewCount: 9,
     status: 'active',
-    tagColor: PURPLE
+    tagColor: PURPLE,
+    imageUrl: 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=600&q=80'
   },
   {
     id: 'pass-grant',
@@ -224,7 +236,8 @@ const INITIAL_PASSES: PassItem[] = [
     rating: 4.5,
     reviewCount: 17,
     status: 'sold-out',
-    tagColor: WARNING
+    tagColor: WARNING,
+    imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80'
   }
 ]
 
@@ -654,91 +667,92 @@ export default function ProjectDetailV2Frame() {
                 </div>
               </div>
 
-              {/* Pass Cards Grid (Strict Parity with base passes) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {/* Pass Cards Grid (Original Old Card Style from Reference Clone) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {filteredPasses.map(pass => {
                   const isSelected = selectedPassIds.includes(pass.id)
                   return (
                     <div
                       key={pass.id}
-                      className={`bg-white rounded-2xl border transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between overflow-hidden group ${
-                        isSelected ? 'border-[#36499B] ring-1 ring-[#36499B]' : 'border-slate-200 hover:border-slate-300'
+                      role="button"
+                      tabIndex={0}
+                      className={`itemCard transition-all duration-200 cursor-pointer rounded-xl ${
+                        isSelected ? 'ring-2 ring-[#36499B]' : ''
                       }`}
                     >
-                      {/* Pass Card Top Header */}
-                      <div className="p-5 pb-3">
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-2">
+                      <div className="flex flex-col w-full h-full rounded-xl bg-white gap-3 p-4 text-sm shadow border border-slate-100 hover:shadow-md transition-shadow">
+                        {/* Artwork Preview (Aspect 256/343, exact clone structure) */}
+                        <div className="rounded-[8px] border border-slate-200 w-full overflow-hidden aspect-[256/343] relative bg-slate-900 group">
+                          <img
+                            alt={pass.title}
+                            draggable={false}
+                            loading="lazy"
+                            className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
+                            src={pass.imageUrl || COFFEE_IMG}
+                          />
+                          {/* Selection Checkbox */}
+                          <div
+                            className="absolute top-3 left-3 z-10"
+                            onClick={e => e.stopPropagation()}
+                          >
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectPass(pass.id)}
-                              className="rounded text-[#36499B] focus:ring-[#36499B] cursor-pointer"
+                              className="w-4 h-4 rounded text-[#36499B] focus:ring-[#36499B] cursor-pointer bg-white shadow-xs"
                             />
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                pass.accessLevel === 'public'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-purple-50 text-purple-700 border border-purple-200'
-                              }`}
-                            >
-                              {pass.accessLevel === 'public' ? 'Public' : 'Group Members Only'}
+                          </div>
+                          {/* Access Badge */}
+                          <div className="absolute bottom-4 right-3 flex flex-col items-end gap-2">
+                            <span className="bg-[#00000042] backdrop-blur-xs font-medium text-white text-[12px] py-1.5 px-3.5 rounded-xl w-fit capitalize">
+                              {pass.accessLevel === 'public' ? 'public' : 'Group Members only'}
                             </span>
                           </div>
-
-                          <span
-                            className={`text-xs font-bold ${
-                              pass.priceAmount === 0 ? 'text-[#10B981]' : 'text-[#36499B]'
-                            }`}
-                          >
-                            {pass.priceLabel}
-                          </span>
                         </div>
 
-                        {/* Title and Rating */}
-                        <h3 className="text-base font-bold text-slate-900 group-hover:text-[#36499B] transition-colors leading-snug">
-                          {pass.title}
-                        </h3>
-
-                        <div className="flex items-center gap-1.5 mt-2">
-                          <div className="flex items-center text-[#F59E0B]">
-                            <Star className="w-3.5 h-3.5 fill-[#F59E0B]" />
-                          </div>
-                          <span className="text-xs font-semibold text-slate-800">{pass.rating}</span>
-                          <span className="text-xs text-slate-400">({pass.reviewCount})</span>
-                        </div>
-                      </div>
-
-                      {/* Pass Attributes (Parity: Max Supply, Available in Store, Issued) */}
-                      <div className="px-5 py-3 bg-slate-50/80 border-t border-b border-slate-100 text-xs space-y-1.5 font-medium text-slate-600">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400">Max Supply:</span>
-                          <span className="text-slate-700 font-semibold">{pass.maxSupply}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400">Available in Store:</span>
-                          <span className="text-slate-700 font-semibold">{pass.availableStore}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400">Issued:</span>
-                          <span className="text-slate-900 font-bold">{pass.issuedCount}</span>
-                        </div>
-                      </div>
-
-                      {/* Pass Action Buttons */}
-                      <div className="p-4 bg-white flex items-center justify-between gap-2">
-                        <button
+                        {/* Title (exact clone structure) */}
+                        <div
                           onClick={() => setSelectedPassForDetail(pass)}
-                          className="flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors text-center"
+                          className="text-center text-black min-h-5 flex-auto hover:text-[#36499B] cursor-pointer overflow-hidden pt-1"
                         >
-                          More Details
-                        </button>
-                        <button
-                          onClick={() => alert(`Issued 1 pass for ${pass.title}`)}
-                          className="py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#36499B] hover:bg-[#2e3e84] text-white transition-colors shadow-xs"
-                        >
-                          Issue
-                        </button>
+                          <div className="w-full text-center" title={pass.title}>
+                            <span className="inline-block truncate max-w-full font-medium text-[15px]">{pass.title}</span>
+                          </div>
+                        </div>
+
+                        {/* Price (exact clone structure) */}
+                        <div className="text-[#36499B] text-center font-medium text-[16px]">
+                          <p>{pass.priceLabel}</p>
+                        </div>
+
+                        {/* Metadata Grid (exact clone structure) */}
+                        <div className="border-t border-slate-100 pt-3 space-y-2">
+                          <p className="grid grid-cols-2 gap-2 text-gray-600">
+                            <span className="col-span-1 text-left text-[14px] text-gray-500 whitespace-nowrap">Max Supply</span>
+                            <span className="col-span-1 text-left text-[14px] text-black font-normal">{pass.maxSupply}</span>
+                          </p>
+                          <p className="grid grid-cols-2 gap-2 text-gray-600">
+                            <span className="col-span-1 text-left text-[14px] text-gray-500">Available in Store</span>
+                            <span className="col-span-1 text-left text-[14px] text-black font-normal">{pass.availableStore}</span>
+                          </p>
+                          <p className="grid grid-cols-2 gap-2 text-gray-600">
+                            <span className="col-span-1 text-left text-[14px] text-gray-500">Issued</span>
+                            <span className="col-span-1 text-left text-[14px] text-black font-normal">{pass.issuedCount}</span>
+                          </p>
+                        </div>
+
+                        {/* More Button (exact clone structure) */}
+                        <div className="border-t border-slate-100 pt-3">
+                          <div className="flex flex-col cursor-pointer relative text-black select-none items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPassForDetail(pass)}
+                              className="font-semibold body-medium-14 flex items-center justify-center gap-3 py-2.5 border border-[#36499B] px-6 bg-[#36499B] text-white rounded-md w-full text-[14px] hover:bg-[#2c3d80] transition-colors shadow-xs"
+                            >
+                              More
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )
