@@ -122,6 +122,13 @@ function getGroupMeta(
       isComponent: true
     }
   }
+  if (groupKey === 'flow:claim-pass') {
+    return {
+      title: 'Claim Pass Flow',
+      badge: `${count} Screens · Select → Confirm & Sign → Success`,
+      isFlow: true
+    }
+  }
   if (groupKey === 'flow:checkout') {
     return {
       title: 'Checkout Flow',

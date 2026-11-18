@@ -25,6 +25,9 @@ import ClaimPassModalFrame from './frames/ClaimPassModalFrame'
 import ClaimPassCelebrationFrame from './frames/ClaimPassCelebrationFrame'
 import ClaimPassMinimalFrame from './frames/ClaimPassMinimalFrame'
 import ClaimPassRewardFrame from './frames/ClaimPassRewardFrame'
+import FlowClaimSelectFrame from './frames/FlowClaimSelectFrame'
+import FlowClaimVerifyFrame from './frames/FlowClaimVerifyFrame'
+import FlowClaimSuccessFrame from './frames/FlowClaimSuccessFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -267,6 +270,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'components',
     notes: 'Bản 3: Phong cách mở hộp quà tặng kèm Scalably Points bonus & nút chia sẻ lên X',
     Component: ClaimPassRewardFrame
+  },
+  {
+    id: 'flow-claim-select',
+    title: 'Claim Pass · 1: Select Pass',
+    shortLabel: '1. Select Pass',
+    version: 'v1',
+    group: 'flow:claim-pass',
+    notes: 'User Claim Pass Flow · 1/3 Choose membership pass & check requirements',
+    Component: FlowClaimSelectFrame
+  },
+  {
+    id: 'flow-claim-verify',
+    title: 'Claim Pass · 2: Confirm & Sign',
+    shortLabel: '2. Confirm & Sign',
+    version: 'v1',
+    group: 'flow:claim-pass',
+    notes: 'User Claim Pass Flow · 2/3 On-chain transaction specs & wallet signature',
+    Component: FlowClaimVerifyFrame
+  },
+  {
+    id: 'flow-claim-success',
+    title: 'Claim Pass · 3: Claim Success',
+    shortLabel: '3. Claim Success',
+    version: 'v1',
+    group: 'flow:claim-pass',
+    notes: 'User Claim Pass Flow · 3/3 Minted NFT pass card, wallet sync & share',
+    Component: FlowClaimSuccessFrame
   }
 ]
 
