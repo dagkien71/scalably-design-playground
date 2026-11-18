@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Crosshair, Frame, LayoutGrid, MessageSquare, Moon, Square, Sun } from 'lucide-react'
+import { Crosshair, Frame, Globe, LayoutGrid, MessageSquare, Moon, Square, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
@@ -11,6 +11,7 @@ import { loadProfile, saveProfile, type LabProfile } from './profile'
 import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
+import { LabLocaleProvider, useLabLocale } from './labLocale'
 import type { LabFrameId } from './types'
 import './tokens.css'
 
@@ -22,11 +23,12 @@ interface Props {
   viewport?: 'desktop' | 'mobile'
 }
 
-export default function DesignLab({
+function DesignLabInner({
   frameId,
   onSelectFrame,
   viewport = 'desktop'
 }: Props) {
+  const { locale, setLocale } = useLabLocale()
   const { frames: labFrames, frame } = useLabFrames(frameId)
   const FrameComponent = frame.Component
   const [focusPortalEl, setFocusPortalEl] = useState<HTMLElement | null>(null)
@@ -120,7 +122,7 @@ export default function DesignLab({
   }
 
   return (
-    <div className="design-lab-shell min-h-screen flex flex-col" data-theme={chromeTheme}>
+    <div className="design-lab-shell min-h-screen flex flex-col" data-theme={chromeTheme} data-lang={locale}>
       <header className="lab-chrome-header shrink-0 flex flex-col gap-2 px-4 py-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
@@ -225,6 +227,37 @@ export default function DesignLab({
               </span>
             )}
           </button>
+          {/* Global Lab Multilingual Switcher (JA & EN) */}
+          <div
+            className="lab-chrome-seg shrink-0 flex items-center p-0.5 rounded-lg"
+            role="group"
+            aria-label="Lab Global Language"
+          >
+            <div className="px-1 text-[var(--chrome-text-3)] flex items-center" title="Global Lab Language">
+              <Globe className="w-3.5 h-3.5" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setLocale('ja')}
+              className={`lab-chrome-seg-btn flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition ${
+                locale === 'ja' ? 'is-active' : ''
+              }`}
+              title="日本語 (Japanese) — Áp dụng toàn Lab"
+            >
+              JA
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocale('en')}
+              className={`lab-chrome-seg-btn flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition ${
+                locale === 'en' ? 'is-active' : ''
+              }`}
+              title="English (EN) — Apply to entire Lab"
+            >
+              EN
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={toggleChromeTheme}
@@ -432,5 +465,13 @@ export default function DesignLab({
         }}
       />
     </div>
+  )
+}
+
+export default function DesignLab(props: Props) {
+  return (
+    <LabLocaleProvider>
+      <DesignLabInner {...props} />
+    </LabLocaleProvider>
   )
 }

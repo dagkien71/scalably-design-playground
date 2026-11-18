@@ -13,8 +13,9 @@ import {
   Globe,
   X
 } from 'lucide-react'
+import { useLabLocale, type LabLocale } from '../labLocale'
 
-type Locale = 'ja' | 'en'
+type Locale = LabLocale
 
 const I18N = {
   ja: {
@@ -90,7 +91,7 @@ const I18N = {
 export default function ClaimPassModalFrame() {
   const [isOpen, setIsOpen] = useState(true)
   const [passType, setPassType] = useState<'vip' | 'community'>('vip')
-  const [lang, setLang] = useState<Locale>('ja')
+  const { locale: lang, setLocale: setLang } = useLabLocale()
   const [copied, setCopied] = useState(false)
 
   const isVip = passType === 'vip'

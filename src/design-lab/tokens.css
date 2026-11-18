@@ -191,6 +191,17 @@
   background: var(--lab-bg-page);
 }
 
+/* Multilingual font switching for entire Lab (EN & JA) */
+.design-lab-shell[data-lang='ja'] .design-lab-root,
+.design-lab-root[data-lang='ja'] {
+  --lab-font: 'Noto Sans JP', 'Poppins', system-ui, sans-serif;
+}
+
+.design-lab-shell[data-lang='en'] .design-lab-root,
+.design-lab-root[data-lang='en'] {
+  --lab-font: 'Poppins', 'Noto Sans JP', system-ui, sans-serif;
+}
+
 /* @scalably/ui overlays use sui-fixed — keep them in the artboard, not Studio chrome */
 .design-lab-root .sui-fixed,
 .design-lab-root [class*='sui-fixed'] {

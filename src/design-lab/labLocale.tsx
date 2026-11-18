@@ -1,0 +1,87 @@
+import React, { createContext, useContext, useEffect, useState } from 'react'
+
+export type LabLocale = 'ja' | 'en'
+
+export interface LabLocaleContextValue {
+  locale: LabLocale
+  setLocale: (l: LabLocale) => void
+  t: <T>(dict: { ja: T; en: T }) => T
+  isJapanese: boolean
+  isEnglish: boolean
+}
+
+const STORAGE_KEY = 'scalably-lab-locale-v1'
+const LOCALE_EVENT = 'scalably-lab-locale-changed'
+
+export function loadLabLocale(): LabLocale {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw === 'en' || raw === 'ja') return raw
+  } catch {
+    /* ignore */
+  }
+  return 'ja' // Scalably defaults to Japanese
+}
+
+export function saveLabLocale(locale: LabLocale) {
+  try {
+    localStorage.setItem(STORAGE_KEY, locale)
+  } catch {
+    /* ignore */
+  }
+}
+
+const LabLocaleContext = createContext<LabLocaleContextValue>({
+  locale: 'ja',
+  setLocale: () => {},
+  t: (dict) => dict.ja,
+  isJapanese: true,
+  isEnglish: false
+})
+
+export function LabLocaleProvider({
+  children
+}: {
+  children: React.ReactNode
+}) {
+  const [locale, setLocaleState] = useState<LabLocale>(() => loadLabLocale())
+
+  const setLocale = (next: LabLocale) => {
+    setLocaleState(next)
+    saveLabLocale(next)
+    window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: next }))
+  }
+
+  useEffect(() => {
+    const onSync = (e: Event) => {
+      const next = (e as CustomEvent<LabLocale>).detail
+      if (next && (next === 'en' || next === 'ja')) {
+        setLocaleState(next)
+      }
+    }
+    window.addEventListener(LOCALE_EVENT, onSync)
+    return () => window.removeEventListener(LOCALE_EVENT, onSync)
+  }, [])
+
+  const t = <T,>(dict: { ja: T; en: T }): T => {
+    return dict[locale] ?? dict.ja
+  }
+
+  return (
+    <LabLocaleContext.Provider
+      value={{
+        locale,
+        setLocale,
+        t,
+        isJapanese: locale === 'ja',
+        isEnglish: locale === 'en'
+      }}
+    >
+      {children}
+    </LabLocaleContext.Provider>
+  )
+}
+
+export function useLabLocale(): LabLocaleContextValue {
+  return useContext(LabLocaleContext)
+}

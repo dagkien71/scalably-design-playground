@@ -43,6 +43,7 @@ import {
 import { deleteFork, duplicateFork, renameFork } from './forks'
 import { LAB_ARTBOARD_SWAP } from './generating'
 import { LabPortalProvider } from './labPortal'
+import { useLabLocale } from './labLocale'
 import { useLabFrames } from './useLabFrames'
 import type { CommentAnchor, CommentAuthor, LabComment } from './comments'
 import type { LabProfile } from './profile'
@@ -1162,6 +1163,7 @@ function BoardArtboard({
   onDeleteComment: (id: string) => void
   onCopied: (payload: string) => void
 }) {
+  const { locale } = useLabLocale()
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
 
   return (
@@ -1195,6 +1197,7 @@ function BoardArtboard({
 
       <div
         ref={setPortalEl}
+        data-lang={locale}
         className={`design-lab-root overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
           connectSource
             ? 'outline outline-2 outline-[var(--chrome-brand,#36499B)] outline-offset-2 border border-[var(--chrome-brand,#36499B)]/50'
