@@ -42,11 +42,12 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 ## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
 
 All Lab designs must strictly conform to Scalably's visual system:
-1. **Palette**:
+1. **Palette (Strict Core System Palette)**:
+   - **Quy tắc màu mặc định**: Khi prompt và options **không chỉ định chọn màu cụ thể**, TUYỆT ĐỐI CHỈ ĐƯỢC DÙNG CÁC MÀU CƠ BẢN CỦA HỆ THỐNG SCALABLY dưới đây. Tuyệt đối KHÔNG tự ý đưa thêm những màu lạ, màu neon hay các gam màu ngoại lai mà hệ thống không dùng (như tím/indigo AI gradient, cam chói, teal/cyan lạ, vàng đất terracotta, gradient đa sắc).
    - Primary: `#36499B` (hover `#2E3E84`, soft `#E1EAF8`) — primary CTA, active navigation, brand headers.
    - Secondary / Info: `#2772F0` — links, info accents, badges.
    - Success: `#22BC4D` — active status, confirmation.
-   - Danger: `#EA3540` — destructive actions.
+   - Danger: `#EA3540` — destructive actions, cancellation.
    - Text: `#232323` (titles & body), `#777E90` (muted secondary text).
    - Surface / Border: `#FFFFFF` (panels/cards), `#E6E8EC` (dividers/borders).
    - Page background: `#F8FAFF` / `#F2F6FC`.
@@ -67,7 +68,7 @@ All Lab designs must strictly conform to Scalably's visual system:
      - Japanese: `Noto Sans JP` font, natural phrasing (`です/ます` or concise UI nouns).
      - When designing UI components or flow steps, support an `EN | 日本語` toggle or bilingual dictionary so designers can inspect both language variants.
 6. **Forbidden (Common AI Drift)**:
-   - NO generic purple/indigo AI gradients or terracotta themes.
+   - NO generic purple/indigo AI gradients or terracotta themes. Tuyệt đối không dùng các màu lạ ngoài bảng màu hệ thống trừ khi Brief chỉ định rõ.
    - NO marketing landing heroes on product/settings/admin screens.
    - NO decorative emoji or floating sticker badges.
 

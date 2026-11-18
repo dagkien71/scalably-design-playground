@@ -145,12 +145,12 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
 
   lines.push(
     '## Scalably Style & Tokens (Mandatory for ALL flows)',
-    '- **Brand Palette**: Primary `#36499B` (hover `#2E3E84`, soft `#E1EAF8`), Link/Info `#2772F0`, Success `#22BC4D`, Danger `#EA3540`, Surface `#FFFFFF`, Page Bg `#F8FAFF`/`#F2F6FC`, Border `#E6E8EC`, Text `#232323`, Muted `#777E90`.',
+    '- **Brand Palette**: Primary `#36499B` (hover `#2E3E84`, soft `#E1EAF8`), Link/Info `#2772F0`, Success `#22BC4D`, Danger `#EA3540`, Surface `#FFFFFF`, Page Bg `#F8FAFF`/`#F2F6FC`, Border `#E6E8EC`, Text `#232323`, Muted `#777E90`. Nếu Brief và options không chọn màu, TUYỆT ĐỐI chỉ dùng các màu cơ bản này của hệ thống, không tự ý thêm các màu lạ/ngoại lai ít dùng.',
     '- **Typography**: Font family `Poppins`, `Noto Sans JP`, sans-serif. Headings font-weight 500, letter-spacing -0.02em. Body text 14px, line-height 150%.',
     '- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA dictionary/toggle). Japanese uses Noto Sans JP; English uses Poppins.',
     '- **Shape & Elevation**: Radius 8px / 12px / 16px (`--lab-radius-sm/md/lg`). Soft shadows `0 4px 16px rgba(3,7,18,0.06)`. Avoid full pill-buttons for primary actions.',
     '- **Components & Modals**: Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `Table`). For all popups/modals in Lab, ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) — never bare Modal.',
-    '- **Forbidden (AI Drift)**: NO generic purple/indigo AI themes, NO neon glows, NO marketing hero banners on product screens.',
+    '- **Forbidden (AI Drift)**: NO generic purple/indigo AI themes, NO neon glows, NO marketing hero banners on product screens. Tuyệt đối không tự ý thêm các màu lạ mà hệ thống không dùng.',
     '',
     '## Rules',
     '- Prefer listed `@scalably/ui` when Items name them.',
