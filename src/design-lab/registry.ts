@@ -17,6 +17,7 @@ import MgmtProjectsV2Frame from './frames/MgmtProjectsV2Frame'
 import CreateGiftEventV2Frame from './frames/CreateGiftEventV2Frame'
 import CheckoutV2Frame from './frames/CheckoutV2Frame'
 import CheckoutV3Frame from './frames/CheckoutV3Frame'
+import ProjectDetailV2Frame from './frames/ProjectDetailV2Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -75,6 +76,16 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Refined redesign of Checkout — BlockEditor rich notes, live countdown bar, interactive star ratings, file attachment and confirmation modal',
     Component: CheckoutV3Frame
+  },
+  {
+    id: 'project-detail-v2',
+    title: 'Project Detail Pass Tab v2',
+    shortLabel: 'Project Detail v2',
+    version: 'v2',
+    referencePageId: 'auth-community-project-detail',
+    notes:
+      'Parity redesign of Project Detail Pass Tab — Stats counters, pass cards grid, access & price filters, live countdown drop, BlockEditor guidelines, FileUpload assets, interactive star ratings, and modals',
+    Component: ProjectDetailV2Frame
   },
   {
     id: 'notifications-v2',
