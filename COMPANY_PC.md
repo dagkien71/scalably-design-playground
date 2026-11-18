@@ -81,7 +81,7 @@ Giữ cửa sổ terminal **mở** — tắt terminal là Studio tắt.
 
 **Presence (nhiều người cùng máy PC):** góc phải trên hiện số người online + avatar; con trỏ người khác hiện tên. Đổi tên trong Lab profile (avatar) để dễ nhận. Chỉ hoạt động khi Studio chạy bằng `npm run dev` / `company-pc.sh` (có WebSocket).
 
-(Phần “bấm Run AI → Gemini tự chạy” sẽ gắn hook sau; hiện tại vẫn Copy prompt nếu cần.)
+**Run AI tự động:** Đã gắn nút **Run AI** trong Brief Tray. Khi designer bấm **Run AI**, server sẽ tự kích hoạt CLI `antigravity-ide chat` gửi prompt thẳng vào Antigravity IDE, đồng thời mở skeleton trên Lab board. Vẫn giữ nút **Copy AI prompt** để copy thủ công khi cần.
 
 ---
 

@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
 import type { Plugin } from 'vite'
 
 /**
@@ -80,6 +81,60 @@ export function briefSyncPlugin(): Plugin {
       ),
       'utf8'
     )
+  }
+
+  const triggerAntigravityChat = (prompt: string): Promise<{ ok: boolean; message?: string }> => {
+    return new Promise((resolve) => {
+      const isWin = process.platform === 'win32'
+      let cmd = isWin ? 'antigravity-ide.cmd' : 'antigravity-ide'
+      if (isWin) {
+        const localApp = path.join(
+          process.env.LOCALAPPDATA || 'C:\\Users\\admin\\AppData\\Local',
+          'Programs',
+          'Antigravity IDE',
+          'bin',
+          'antigravity-ide.cmd'
+        )
+        if (fs.existsSync(localApp)) {
+          cmd = `"${localApp}"`
+        }
+      }
+
+      const proc = spawn(cmd, ['chat', '-r', '--mode', 'agent', '-'], {
+        shell: isWin,
+        stdio: ['pipe', 'pipe', 'pipe']
+      })
+
+      let stdout = ''
+      let stderr = ''
+      proc.stdout?.on('data', (d) => {
+        stdout += d.toString()
+      })
+      proc.stderr?.on('data', (d) => {
+        stderr += d.toString()
+      })
+
+      proc.on('error', (err) => {
+        console.error('[Run AI] Spawn error:', err)
+        resolve({ ok: false, message: String(err) })
+      })
+
+      proc.on('close', (code) => {
+        if (code === 0) {
+          resolve({ ok: true, message: stdout.trim() })
+        } else {
+          console.warn(`[Run AI] Exited with code ${code}:`, stderr)
+          resolve({ ok: false, message: stderr || `Exit code ${code}` })
+        }
+      })
+
+      try {
+        proc.stdin?.write(prompt)
+        proc.stdin?.end()
+      } catch (e) {
+        console.error('[Run AI] Stdin write error:', e)
+      }
+    })
   }
 
   return {
@@ -296,6 +351,86 @@ export function briefSyncPlugin(): Plugin {
 
             res.setHeader('Content-Type', 'application/json')
             res.end(JSON.stringify({ ok: true, path: 'brief-active/ACTIVE_BRIEF.md' }))
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      server.middlewares.use('/__run-ai', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as {
+              prompt: string
+              id?: string
+              generatingFrameId?: string
+              intent?: string
+            }
+
+            const promptId = body.id || `ph-${Date.now()}`
+            const reservedGenId = body.generatingFrameId || `gen-${Date.now().toString(36)}`
+
+            // 1. Immediately write LAB_STATUS.json so Studio starts skeleton
+            fs.mkdirSync(outDir(), { recursive: true })
+            fs.writeFileSync(
+              statusPath(),
+              JSON.stringify(
+                {
+                  status: 'generating',
+                  frameId: reservedGenId,
+                  message: 'AI agent is generating UI...',
+                  updatedAt: new Date().toISOString()
+                },
+                null,
+                2
+              ),
+              'utf8'
+            )
+
+            // 2. Append to prompt history as active
+            const file = readHistory()
+            const entry: HistoryEntry = {
+              id: promptId,
+              at: new Date().toISOString(),
+              source: 'brief-run-btn',
+              signal: 'active',
+              generatingFrameId: reservedGenId,
+              intent: body.intent || '',
+              status: 'active',
+              prompt: body.prompt || '',
+              promptPreview: (body.prompt || '').slice(0, 120)
+            }
+            const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
+            writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })
+
+            // 3. Dispatch CLI trigger to Antigravity IDE
+            const result = await triggerAntigravityChat(body.prompt || '')
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                ok: true,
+                cliSuccess: result.ok,
+                message: result.message,
+                id: promptId,
+                generatingFrameId: reservedGenId
+              })
+            )
           } catch (e) {
             res.statusCode = 400
             res.end(JSON.stringify({ ok: false, error: String(e) }))

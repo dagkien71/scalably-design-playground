@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   Smartphone,
+  Sparkles,
   SquarePlus,
   Tablet,
   Trash2,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useBrief } from './BriefContext'
 import { BRIEF_COMPONENT_CATALOG, SCALABLY_PALETTE } from './catalog'
-import { isWeakBriefIntent } from './serialize'
+import { isWeakBriefIntent, serializeBriefPrompt } from './serialize'
 import {
   loadBriefSectionPrefs,
   saveBriefSectionPrefs,
@@ -228,6 +229,8 @@ export function BriefTray({
   } = useBrief()
 
   const [copied, setCopied] = useState(false)
+  const [runningAI, setRunningAI] = useState(false)
+  const [aiStarted, setAiStarted] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const weakIntent = isWeakBriefIntent(brief.intent)
   const [customHex, setCustomHex] = useState('#36499B')
@@ -299,6 +302,44 @@ export function BriefTray({
       (c) => c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
     )
   }, [compQuery])
+
+  const handleRunAI = async () => {
+    if (runningAI) return
+    setRunningAI(true)
+    const reservedGenId = `gen-${Date.now().toString(36)}`
+    const promptHistoryId = newPromptHistoryId()
+    await syncNow()
+
+    const prompt = serializeBriefPrompt(brief, {
+      generatingFrameId: reservedGenId,
+      promptHistoryId
+    })
+
+    // Immediately trigger Lab view so user/designer sees the skeleton loading
+    onPrepareLab?.(reservedGenId)
+
+    try {
+      const res = await fetch('/__run-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          id: promptHistoryId,
+          generatingFrameId: reservedGenId,
+          intent: brief.intent
+        })
+      })
+      const data = (await res.json()) as { ok?: boolean }
+      if (data.ok) {
+        setAiStarted(true)
+        window.setTimeout(() => setAiStarted(false), 3000)
+      }
+    } catch (err) {
+      console.error('Run AI failed:', err)
+    } finally {
+      setRunningAI(false)
+    }
+  }
 
   const handleCopy = async () => {
     // Copy only — do NOT start Lab skeleton yet (skeleton when agent starts / LAB_STATUS generating)
@@ -901,23 +942,40 @@ export function BriefTray({
         <div className="brief-footer-actions">
           <button
             type="button"
-            className="brief-primary"
-            onClick={handleCopy}
-            title="Copy prompt (queued until AI starts)"
+            className="brief-primary brief-run-btn"
+            onClick={handleRunAI}
+            disabled={runningAI}
+            title="Tự động gọi CLI Antigravity chạy prompt và mở Lab skeleton"
           >
-            {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy AI prompt'}
+            {aiStarted ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : runningAI ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" />
+            )}
+            {aiStarted ? 'AI Started!' : runningAI ? 'Starting AI...' : 'Run AI'}
           </button>
-          <button
-            type="button"
-            className="brief-secondary"
-            onClick={requestClearAll}
-            disabled={!brief.intent.trim() && itemCount === 0 && !brief.interactive}
-            title="Clear Brief"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Clear all
-          </button>
+          <div className="brief-footer-subrow">
+            <button
+              type="button"
+              className="brief-secondary brief-copy-btn"
+              onClick={handleCopy}
+              title="Copy prompt (queued until AI starts)"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy AI prompt'}
+            </button>
+            <button
+              type="button"
+              className="brief-secondary brief-clear-btn"
+              onClick={requestClearAll}
+              disabled={!brief.intent.trim() && itemCount === 0 && !brief.interactive}
+              title="Clear Brief"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
         <p className="brief-saved">
           {savedAt ? `Saved · ${new Date(savedAt).toLocaleString()}` : 'Autosave'}
