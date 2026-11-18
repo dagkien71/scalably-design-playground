@@ -166,6 +166,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
           ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
           : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
     '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
+    '- Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.',
     viewports.length > 1
       ? `- Viewports ${viewports.join(' + ')}: responsive layout that works at each listed width (verify in Lab Size presets).`
       : `- Viewport ${viewports[0] || 'desktop'}: layout for that width.`,

@@ -28,11 +28,16 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
    - Chỉ code đúng thành phần UI được yêu cầu (popup modal, card, widget, toast...) hiển thị trực tiếp ở trung tâm canvas với kích thước chuẩn của component.
    - Hỗ trợ các interactive controls gọn gàng nếu cần (nút toggle state Open/Close, chuyển variants VIP/Standard, test loading/success).
    - Đăng ký trong `registry.ts` với `group: 'components'` (để Board tự động gom vào lane riêng `🧩 UI Components & Modals`).
-7. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
-8. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
-9. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
-10. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
-11. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.
+7. **Đa dạng hóa cấu trúc khi thiết kế nhiều kiểu/phiên bản ("nhiều kiểu / nhiều bản / variants / options khác nhau"):**
+   - **THAY ĐỔI CẤU TRÚC & LAYOUT THỰC SỰ**: Tuyệt đối **KHÔNG dùng cùng một layout rồi chỉ đổi màu hay đổi chữ**. Các phiên bản phải khác nhau rõ rệt về:
+     - **Wrapper & Form Factor**: Thay đổi kích thước và hình thái container (ví dụ: Bản Card dọc cổ điển [480px] vs Bản 2 cột ngang chia đôi [620px] vs Bản Ticket cuống vé có khuyết viền [500px] vs Bản Drawer bottom sheet).
+     - **Vị trí Button & CTA**: Thay đổi cách bố trí nút hành động (Full-width stacked ở đáy vs Cặp nút side-by-side vs Cụm nút căn phải vs Action Dock gắn đáy phân chia tỷ lệ 65/35).
+     - **Cấu trúc phân cấp thông tin**: Bản ưu tiên thị giác thẻ VIP (Visual-first), bản ưu tiên bảng dữ liệu on-chain (Data-first specs table), bản ưu tiên mở quà & chia sẻ mạng xã hội (Gamification & Social share).
+8. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
+9. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
+10. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
+11. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
+12. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.
 
 ## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
 
