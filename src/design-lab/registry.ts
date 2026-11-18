@@ -15,6 +15,7 @@ import ItemDetailV2Frame from './frames/ItemDetailV2Frame'
 import MemberCardListV2Frame from './frames/MemberCardListV2Frame'
 import MgmtProjectsV2Frame from './frames/MgmtProjectsV2Frame'
 import CreateGiftEventV2Frame from './frames/CreateGiftEventV2Frame'
+import CheckoutV2Frame from './frames/CheckoutV2Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -53,6 +54,16 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Parity redesign of Create Gift Event — Event name, preference (All/Specific), user tagging, timezone, date picker, gifts selector, quantity and confirmation modal',
     Component: CreateGiftEventV2Frame
+  },
+  {
+    id: 'checkout-v2',
+    title: 'Checkout v2',
+    shortLabel: 'Checkout v2',
+    version: 'v2',
+    referencePageId: 'auth-community-checkout',
+    notes:
+      'Parity redesign of Checkout — Product summary, quantity counter, promo code apply, 15m countdown, terms agreement, order summary breakdown, and order completion modal',
+    Component: CheckoutV2Frame
   },
   {
     id: 'notifications-v2',
