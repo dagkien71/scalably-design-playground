@@ -25,6 +25,7 @@ import ClaimPassModalFrame from './frames/ClaimPassModalFrame'
 import ClaimPassCelebrationFrame from './frames/ClaimPassCelebrationFrame'
 import ClaimPassMinimalFrame from './frames/ClaimPassMinimalFrame'
 import ClaimPassRewardFrame from './frames/ClaimPassRewardFrame'
+import CancelPassOrderModalFrame from './frames/CancelPassOrderModalFrame'
 import FlowClaimSelectFrame from './frames/FlowClaimSelectFrame'
 import FlowClaimVerifyFrame from './frames/FlowClaimVerifyFrame'
 import FlowClaimSuccessFrame from './frames/FlowClaimSuccessFrame'
@@ -270,6 +271,15 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'components',
     notes: 'Bản 3: Phong cách mở hộp quà tặng kèm Scalably Points bonus & nút chia sẻ lên X',
     Component: ClaimPassRewardFrame
+  },
+  {
+    id: 'cancel-pass-order-modal',
+    title: 'Popup · Cancel Pass Order',
+    shortLabel: 'Hủy đơn Pass Popup',
+    version: 'v1',
+    group: 'components',
+    notes: 'Isolated UI Component · Popup thông báo đã hủy đơn mua thẻ pass với đầy đủ thông tin hoàn tiền & song ngữ JA/EN',
+    Component: CancelPassOrderModalFrame
   },
   {
     id: 'flow-claim-select',
