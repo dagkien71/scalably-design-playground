@@ -284,6 +284,24 @@ export function briefSyncPlugin(): Plugin {
               updatedAt: new Date().toISOString()
             }
             fs.writeFileSync(statusPath(), JSON.stringify(payload, null, 2), 'utf8')
+
+            if (body.status === 'ready') {
+              const file = readHistory()
+              if (file.latestId) {
+                const entries = file.entries.map((e) =>
+                  e.id === file.latestId
+                    ? {
+                        ...e,
+                        status: 'done',
+                        labFrameId: (body.frameId as string) ?? e.labFrameId,
+                        message: (body.message as string) ?? e.message
+                      }
+                    : e
+                )
+                writeHistory({ version: 1, latestId: file.latestId, entries })
+              }
+            }
+
             res.setHeader('Content-Type', 'application/json')
             res.end(JSON.stringify({ ok: true, path: 'brief-active/LAB_STATUS.json' }))
           } catch (e) {
