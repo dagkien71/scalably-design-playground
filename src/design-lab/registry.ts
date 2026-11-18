@@ -16,6 +16,7 @@ import MemberCardListV2Frame from './frames/MemberCardListV2Frame'
 import MgmtProjectsV2Frame from './frames/MgmtProjectsV2Frame'
 import CreateGiftEventV2Frame from './frames/CreateGiftEventV2Frame'
 import CheckoutV2Frame from './frames/CheckoutV2Frame'
+import CheckoutV3Frame from './frames/CheckoutV3Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -64,6 +65,16 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Parity redesign of Checkout — Product summary, quantity counter, promo code apply, 15m countdown, terms agreement, order summary breakdown, and order completion modal',
     Component: CheckoutV2Frame
+  },
+  {
+    id: 'checkout-v3',
+    title: 'Checkout v3',
+    shortLabel: 'Checkout v3',
+    version: 'v3',
+    referencePageId: 'auth-community-checkout',
+    notes:
+      'Refined redesign of Checkout — BlockEditor rich notes, live countdown bar, interactive star ratings, file attachment and confirmation modal',
+    Component: CheckoutV3Frame
   },
   {
     id: 'notifications-v2',
