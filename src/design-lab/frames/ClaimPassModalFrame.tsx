@@ -37,8 +37,8 @@ export default function ClaimPassModalFrame() {
         sub: 'Tier 1 Exclusive Membership',
         id: '#PASS-8842-VIP',
         period: '2026.11.18 — 2027.11.17',
-        gradient: 'from-amber-500/20 via-indigo-600/10 to-blue-600/20',
-        badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
+        gradient: 'from-amber-500/15 via-[#36499B]/5 to-[#2772F0]/10',
+        badgeColor: 'bg-amber-50 text-amber-800 border-amber-300',
         perks: [
           '優先アクセス: 全ての限定Perk Dropへ無料参加',
           '手数料還元: エコシステム内20%キャッシュバック',
@@ -50,8 +50,8 @@ export default function ClaimPassModalFrame() {
         sub: 'Standard Membership & Early Access',
         id: '#PASS-3109-STD',
         period: '2026.11.18 — 2027.05.18',
-        gradient: 'from-blue-500/15 via-sky-500/10 to-indigo-500/15',
-        badgeColor: 'bg-blue-100 text-blue-800 border-blue-300',
+        gradient: 'from-[#2772F0]/10 via-[#36499B]/5 to-slate-100',
+        badgeColor: 'bg-blue-50 text-[#2772F0] border-blue-200',
         perks: [
           'アーリーアクセス: 新作プロジェクトの先行参加',
           'イベント招待: 月次コミュニティミートアップ',
@@ -65,9 +65,9 @@ export default function ClaimPassModalFrame() {
         {/* Top Control Bar for UI Component Inspection */}
         <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 bg-slate-950/80 border-b border-slate-800 backdrop-blur-md z-30">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              <Layers className="w-3.5 h-3.5" />
-              UI Component
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#36499B]/30 text-white border border-[#36499B]/50">
+              <Layers className="w-3.5 h-3.5 text-[#5983D8]" />
+              Scalably Component
             </span>
             <span className="text-slate-300 text-sm font-semibold">
               Popup · Claim Pass Success Modal
@@ -82,7 +82,7 @@ export default function ClaimPassModalFrame() {
                 onClick={() => setViewMode('context')}
                 className={`px-3 py-1 rounded-md transition-all font-medium ${
                   viewMode === 'context'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-[#36499B] text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -93,7 +93,7 @@ export default function ClaimPassModalFrame() {
                 onClick={() => setViewMode('isolated')}
                 className={`px-3 py-1 rounded-md transition-all font-medium ${
                   viewMode === 'isolated'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-[#36499B] text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -188,7 +188,7 @@ export default function ClaimPassModalFrame() {
               >
                 <div className="p-6 sm:p-8 flex flex-col items-center text-center relative">
                   {/* Decorative background glow */}
-                  <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-indigo-50/80 to-transparent pointer-events-none rounded-t-2xl" />
+                  <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-[#E1EAF8]/50 to-transparent pointer-events-none rounded-t-2xl" />
 
                   {/* Success Icon Badge with Ripple */}
                   <div className="relative mb-4">

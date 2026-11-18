@@ -144,6 +144,13 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
   const matchLabel = matchBits.length ? matchBits.join(' + ') : 'Brief'
 
   lines.push(
+    '## Scalably Style & Tokens (Mandatory for ALL flows)',
+    '- **Brand Palette**: Primary `#36499B` (hover `#2E3E84`, soft `#E1EAF8`), Link/Info `#2772F0`, Success `#22BC4D`, Danger `#EA3540`, Surface `#FFFFFF`, Page Bg `#F8FAFF`/`#F2F6FC`, Border `#E6E8EC`, Text `#232323`, Muted `#777E90`.',
+    '- **Typography**: Font family `Poppins`, `Noto Sans JP`, sans-serif. Headings font-weight 500, letter-spacing -0.02em. Body text 14px, line-height 150%.',
+    '- **Shape & Elevation**: Radius 8px / 12px / 16px (`--lab-radius-sm/md/lg`). Soft shadows `0 4px 16px rgba(3,7,18,0.06)`. Avoid full pill-buttons for primary actions.',
+    '- **Components & Modals**: Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `Table`). For all popups/modals in Lab, ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) — never bare Modal.',
+    '- **Forbidden (AI Drift)**: NO generic purple/indigo AI themes, NO neon glows, NO marketing hero banners on product screens.',
+    '',
     '## Rules',
     '- Prefer listed `@scalably/ui` when Items name them.',
     '- Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.',

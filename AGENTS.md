@@ -28,7 +28,33 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 8. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
 9. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
 10. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
-11. Always obey **Product UI parity** and **Pattern anchoring** below — they override “make it look new” instincts.
+11. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.
+
+## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
+
+All Lab designs must strictly conform to Scalably's visual system:
+1. **Palette**:
+   - Primary: `#36499B` (hover `#2E3E84`, soft `#E1EAF8`) — primary CTA, active navigation, brand headers.
+   - Secondary / Info: `#2772F0` — links, info accents, badges.
+   - Success: `#22BC4D` — active status, confirmation.
+   - Danger: `#EA3540` — destructive actions.
+   - Text: `#232323` (titles & body), `#777E90` (muted secondary text).
+   - Surface / Border: `#FFFFFF` (panels/cards), `#E6E8EC` (dividers/borders).
+   - Page background: `#F8FAFF` / `#F2F6FC`.
+2. **Typography**:
+   - Families: `Poppins` & `Noto Sans JP` (never Inter, Roboto, or Arial).
+   - Headers: font-weight 500, `letter-spacing: -0.02em`, 20px–28px.
+   - Body: 14px, line-height 150%.
+3. **Geometry & Shadows**:
+   - Corner radius: `8px` (`--lab-radius-sm`), `12px` (`--lab-radius`), `16px` (`--lab-radius-lg`). Avoid full pill-shaped primary buttons.
+   - Shadows: Soft elevation `0 4px 16px rgba(3,7,18,0.06)`. No harsh dropshadows or neon glows.
+4. **Components**:
+   - Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `TabItem`, `Table`, `LoadingSpinner`).
+   - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
+5. **Forbidden (Common AI Drift)**:
+   - NO generic purple/indigo AI gradients or terracotta themes.
+   - NO marketing landing heroes on product/settings/admin screens.
+   - NO decorative emoji or floating sticker badges.
 
 ## Product UI parity (critical)
 
