@@ -22,6 +22,9 @@ import FlowCheckoutCartFrame from './frames/FlowCheckoutCartFrame'
 import FlowCheckoutPaymentFrame from './frames/FlowCheckoutPaymentFrame'
 import FlowCheckoutSuccessFrame from './frames/FlowCheckoutSuccessFrame'
 import ClaimPassModalFrame from './frames/ClaimPassModalFrame'
+import ClaimPassCelebrationFrame from './frames/ClaimPassCelebrationFrame'
+import ClaimPassMinimalFrame from './frames/ClaimPassMinimalFrame'
+import ClaimPassRewardFrame from './frames/ClaimPassRewardFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -237,6 +240,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'components',
     notes: 'Isolated UI Component · Popup thông báo claim thẻ pass thành công with LabModal & interactive controls',
     Component: ClaimPassModalFrame
+  },
+  {
+    id: 'claim-pass-celebration',
+    title: 'Popup 1 · Card Celebration',
+    shortLabel: 'Popup 1: Thẻ VIP',
+    version: 'v1',
+    group: 'components',
+    notes: 'Bản 1: Trọng tâm thẻ VIP đồ họa sang trọng, checklist quyền lợi & Apple Wallet',
+    Component: ClaimPassCelebrationFrame
+  },
+  {
+    id: 'claim-pass-minimal',
+    title: 'Popup 2 · Minimal & On-chain',
+    shortLabel: 'Popup 2: Tối giản Web3',
+    version: 'v1',
+    group: 'components',
+    notes: 'Bản 2: Phong cách tối giản Scalably & xác thực thông số giao dịch on-chain Polygon',
+    Component: ClaimPassMinimalFrame
+  },
+  {
+    id: 'claim-pass-reward',
+    title: 'Popup 3 · Reward & Unbox',
+    shortLabel: 'Popup 3: Quà tặng & Share',
+    version: 'v1',
+    group: 'components',
+    notes: 'Bản 3: Phong cách mở hộp quà tặng kèm Scalably Points bonus & nút chia sẻ lên X',
+    Component: ClaimPassRewardFrame
   }
 ]
 
