@@ -20,6 +20,7 @@ import {
 } from './design-lab/generating'
 import { LAB_FRAMES_CHANGED } from './design-lab/frameMeta'
 import { layoutBoardArtboards, pinArtboardSwap } from './design-lab/boardLayout'
+import { detectBriefTarget } from './design-lab/briefTarget'
 import {
   applyFlowConnectorsFromStatus,
   type StatusConnector
@@ -426,8 +427,8 @@ export function App() {
         readyFrameIds && readyFrameIds.length
           ? readyFrameIds
           : [readyFrameId]
-      // Keep results on the same canvas slots as their skeletons
-      pinArtboardSwap(genIds, toIds, before)
+      // Keep results on the same canvas slots as their skeletons (and clear original redesign frame pin if swapped)
+      pinArtboardSwap(genIds, toIds, before, gens.map((g) => g.targetFrameId))
       const fromX = before.find((l) => l.id === genIds[0])?.x ?? 80
       clearGeneratingSessions()
       bumpForks((n) => n + 1)
@@ -464,6 +465,7 @@ export function App() {
         if (key !== lastGeneratingAt && !already.length) {
           lastGeneratingAt = key
           const brief = loadBrief()
+          const target = detectBriefTarget(brief, latest)
           const screenTitles =
             brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
               ? brief.screens!
@@ -478,7 +480,10 @@ export function App() {
                 ? status.frameId
                 : latest?.generatingFrameId) || undefined,
             intent: latest?.intent || brief.intent || status.message || 'Brief design',
-            titles: screenTitles
+            titles: screenTitles,
+            targetFrameId: target.targetFrameId,
+            group: target.group,
+            isNewGroup: target.isNewGroup
           })
           bumpForks((n) => n + 1)
           goLabFrame(pack[0].id)
@@ -573,14 +578,14 @@ export function App() {
   const handleForkToLab = () => {
     const html = htmlCacheRef.current[activePage]
     if (!html) {
-      window.alert('Mở trang Reference trước (render xong) rồi Fork lại.')
+      window.alert('Open the Reference page first to let it render, then click Fork.')
       return
     }
     const meta = PAGES_CATALOG.find((p) => p.id === activePage)
     const intent =
       window.prompt(
-        'Muốn sửa gì trên bản Lab? (optional — ghi cho AI)',
-        'VD: đổi style primary button'
+        'What would you like to redesign? (optional notes for AI)',
+        'e.g. restyle primary CTA with Scalably tokens'
       ) || ''
     const fork = createFork({
       sourcePageId: activePage,
@@ -599,7 +604,7 @@ export function App() {
       htmlCacheRef.current[pageId] || resolvePageHtml(pageId, viewport)
     if (!html) {
       showPlaygroundToast(
-        `Lab fork: chưa có clone HTML cho ${meta?.shortLabel || pageId}`,
+        `Lab fork: no cloned HTML available for ${meta?.shortLabel || pageId}`,
         'info'
       )
       return 'missing'
@@ -628,7 +633,7 @@ export function App() {
     const html =
       htmlCacheRef.current[prev] || resolvePageHtml(prev, viewport)
     if (!html) {
-      showPlaygroundToast(`Lab fork: không quay được · ${prev}`, 'info')
+      showPlaygroundToast(`Lab fork: cannot navigate back · ${prev}`, 'info')
       return
     }
     htmlCacheRef.current[prev] = html
@@ -894,15 +899,17 @@ export function App() {
       <PresenceCursors />
       <div
         className={
-          studioMode === 'ui'
-            ? 'relative min-h-screen bg-[#F8FAFF] text-[#232323]'
-            : 'relative min-h-screen bg-[#07090E] text-white'
+          studioMode === 'lab'
+            ? 'relative h-screen max-h-screen overflow-hidden bg-[#07090E] text-white'
+            : studioMode === 'ui'
+              ? 'relative min-h-screen bg-[#F8FAFF] text-[#232323]'
+              : 'relative min-h-screen bg-[#07090E] text-white'
         }
       >
         {!showDevTools && (
           <button
             onClick={() => setShowDevTools(true)}
-            title="Mở Studio toolbar"
+            title="Open Studio toolbar"
             className="fixed bottom-12 right-3 z-[9999] flex items-center gap-2 px-3 py-1.5 bg-[#161B26]/90 hover:bg-[#1F2637] text-white/80 hover:text-white border border-white/10 hover:border-emerald-500/50 rounded-full shadow-2xl backdrop-blur-md transition-all text-xs font-medium cursor-pointer"
           >
             <Sliders className="w-3.5 h-3.5 text-emerald-400" />
@@ -910,7 +917,13 @@ export function App() {
           </button>
         )}
 
-        <main className="min-h-screen text-[#232323]">
+        <main
+          className={
+            studioMode === 'lab'
+              ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
+              : 'min-h-screen text-[#232323]'
+          }
+        >
           {studioMode === 'lab' ? (
             <DesignLab
               frameId={labFrameId}

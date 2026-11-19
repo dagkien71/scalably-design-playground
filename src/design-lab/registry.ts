@@ -34,6 +34,11 @@ import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
 import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
 import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
+import CampaignManagementV2Frame from './frames/CampaignManagementV2Frame'
+import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
+import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
+import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
+import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -242,48 +247,98 @@ export const LAB_FRAMES: LabFrame[] = [
     Component: MgmtProjectsV2Frame
   },
   {
+    id: 'campaign-mgmt-v2',
+    title: 'Campaign Management v2',
+    shortLabel: 'Campaigns v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-campaign-mgmt',
+    notes: 'Complex root redesign: Multichannel campaigns, KPI metrics overview, status filters, and creation modal',
+    Component: CampaignManagementV2Frame
+  },
+  {
+    id: 'community-crowdfunding-v2',
+    title: 'Community Crowdfunding v2',
+    shortLabel: 'Crowdfunding v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-community-147-crowdfunding',
+    notes: 'Complex root redesign: Milestone progress, live backer stats, reward tiers, and pledge modal',
+    Component: CommunityCrowdfundingV2Frame
+  },
+  {
+    id: 'community-members-v2',
+    title: 'Community Members Directory v2',
+    shortLabel: 'Members v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-community-147-members',
+    notes: 'Complex root redesign: Member directory, wallet copy, role badges, and Assign Leader modal',
+    Component: CommunityMembersV2Frame
+  },
+  {
+    id: 'project-create-pass-v2',
+    title: 'Create Digital Pass v2',
+    shortLabel: 'Create Pass v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-community-project-create-pass',
+    notes: 'Complex root redesign: 2-column pass builder with live holographic card preview & Polygon mint specs',
+    Component: ProjectCreatePassV2Frame
+  },
+  {
+    id: 'cart-checkout-v2',
+    title: 'Cart & Order Confirmation v2',
+    shortLabel: 'Cart & Checkout v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-cart',
+    notes: 'Complex root redesign: Multi-item cart with quantity steppers, voucher discount, payment selector & order modal',
+    Component: CartCheckoutV2Frame
+  },
+  {
     id: 'claim-pass-modal',
     title: 'Popup · Claim Pass Success',
     shortLabel: 'Claim Pass Popup',
     version: 'v1',
     group: 'components',
-    notes: 'Isolated UI Component · Popup thông báo claim thẻ pass thành công with LabModal & interactive controls',
+    notes: 'Isolated UI Component · Success claim pass modal dialog with LabModal & interactive controls',
     Component: ClaimPassModalFrame
   },
   {
     id: 'claim-pass-celebration',
     title: 'Popup 1 · Card Celebration',
-    shortLabel: 'Popup 1: Thẻ VIP',
+    shortLabel: 'Popup 1: VIP Card',
     version: 'v1',
     group: 'components',
-    notes: 'Bản 1: Trọng tâm thẻ VIP đồ họa sang trọng, checklist quyền lợi & Apple Wallet',
+    notes: 'Variant 1: Luxury VIP visual card focus, perks checklist & Apple Wallet integration',
     Component: ClaimPassCelebrationFrame
   },
   {
     id: 'claim-pass-minimal',
     title: 'Popup 2 · Minimal & On-chain',
-    shortLabel: 'Popup 2: Tối giản Web3',
+    shortLabel: 'Popup 2: Web3 Minimal',
     version: 'v1',
     group: 'components',
-    notes: 'Bản 2: Phong cách tối giản Scalably & xác thực thông số giao dịch on-chain Polygon',
+    notes: 'Variant 2: Minimalist Scalably aesthetic & Polygon on-chain transaction verification specs',
     Component: ClaimPassMinimalFrame
   },
   {
     id: 'claim-pass-reward',
     title: 'Popup 3 · Reward & Unbox',
-    shortLabel: 'Popup 3: Quà tặng & Share',
+    shortLabel: 'Popup 3: Reward & Share',
     version: 'v1',
     group: 'components',
-    notes: 'Bản 3: Phong cách mở hộp quà tặng kèm Scalably Points bonus & nút chia sẻ lên X',
+    notes: 'Variant 3: Gamified mystery unbox styling with Scalably Points bonus & X share button',
     Component: ClaimPassRewardFrame
   },
   {
     id: 'cancel-pass-order-modal',
     title: 'Popup · Cancel Pass Order',
-    shortLabel: 'Hủy đơn Pass Popup',
+    shortLabel: 'Cancel Pass Popup',
     version: 'v1',
     group: 'components',
-    notes: 'Isolated UI Component · Popup thông báo đã hủy đơn mua thẻ pass với đầy đủ thông tin hoàn tiền & song ngữ JA/EN',
+    notes: 'Isolated UI Component · Cancel order confirmation modal with refund details & bilingual support',
     Component: CancelPassOrderModalFrame
   },
   {
@@ -404,6 +459,7 @@ function generatingAsFrames(): LabFrame[] {
     title: s.title,
     shortLabel: s.shortLabel,
     version: 'live',
+    group: s.group,
     referencePageId: s.referencePageId,
     notes: s.intent || 'AI generating…',
     Component: function GeneratingBound() {
@@ -420,12 +476,22 @@ function applyRename(frame: LabFrame): LabFrame {
 
 /**
  * Generating + forks + duplicates + static, with rename/hide applied.
- * While a skeleton is revealing into a ready frame, hide that ready id from the
- * board so it only appears in the skeleton slot (avoids a second artboard jump).
+ * - Redesign of an existing Lab frame: the skeleton replaces the target frame in-place!
+ * - New screen / component / clone redesign: skeletons appear in a dedicated new group at the bottom.
+ * - While revealing, hide the ready id so it only appears in the skeleton slot (avoids double artboard jump).
  */
 export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabFrame[] {
   const hidden = new Set(loadFrameMeta().hidden)
   const sessions = loadGeneratingSessions()
+
+  // Track if any skeleton is redesigning an existing frame in-place
+  const redesignTargets = new Map<string, GeneratingSession>()
+  for (const s of sessions) {
+    if (s.targetFrameId) {
+      redesignTargets.set(s.targetFrameId, s)
+    }
+  }
+
   const revealingInto = new Set(
     sessions
       .map((s) => s.revealFrameId)
@@ -436,7 +502,6 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
       ? (id: string) => revealingInto.has(id)
       : () => false
 
-  const generating = generatingAsFrames()
   const staticVisible = LAB_FRAMES.filter(
     (f) => !hidden.has(f.id) && !suppressReveal(f.id)
   ).map(applyRename)
@@ -446,7 +511,46 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
   const forks = forksAsFrames()
     .filter((f) => !hidden.has(f.id) && !suppressReveal(f.id))
     .map(applyRename)
-  return [...generating, ...forks, ...dups, ...staticVisible]
+
+  // Map established frames: if a frame is being redesigned, REPLACE IT in-place with the skeleton right in its slot!
+  const established = [...forks, ...dups, ...staticVisible].map((f) => {
+    const s = redesignTargets.get(f.id)
+    if (s) {
+      return {
+        id: s.id,
+        title: s.title || f.title,
+        shortLabel: s.shortLabel || 'Redesigning…',
+        version: 'live',
+        group: f.group,
+        referencePageId: f.referencePageId || f.id,
+        notes: s.intent || 'AI redesigning…',
+        Component: function GeneratingBound() {
+          return React.createElement(GeneratingSkeletonFrame, { sessionId: s.id })
+        }
+      } satisfies LabFrame
+    }
+    return f
+  })
+
+  // Skeletons that are creating a NEW screen, NEW component, or redesigning a screen not in Lab:
+  const newGroupGenerating = sessions
+    .filter((s) => !s.targetFrameId)
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      shortLabel: s.shortLabel,
+      version: 'live',
+      group: s.group || 'gen:new-deliverable',
+      referencePageId: s.referencePageId,
+      notes: s.intent || 'AI generating…',
+      Component: function GeneratingBound() {
+        return React.createElement(GeneratingSkeletonFrame, { sessionId: s.id })
+      }
+    } satisfies LabFrame))
+
+  // Established frames (with in-place redesign skeletons) first,
+  // followed by new-group generating skeletons at the bottom!
+  return [...established, ...newGroupGenerating]
 }
 
 export function getLabFrame(id: string | null | undefined): LabFrame {

@@ -111,7 +111,7 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
           className="text-[12px] text-center max-w-[280px] leading-relaxed"
           style={{ color: 'rgba(24,24,27,0.5)' }}
         >
-          {session?.intent || 'Design Lab đang dựng màn hình từ Brief…'}
+          {session?.intent || 'Design Lab is generating screen from Brief…'}
         </p>
 
         <div className="mt-8 w-full max-w-[220px] space-y-2.5 opacity-70">
@@ -130,7 +130,7 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
             }}
             className="mt-6 px-3 py-1.5 rounded-lg border border-[#E6E8EC] bg-white text-[11px] font-medium text-[#777E90] hover:text-[#EA3540] hover:border-[#EA3540]/30 transition-colors shadow-xs"
           >
-            Hủy / Đóng tiến trình này
+            Cancel / Dismiss
           </button>
         )}
       </div>

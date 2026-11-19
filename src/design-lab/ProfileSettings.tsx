@@ -60,7 +60,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           <div className="flex items-center gap-2">
             <User className="w-3.5 h-3.5 text-[#A78BFA]" />
             <h2 id="lab-profile-title" className="text-[13px] font-semibold">
-              Hồ sơ Designer (Profile)
+              Designer Profile
             </h2>
           </div>
           <button
@@ -85,15 +85,15 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
               type="button"
               onClick={randomize}
               className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/15 bg-white/5 hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-white/80 hover:text-white"
-              title="Sinh ngẫu nhiên tên và màu avatar"
+              title="Generate random name and avatar color"
             >
               <Dices className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span>Đổi ngẫu nhiên (Random)</span>
+              <span>Randomize</span>
             </button>
           </div>
 
           <label className="w-full">
-            <span className="block text-[11px] text-white/45 mb-1.5">Tên hiển thị (Display name)</span>
+            <span className="block text-[11px] text-white/45 mb-1.5">Display name</span>
             <input
               autoFocus
               value={name}
@@ -109,7 +109,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           </label>
 
           <div className="w-full">
-            <span className="block text-[11px] text-white/45 mb-2">Màu avatar</span>
+            <span className="block text-[11px] text-white/45 mb-2">Avatar color</span>
             <div className="flex flex-wrap gap-2">
               {AVATAR_HUES.map((h) => {
                 const selected = hue === h
@@ -135,7 +135,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           </div>
 
           <p className="text-[11px] text-white/35 text-center leading-relaxed">
-            Comments sẽ hiện tên và avatar này — lưu trên máy bạn.
+            Comments and activity will display this profile.
           </p>
         </div>
 

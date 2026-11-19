@@ -28,7 +28,7 @@ export default function HtmlForkFrame({ forkId }: { forkId: string }) {
       <div className="lab-fork-html flex-1 min-h-[720px] relative bg-white">
         <ClonedHtmlView
           key={`${fork.id}-${fork.sourcePageId}-${rev}`}
-          html={fork.html}
+          html={fork.html || bridge?.getCachedHtml(pageId) || ''}
           title={fork.title}
           pageId={pageId}
           isLoggedIn={bridge?.isLoggedIn ?? true}

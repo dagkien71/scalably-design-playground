@@ -151,7 +151,7 @@ export function InspectorSidebar({
           onClick={onClose}
           className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           style={{ color: 'var(--chrome-text-2)' }}
-          title="Đóng sidebar (lưu trạng thái)"
+          title="Close sidebar"
         >
           <PanelRightClose className="w-4 h-4" />
         </button>
@@ -190,7 +190,7 @@ export function InspectorSidebar({
               borderColor: 'var(--chrome-border)',
               color: 'var(--chrome-text)'
             }}
-            placeholder="Tên màn hình..."
+            placeholder="Screen title..."
           />
 
           {frame.group && (
@@ -215,14 +215,14 @@ export function InspectorSidebar({
               className="text-[11px] font-semibold uppercase tracking-wider"
               style={{ color: 'var(--chrome-text-3)' }}
             >
-              Dimensions (Kích thước)
+              Dimensions
             </span>
             {currentDims && (
               <button
                 type="button"
                 onClick={() => resetFrameDimensions(frame.id)}
                 className="text-[10px] text-[#8B5CF6] hover:underline flex items-center gap-1 cursor-pointer"
-                title="Khôi phục kích thước mặc định"
+                title="Reset to default dimensions"
               >
                 <RotateCcw className="w-2.5 h-2.5" />
                 <span>Reset</span>
@@ -237,7 +237,7 @@ export function InspectorSidebar({
                 className="block text-[10px] font-semibold mb-1"
                 style={{ color: 'var(--chrome-text-2)' }}
               >
-                W (Rộng)
+                Width (W)
               </label>
               <div className="relative flex items-center">
                 <input
@@ -262,7 +262,7 @@ export function InspectorSidebar({
                 className="block text-[10px] font-semibold mb-1"
                 style={{ color: 'var(--chrome-text-2)' }}
               >
-                H (Chiều dài/cao)
+                Height (H)
               </label>
               <div className="relative flex items-center">
                 <input
@@ -283,13 +283,13 @@ export function InspectorSidebar({
             </div>
           </div>
 
-          {/* Quick Height Preset Buttons (Chỉnh nhanh chiều dài) */}
+          {/* Quick Height Preset Buttons */}
           <div>
             <span
               className="block text-[10px] font-medium mb-1.5"
               style={{ color: 'var(--chrome-text-3)' }}
             >
-              Chỉnh nhanh chiều dài (Height Presets):
+              Height Presets:
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               {PRESET_HEIGHTS.map((p) => {
@@ -322,7 +322,7 @@ export function InspectorSidebar({
               className="block text-[10px] font-medium mb-1.5"
               style={{ color: 'var(--chrome-text-3)' }}
             >
-              Thiết bị (Viewport Width):
+              Viewport Width:
             </span>
             <div className="grid grid-cols-3 gap-1">
               {PRESET_VIEWPORTS.map((v) => {
@@ -357,7 +357,7 @@ export function InspectorSidebar({
                 className="block text-[10px] font-semibold mb-1"
                 style={{ color: 'var(--chrome-text-2)' }}
               >
-                Radius (Bo góc)
+                Corner Radius
               </label>
               <div className="relative flex items-center">
                 <input
@@ -382,7 +382,7 @@ export function InspectorSidebar({
                 className="block text-[10px] font-semibold mb-1"
                 style={{ color: 'var(--chrome-text-2)' }}
               >
-                Tọa độ Board
+                Canvas Position
               </label>
               <div
                 className="w-full h-8 px-2 rounded-md text-[11px] font-mono flex items-center border"
@@ -414,16 +414,16 @@ export function InspectorSidebar({
                 type="button"
                 onClick={() => clearFlowConnectorsForFrame(frame.id)}
                 className="text-[10px] text-red-500 hover:underline cursor-pointer"
-                title="Xóa các mũi tên nối với màn hình này để tự nối thủ công"
+                title="Remove arrows connected to this screen"
               >
-                Xóa mũi tên
+                Clear Arrows
               </button>
             )}
           </div>
 
           {outgoing.length === 0 && incoming.length === 0 ? (
             <p className="text-[11px]" style={{ color: 'var(--chrome-text-3)' }}>
-              Chưa có mũi tên luồng nối vào màn hình này. Dùng công cụ <strong>Connect</strong> ở thanh công cụ dưới đáy để nối.
+              No flow arrows connected to this screen. Use the <strong>Connect</strong> tool in the bottom toolbar to link screens.
             </p>
           ) : (
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
@@ -476,12 +476,12 @@ export function InspectorSidebar({
             className="text-[11px] font-semibold uppercase tracking-wider block"
             style={{ color: 'var(--chrome-text-3)' }}
           >
-            Ngôn ngữ & Thao tác
+            Language & Actions
           </span>
 
           {/* Bilingual Quick Toggle */}
           <div className="flex items-center justify-between">
-            <span style={{ color: 'var(--chrome-text-2)' }}>Xem trước ngôn ngữ:</span>
+            <span style={{ color: 'var(--chrome-text-2)' }}>Preview Language:</span>
             <div className="flex rounded-md border overflow-hidden p-0.5" style={{ borderColor: 'var(--chrome-border)' }}>
               <button
                 type="button"
@@ -526,7 +526,7 @@ export function InspectorSidebar({
                 style={{ borderColor: 'var(--chrome-border)', color: 'var(--chrome-text)' }}
               >
                 <Copy className="w-3.5 h-3.5" />
-                <span>Nhân bản</span>
+                <span>Duplicate</span>
               </button>
             )}
           </div>

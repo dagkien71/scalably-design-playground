@@ -1,0 +1,394 @@
+import React, { useState } from 'react'
+import {
+  ScalablyUIProvider,
+  Button,
+  IconButton,
+  Input,
+  CheckBox,
+  Badge,
+  SparklesIcon,
+  CheckIcon,
+  FlagEnIcon,
+  FlagJaIcon,
+  WalletIcon,
+  DigitalCardIcon,
+  ArrowRightIcon,
+  ShieldIcon
+} from '@scalably/ui'
+import { useLabLocale } from '../labLocale'
+import { LabModal } from '../labPortal'
+
+export default function ProjectCreatePassV2Frame() {
+  const { locale, setLocale } = useLabLocale()
+  const isJa = locale === 'ja'
+
+  const [passTitle, setPassTitle] = useState('Genesis Founder Access Pass')
+  const [tier, setTier] = useState<'VIP' | 'Gold' | 'Standard'>('VIP')
+  const [supply, setSupply] = useState('500')
+  const [priceJpy, setPriceJpy] = useState('15,000')
+  const [priceCrypto, setPriceCrypto] = useState('65 MATIC')
+  const [royalty, setRoyalty] = useState('5')
+  const [transferable, setTransferable] = useState(true)
+  const [successModalOpen, setSuccessModalOpen] = useState(false)
+
+  return (
+    <ScalablyUIProvider>
+      <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] p-6 sm:p-8 font-sans">
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Top Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E6E8EC]">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+                  {isJa ? 'パス発行スタジオ' : 'Digital Pass Studio'}
+                </span>
+                <span className="text-xs text-[#777E90]">/ NFT Membership</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#232323]">
+                {isJa ? 'デジタルパス・会員証の新規作成' : 'Create & Issue Digital Membership Pass'}
+              </h1>
+              <p className="text-xs text-[#777E90] mt-0.5">
+                {isJa
+                  ? 'コミュニティ限定アクセス、イベント特典、オンチェーン保有証明を付与するデジタルパスを設計'
+                  : 'Design token-gated membership cards with on-chain verification, custom perks, and live preview.'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
+                <Button
+                  variant={!isJa ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setLocale('en')}
+                  className="text-xs h-7 px-2.5"
+                >
+                  <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
+                  EN
+                </Button>
+                <Button
+                  variant={isJa ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setLocale('ja')}
+                  className="text-xs h-7 px-2.5"
+                >
+                  <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
+                  JA
+                </Button>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => window.alert(isJa ? '下書きを保存しました' : 'Draft saved')}
+              >
+                {isJa ? '下書き保存' : 'Save Draft'}
+              </Button>
+
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 text-xs bg-[#36499B] hover:bg-[#2E3E84] text-white flex items-center gap-1.5"
+                onClick={() => setSuccessModalOpen(true)}
+              >
+                <SparklesIcon className="w-3.5 h-3.5" />
+                <span>{isJa ? 'パスを発行・デプロイ' : 'Deploy Digital Pass'}</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* 2-Column Studio Layout: Form on Left, Live Card on Right */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Configuration Form (7 cols) */}
+            <div className="lg:col-span-7 bg-white border border-[#E6E8EC] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+              <div className="flex items-center gap-2 pb-3 border-b border-[#E6E8EC]">
+                <DigitalCardIcon className="w-4 h-4 text-[#36499B]" />
+                <h2 className="text-sm font-semibold text-[#232323]">
+                  {isJa ? '基本仕様 & トークン設定' : 'Pass Specifications & Mint Configuration'}
+                </h2>
+              </div>
+
+              {/* Pass Title */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-medium text-[#232323]">
+                  {isJa ? 'パス名称' : 'Pass Title'}
+                </label>
+                <Input
+                  value={passTitle}
+                  onChange={(e) => setPassTitle(e.target.value)}
+                  placeholder="e.g. Genesis Founder Access Pass"
+                  className="w-full text-xs"
+                />
+              </div>
+
+              {/* Tier Selector */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-medium text-[#232323]">
+                  {isJa ? '会員ランク・ティア' : 'Membership Tier'}
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['VIP', 'Gold', 'Standard'] as const).map((t) => (
+                    <Button
+                      key={t}
+                      variant={tier === t ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setTier(t)}
+                      className={`h-8 text-xs font-semibold ${
+                        tier === t
+                          ? t === 'VIP'
+                            ? 'bg-[#36499B] text-white'
+                            : t === 'Gold'
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-slate-700 text-white'
+                          : 'text-[#232323]'
+                      }`}
+                    >
+                      {t} Tier
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Supply Cap & Price Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[#232323]">
+                    {isJa ? '発行上限 (枚)' : 'Max Supply (Qty)'}
+                  </label>
+                  <Input
+                    type="number"
+                    value={supply}
+                    onChange={(e) => setSupply(e.target.value)}
+                    className="w-full text-xs font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[#232323]">
+                    {isJa ? '価格 (JPY)' : 'Price (JPY)'}
+                  </label>
+                  <Input
+                    value={priceJpy}
+                    onChange={(e) => setPriceJpy(e.target.value)}
+                    className="w-full text-xs font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[#232323]">
+                    {isJa ? '暗号資産価格' : 'Price (Crypto)'}
+                  </label>
+                  <Input
+                    value={priceCrypto}
+                    onChange={(e) => setPriceCrypto(e.target.value)}
+                    className="w-full text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Royalties & Transferability */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E6E8EC]">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[#232323]">
+                    {isJa ? '二次流通ロイヤリティ (%)' : 'Secondary Royalty (%)'}
+                  </label>
+                  <Input
+                    type="number"
+                    value={royalty}
+                    onChange={(e) => setRoyalty(e.target.value)}
+                    className="w-full text-xs font-mono"
+                  />
+                  <span className="text-[10px] text-[#777E90]">
+                    {isJa ? '二次売買時にコミュニティ金庫へ還元' : 'Sent to community treasury on secondary resale'}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[#232323]">
+                    {isJa ? '二次譲渡・トレード設定' : 'Transferability Setting'}
+                  </label>
+                  <div className="pt-2">
+                    <CheckBox
+                      checked={transferable}
+                      onChange={(checked) => setTransferable(!!checked)}
+                      label={
+                        isJa
+                          ? '他ウォレットへの譲渡・OpenSea出品を許可する'
+                          : 'Allow peer-to-peer transfers and marketplace trading'
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Included Benefits Overview */}
+              <div className="bg-[#F8FAFF] border border-[#E6E8EC] rounded-xl p-3.5 space-y-2">
+                <span className="text-[11px] font-semibold text-[#232323] block">
+                  {isJa ? 'スマートコントラクト標準仕様' : 'Smart Contract Guarantee'}:
+                </span>
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-[#777E90]">
+                  <div className="flex items-center gap-1.5">
+                    <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
+                    <span>ERC-721 / Polygon Mainnet</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
+                    <span>On-chain Metadata IPFS</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
+                    <span>Gasless Minting Support</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
+                    <span>Instant Discord Sync</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Live Holographic Card Preview (5 cols) */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#232323]">
+                  {isJa ? 'リアルタイムカードプレビュー' : 'Live Card Holographic Preview'}
+                </span>
+                <span className="text-[10px] text-[#777E90]">Scale: 100%</span>
+              </div>
+
+              {/* Card Container */}
+              <div className="w-full bg-gradient-to-br from-slate-900 via-[#1E293B] to-[#0F172A] rounded-2xl p-6 text-white shadow-xl border border-slate-800 relative overflow-hidden group">
+                {/* Holographic Sheen Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-60 pointer-events-none group-hover:opacity-100 transition-opacity" />
+
+                <div className="flex items-start justify-between relative z-10">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#36499B] flex items-center justify-center font-bold text-xs text-white">
+                      SC
+                    </div>
+                    <div>
+                      <span className="text-[10px] tracking-widest uppercase opacity-70 block font-mono">
+                        SCALABLY PASSPORT
+                      </span>
+                      <span className="text-xs font-semibold">Community Edition</span>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      tier === 'VIP'
+                        ? 'bg-[#36499B] text-white ring-1 ring-blue-400'
+                        : tier === 'Gold'
+                          ? 'bg-amber-500 text-black font-semibold'
+                          : 'bg-slate-700 text-slate-200'
+                    }`}
+                  >
+                    {tier} PASS
+                  </span>
+                </div>
+
+                <div className="my-8 relative z-10 space-y-1">
+                  <span className="text-[10px] text-slate-400 block font-mono">TOKEN SPECIFICATION</span>
+                  <h3 className="text-xl font-bold tracking-tight text-white leading-tight">
+                    {passTitle || 'Pass Title Preview'}
+                  </h3>
+                  <div className="flex items-baseline gap-2 pt-2">
+                    <span className="text-2xl font-extrabold text-[#38BDF8]">¥{priceJpy || '0'}</span>
+                    <span className="text-xs text-slate-400 font-mono">/ {priceCrypto}</span>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300 relative z-10">
+                  <div>
+                    <span className="text-[9px] text-slate-400 block uppercase font-mono">MAX SUPPLY</span>
+                    <span className="font-semibold text-white">{supply || '0'} EDITIONS</span>
+                  </div>
+                  <div>
+                    <span className="text-[9px] text-slate-400 block uppercase font-mono">ROYALTY</span>
+                    <span className="font-semibold text-white">{royalty}% CREATOR</span>
+                  </div>
+                  <div>
+                    <span className="text-[9px] text-slate-400 block uppercase font-mono">STATUS</span>
+                    <span className="font-semibold text-emerald-400">READY</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Meta Helper */}
+              <div className="bg-white border border-[#E6E8EC] rounded-xl p-3.5 text-xs text-[#777E90] space-y-1 shadow-xs">
+                <span className="font-semibold text-[#232323] block text-[11px]">
+                  {isJa ? 'カードの表示について' : 'Holder Presentation'}:
+                </span>
+                <p className="text-[11px]">
+                  {isJa
+                    ? '発行されたパスはApple Wallet、Google Wallet、Web3ウォレットに直接同期されます。'
+                    : 'Deployed passes can be added to Apple Wallet, Google Wallet, or held in any EVM web3 wallet.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Deploy Success Modal */}
+        <LabModal
+          isOpen={successModalOpen}
+          onClose={() => setSuccessModalOpen(false)}
+          title={isJa ? 'パスのデプロイ準備完了' : 'Digital Pass Deployment'}
+        >
+          <div className="p-5 space-y-4 text-xs">
+            <div className="text-center py-4 space-y-2">
+              <div className="w-12 h-12 bg-blue-100 text-[#36499B] rounded-full flex items-center justify-center mx-auto">
+                <SparklesIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-semibold text-[#232323]">
+                {isJa ? 'スマートコントラクトをデプロイしますか？' : 'Ready to deploy contract?'}
+              </h3>
+              <p className="text-xs text-[#777E90] max-w-sm mx-auto">
+                {isJa
+                  ? `「${passTitle}」(${tier} ティア、上限 ${supply} 枚) を Polygon メインネットに発行します。`
+                  : `Publishing "${passTitle}" (${tier} Tier, ${supply} max supply) to Polygon Mainnet.`}
+              </p>
+            </div>
+
+            <div className="p-3 bg-[#F8FAFF] border border-[#E6E8EC] rounded-xl space-y-1 font-mono text-[11px]">
+              <div className="flex justify-between">
+                <span className="text-[#777E90]">Network:</span>
+                <span className="font-semibold text-[#232323]">Polygon PoS</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#777E90]">Gas Fee:</span>
+                <span className="font-semibold text-emerald-600">~0.012 MATIC (Sponsored)</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#777E90]">Estimated Time:</span>
+                <span className="font-semibold text-[#232323]">&lt; 15 seconds</span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#E6E8EC] flex items-center justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSuccessModalOpen(false)}
+                className="h-8 text-xs"
+              >
+                {isJa ? '戻る' : 'Cancel'}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  setSuccessModalOpen(false)
+                  window.alert(isJa ? 'コントラクトをデプロイしました！' : 'Pass deployed successfully!')
+                }}
+                className="h-8 text-xs bg-[#36499B] text-white hover:bg-[#2E3E84]"
+              >
+                {isJa ? 'デプロイを実行' : 'Confirm & Deploy'}
+              </Button>
+            </div>
+          </div>
+        </LabModal>
+      </div>
+    </ScalablyUIProvider>
+  )
+}

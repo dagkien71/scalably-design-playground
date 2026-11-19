@@ -27,7 +27,7 @@ export function PresenceBar() {
           color: '#E8ECF4',
           border: '1px solid rgba(255,255,255,0.1)'
         }}
-        title={connected ? `${count} người đang xem Studio` : 'Presence offline (chỉ khi npm run dev)'}
+        title={connected ? `${count} viewers active in Studio` : 'Presence offline (only when dev server is running)'}
       >
         <span
           className="w-1.5 h-1.5 rounded-full shrink-0"

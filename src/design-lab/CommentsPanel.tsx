@@ -65,7 +65,7 @@ export function CommentsPanel({
               type="button"
               className="ml-auto w-7 h-7 rounded-md inline-flex items-center justify-center hover:opacity-80"
               style={{ color: 'var(--chrome-text-2)' }}
-              title="Đóng sidebar"
+              title="Close sidebar"
               onClick={onClose}
             >
               <X className="w-3.5 h-3.5" />

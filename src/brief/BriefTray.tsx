@@ -955,7 +955,7 @@ export function BriefTray({
             className="brief-primary brief-run-btn"
             onClick={handleRunAI}
             disabled={runningAI}
-            title="Tự động gọi CLI Antigravity chạy prompt và mở Lab skeleton"
+            title="Trigger AI CLI prompt and open Lab skeleton"
           >
             {aiStarted ? (
               <Check className="w-3.5 h-3.5" />

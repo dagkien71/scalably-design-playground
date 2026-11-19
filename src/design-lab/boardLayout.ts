@@ -68,7 +68,12 @@ export function pinArtboardPosition(id: string, x: number, y: number) {
 }
 
 /** Map skeleton slots onto ready frame ids so results appear where loading was. */
-export function pinArtboardSwap(fromIds: string[], toIds: string[], layouts: BoardArtboardLayout[]) {
+export function pinArtboardSwap(
+  fromIds: string[],
+  toIds: string[],
+  layouts: BoardArtboardLayout[],
+  targetFrameIds?: Array<string | undefined>
+) {
   const map = loadSticky()
   fromIds.forEach((fromId, i) => {
     const toId = toIds[i]
@@ -77,6 +82,10 @@ export function pinArtboardSwap(fromIds: string[], toIds: string[], layouts: Boa
     if (!loc) return
     map[toId] = { x: loc.x, y: loc.y }
     delete map[fromId]
+    const targetId = targetFrameIds?.[i]
+    if (targetId && targetId !== toId) {
+      delete map[targetId]
+    }
   })
   saveSticky(map)
 }
@@ -90,6 +99,7 @@ export function clearArtboardPin(id: string) {
 
 export function getFrameGroupKey(frame: LabFrame): string {
   if (frame.group) return frame.group
+  if (frame.id.startsWith('fork-')) return 'forks'
   if (
     frame.id.startsWith('comp-') ||
     frame.id.startsWith('modal-') ||
@@ -115,6 +125,29 @@ function getGroupMeta(
   groupKey: string,
   count: number
 ): { title: string; badge: string; isFlow: boolean; isComponent?: boolean } {
+  if (groupKey === 'forks') {
+    return {
+      title: 'Forked Reference Sandboxes',
+      badge: `${count} Cloned HTML Screen${count > 1 ? 's' : ''}`,
+      isFlow: false
+    }
+  }
+  if (groupKey === 'redesigns') {
+    return {
+      title: 'Complex Page Redesigns',
+      badge: `${count} Screen${count > 1 ? 's' : ''} · Scalably UI Parity`,
+      isFlow: false
+    }
+  }
+  if (groupKey.startsWith('gen:') || groupKey === 'generating') {
+    const raw = groupKey.replace('gen:', '').replace(/^flow-/, '').replace(/^comp-/, '').replace(/^page-/, '')
+    const cleanName = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).replace(/-/g, ' ') : 'New Deliverable'
+    return {
+      title: `${cleanName} (AI Generating…)`,
+      badge: `${count} Screen${count > 1 ? 's' : ''} · In Progress`,
+      isFlow: true
+    }
+  }
   if (groupKey === 'components' || groupKey.startsWith('component:') || groupKey.startsWith('comp:')) {
     return {
       title: 'UI Components & Modals',
@@ -185,17 +218,31 @@ export function layoutBoardArtboards(
   const results: BoardArtboardLayout[] = []
   const effectiveHeight = Math.max(height || 0, BOARD_DEFAULT_HEIGHT)
 
-  // Group frames: 'screens' first, followed by each flow group
-  const groupOrder: string[] = ['screens']
+  // Group frames: 'screens' first, followed by each existing flow/component group,
+  // and any active generating new group (gen:*) is strictly placed at the very bottom
   const groupedFrames = new Map<string, LabFrame[]>()
 
   for (const f of frames) {
     const gKey = getFrameGroupKey(f)
     if (!groupedFrames.has(gKey)) {
       groupedFrames.set(gKey, [])
-      if (!groupOrder.includes(gKey)) groupOrder.push(gKey)
     }
     groupedFrames.get(gKey)!.push(f)
+  }
+
+  const groupOrder: string[] = []
+  if (groupedFrames.has('screens')) groupOrder.push('screens')
+  if (groupedFrames.has('redesigns')) groupOrder.push('redesigns')
+  if (groupedFrames.has('forks')) groupOrder.push('forks')
+  for (const gKey of groupedFrames.keys()) {
+    if (gKey !== 'screens' && gKey !== 'redesigns' && gKey !== 'forks' && !gKey.startsWith('gen:') && !groupOrder.includes(gKey)) {
+      groupOrder.push(gKey)
+    }
+  }
+  for (const gKey of groupedFrames.keys()) {
+    if (gKey.startsWith('gen:') && !groupOrder.includes(gKey)) {
+      groupOrder.push(gKey)
+    }
   }
 
   let laneY = BOARD_ORIGIN_Y

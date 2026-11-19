@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Spline, Trash2, ZoomIn } from 'lucide-react'
+import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Spline, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { CommentOverlay } from './CommentLayer'
@@ -737,151 +737,133 @@ export function BoardCanvas({
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
-        {/* Board Section Bounding Boxes and Header Labels */}
-        {sections.map((sec) => (
-          <div key={sec.id} className="pointer-events-none select-none">
-            {/* Visual dashed boundary for multi-screen Flows & UI Components */}
-            {(sec.isFlow || sec.isComponent) && (
+        {/* Figma-Grade Canvas Sections: Clean Typography Header & Spacious Bounding Box */}
+        {sections.map((sec) => {
+          const isComp = sec.isComponent
+          const isFlow = sec.isFlow
+          const isRedesign = sec.id.includes('redesign')
+          const isFork = sec.id.includes('fork')
+
+          const containerBorderClass = isComp
+            ? 'border-indigo-500/30 bg-indigo-500/[0.02]'
+            : isFlow
+              ? 'border-[#36499B]/30 bg-[#36499B]/[0.02]'
+              : isRedesign
+                ? 'border-blue-600/30 bg-blue-600/[0.02]'
+                : isFork
+                  ? 'border-amber-500/25 bg-amber-500/[0.015]'
+                  : 'border-slate-300/40 dark:border-slate-700/40 bg-slate-500/[0.012]'
+
+          const dotColorClass = isComp
+            ? 'bg-indigo-600 dark:bg-indigo-400'
+            : isFlow
+              ? 'bg-[#36499B] dark:bg-blue-400'
+              : isRedesign
+                ? 'bg-blue-600 dark:bg-blue-400'
+                : isFork
+                  ? 'bg-amber-500 dark:bg-amber-400'
+                  : 'bg-slate-400 dark:bg-slate-500'
+
+          const badgeClass = isComp
+            ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+            : isFlow
+              ? 'bg-blue-50 dark:bg-blue-950/80 text-[#36499B] dark:text-blue-300 border-blue-200 dark:border-blue-800'
+              : isRedesign
+                ? 'bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                : isFork
+                  ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+
+          return (
+            <div key={sec.id} className="pointer-events-none select-none">
+              {/* Figma Section Container Bounding Box */}
               <div
-                className={`absolute rounded-3xl border-2 border-dashed transition-all ${
-                  sec.isComponent
-                    ? 'border-indigo-500/25 bg-indigo-500/[0.015]'
-                    : 'border-[#36499B]/25 bg-[#36499B]/[0.015]'
-                }`}
+                className={`absolute rounded-3xl border-2 border-dashed transition-all ${containerBorderClass}`}
                 style={{
-                  left: sec.x - 24,
-                  top: sec.y - 32,
-                  width: sec.width + 48,
-                  height: sec.height + 64
+                  left: sec.x - 48,
+                  top: sec.y - 84,
+                  width: sec.width + 96,
+                  height: sec.height + 124
                 }}
               />
-            )}
 
-            {/* Section Header Label Pill (Zoom-independent constant screen size, double-click to rename) */}
-            {(() => {
-              const isGrouped = sec.isFlow || sec.isComponent
-              const anchorX = isGrouped ? sec.x - 24 : sec.x
-              const anchorY = isGrouped ? sec.y - 32 : sec.y
-              const labelCounterScale = 1 / Math.max(scale, 0.05)
-
-              return (
+              {/* Figma Section Header (Clean Typography, 68px Vertical Clearance Above Artboards) */}
+              <div
+                className="absolute z-20 pointer-events-auto select-none"
+                style={{
+                  left: sec.x - 32,
+                  top: sec.y - 68
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  setEditingSectionId(sec.id)
+                  setEditingSectionTitle(sec.title)
+                }}
+              >
                 <div
-                  className="absolute z-20 pointer-events-auto"
-                  style={{
-                    left: anchorX,
-                    top: anchorY,
-                    width: 0,
-                    height: 0,
-                    transform: `scale(${labelCounterScale})`,
-                    transformOrigin: '0 0'
-                  }}
+                  className="group inline-flex items-center gap-2.5 px-2 py-1 rounded-lg cursor-pointer transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                  title="Double-click to rename section"
                 >
-                  <div
-                    className="absolute bottom-0 left-0 mb-3 flex items-center select-none"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
-                    onDoubleClick={(e) => {
-                      e.stopPropagation()
-                      e.preventDefault()
-                      setEditingSectionId(sec.id)
-                      setEditingSectionTitle(sec.title)
-                    }}
-                  >
-                    <div
-                      className={`group inline-flex items-center gap-3 px-4 py-2 rounded-2xl border text-sm font-semibold tracking-tight shadow-sm backdrop-blur-md transition-all cursor-pointer select-none hover:shadow-md ${
-                        sec.isComponent
-                          ? 'bg-indigo-50/95 dark:bg-indigo-950/90 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 shadow-indigo-500/10 hover:border-indigo-400'
-                          : sec.isFlow
-                            ? 'bg-[#36499B]/10 dark:bg-[#36499B]/30 border-[#36499B]/35 dark:border-[#36499B]/60 text-[#36499B] dark:text-blue-200 shadow-[#36499B]/10 hover:border-[#36499B]'
-                            : 'bg-white/95 dark:bg-slate-900/95 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-slate-900/5 hover:border-slate-400'
-                      }`}
-                      title="Nhấp đúp để đổi tên nhóm (Double-click to rename section)"
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColorClass}`} />
+
+                  {editingSectionId === sec.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        commitSectionRename(sec.id, editingSectionTitle)
+                      }}
+                      className="inline-flex items-center"
+                      onClick={(e) => e.stopPropagation()}
+                      onDoubleClick={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => e.stopPropagation()}
                     >
-                      <span
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          sec.isComponent
-                            ? 'bg-indigo-600 animate-pulse ring-2 ring-indigo-200 dark:ring-indigo-800'
-                            : sec.isFlow
-                              ? 'bg-[#36499B] animate-pulse ring-2 ring-blue-200 dark:ring-blue-800'
-                              : 'bg-slate-400 ring-2 ring-slate-200 dark:ring-slate-700'
-                        }`}
+                      <input
+                        ref={sectionEditInputRef}
+                        type="text"
+                        value={editingSectionTitle}
+                        onChange={(e) => setEditingSectionTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation()
+                          if (e.key === 'Escape') {
+                            setEditingSectionId(null)
+                          }
+                        }}
+                        onBlur={() => commitSectionRename(sec.id, editingSectionTitle)}
+                        placeholder="Section name..."
+                        className="px-2 py-0.5 text-base sm:text-lg font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-2 border-indigo-500 outline-none min-w-[220px]"
+                        autoFocus
                       />
+                    </form>
+                  ) : (
+                    <span className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 tracking-tight whitespace-nowrap group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      {sec.title}
+                    </span>
+                  )}
 
-                      {editingSectionId === sec.id ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            commitSectionRename(sec.id, editingSectionTitle)
-                          }}
-                          className="inline-flex items-center"
-                          onClick={(e) => e.stopPropagation()}
-                          onDoubleClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onPointerDown={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            ref={sectionEditInputRef}
-                            type="text"
-                            value={editingSectionTitle}
-                            onChange={(e) => setEditingSectionTitle(e.target.value)}
-                            onKeyDown={(e) => {
-                              e.stopPropagation()
-                              if (e.key === 'Escape') {
-                                setEditingSectionId(null)
-                              }
-                            }}
-                            onBlur={() => commitSectionRename(sec.id, editingSectionTitle)}
-                            placeholder="Tên nhóm / Section name..."
-                            className="px-2.5 py-0.5 text-[14px] font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-2 border-indigo-500 shadow-sm outline-none ring-2 ring-indigo-500/20 min-w-[200px]"
-                            autoFocus
-                          />
-                        </form>
-                      ) : (
-                        <span className="text-[14px] font-semibold tracking-tight whitespace-nowrap">
-                          {sec.title}
-                        </span>
-                      )}
+                  <span
+                    className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap border shrink-0 ${badgeClass}`}
+                  >
+                    {sec.badge}
+                  </span>
 
-                      <span
-                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
-                          sec.isComponent
-                            ? 'bg-indigo-600 text-white'
-                            : sec.isFlow
-                              ? 'bg-[#36499B] text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                        }`}
-                      >
-                        {sec.badge}
-                      </span>
-
-                      {editingSectionId !== sec.id && (
-                        <span
-                          className="opacity-0 group-hover:opacity-70 transition-opacity text-slate-400 -ml-1"
-                          title="Nhấp đúp để đổi tên"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5 inline"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                            />
-                          </svg>
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  {editingSectionId !== sec.id && (
+                    <span
+                      className="opacity-0 group-hover:opacity-60 transition-opacity text-slate-400 ml-0.5"
+                      title="Double-click to rename"
+                    >
+                      <Pencil className="w-3.5 h-3.5 inline" />
+                    </span>
+                  )}
                 </div>
-              )
-            })()}
-          </div>
-        ))}
+              </div>
+            </div>
+          )
+        })}
 
         {connectorsVisible ? (
           <FlowConnectors
@@ -1008,7 +990,7 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'select' ? 'is-active' : ''
             }`}
-            title="Con trỏ mặc định — click / tương tác trong frame"
+            title="Default cursor — select and interact inside frames"
           >
             <MousePointer2 className="w-3.5 h-3.5" />
             Cursor
@@ -1021,7 +1003,7 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'pan' ? 'is-active' : ''
             }`}
-            title="Kéo board (không select text). Space = tạm pan"
+            title="Pan board. Hold Space bar to pan temporarily"
           >
             <Hand className="w-3.5 h-3.5" />
             Pan
@@ -1044,7 +1026,7 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'connect' ? 'is-active' : ''
             }`}
-            title="Nối element: click UI page 1 → UI page 2. Kéo chấm trên thanh dọc/ngang để tránh đè UI"
+            title="Connect elements: click UI on screen A → screen B. Drag corridor handles to route arrows"
           >
             <Spline className="w-3.5 h-3.5" />
             Connect
@@ -1057,7 +1039,7 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'zoom' ? 'is-active' : ''
             }`}
-            title="Scroll để zoom vào con trỏ"
+            title="Scroll to zoom into pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
             Zoom
@@ -1073,10 +1055,10 @@ export function BoardCanvas({
               notifyLabFramesChanged()
             }}
             className="lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition hover:bg-slate-100"
-            title="Sắp xếp lại các màn hình theo từng khu vực ngay ngắn, dọn sạch mọi chồng đè"
+            title="Re-arrange screens cleanly into organized sections"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            Sắp xếp
+            Rearrange
           </button>
         </div>
         {tool === 'connect' ? (
@@ -1086,8 +1068,8 @@ export function BoardCanvas({
             title={connectFrom?.hint || connectFrom?.selector}
           >
             {connectFrom
-              ? `Đích: click element page khác${connectFrom.hint ? ` ← ${connectFrom.hint}` : ''}`
-              : 'Nguồn: click element trong page'}
+              ? `Target: click element in another screen${connectFrom.hint ? ` ← ${connectFrom.hint}` : ''}`
+              : 'Source: click element inside screen'}
           </span>
         ) : null}
         <div className="lab-chrome-float flex items-center gap-0.5 p-0.5 rounded-lg">
@@ -1140,14 +1122,14 @@ export function BoardCanvas({
                 type="button"
                 className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5"
                 style={{ color: 'var(--chrome-text)' }}
-                title="Xóa mũi tên (Delete)"
+                title="Delete selected arrow"
                 onClick={() => {
                   removeFlowConnector(selectedConnectorId)
                   setSelectedConnectorId(null)
                 }}
               >
                 <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                Xóa mũi tên
+                Delete arrow
               </button>
             ) : null}
             {connectors.length > 0 && connectorsVisible && !selectedConnectorId && (
@@ -1155,14 +1137,14 @@ export function BoardCanvas({
                 type="button"
                 className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 style={{ color: '#EF4444' }}
-                title="Xóa tất cả các đường mũi tên hiện có trên Board"
+                title="Clear all flow connector arrows from the board"
                 onClick={() => {
                   clearAllFlowConnectors()
                   setSelectedConnectorId(null)
                 }}
               >
                 <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                Xóa tất cả mũi tên
+                Clear all arrows
               </button>
             )}
             <button
@@ -1171,7 +1153,7 @@ export function BoardCanvas({
                 connectorsVisible ? '' : 'opacity-70'
               }`}
               style={{ color: 'var(--chrome-text)' }}
-              title={connectorsVisible ? 'Ẩn mũi tên Connect' : 'Hiện mũi tên Connect'}
+              title={connectorsVisible ? 'Hide flow arrows' : 'Show flow arrows'}
               aria-pressed={connectorsVisible}
               onClick={toggleConnectorsVisible}
             >
@@ -1180,7 +1162,7 @@ export function BoardCanvas({
               ) : (
                 <EyeOff className="w-3.5 h-3.5" />
               )}
-              {connectorsVisible ? 'Ẩn flow' : 'Hiện flow'}
+              {connectorsVisible ? 'Hide flow' : 'Show flow'}
               {connectors.length > 0 ? (
                 <span className="tabular-nums text-[10px] opacity-70">{connectors.length}</span>
               ) : null}
@@ -1224,8 +1206,8 @@ export function BoardCanvas({
               Delete frame?
             </p>
             <p className="text-[12px] mb-4" style={{ color: 'var(--chrome-text-2)' }}>
-              Xóa <strong style={{ color: 'var(--chrome-text)' }}>{deleteTarget.label}</strong> khỏi
-              Lab board. Có thể tạo lại frame tĩnh bằng code; fork/copy sẽ mất trên máy này.
+              Remove <strong style={{ color: 'var(--chrome-text)' }}>{deleteTarget.label}</strong> from
+              Lab board. Static frames can be reloaded; forks and copies will be removed.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -1419,11 +1401,11 @@ function BoardArtboard({
           />
         )}
 
-        {/* Figma-style Bottom Resize Handle (Chỉnh chiều dài/cao màn hình) */}
+        {/* Figma-style Bottom Resize Handle */}
         {selected && !connectMode && (
           <div
             className="absolute -bottom-3 left-0 right-0 h-6 flex items-center justify-center cursor-ns-resize group/resizer z-30 select-none"
-            title="Kéo thanh này để chỉnh chiều dài màn hình (Drag to resize height)"
+            title="Drag handle to adjust screen height"
             onPointerDown={(e) => {
               if (e.button !== 0) return
               e.preventDefault()

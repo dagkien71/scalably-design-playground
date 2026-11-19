@@ -30,7 +30,7 @@ export function generateRandomProfile(): LabProfile {
 }
 
 export const DEFAULT_PROFILE: LabProfile = {
-  name: 'Community Designer',
+  name: 'Alex Tanaka',
   hue: 262
 }
 
@@ -51,10 +51,20 @@ export function loadProfile(): LabProfile {
       return generated
     }
     const parsed = JSON.parse(raw) as Partial<LabProfile>
-    const name =
-      typeof parsed.name === 'string' && parsed.name.trim()
-        ? parsed.name.trim()
-        : generateRandomProfile().name
+    // If the saved profile is missing or is legacy placeholder ('You' / 'Community Designer'), generate random
+    const isLegacyPlaceholder =
+      !parsed.name ||
+      parsed.name.trim() === '' ||
+      parsed.name.trim().toLowerCase() === 'you' ||
+      parsed.name.trim().toLowerCase() === 'community designer'
+
+    if (isLegacyPlaceholder) {
+      const generated = generateRandomProfile()
+      saveProfile(generated)
+      return generated
+    }
+
+    const name = parsed.name.trim()
     const hue =
       typeof parsed.hue === 'number' && Number.isFinite(parsed.hue)
         ? ((parsed.hue % 360) + 360) % 360

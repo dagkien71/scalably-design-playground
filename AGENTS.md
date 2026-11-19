@@ -153,4 +153,7 @@ Studio fades UI in at the skeleton slot (primary `frameId`) and marks the prompt
 - Việc nối luồng giữa các UI elements hoàn toàn do **Designer tự thao tác thủ công (manual)** bằng công cụ **Connect** trên thanh Board toolbar dưới đáy (click UI element trên frame A rồi click UI element trên frame B).
 - Không bao giờ tự động chèn connector vào status file hay tự xâu chuỗi màn hình. Mọi mũi tên phải do người dùng tự vẽ.
 
-**Position:** Ready frames are pinned to the same canvas X/Y as their skeletons (`frameIds[i]` ↔ skeleton `i`). Do not expect the result to jump to another board slot.
+**Position & Skeleton Loading Slot (Vị trí Loading & Thay thế In-place):**
+- **Redesign 1 screen ĐÃ CÓ SẴN trong Lab**: Skeleton loading sẽ hiển thị **ngay tại vị trí của screen đó** (thay thế in-place màn hình đang redesign trong suốt thời gian generating). Khi AI hoàn thành (`ready`), sản phẩm mới sẽ thay thế loading **ngay tại chính vị trí đó**, giữ nguyên tọa độ và thứ tự hiển thị.
+- **Tạo mới screen (`new-screen`), Component mới (`ui-component`), hoặc Redesign screen CHƯA CÓ trong Lab**: Skeleton loading sẽ hiển thị ở **1 group mới và luôn nằm ở hàng/lane DƯỚI CÙNG** của Board canvas. Khi AI hoàn thành (`ready`), các màn hình sản phẩm sẽ thay thế loading **ngay tại đúng group và vị trí dưới cùng đó**, không nhảy lên các hàng trên.
+- Ready frames are pinned to the same canvas X/Y as their skeletons (`frameIds[i]` ↔ skeleton `i`). Do not expect the result to jump to another board slot.

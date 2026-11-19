@@ -55,7 +55,7 @@ export function ArtboardLabelBar({
       data-artboard-drag="1"
       data-frame-id={frame.id}
       className="flex items-center justify-between gap-2 mb-2 px-0.5 group/artlabel cursor-grab active:cursor-grabbing select-none"
-      title="Kéo thanh này để đổi vị trí artboard trên Board"
+      title="Drag to reposition artboard on Board"
       onPointerDown={(e) => {
         if (e.button !== 0) return
         const t = e.target as HTMLElement | null
@@ -105,7 +105,7 @@ export function ArtboardLabelBar({
               color: selected ? 'var(--chrome-text)' : 'var(--chrome-text-3)',
               fontWeight: selected ? 600 : 400
             }}
-            title="Kéo để di chuyển · Double-click để đổi tên"
+            title="Drag to reposition · Double-click to rename"
             onDoubleClick={(e) => {
               e.stopPropagation()
               e.preventDefault()

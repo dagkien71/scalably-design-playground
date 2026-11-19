@@ -12,14 +12,72 @@ export interface LabFork {
 
 const KEY = 'scalably-lab-forks'
 
+export const DEFAULT_FORKS: LabFork[] = [
+  {
+    id: 'fork-auth-campaign-mgmt',
+    sourcePageId: 'auth-campaign-mgmt',
+    title: 'Campaign Management · fork',
+    shortLabel: 'Fork · Campaigns',
+    html: '',
+    intent: 'Redesign campaign operations table with metrics, filters, and Scalably tokens',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'fork-auth-community-147-crowdfunding',
+    sourcePageId: 'auth-community-147-crowdfunding',
+    title: 'Community Crowdfunding · fork',
+    shortLabel: 'Fork · Crowdfunding',
+    html: '',
+    intent: 'Redesign crowdfunding progress, milestone roadmap, and reward tiers',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'fork-auth-community-147-members',
+    sourcePageId: 'auth-community-147-members',
+    title: 'Community Members Directory · fork',
+    shortLabel: 'Fork · Members',
+    html: '',
+    intent: 'Redesign members directory with role badges and Assign Leader modal',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'fork-auth-community-project-create-pass',
+    sourcePageId: 'auth-community-project-create-pass',
+    title: 'Create Digital Pass · fork',
+    shortLabel: 'Fork · Create Pass',
+    html: '',
+    intent: 'Redesign digital pass creator studio with live holographic card preview',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'fork-auth-cart',
+    sourcePageId: 'auth-cart',
+    title: 'Cart & Order Review · fork',
+    shortLabel: 'Fork · Cart',
+    html: '',
+    intent: 'Redesign multi-item shopping cart with quantity steppers and voucher discount',
+    createdAt: new Date().toISOString()
+  }
+]
+
 export function loadForks(): LabFork[] {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as LabFork[]
-    return Array.isArray(parsed) ? parsed : []
+    let userForks: LabFork[] = []
+    if (raw) {
+      const parsed = JSON.parse(raw) as LabFork[]
+      if (Array.isArray(parsed)) userForks = parsed
+    }
+    const existingIds = new Set(userForks.map((f) => f.id))
+    const missingDefaults = DEFAULT_FORKS.filter((d) => !existingIds.has(d.id))
+    if (missingDefaults.length > 0) {
+      const merged = [...userForks, ...missingDefaults]
+      saveForks(merged)
+      return merged
+    }
+    return userForks
   } catch {
-    return []
+    return DEFAULT_FORKS
   }
 }
 

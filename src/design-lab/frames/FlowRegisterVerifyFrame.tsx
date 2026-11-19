@@ -20,7 +20,7 @@ const I18N = {
     expiresLabel: 'Verification expires after: 59:59',
     badge: 'ステップ (3): コード入力',
     langLabel: '日本語',
-    flowHint: '💡 Code đúng sẽ tự động chuyển đến LINE Official Account'
+    flowHint: '💡 正しいコードを入力するとLINE公式アカウントへ自動遷移します'
   },
   en: {
     title: 'Verify Email',

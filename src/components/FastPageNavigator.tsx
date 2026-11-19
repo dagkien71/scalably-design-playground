@@ -243,11 +243,15 @@ export const FastPageNavigator: FC<Props> = ({
 
   if (isMinimized) {
     return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[10000] pointer-events-auto flex items-center gap-2">
+      <div
+        className={`fixed z-[10000] pointer-events-auto flex items-center gap-2 ${
+          studioMode === 'lab' ? 'bottom-3 left-3' : 'bottom-4 left-1/2 -translate-x-1/2'
+        }`}
+      >
         <button
           onClick={() => setIsMinimized(false)}
           className="scalably-studio-pill flex items-center gap-2 px-3.5 py-2 rounded-full transition text-xs"
-          title="Mở Studio toolbar"
+          title="Open Studio toolbar"
         >
           <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
           <span className="font-medium max-w-[140px] truncate">{currentTitle}</span>
@@ -256,7 +260,7 @@ export const FastPageNavigator: FC<Props> = ({
         <button
           onClick={onClose}
           className="scalably-studio-pill p-2 rounded-full opacity-80 hover:opacity-100"
-          title="Đóng Studio"
+          title="Close Studio"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -347,7 +351,7 @@ export const FastPageNavigator: FC<Props> = ({
               type="button"
               onClick={onForkToLab}
               className="studio-role shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px]"
-              title="Clone trang Reference này sang Lab để redesign (không sửa cloned-pages)"
+              title="Clone this Reference page to Lab to redesign (leaves cloned-pages untouched)"
             >
               <GitFork className="w-3.5 h-3.5 text-violet-300" />
               Fork to Lab
@@ -370,11 +374,11 @@ export const FastPageNavigator: FC<Props> = ({
           <button
             onClick={() => setIsMinimized(true)}
             className="studio-icon-btn p-1.5 rounded-lg"
-            title="Thu nhỏ"
+            title="Minimize"
           >
             <ChevronDown className="w-4 h-4" />
           </button>
-          <button onClick={onClose} className="studio-icon-btn p-1.5 rounded-lg" title="Đóng Studio">
+          <button onClick={onClose} className="studio-icon-btn p-1.5 rounded-lg" title="Close Studio">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -415,7 +419,7 @@ export const FastPageNavigator: FC<Props> = ({
                 )
               })}
               {filteredPages.length === 0 && (
-                <span className="studio-empty text-[11px] px-2 py-1">Không có trang trong domain này</span>
+                <span className="studio-empty text-[11px] px-2 py-1">No pages in this category</span>
               )}
             </StudioChipScroller>
           </>
@@ -482,7 +486,7 @@ export const FastPageNavigator: FC<Props> = ({
                 )
               })}
               {labFrameChips.length === 0 && (
-                <span className="studio-empty text-[11px] px-2 py-1">Chưa có frame — prompt AI tạo mới</span>
+                <span className="studio-empty text-[11px] px-2 py-1">No frames yet — prompt AI to create one</span>
               )}
             </StudioChipScroller>
           </>

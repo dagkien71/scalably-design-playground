@@ -170,8 +170,25 @@ function DesignLabInner({
     saveLabTheme(next)
   }
 
+  // Lock browser window scrolling while in Lab (only canvas pans/zooms)
+  useEffect(() => {
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    window.scrollTo(0, 0)
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overflow = prevHtmlOverflow
+    }
+  }, [])
+
   return (
-    <div className="design-lab-shell min-h-screen flex flex-col" data-theme={chromeTheme} data-lang={locale}>
+    <div
+      className="design-lab-shell h-screen max-h-screen overflow-hidden flex flex-col"
+      data-theme={chromeTheme}
+      data-lang={locale}
+    >
       <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-2 px-4 py-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
@@ -249,7 +266,7 @@ function DesignLabInner({
                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
                 : ''
             }`}
-            title="Click element → copy #id hoặc .class"
+            title="Inspect element to copy selector"
           >
             <Crosshair className="w-3.5 h-3.5" />
             Inspect
@@ -262,7 +279,7 @@ function DesignLabInner({
                 ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/45 text-[#6D28D9]'
                 : ''
             }`}
-            title="Comment mode — tắt ẩn pin. Sidebar đóng/mở riêng bằng X hoặc tab cạnh phải"
+            title="Comment mode"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             Comment
@@ -340,7 +357,7 @@ function DesignLabInner({
                   ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
                   : 'border-transparent text-[var(--chrome-text-2)] hover:bg-black/5 dark:hover:bg-white/5'
               }`}
-              title="Bật/tắt thanh Inspector Figma Properties bên phải (Lưu vào localStorage)"
+              title="Toggle Figma Inspector sidebar"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Inspector</span>
@@ -359,7 +376,7 @@ function DesignLabInner({
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
         <div className="flex-1 min-w-0 min-h-0 relative">
           {viewMode === 'board' ? (
             <BoardCanvas
@@ -484,7 +501,7 @@ function DesignLabInner({
             type="button"
             className="lab-chrome-panel shrink-0 w-10 flex flex-col items-center justify-center gap-1.5 self-stretch text-[10px] font-semibold hover:opacity-90"
             style={{ color: 'var(--chrome-text)', borderLeft: '1px solid var(--chrome-border-soft)' }}
-            title="Mở sidebar Comments"
+            title="Open Comments sidebar"
             onClick={() => setCommentsPanelOpen(true)}
           >
             <MessageSquare className="w-3.5 h-3.5" style={{ color: '#8B5CF6' }} />

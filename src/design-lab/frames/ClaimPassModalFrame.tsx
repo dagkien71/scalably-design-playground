@@ -25,9 +25,9 @@ const I18N = {
     copiedMsg: 'パス情報をコピーしました',
     closeBtn: '閉じる',
     footnote: 'パスはマイページおよび連携ウォレットからいつでも確認できます。',
-    closedTitle: 'Popup đã được đóng',
-    closedDesc: 'Nhấn nút bên dưới để mở lại component popup',
-    reopenBtn: 'Mở lại Popup',
+    closedTitle: 'ポップアップは閉じられました',
+    closedDesc: '下のボタンをクリックしてポップアップを再度開きます',
+    reopenBtn: 'ポップアップを再表示',
     vip: {
       name: 'Scalably Genesis VIP Pass',
       sub: 'Tier 1 プレミアムメンバーシップ',

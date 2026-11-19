@@ -14,6 +14,12 @@ export interface GeneratingSession {
   phase: GeneratingPhase
   /** Real Lab frame to crossfade into (same artboard slot). */
   revealFrameId?: string
+  /** If redesigning an existing Lab frame, target its exact board position */
+  targetFrameId?: string
+  /** Target lane group (e.g. 'screens', 'components', 'gen:new-flow') */
+  group?: string
+  /** Whether this session belongs to a new bottom lane */
+  isNewGroup?: boolean
 }
 
 export type LabWorkStatus = {
@@ -89,11 +95,34 @@ export function createGeneratingSessionsPack(input: {
   titles: string[]
   /** Primary gen id (Copy AI reserved id) */
   baseId?: string
+  /** If redesigning an existing Lab frame, take its exact board slot */
+  targetFrameId?: string
+  /** Target lane group */
+  group?: string
+  /** Whether to place in a new group at the bottom */
+  isNewGroup?: boolean
 }): GeneratingSession[] {
   const titles = (input.titles.length ? input.titles : ['Brief design']).map(
     (t) => t.trim() || 'Brief design'
   )
   const baseId = input.baseId || `gen-${Date.now().toString(36)}`
+
+  // If redesigning an existing Lab frame, copy its sticky pin so skeleton sits at the exact same location
+  if (input.targetFrameId) {
+    try {
+      const rawPins = localStorage.getItem('scalably-lab-artboard-pins-v3')
+      if (rawPins) {
+        const pinMap = JSON.parse(rawPins)
+        if (pinMap && pinMap[input.targetFrameId]) {
+          pinMap[baseId] = { ...pinMap[input.targetFrameId] }
+          localStorage.setItem('scalably-lab-artboard-pins-v3', JSON.stringify(pinMap))
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   const existing = loadGeneratingSessions()
   const alreadyPack =
     existing.length === titles.length &&
@@ -108,7 +137,10 @@ export function createGeneratingSessionsPack(input: {
       progress: Math.min(s.progress, 12),
       phase: 'generating' as const,
       revealFrameId: undefined,
-      shortLabel: 'Generating…'
+      shortLabel: 'Generating…',
+      targetFrameId: i === 0 ? (input.targetFrameId || s.targetFrameId) : undefined,
+      group: input.group || s.group,
+      isNewGroup: input.isNewGroup !== undefined ? input.isNewGroup : s.isNewGroup
     }))
     saveGeneratingSessions(refreshed)
     void writeLabStatus({
@@ -128,6 +160,9 @@ export function createGeneratingSessionsPack(input: {
     shortLabel: 'Generating…',
     intent: input.intent.trim(),
     referencePageId: input.referencePageId,
+    targetFrameId: i === 0 ? input.targetFrameId : undefined,
+    group: input.group,
+    isNewGroup: input.isNewGroup,
     createdAt: now,
     progress: 6,
     phase: 'generating'

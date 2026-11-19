@@ -69,7 +69,7 @@ export function LabUserMenu({
           backgroundColor: 'var(--chrome-bg)',
           color: 'var(--chrome-text)'
         }}
-        title="Cài đặt cá nhân, Ngôn ngữ & Giao diện"
+        title="User profile, Language & Theme"
       >
         <span
           className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0 shadow-2xs"
@@ -90,9 +90,9 @@ export function LabUserMenu({
       {/* Unified Dropdown Menu (100% Solid Opaque Background, High Z-Index) */}
       {open && (
         <div
-          className="absolute right-0 top-full mt-1.5 w-68 rounded-xl border shadow-2xl z-[99999] p-2 flex flex-col gap-1.5 bg-white dark:bg-[#10141c] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-xs"
+          className="absolute right-0 top-full mt-1.5 w-68 rounded-xl border shadow-2xl z-[99999] p-2 flex flex-col gap-1.5 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-xs select-none"
           style={{
-            backgroundColor: 'var(--chrome-panel, #ffffff)',
+            backgroundColor: chromeTheme === 'light' ? '#ffffff' : '#10141c',
             borderColor: 'var(--chrome-border)',
             color: 'var(--chrome-text)'
           }}
@@ -126,7 +126,7 @@ export function LabUserMenu({
                 onOpenProfile()
               }}
               className="p-1 rounded-md text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-              title="Chỉnh sửa tên và màu avatar"
+              title="Edit profile & avatar"
             >
               <Settings className="w-3.5 h-3.5" />
             </button>
@@ -138,7 +138,7 @@ export function LabUserMenu({
           <div className="px-2 py-1.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-[var(--chrome-text)]">
               <Globe className="w-3.5 h-3.5 text-[#36499B]" />
-              <span className="font-medium text-[11px]">Ngôn ngữ (Lang)</span>
+              <span className="font-medium text-[11px]">Language</span>
             </div>
 
             {/* JA / EN Segmented Toggle */}
@@ -184,7 +184,7 @@ export function LabUserMenu({
               ) : (
                 <Moon className="w-3.5 h-3.5 text-indigo-400" />
               )}
-              <span className="font-medium text-[11px]">Giao diện (Theme)</span>
+              <span className="font-medium text-[11px]">Theme</span>
             </div>
 
             {/* Dark / Light Toggle Button */}
