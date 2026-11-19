@@ -5,8 +5,9 @@ import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
 import { InspectorSidebar } from './InspectorSidebar'
+import { LabUserMenu } from './LabUserMenu'
 import { loadFlowConnectors, LAB_CONNECTORS_CHANGED } from './connectors'
-import { ProfileAvatarButton, ProfileSettings } from './ProfileSettings'
+import { ProfileSettings } from './ProfileSettings'
 import { getLabPreset, LAB_PRESETS, type LabPresetId } from './presets'
 import { loadLabTheme, saveLabTheme, type LabChromeTheme } from './labTheme'
 import { loadProfile, saveProfile, type LabProfile } from './profile'
@@ -276,45 +277,14 @@ function DesignLabInner({
             )}
           </button>
           {/* Global Lab Multilingual Switcher (JA & EN) */}
-          <div
-            className="lab-chrome-seg shrink-0 flex items-center p-0.5 rounded-lg"
-            role="group"
-            aria-label="Lab Global Language"
-          >
-            <div className="px-1 text-[var(--chrome-text-3)] flex items-center" title="Global Lab Language">
-              <Globe className="w-3.5 h-3.5" />
-            </div>
-            <button
-              type="button"
-              onClick={() => setLocale('ja')}
-              className={`lab-chrome-seg-btn flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition ${
-                locale === 'ja' ? 'is-active' : ''
-              }`}
-              title="日本語 (Japanese) — Áp dụng toàn Lab"
-            >
-              JA
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale('en')}
-              className={`lab-chrome-seg-btn flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition ${
-                locale === 'en' ? 'is-active' : ''
-              }`}
-              title="English (EN) — Apply to entire Lab"
-            >
-              EN
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleChromeTheme}
-            className="lab-chrome-tool shrink-0 flex items-center justify-center w-8 h-7 rounded-lg"
-            title={chromeTheme === 'light' ? 'Dark chrome' : 'Light chrome'}
-          >
-            {chromeTheme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-          </button>
-          <ProfileAvatarButton profile={profile} onClick={() => setProfileOpen(true)} />
+          <LabUserMenu
+            profile={profile}
+            locale={locale}
+            setLocale={setLocale}
+            chromeTheme={chromeTheme}
+            toggleChromeTheme={toggleChromeTheme}
+            onOpenProfile={() => setProfileOpen(true)}
+          />
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
