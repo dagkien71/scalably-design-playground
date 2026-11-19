@@ -15,6 +15,7 @@ import {
 import type { LabFrame, LabFrameId } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
 import type { FlowConnector } from './connectors'
+import { clearFlowConnectorsForFrame, clearAllFlowConnectors } from './connectors'
 import {
   getFrameDimensions,
   setFrameDimensions,
@@ -408,6 +409,16 @@ export function InspectorSidebar({
             >
               Flow Connectors ({outgoing.length + incoming.length})
             </span>
+            {(outgoing.length > 0 || incoming.length > 0) && (
+              <button
+                type="button"
+                onClick={() => clearFlowConnectorsForFrame(frame.id)}
+                className="text-[10px] text-red-500 hover:underline cursor-pointer"
+                title="Xóa các mũi tên nối với màn hình này để tự nối thủ công"
+              >
+                Xóa mũi tên
+              </button>
+            )}
           </div>
 
           {outgoing.length === 0 && incoming.length === 0 ? (

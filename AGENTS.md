@@ -141,19 +141,16 @@ If the paste contains `BRIEF_SIGNAL` / `PROMPT_ID: ph-…`, or `PROMPT_LATEST` i
   "status": "ready",
   "frameId": "flow-step-1",
   "frameIds": ["flow-step-1", "flow-step-2", "flow-step-3"],
-  "connectors": [
-    {
-      "from": { "frameId": "flow-step-1", "selector": "button", "xPct": 80, "yPct": 90, "hint": "Continue" },
-      "to": { "frameId": "flow-step-2", "selector": "h1", "xPct": 50, "yPct": 12 },
-      "label": "Continue"
-    }
-  ],
+  "connectors": [],
   "message": "New flow · 3 screens"
 }
 ```
 
 Studio fades UI in at the skeleton slot (primary `frameId`) and marks the prompt history entry `done`. Other frames stay on the Lab board.
 
-**Board flow arrows (element→element):** Designers use Board tool **Connect** — click a **UI element** on page A, then an element on page B (not whole artboards). Paths are orthogonal (right-angle); drag the mid handle to dodge UI. Agents may set `connectors` on `ready` with element anchors (`frameId` + `selector` + `xPct`/`yPct`). Do **not** auto-chain whole pages. Delete / double-click removes an arrow.
+**Board flow arrows (KHÔNG TỰ Ý GẮN MŨI TÊN — ĐỂ DESIGNER NỐI THỦ CÔNG MANUAL):**
+- **QUY TẮC BẮT BUỘC**: Khi tạo mới bất kỳ Flow hay màn hình nào, TUYỆT ĐỐI **KHÔNG** tự ý sinh sẵn các mũi tên liên kết (luôn để `"connectors": []` trong `LAB_STATUS.json`).
+- Việc nối luồng giữa các UI elements hoàn toàn do **Designer tự thao tác thủ công (manual)** bằng công cụ **Connect** trên thanh Board toolbar dưới đáy (click UI element trên frame A rồi click UI element trên frame B).
+- Không bao giờ tự động chèn connector vào status file hay tự xâu chuỗi màn hình. Mọi mũi tên phải do người dùng tự vẽ.
 
 **Position:** Ready frames are pinned to the same canvas X/Y as their skeletons (`frameIds[i]` ↔ skeleton `i`). Do not expect the result to jump to another board slot.

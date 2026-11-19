@@ -165,6 +165,10 @@ export function removeFlowConnector(id: string) {
   save(loadRaw().filter((c) => c.id !== id))
 }
 
+export function clearAllFlowConnectors() {
+  save([])
+}
+
 export function clearFlowConnectorsForFrame(frameId: string) {
   const list = loadRaw()
   const next = list.filter((c) => c.from.frameId !== frameId && c.to.frameId !== frameId)
