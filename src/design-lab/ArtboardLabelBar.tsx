@@ -6,6 +6,7 @@ interface Props {
   frame: LabFrame
   selected: boolean
   sizeLabel: string
+  onSelect?: (id: string) => void
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
@@ -17,6 +18,7 @@ export function ArtboardLabelBar({
   frame,
   selected,
   sizeLabel,
+  onSelect,
   onRename,
   onDuplicate,
   onRequestDelete,
@@ -59,6 +61,7 @@ export function ArtboardLabelBar({
         const t = e.target as HTMLElement | null
         // Don't steal rename field / duplicate / delete
         if (t?.closest?.('[data-no-artboard-drag="1"]')) return
+        onSelect?.(frame.id)
         onMovePointerDown?.(e)
       }}
     >

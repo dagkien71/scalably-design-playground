@@ -1186,8 +1186,6 @@ function BoardArtboard({
         if (spaceHeld || e.button === 1 || e.altKey) return
         if ((e.target as HTMLElement | null)?.closest?.('[data-artboard-drag="1"]')) return
         if (connectMode) return
-        lastPannedToRef.current = frame.id
-        boardCameraMemory.lastPannedTo = frame.id
         onSelectFrame(frame.id)
       }}
     >
@@ -1195,6 +1193,7 @@ function BoardArtboard({
         frame={frame}
         selected={selected}
         sizeLabel={`${width}×${height}`}
+        onSelect={onSelectFrame}
         onRename={onRename}
         onDuplicate={onDuplicate}
         onRequestDelete={onRequestDelete}
@@ -1204,7 +1203,7 @@ function BoardArtboard({
       <div
         ref={setPortalEl}
         data-lang={locale}
-        className={`design-lab-root overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
+        className={`design-lab-root relative overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
           connectSource
             ? 'outline outline-2 outline-[var(--chrome-brand,#36499B)] outline-offset-2 border border-[var(--chrome-brand,#36499B)]/50'
             : selected
@@ -1249,27 +1248,26 @@ function BoardArtboard({
                 </CommentOverlay>
               </InspectOverlay>
             ) : (
-              <div
-                className={
-                  connectMode || selected ? undefined : 'pointer-events-none'
-                }
-                onClickCapture={
-                  selected || connectMode
-                    ? undefined
-                    : (e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        lastPannedToRef.current = frame.id
-                        boardCameraMemory.lastPannedTo = frame.id
-                        onSelectFrame(frame.id)
-                      }
-                }
-              >
+              <div>
                 <FrameComponent />
               </div>
             )}
           </LabPortalProvider>
         </ConnectPickLayer>
+
+        {/* When NOT selected and not in connect mode: click anywhere on the artboard selects it! */}
+        {!selected && !connectMode && (
+          <div
+            className="absolute inset-0 z-30 cursor-pointer bg-transparent"
+            title="Click to select this screen"
+            onPointerDown={(e) => {
+              if (spaceHeld || e.button !== 0 || e.altKey) return
+              e.preventDefault()
+              e.stopPropagation()
+              onSelectFrame(frame.id)
+            }}
+          />
+        )}
       </div>
     </div>
   )
