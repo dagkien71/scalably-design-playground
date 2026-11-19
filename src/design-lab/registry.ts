@@ -29,8 +29,10 @@ import CancelPassOrderModalFrame from './frames/CancelPassOrderModalFrame'
 import FlowClaimSelectFrame from './frames/FlowClaimSelectFrame'
 import FlowClaimVerifyFrame from './frames/FlowClaimVerifyFrame'
 import FlowClaimSuccessFrame from './frames/FlowClaimSuccessFrame'
+import FlowRegisterOneProFrame from './frames/FlowRegisterOneProFrame'
 import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
 import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
+import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
@@ -312,30 +314,48 @@ export const LAB_FRAMES: LabFrame[] = [
     Component: FlowClaimSuccessFrame
   },
   {
-    id: 'flow-register-account',
-    title: 'Register · 1: Account Info',
-    shortLabel: '1. Account Info',
+    id: 'flow-register-onepro',
+    title: 'Register · (1) OnePro Login with LINE',
+    shortLabel: '(1) OnePro LINE',
     version: 'v1',
-    group: 'flow:register',
-    notes: 'Scalably Register Flow · 1/3 Account credentials, nickname, password rules & social sign-up',
+    group: 'flow:register-scalably',
+    notes: 'Screen (1): OnePro landing with Continue with LINE and language switcher',
+    Component: FlowRegisterOneProFrame
+  },
+  {
+    id: 'flow-register-account',
+    title: 'Register · (2) Welcome to JACK IT. / Email',
+    shortLabel: '(2) Enter Email',
+    version: 'v1',
+    group: 'flow:register-scalably',
+    notes: 'Screen (2): Welcome to {Group Name}, enter email to complete registration & Scalably link',
     Component: FlowRegisterAccountFrame
   },
   {
     id: 'flow-register-verify',
-    title: 'Register · 2: Verify & Profile',
-    shortLabel: '2. Verify & Profile',
+    title: 'Register · (3) Verify Email (Code Input)',
+    shortLabel: '(3) Verify OTP',
     version: 'v1',
-    group: 'flow:register',
-    notes: 'Scalably Register Flow · 2/3 6-digit email OTP, avatar preset picker & Web3 wallet connection',
+    group: 'flow:register-scalably',
+    notes: 'Screen (3): 6-digit OTP code input, resend timer, back to edit email',
     Component: FlowRegisterVerifyFrame
   },
   {
-    id: 'flow-register-welcome',
-    title: 'Register · 3: Welcome & Onboard',
-    shortLabel: '3. Welcome & Onboard',
+    id: 'flow-register-error',
+    title: 'Register · (4) Verify Email (Incorrect Code Error)',
+    shortLabel: '(4) OTP Error',
     version: 'v1',
-    group: 'flow:register',
-    notes: 'Scalably Register Flow · 3/3 Genesis Member ID card, welcome bonus points & onboarding actions',
+    group: 'flow:register-scalably',
+    notes: 'Screen (4): 6-digit OTP code error state with red alert and highlight',
+    Component: FlowRegisterErrorFrame
+  },
+  {
+    id: 'flow-register-welcome',
+    title: 'Register · (5) LINE Official Account Destination',
+    shortLabel: '(5) LINE Official',
+    version: 'v1',
+    group: 'flow:register-scalably',
+    notes: 'Screen (5): Destination when code is correct — OnePro LINE Official Account page',
     Component: FlowRegisterWelcomeFrame
   }
 ]

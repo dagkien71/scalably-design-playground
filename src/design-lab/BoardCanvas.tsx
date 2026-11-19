@@ -428,6 +428,8 @@ export function BoardCanvas({
 
   const handleConnectPick = useCallback(
     (anchor: FlowElementAnchor) => {
+      lastPannedToRef.current = anchor.frameId
+      boardCameraMemory.lastPannedTo = anchor.frameId
       onSelectFrame(anchor.frameId)
       if (!connectFrom) {
         setConnectFrom(anchor)
@@ -501,6 +503,8 @@ export function BoardCanvas({
       if (frameMoveRef.current) return
       const layout = layouts.find((l) => l.id === id)
       if (!layout) return
+      lastPannedToRef.current = id
+      boardCameraMemory.lastPannedTo = id
       onSelectFrame(id)
       const next: FrameMoveDrag = {
         id,
@@ -1182,6 +1186,8 @@ function BoardArtboard({
         if (spaceHeld || e.button === 1 || e.altKey) return
         if ((e.target as HTMLElement | null)?.closest?.('[data-artboard-drag="1"]')) return
         if (connectMode) return
+        lastPannedToRef.current = frame.id
+        boardCameraMemory.lastPannedTo = frame.id
         onSelectFrame(frame.id)
       }}
     >
@@ -1253,6 +1259,8 @@ function BoardArtboard({
                     : (e) => {
                         e.preventDefault()
                         e.stopPropagation()
+                        lastPannedToRef.current = frame.id
+                        boardCameraMemory.lastPannedTo = frame.id
                         onSelectFrame(frame.id)
                       }
                 }

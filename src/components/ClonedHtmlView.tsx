@@ -1544,7 +1544,11 @@ export const ClonedHtmlView: React.FC<ClonedHtmlViewProps> = ({
       }
 
       // 17. Auth Actions
-      if (targetText === 'Login' || targetText === 'Log in' || targetText === 'Sign in') {
+      const isAuthActionClickable = Boolean(
+        target.closest('button, a, [role="button"], input[type="submit"]') ||
+        target.classList.contains('cursor-pointer')
+      )
+      if (isAuthActionClickable && (targetText === 'Login' || targetText === 'Log in' || targetText === 'Sign in')) {
         e.preventDefault()
         e.stopPropagation()
         if (isLoggedIn) {

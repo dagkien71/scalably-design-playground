@@ -4,7 +4,8 @@ import {
   Button,
   OtpInput,
   ArrowLeftIcon,
-  GlobeIcon
+  FlagEnIcon,
+  FlagJaIcon
 } from '@scalably/ui'
 import { useLabLocale, type LabLocale } from '../labLocale'
 
@@ -12,28 +13,24 @@ type Locale = LabLocale
 
 const I18N = {
   ja: {
-    title: 'メールアドレスの認証',
-    subtitle: 'アカウントが存在する場合、認証コードを送信しました',
-    errorMsg: '入力されたコードが正しくありません。再度ご確認ください。',
-    resendTimer: '再送信まで: 01:59',
-    resendReady: '認証コードを再送信',
-    backBtn: 'メールアドレスを変更する',
-    expiresLabel: 'コードの有効期限: 59:59',
-    stepLabel: 'ステップ 2 / 3',
-    stateNormal: '通常状態 (Screen 3)',
-    stateError: 'エラー状態 (Screen 4)'
+    title: 'Verify Email',
+    subtitle: 'アカウントが存在する場合、リクエストを送信しました',
+    resendTimer: 'Resend after: 01:59',
+    backBtn: 'Back to Edit Email',
+    expiresLabel: 'Verification expires after: 59:59',
+    badge: 'ステップ (3): コード入力',
+    langLabel: '日本語',
+    flowHint: '💡 Code đúng sẽ tự động chuyển đến LINE Official Account'
   },
   en: {
     title: 'Verify Email',
     subtitle: "If this account exists, we've sent a request",
-    errorMsg: 'The code you entered is incorrect. Please check again',
     resendTimer: 'Resend after: 01:59',
-    resendReady: 'Resend Code',
     backBtn: 'Back to Edit Email',
     expiresLabel: 'Verification expires after: 59:59',
-    stepLabel: 'Step 2 of 3',
-    stateNormal: 'Normal State (Screen 3)',
-    stateError: 'Error State (Screen 4)'
+    badge: 'Step (3): Enter Code',
+    langLabel: 'ENG',
+    flowHint: '💡 Valid code immediately redirects to LINE Official Account'
   }
 }
 
@@ -41,121 +38,121 @@ export function FlowRegisterVerifyFrame() {
   const { locale, setLocale } = useLabLocale()
   const t = I18N[locale]
 
-  const [hasError, setHasError] = useState(false)
-  const [otp, setOtp] = useState('235429')
+  const [otp, setOtp] = useState('')
 
   return (
     <ScalablyUIProvider>
       <div className="w-full min-h-[820px] bg-[#F8FAFF] flex flex-col items-center justify-center p-4 sm:p-6 font-sans selection:bg-[#E1EAF8] selection:text-[#36499B]">
-        {/* Lab Toolbar to test Screen 3 vs Screen 4 */}
-        <div className="w-full max-w-[420px] mb-3 flex items-center justify-between text-xs text-[#777E90] px-1">
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant={!hasError ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setHasError(false)}
-              className="h-6 px-2 text-[11px] font-medium"
-            >
-              {t.stateNormal}
-            </Button>
-            <Button
-              variant={hasError ? 'destructive' : 'outline'}
-              size="sm"
-              onClick={() => setHasError(true)}
-              className="h-6 px-2 text-[11px] font-medium"
-            >
-              {t.stateError}
-            </Button>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
-            className="h-6 px-1.5 text-[11px] gap-1 border-[#E6E8EC]"
-          >
-            <GlobeIcon className="w-3 h-3 text-[#777E90]" />
-            <span>{locale === 'ja' ? 'JA' : 'EN'}</span>
-          </Button>
-        </div>
-
-        {/* Mobile / Compact Artboard Card */}
-        <div className="w-full max-w-[420px] bg-white rounded-lg border border-[#E6E8EC] shadow-xs overflow-hidden flex flex-col justify-between min-h-[580px]">
-          {/* Top Bar */}
-          <div className="px-5 pt-4 flex items-center justify-between text-xs text-[#777E90]">
-            <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider">
-              {t.stepLabel}
+        {/* Device Canvas Frame (390px mobile preset width) */}
+        <div className="relative w-full max-w-[390px] min-h-[740px] bg-white rounded-xl border border-[#E6E8EC] shadow-sm flex flex-col justify-between overflow-hidden">
+          
+          {/* Top Header / Language Switcher */}
+          <div className="w-full px-5 pt-5 flex items-center justify-between">
+            <span className="text-[11px] font-medium text-[#777E90] bg-[#F8FAFF] px-2.5 py-1 rounded-full border border-[#E6E8EC]">
+              {t.badge}
             </span>
-            <span className="text-[11px] text-[#9CA3AF]">alice@gmail.com</span>
+
+            {/* Language Switcher */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
+              className="h-7 px-2.5 text-xs font-medium gap-1.5 text-[#232323] border-[#E6E8EC] shadow-2xs hover:bg-[#F8FAFF]"
+            >
+              {locale === 'ja' ? (
+                <FlagJaIcon className="w-3.5 h-3.5 rounded-xs" />
+              ) : (
+                <FlagEnIcon className="w-3.5 h-3.5 rounded-xs" />
+              )}
+              <span>{t.langLabel}</span>
+              <span className="text-[10px] text-[#777E90]">▾</span>
+            </Button>
           </div>
 
-          {/* Main Content Area */}
-          <div className="px-6 sm:px-8 py-8 flex-1 flex flex-col items-center justify-center text-center">
+          {/* Centered Main Form Area */}
+          <div className="px-6 sm:px-8 py-6 flex-1 flex flex-col items-center justify-center text-center">
+            
             {/* Title & Subtitle */}
-            <h1 className="text-[18px] sm:text-[19px] font-medium text-[#232323] tracking-tight">
+            <h1 className="text-[20px] font-medium text-[#232323] tracking-tight">
               {t.title}
             </h1>
-            <p className="text-xs text-[#777E90] mt-1.5 max-w-[280px] leading-relaxed">
+            <p className="text-[13px] text-[#777E90] mt-2 max-w-[280px] leading-relaxed">
               {t.subtitle}
             </p>
 
-            {/* Scalably OtpInput Component */}
-            <div className="w-full mt-7 space-y-3">
-              <div className="flex items-center justify-center">
+            {/* 6-digit OTP Code Input Container (Highlighted with orange border box as in design reference) */}
+            <div className="w-full mt-8 p-1.5 rounded-lg border-2 border-[#36499B]/30 bg-[#F8FAFF]/50">
+              <div className="flex justify-center">
                 <OtpInput
-                  length={6}
                   value={otp}
                   onChange={setOtp}
-                  variant="inline"
-                  size="md"
-                  status={hasError ? 'error' : 'idle'}
-                  separatorIndex={false}
+                  numInputs={6}
+                  isInputNum
+                  containerStyle="flex gap-2 justify-center"
+                  inputStyle={{
+                    width: '42px',
+                    height: '46px',
+                    fontSize: '16px',
+                    fontWeight: 500,
+                    borderRadius: '6px',
+                    border: '1px solid #D1D5DB',
+                    backgroundColor: '#FFFFFF',
+                    color: '#232323',
+                    textAlign: 'center',
+                    outline: 'none',
+                    transition: 'all 0.15s ease'
+                  }}
+                  focusStyle={{
+                    borderColor: '#36499B',
+                    boxShadow: '0 0 0 1px #36499B'
+                  }}
                 />
               </div>
+            </div>
 
-              {/* Error Message banner from Screen 4 */}
-              {hasError ? (
-                <div className="text-[11px] text-[#EA3540] pt-1 flex items-center justify-center gap-1 animate-in fade-in duration-150">
-                  <span>{t.errorMsg}</span>
-                </div>
-              ) : (
-                <div className="h-4" />
-              )}
+            {/* Flow Actions */}
+            <div className="w-full mt-7 space-y-3">
+              {/* Secondary Disabled Action Button: Resend timer */}
+              <Button
+                variant="secondary"
+                disabled
+                className="w-full h-11 bg-[#9CA3AF]/20 text-[#6B7280] cursor-not-allowed text-xs font-medium rounded-md shadow-2xs"
+              >
+                {t.resendTimer}
+              </Button>
 
-              {/* Resend Action Button */}
-              <div className="pt-2 space-y-2.5">
-                <Button
-                  variant="secondary"
-                  disabled
-                  className="w-full h-11 bg-[#9AA8CE]/70 text-white text-xs font-medium rounded-md cursor-not-allowed"
-                >
-                  {t.resendTimer}
-                </Button>
+              {/* Outline Back Button: Back to Edit Email */}
+              <Button
+                variant="outline"
+                className="w-full h-11 bg-white hover:bg-[#F9FAFB] border-[#D1D5DB] text-[#232323] text-xs font-medium rounded-md flex items-center justify-center gap-2 shadow-2xs"
+                onClick={() => {}}
+              >
+                <ArrowLeftIcon className="w-4 h-4 text-[#777E90]" />
+                <span>{t.backBtn}</span>
+              </Button>
+            </div>
 
-                {/* Back to Edit Email (Clean outline button with arrow icon) */}
-                <Button
-                  variant="outline"
-                  className="w-full h-11 bg-white hover:bg-[#F9FAFB] border-[#D1D5DB] text-[#232323] text-xs font-medium rounded-md flex items-center justify-center gap-2 shadow-xs"
-                >
-                  <ArrowLeftIcon className="w-3.5 h-3.5 text-[#232323]" />
-                  <span>{t.backBtn}</span>
-                </Button>
-              </div>
+            {/* Expiration Footnote */}
+            <p className="text-[11px] text-[#777E90] mt-4 font-mono">
+              {t.expiresLabel}
+            </p>
 
-              {/* Verification expires countdown */}
-              <div className="text-center pt-2">
-                <span className="text-[11px] text-[#9CA3AF]">
-                  {t.expiresLabel}
-                </span>
-              </div>
+            {/* Destination Hint (Matches user's note: Nếu code đúng thì dẫn về LINE Official) */}
+            <div className="w-full mt-6 p-2.5 rounded-md bg-[#E1EAF8]/60 border border-[#36499B]/20 text-[11px] text-[#36499B] font-medium leading-relaxed text-center">
+              {t.flowHint}
             </div>
           </div>
 
-          {/* Footer spacer */}
-          <div className="py-2" />
+          {/* Bottom Space */}
+          <div className="w-full py-4 text-center border-t border-[#E6E8EC] bg-[#F8FAFF]/50">
+            <span className="text-[11px] text-[#777E90]">
+              Scalably Secure Verification
+            </span>
+          </div>
         </div>
       </div>
     </ScalablyUIProvider>
   )
 }
+
 export default FlowRegisterVerifyFrame

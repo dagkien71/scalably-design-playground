@@ -11,6 +11,7 @@ import { loadProfile, saveProfile, type LabProfile } from './profile'
 import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
+import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
 import type { LabFrameId } from './types'
 import './tokens.css'
@@ -49,9 +50,15 @@ function DesignLabInner({
   // Only redirect when the current frame is truly gone (hidden/deleted).
   // Skip while the list is empty (HMR / brief reload) so we don't yank to frame[0].
   useEffect(() => {
-    if (!labFrames.length) return
+    if (!labFrames.length || !frameId) return
     if (labFrames.some((f) => f.id === frameId)) return
-    onSelectFrame(labFrames[0].id)
+    if (LAB_FRAMES.some((f) => f.id === frameId)) return
+    const timer = setTimeout(() => {
+      if (!labFrames.some((f) => f.id === frameId) && !LAB_FRAMES.some((f) => f.id === frameId)) {
+        onSelectFrame(labFrames[0].id)
+      }
+    }, 450)
+    return () => clearTimeout(timer)
   }, [labFrames, frameId, onSelectFrame])
   const [inspectMode, setInspectMode] = useState(false)
   const [commentMode, setCommentMode] = useState(false)
