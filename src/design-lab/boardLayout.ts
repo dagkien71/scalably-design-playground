@@ -1,4 +1,5 @@
 import type { LabFrame } from './types'
+import { loadFrameMeta } from './frameMeta'
 
 export interface BoardArtboardLayout {
   id: string
@@ -180,6 +181,7 @@ export function layoutBoardArtboards(
   if (!frames.length) return []
 
   const sticky = loadSticky()
+  const meta = loadFrameMeta()
   const results: BoardArtboardLayout[] = []
   const effectiveHeight = Math.max(height || 0, BOARD_DEFAULT_HEIGHT)
 
@@ -213,22 +215,28 @@ export function layoutBoardArtboards(
     })
 
     let laneX = BOARD_ORIGIN_X
+    let laneMaxH = effectiveHeight
 
     for (const f of sorted) {
+      const customDims = meta.dimensions?.[f.id]
+      const fWidth = customDims?.width ?? width
+      const fHeight = customDims?.height ?? effectiveHeight
+      if (fHeight > laneMaxH) laneMaxH = fHeight
+
       results.push({
         id: f.id,
         x: laneX,
         y: laneY,
-        width,
-        height: effectiveHeight
+        width: fWidth,
+        height: fHeight
       })
 
       // Strictly advance X so next screen has exact gap of BOARD_GAP (80px), preventing any overlap
-      laneX += width + BOARD_GAP
+      laneX += fWidth + BOARD_GAP
     }
 
-    // Step down to next dedicated flow lane with generous vertical buffer (height + 360px)
-    laneY += effectiveHeight + BOARD_ROW_GAP
+    // Step down to next dedicated flow lane with generous vertical buffer (laneMaxH + 360px)
+    laneY += laneMaxH + BOARD_ROW_GAP
   }
 
   return results

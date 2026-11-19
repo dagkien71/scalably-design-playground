@@ -38,7 +38,8 @@ import {
   duplicateLabFrame,
   hideLabFrame,
   notifyLabFramesChanged,
-  renameLabFrame
+  renameLabFrame,
+  setFrameDimensions
 } from './frameMeta'
 import { deleteFork, duplicateFork, renameFork } from './forks'
 import { LAB_ARTBOARD_SWAP } from './generating'
@@ -149,6 +150,9 @@ export function BoardCanvas({
   )
   const [frameMove, setFrameMove] = useState<FrameMoveDrag | null>(null)
   const frameMoveRef = useRef<FrameMoveDrag | null>(null)
+  const [frameResize, setFrameResize] = useState<{ id: string; currentHeight: number; originHeight: number; startClientY: number } | null>(null)
+  const frameResizeRef = useRef<{ id: string; currentHeight: number; originHeight: number; startClientY: number } | null>(null)
+  frameResizeRef.current = frameResize
   const [connectors, setConnectors] = useState<FlowConnector[]>(() => loadFlowConnectors())
   const [connectorsVisible, setConnectorsVisible] = useState(() => {
     try {
@@ -191,13 +195,17 @@ export function BoardCanvas({
   }, [])
 
   const displayLayouts = useMemo(() => {
-    if (!frameMove) return layouts
-    return layouts.map((l) =>
-      l.id === frameMove.id
-        ? { ...l, x: frameMove.originX + frameMove.dx, y: frameMove.originY + frameMove.dy }
-        : l
-    )
-  }, [layouts, frameMove])
+    return layouts.map((l) => {
+      let next = l
+      if (frameMove && l.id === frameMove.id) {
+        next = { ...next, x: frameMove.originX + frameMove.dx, y: frameMove.originY + frameMove.dy }
+      }
+      if (frameResize && l.id === frameResize.id) {
+        next = { ...next, height: frameResize.currentHeight }
+      }
+      return next
+    })
+  }, [layouts, frameMove, frameResize])
 
   const layoutsById = useMemo(() => {
     const map = new Map<string, BoardArtboardLayout>()
@@ -514,6 +522,40 @@ export function BoardCanvas({
     [layouts, onSelectFrame, finishFrameMove]
   )
 
+  const beginFrameResize = useCallback(
+    (id: string, startClientY: number, originHeight: number) => {
+      const s = zoomRef.current / 100
+      const drag = { id, startClientY, originHeight, currentHeight: originHeight }
+      frameResizeRef.current = drag
+      setFrameResize(drag)
+
+      const onWinMove = (ev: PointerEvent) => {
+        if (!frameResizeRef.current) return
+        const dy = (ev.clientY - frameResizeRef.current.startClientY) / s
+        const nextH = Math.max(320, Math.min(3600, Math.round(frameResizeRef.current.originHeight + dy)))
+        setFrameResize((cur) => (cur ? { ...cur, currentHeight: nextH } : null))
+      }
+
+      const onWinUp = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', onWinMove)
+        window.removeEventListener('pointerup', onWinUp)
+        window.removeEventListener('pointercancel', onWinUp)
+        if (frameResizeRef.current) {
+          const dy = (ev.clientY - frameResizeRef.current.startClientY) / s
+          const finalH = Math.max(320, Math.min(3600, Math.round(frameResizeRef.current.originHeight + dy)))
+          setFrameDimensions(frameResizeRef.current.id, { height: finalH })
+          setFrameResize(null)
+          frameResizeRef.current = null
+        }
+      }
+
+      window.addEventListener('pointermove', onWinMove)
+      window.addEventListener('pointerup', onWinUp)
+      window.addEventListener('pointercancel', onWinUp)
+    },
+    []
+  )
+
   const onPointerDown = (e: ReactPointerEvent) => {
     const t = e.target as HTMLElement | null
     if (t?.closest?.('[data-board-ui="1"]')) return
@@ -785,6 +827,10 @@ export function BoardCanvas({
                 e.preventDefault()
                 e.stopPropagation()
                 beginFrameMove(frame.id, e.clientX, e.clientY)
+              }}
+              onResizePointerDown={(e) => {
+                if (tool === 'connect' || spaceHeld || e.altKey) return
+                beginFrameResize(frame.id, e.clientY, layout.height)
               }}
               onSelectComment={onSelectComment}
               onAddComment={onAddComment}
@@ -1104,6 +1150,7 @@ function BoardArtboard({
   onDuplicate,
   onRequestDelete,
   onMovePointerDown,
+  onResizePointerDown,
   onSelectComment,
   onAddComment,
   onDeleteComment,
@@ -1133,6 +1180,7 @@ function BoardArtboard({
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
   onMovePointerDown: (e: ReactPointerEvent) => void
+  onResizePointerDown: (e: ReactPointerEvent) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
@@ -1238,6 +1286,28 @@ function BoardArtboard({
               onSelectFrame(frame.id)
             }}
           />
+        )}
+
+        {/* Figma-style Bottom Resize Handle (Chỉnh chiều dài/cao màn hình) */}
+        {selected && !connectMode && (
+          <div
+            className="absolute -bottom-3 left-0 right-0 h-6 flex items-center justify-center cursor-ns-resize group/resizer z-30 select-none"
+            title="Kéo thanh này để chỉnh chiều dài màn hình (Drag to resize height)"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              e.preventDefault()
+              e.stopPropagation()
+              onResizePointerDown(e)
+            }}
+          >
+            <div className="w-20 h-1.5 rounded-full bg-[#8B5CF6] group-hover/resizer:h-2 group-hover/resizer:w-28 transition-all shadow-md flex items-center justify-center border border-white">
+              <div className="w-8 h-0.5 bg-white rounded-full opacity-90" />
+            </div>
+            {/* Tooltip showing current height while hovering or resizing */}
+            <div className="absolute -bottom-5 px-1.5 py-0.5 rounded-xs bg-[#1E1B4B] text-white text-[9px] font-mono opacity-0 group-hover/resizer:opacity-100 transition-opacity pointer-events-none shadow-xs">
+              H: {Math.round(layout.height)}px
+            </div>
+          </div>
         )}
       </div>
     </div>

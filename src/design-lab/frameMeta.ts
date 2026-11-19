@@ -17,17 +17,24 @@ export interface FrameDuplicate {
   createdAt: string
 }
 
+export interface FrameDimensions {
+  width?: number
+  height?: number
+  radius?: number
+}
+
 interface FrameMetaStore {
   renames: Record<string, FrameRename>
   hidden: string[]
   duplicates: FrameDuplicate[]
+  dimensions?: Record<string, FrameDimensions>
 }
 
 const KEY = 'scalably-lab-frame-meta'
 export const LAB_FRAMES_CHANGED = 'scalably-lab-frames-changed'
 
 function emptyStore(): FrameMetaStore {
-  return { renames: {}, hidden: [], duplicates: [] }
+  return { renames: {}, hidden: [], duplicates: [], dimensions: {} }
 }
 
 export function loadFrameMeta(): FrameMetaStore {
@@ -38,7 +45,8 @@ export function loadFrameMeta(): FrameMetaStore {
     return {
       renames: parsed.renames && typeof parsed.renames === 'object' ? parsed.renames : {},
       hidden: Array.isArray(parsed.hidden) ? parsed.hidden : [],
-      duplicates: Array.isArray(parsed.duplicates) ? parsed.duplicates : []
+      duplicates: Array.isArray(parsed.duplicates) ? parsed.duplicates : [],
+      dimensions: parsed.dimensions && typeof parsed.dimensions === 'object' ? parsed.dimensions : {}
     }
   } catch {
     return emptyStore()
@@ -56,6 +64,26 @@ function saveFrameMeta(store: FrameMetaStore) {
 
 export function notifyLabFramesChanged() {
   window.dispatchEvent(new Event(LAB_FRAMES_CHANGED))
+}
+
+export function setFrameDimensions(id: string, dims: Partial<FrameDimensions>) {
+  const store = loadFrameMeta()
+  if (!store.dimensions) store.dimensions = {}
+  store.dimensions[id] = { ...store.dimensions[id], ...dims }
+  saveFrameMeta(store)
+}
+
+export function getFrameDimensions(id: string): FrameDimensions | undefined {
+  const store = loadFrameMeta()
+  return store.dimensions?.[id]
+}
+
+export function resetFrameDimensions(id: string) {
+  const store = loadFrameMeta()
+  if (store.dimensions && store.dimensions[id]) {
+    delete store.dimensions[id]
+    saveFrameMeta(store)
+  }
 }
 
 export function renameLabFrame(id: string, name: string) {

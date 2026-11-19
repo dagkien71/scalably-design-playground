@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Crosshair, Frame, Globe, LayoutGrid, MessageSquare, Moon, Square, Sun } from 'lucide-react'
+import { Crosshair, Frame, Globe, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Square, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
+import { InspectorSidebar } from './InspectorSidebar'
+import { loadFlowConnectors, LAB_CONNECTORS_CHANGED } from './connectors'
 import { ProfileAvatarButton, ProfileSettings } from './ProfileSettings'
 import { getLabPreset, LAB_PRESETS, type LabPresetId } from './presets'
 import { loadLabTheme, saveLabTheme, type LabChromeTheme } from './labTheme'
@@ -63,6 +65,45 @@ function DesignLabInner({
   const [inspectMode, setInspectMode] = useState(false)
   const [commentMode, setCommentMode] = useState(false)
   const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('scalably-lab-inspector-open') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const [connectors, setConnectors] = useState(() => loadFlowConnectors())
+
+  useEffect(() => {
+    const sync = () => setConnectors(loadFlowConnectors())
+    window.addEventListener(LAB_CONNECTORS_CHANGED, sync)
+    return () => window.removeEventListener(LAB_CONNECTORS_CHANGED, sync)
+  }, [])
+
+  const toggleInspector = () => {
+    setInspectorOpen((cur) => {
+      const next = !cur
+      try {
+        localStorage.setItem('scalably-lab-inspector-open', next ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const handleSelectFrame = (id: LabFrameId) => {
+    onSelectFrame(id)
+    if (!inspectorOpen) {
+      setInspectorOpen(true)
+      try {
+        localStorage.setItem('scalably-lab-inspector-open', '1')
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   const [copiedHint, setCopiedHint] = useState<string | null>(null)
   const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
   const [profileOpen, setProfileOpen] = useState(false)
@@ -328,6 +369,20 @@ function DesignLabInner({
               ) : null}
             </select>
           </label>
+
+          <button
+            type="button"
+            onClick={toggleInspector}
+            className={`lab-chrome-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+              inspectorOpen
+                ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                : 'border-transparent text-[var(--chrome-text-2)] hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+            title="Bật/tắt thanh Inspector Figma Properties bên phải (Lưu vào localStorage)"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Inspector</span>
+          </button>
         </div>
       </header>
 
@@ -336,7 +391,7 @@ function DesignLabInner({
           {viewMode === 'board' ? (
             <BoardCanvas
               selectedFrameId={frame.id}
-              onSelectFrame={onSelectFrame}
+              onSelectFrame={handleSelectFrame}
               artboard={{
                 width: artboard.width ?? 1280,
                 minHeight: artboard.minHeight,
@@ -423,6 +478,22 @@ function DesignLabInner({
             </div>
           )}
         </div>
+
+        {inspectorOpen && (
+          <InspectorSidebar
+            frame={frame}
+            connectors={connectors}
+            onClose={() => {
+              setInspectorOpen(false)
+              try {
+                localStorage.setItem('scalably-lab-inspector-open', '0')
+              } catch {
+                /* ignore */
+              }
+            }}
+            onFocusMode={() => setViewMode(viewMode === 'board' ? 'focus' : 'board')}
+          />
+        )}
 
         {commentMode && commentsPanelOpen ? (
           <CommentsPanel
