@@ -291,42 +291,13 @@ export function BoardCanvas({
   }, [deleteTarget, labFrames, onSelectFrame, selectedFrameId])
 
   /**
-   * Pan camera only when selectedFrameId changes (chip / artboard click).
-   * Do NOT re-center on layouts/HMR refreshes — designer may have scrolled
-   * to inspect another artboard while the agent is coding the selected one.
+   * Keep board camera 100% stationary when selecting an artboard —
+   * do NOT pan, recenter or pull camera up on select.
    */
   useEffect(() => {
-    if (lastPannedToRef.current === selectedFrameId) return
-    // Don't steal camera while designer is dragging an artboard
-    if (frameMoveRef.current) return
-
-    const layout = displayLayouts.find((l) => l.id === selectedFrameId)
-    const el = viewportRef.current
-    if (!layout || !el) return
-
-    const s = zoomRef.current / 100
-    const { width: vw, height: vh } = el.getBoundingClientRect()
-    if (vw < 40 || vh < 40) return
-
-    const nextPan = {
-      x: vw / 2 - (layout.x + layout.width / 2) * s,
-      y: Math.max(24, vh / 2 - (layout.y + layout.height / 2) * s)
-    }
-
-    // Skip tiny moves (already framed) but still mark as panned for this id
-    const dx = Math.abs(nextPan.x - panRef.current.x)
-    const dy = Math.abs(nextPan.y - panRef.current.y)
     lastPannedToRef.current = selectedFrameId
     boardCameraMemory.lastPannedTo = selectedFrameId
-    if (dx < 8 && dy < 8) return
-
-    setPanSmooth(true)
-    panRef.current = nextPan
-    boardCameraMemory.pan = nextPan
-    setPan(nextPan)
-    const t = window.setTimeout(() => setPanSmooth(false), 320)
-    return () => window.clearTimeout(t)
-  }, [selectedFrameId, displayLayouts, width, height])
+  }, [selectedFrameId])
 
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     if (e.code === 'Space' && !e.repeat) {
@@ -680,7 +651,7 @@ export function BoardCanvas({
       onPointerMove={onPointerMove}
       onPointerUp={endPan}
       onPointerCancel={endPan}
-      onClick={() => viewportRef.current?.focus()}
+      onClick={() => viewportRef.current?.focus({ preventScroll: true })}
     >
       <div
         className="board-world absolute top-0 left-0 origin-top-left will-change-transform"
