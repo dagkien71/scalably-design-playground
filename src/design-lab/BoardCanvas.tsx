@@ -29,6 +29,8 @@ import {
   boardContentSize,
   clearAllArtboardPins,
   getBoardSections,
+  getCustomSectionNames,
+  saveCustomSectionName,
   layoutBoardArtboards,
   pinArtboardPosition,
   type BoardArtboardLayout,
@@ -214,9 +216,39 @@ export function BoardCanvas({
   }, [displayLayouts])
 
   const content = useMemo(() => boardContentSize(displayLayouts), [displayLayouts])
+
+  const [customSectionNames, setCustomSectionNames] = useState<Record<string, string>>(() =>
+    getCustomSectionNames()
+  )
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null)
+  const [editingSectionTitle, setEditingSectionTitle] = useState('')
+  const sectionEditInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (editingSectionId && sectionEditInputRef.current) {
+      sectionEditInputRef.current.focus()
+      sectionEditInputRef.current.select()
+    }
+  }, [editingSectionId])
+
+  const commitSectionRename = useCallback((sectionId: string, newTitle: string) => {
+    const trimmed = newTitle.trim()
+    saveCustomSectionName(sectionId, trimmed)
+    setCustomSectionNames((prev) => {
+      const next = { ...prev }
+      if (trimmed) {
+        next[sectionId] = trimmed
+      } else {
+        delete next[sectionId]
+      }
+      return next
+    })
+    setEditingSectionId(null)
+  }, [])
+
   const sections = useMemo(
-    () => getBoardSections(labFrames, displayLayouts),
-    [labFrames, displayLayouts]
+    () => getBoardSections(labFrames, displayLayouts, customSectionNames),
+    [labFrames, displayLayouts, customSectionNames]
   )
 
   useEffect(() => {
@@ -724,46 +756,129 @@ export function BoardCanvas({
               />
             )}
 
-            {/* Section Header Label Pill */}
-            <div
-              className="absolute z-10"
-              style={{
-                left: sec.x,
-                top: sec.y - 50
-              }}
-            >
-              <div
-                className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold tracking-tight shadow-2xs backdrop-blur-xs ${
-                  sec.isComponent
-                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                    : sec.isFlow
-                      ? 'bg-[#36499B]/10 border-[#36499B]/30 text-[#36499B]'
-                      : 'bg-white/90 border-slate-200 text-slate-700'
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    sec.isComponent
-                      ? 'bg-indigo-600 animate-pulse'
-                      : sec.isFlow
-                        ? 'bg-[#36499B] animate-pulse'
-                        : 'bg-slate-400'
-                  }`}
-                />
-                <span>{sec.title}</span>
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                    sec.isComponent
-                      ? 'bg-indigo-600 text-white'
-                      : sec.isFlow
-                        ? 'bg-[#36499B] text-white'
-                        : 'bg-slate-100 text-slate-600 border border-slate-200'
-                  }`}
+            {/* Section Header Label Pill (Zoom-independent constant screen size, double-click to rename) */}
+            {(() => {
+              const isGrouped = sec.isFlow || sec.isComponent
+              const anchorX = isGrouped ? sec.x - 24 : sec.x
+              const anchorY = isGrouped ? sec.y - 32 : sec.y
+              const labelCounterScale = 1 / Math.max(scale, 0.05)
+
+              return (
+                <div
+                  className="absolute z-20 pointer-events-auto"
+                  style={{
+                    left: anchorX,
+                    top: anchorY,
+                    width: 0,
+                    height: 0,
+                    transform: `scale(${labelCounterScale})`,
+                    transformOrigin: '0 0'
+                  }}
                 >
-                  {sec.badge}
-                </span>
-              </div>
-            </div>
+                  <div
+                    className="absolute bottom-0 left-0 mb-3 flex items-center select-none"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation()
+                      e.preventDefault()
+                      setEditingSectionId(sec.id)
+                      setEditingSectionTitle(sec.title)
+                    }}
+                  >
+                    <div
+                      className={`group inline-flex items-center gap-3 px-4 py-2 rounded-2xl border text-sm font-semibold tracking-tight shadow-sm backdrop-blur-md transition-all cursor-pointer select-none hover:shadow-md ${
+                        sec.isComponent
+                          ? 'bg-indigo-50/95 dark:bg-indigo-950/90 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 shadow-indigo-500/10 hover:border-indigo-400'
+                          : sec.isFlow
+                            ? 'bg-[#36499B]/10 dark:bg-[#36499B]/30 border-[#36499B]/35 dark:border-[#36499B]/60 text-[#36499B] dark:text-blue-200 shadow-[#36499B]/10 hover:border-[#36499B]'
+                            : 'bg-white/95 dark:bg-slate-900/95 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-slate-900/5 hover:border-slate-400'
+                      }`}
+                      title="Nhấp đúp để đổi tên nhóm (Double-click to rename section)"
+                    >
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                          sec.isComponent
+                            ? 'bg-indigo-600 animate-pulse ring-2 ring-indigo-200 dark:ring-indigo-800'
+                            : sec.isFlow
+                              ? 'bg-[#36499B] animate-pulse ring-2 ring-blue-200 dark:ring-blue-800'
+                              : 'bg-slate-400 ring-2 ring-slate-200 dark:ring-slate-700'
+                        }`}
+                      />
+
+                      {editingSectionId === sec.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            commitSectionRename(sec.id, editingSectionTitle)
+                          }}
+                          className="inline-flex items-center"
+                          onClick={(e) => e.stopPropagation()}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            ref={sectionEditInputRef}
+                            type="text"
+                            value={editingSectionTitle}
+                            onChange={(e) => setEditingSectionTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              e.stopPropagation()
+                              if (e.key === 'Escape') {
+                                setEditingSectionId(null)
+                              }
+                            }}
+                            onBlur={() => commitSectionRename(sec.id, editingSectionTitle)}
+                            placeholder="Tên nhóm / Section name..."
+                            className="px-2.5 py-0.5 text-[14px] font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-2 border-indigo-500 shadow-sm outline-none ring-2 ring-indigo-500/20 min-w-[200px]"
+                            autoFocus
+                          />
+                        </form>
+                      ) : (
+                        <span className="text-[14px] font-semibold tracking-tight whitespace-nowrap">
+                          {sec.title}
+                        </span>
+                      )}
+
+                      <span
+                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                          sec.isComponent
+                            ? 'bg-indigo-600 text-white'
+                            : sec.isFlow
+                              ? 'bg-[#36499B] text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {sec.badge}
+                      </span>
+
+                      {editingSectionId !== sec.id && (
+                        <span
+                          className="opacity-0 group-hover:opacity-70 transition-opacity text-slate-400 -ml-1"
+                          title="Nhấp đúp để đổi tên"
+                        >
+                          <svg
+                            className="w-3.5 h-3.5 inline"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                            />
+                          </svg>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         ))}
 

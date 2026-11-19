@@ -122,7 +122,7 @@ export function InspectorSidebar({
       className="w-[280px] sm:w-[300px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
       style={{
         borderColor: 'var(--chrome-border)',
-        backgroundColor: 'var(--chrome-surface)',
+        backgroundColor: 'var(--chrome-panel, #ffffff)',
         color: 'var(--chrome-text)'
       }}
     >

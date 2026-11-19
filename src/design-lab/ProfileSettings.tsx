@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { Check, User, X } from 'lucide-react'
+import { Check, Dices, User, X } from 'lucide-react'
 import {
   AVATAR_HUES,
+  generateRandomProfile,
   initialsFromName,
   type LabProfile
 } from './profile'
@@ -28,6 +29,12 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
 
   const initials = initialsFromName(name || 'You')
 
+  const randomize = () => {
+    const random = generateRandomProfile()
+    setName(random.name)
+    setHue(random.hue)
+  }
+
   const save = () => {
     onSave({
       name: name.trim() || 'You',
@@ -53,7 +60,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           <div className="flex items-center gap-2">
             <User className="w-3.5 h-3.5 text-[#A78BFA]" />
             <h2 id="lab-profile-title" className="text-[13px] font-semibold">
-              Profile
+              Hồ sơ Designer (Profile)
             </h2>
           </div>
           <button
@@ -66,15 +73,27 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
         </div>
 
         <div className="p-4 flex flex-col items-center gap-4">
-          <div
-            className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-semibold shadow-lg"
-            style={{ background: `hsl(${hue} 62% 52%)` }}
-          >
-            {initials}
+          <div className="flex flex-col items-center gap-2">
+            <div
+              className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-semibold shadow-lg transition-colors"
+              style={{ background: `hsl(${hue} 62% 52%)` }}
+            >
+              {initials}
+            </div>
+
+            <button
+              type="button"
+              onClick={randomize}
+              className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/15 bg-white/5 hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-white/80 hover:text-white"
+              title="Sinh ngẫu nhiên tên và màu avatar"
+            >
+              <Dices className="w-3.5 h-3.5 text-[#A78BFA]" />
+              <span>Đổi ngẫu nhiên (Random)</span>
+            </button>
           </div>
 
           <label className="w-full">
-            <span className="block text-[11px] text-white/45 mb-1.5">Display name</span>
+            <span className="block text-[11px] text-white/45 mb-1.5">Tên hiển thị (Display name)</span>
             <input
               autoFocus
               value={name}
@@ -90,7 +109,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           </label>
 
           <div className="w-full">
-            <span className="block text-[11px] text-white/45 mb-2">Avatar color</span>
+            <span className="block text-[11px] text-white/45 mb-2">Màu avatar</span>
             <div className="flex flex-wrap gap-2">
               {AVATAR_HUES.map((h) => {
                 const selected = hue === h

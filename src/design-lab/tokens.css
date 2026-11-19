@@ -9,6 +9,7 @@
   --chrome-bg: #0b0e14;
   --chrome-header: rgba(16, 20, 28, 0.95);
   --chrome-panel: #10141c;
+  --chrome-surface: #10141c;
   --chrome-border: rgba(255, 255, 255, 0.1);
   --chrome-border-soft: rgba(255, 255, 255, 0.08);
   --chrome-text: rgba(255, 255, 255, 0.92);
@@ -35,6 +36,7 @@
   --chrome-bg: #eef1f6;
   --chrome-header: rgba(255, 255, 255, 0.92);
   --chrome-panel: #ffffff;
+  --chrome-surface: #ffffff;
   --chrome-border: rgba(15, 23, 42, 0.1);
   --chrome-border-soft: rgba(15, 23, 42, 0.06);
   --chrome-text: #0f172a;

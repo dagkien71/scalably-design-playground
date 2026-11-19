@@ -77,7 +77,7 @@ export function LabUserMenu({
         >
           {initials}
         </span>
-        <span className="text-[11px] font-medium max-w-[70px] truncate">
+        <span className="text-[11px] font-medium max-w-[110px] truncate">
           {profile.name}
         </span>
         <ChevronDown
@@ -87,12 +87,12 @@ export function LabUserMenu({
         />
       </button>
 
-      {/* Unified Dropdown Menu */}
+      {/* Unified Dropdown Menu (100% Solid Opaque Background, High Z-Index) */}
       {open && (
         <div
-          className="absolute right-0 top-full mt-1.5 w-64 rounded-xl border shadow-xl z-[1000] p-1.5 flex flex-col gap-1 backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-xs"
+          className="absolute right-0 top-full mt-1.5 w-68 rounded-xl border shadow-2xl z-[99999] p-2 flex flex-col gap-1.5 bg-white dark:bg-[#10141c] border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-xs"
           style={{
-            backgroundColor: 'var(--chrome-surface)',
+            backgroundColor: 'var(--chrome-panel, #ffffff)',
             borderColor: 'var(--chrome-border)',
             color: 'var(--chrome-text)'
           }}

@@ -172,7 +172,7 @@ function DesignLabInner({
 
   return (
     <div className="design-lab-shell min-h-screen flex flex-col" data-theme={chromeTheme} data-lang={locale}>
-      <header className="lab-chrome-header shrink-0 flex flex-col gap-2 px-4 py-2.5">
+      <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-2 px-4 py-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
             <Frame className="w-3.5 h-3.5" />
@@ -276,15 +276,6 @@ function DesignLabInner({
               </span>
             )}
           </button>
-          {/* Global Lab Multilingual Switcher (JA & EN) */}
-          <LabUserMenu
-            profile={profile}
-            locale={locale}
-            setLocale={setLocale}
-            chromeTheme={chromeTheme}
-            toggleChromeTheme={toggleChromeTheme}
-            onOpenProfile={() => setProfileOpen(true)}
-          />
         </div>
 
         <div className="flex items-center gap-2 min-w-0">
@@ -340,19 +331,31 @@ function DesignLabInner({
             </select>
           </label>
 
-          <button
-            type="button"
-            onClick={toggleInspector}
-            className={`lab-chrome-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
-              inspectorOpen
-                ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
-                : 'border-transparent text-[var(--chrome-text-2)] hover:bg-black/5 dark:hover:bg-white/5'
-            }`}
-            title="Bật/tắt thanh Inspector Figma Properties bên phải (Lưu vào localStorage)"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Inspector</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            <button
+              type="button"
+              onClick={toggleInspector}
+              className={`lab-chrome-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+                inspectorOpen
+                  ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                  : 'border-transparent text-[var(--chrome-text-2)] hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
+              title="Bật/tắt thanh Inspector Figma Properties bên phải (Lưu vào localStorage)"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Inspector</span>
+            </button>
+
+            {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
+            <LabUserMenu
+              profile={profile}
+              locale={locale}
+              setLocale={setLocale}
+              chromeTheme={chromeTheme}
+              toggleChromeTheme={toggleChromeTheme}
+              onOpenProfile={() => setProfileOpen(true)}
+            />
+          </div>
         </div>
       </header>
 

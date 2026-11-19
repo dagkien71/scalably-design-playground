@@ -4,12 +4,33 @@ export interface LabProfile {
   hue: number
 }
 
-export const AVATAR_HUES = [262, 210, 152, 18, 330, 38, 185, 280] as const
+export const AVATAR_HUES = [262, 210, 152, 18, 330, 38, 185, 280, 215, 142, 345, 45] as const
 
 const KEY = 'scalably-lab-profile'
 
+export const RANDOM_FIRST_NAMES = [
+  'Aoi', 'Kenji', 'Ren', 'Yuki', 'Hana', 'Daiki', 'Sora', 'Haruto', 'Mio', 'Kaito',
+  'Alex', 'Nova', 'Leo', 'Maya', 'Kai', 'Elena', 'Liam', 'Aria', 'Sam', 'Chloe',
+  'Felix', 'Mika', 'Lucas', 'Niko', 'Iris', 'Zane', 'Luna', 'Kiran', 'Cora', 'Enzo'
+]
+
+export const RANDOM_LAST_NAMES = [
+  'Tanaka', 'Sato', 'Takahashi', 'Mori', 'Watanabe', 'Ito', 'Kobayashi', 'Suzuki', 'Nakamura', 'Yamada',
+  'Morgan', 'Chen', 'Vance', 'Lin', 'Rivera', 'Silva', 'Wright', 'Thorne', 'Parker', 'Dupont'
+]
+
+export function generateRandomProfile(): LabProfile {
+  const firstName = RANDOM_FIRST_NAMES[Math.floor(Math.random() * RANDOM_FIRST_NAMES.length)]
+  const lastName = RANDOM_LAST_NAMES[Math.floor(Math.random() * RANDOM_LAST_NAMES.length)]
+  const hue = AVATAR_HUES[Math.floor(Math.random() * AVATAR_HUES.length)]
+  return {
+    name: `${firstName} ${lastName}`,
+    hue
+  }
+}
+
 export const DEFAULT_PROFILE: LabProfile = {
-  name: 'You',
+  name: 'Community Designer',
   hue: 262
 }
 
@@ -23,16 +44,25 @@ export function initialsFromName(name: string): string {
 export function loadProfile(): LabProfile {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return { ...DEFAULT_PROFILE }
+    if (!raw) {
+      // First visit: generate a random designer avatar and name, and persist immediately
+      const generated = generateRandomProfile()
+      saveProfile(generated)
+      return generated
+    }
     const parsed = JSON.parse(raw) as Partial<LabProfile>
-    const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : DEFAULT_PROFILE.name
+    const name =
+      typeof parsed.name === 'string' && parsed.name.trim()
+        ? parsed.name.trim()
+        : generateRandomProfile().name
     const hue =
       typeof parsed.hue === 'number' && Number.isFinite(parsed.hue)
         ? ((parsed.hue % 360) + 360) % 360
-        : DEFAULT_PROFILE.hue
+        : AVATAR_HUES[0]
     return { name, hue }
   } catch {
-    return { ...DEFAULT_PROFILE }
+    const fallback = generateRandomProfile()
+    return fallback
   }
 }
 

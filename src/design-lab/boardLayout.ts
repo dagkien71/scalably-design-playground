@@ -242,10 +242,39 @@ export function layoutBoardArtboards(
   return results
 }
 
+const SECTION_NAMES_KEY = 'scalably-lab-section-names-v1'
+
+export function getCustomSectionNames(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(SECTION_NAMES_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveCustomSectionName(sectionId: string, title: string) {
+  try {
+    const map = getCustomSectionNames()
+    const clean = title.trim()
+    if (!clean) {
+      delete map[sectionId]
+    } else {
+      map[sectionId] = clean
+    }
+    localStorage.setItem(SECTION_NAMES_KEY, JSON.stringify(map))
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Compute section bounding boxes for visual headers and boundary containers on canvas */
 export function getBoardSections(
   frames: LabFrame[],
-  layouts: BoardArtboardLayout[]
+  layouts: BoardArtboardLayout[],
+  customNames?: Record<string, string>
 ): BoardSection[] {
   if (!frames.length || !layouts.length) return []
 
@@ -260,6 +289,7 @@ export function getBoardSections(
   }
 
   const sections: BoardSection[] = []
+  const activeCustomNames = customNames || getCustomSectionNames()
 
   for (const [gKey, gFrames] of groupMap.entries()) {
     const frameLayouts = gFrames
@@ -274,10 +304,12 @@ export function getBoardSections(
     const maxY = Math.max(...frameLayouts.map((l) => l.y + l.height))
 
     const meta = getGroupMeta(gKey, gFrames.length)
+    const secId = `sec-${gKey}`
+    const finalTitle = activeCustomNames[secId] || meta.title
 
     sections.push({
-      id: `sec-${gKey}`,
-      title: meta.title,
+      id: secId,
+      title: finalTitle,
       badge: meta.badge,
       isFlow: meta.isFlow,
       isComponent: meta.isComponent,
