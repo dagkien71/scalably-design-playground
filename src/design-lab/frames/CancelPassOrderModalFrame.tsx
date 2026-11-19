@@ -1,23 +1,18 @@
 import React, { useState } from 'react'
 import {
   ScalablyUIProvider,
-  Button
+  Button,
+  Badge,
+  CloseIcon,
+  RotateLeftIcon,
+  DigitalCardIcon,
+  WalletIcon,
+  HelpCircleIcon,
+  CheckIcon,
+  CopyIcon,
+  InfoIcon,
+  ErrorIcon
 } from '@scalably/ui'
-import {
-  XCircle,
-  RotateCcw,
-  Receipt,
-  CreditCard,
-  Wallet,
-  ArrowRight,
-  ExternalLink,
-  HelpCircle,
-  Check,
-  X,
-  AlertCircle,
-  Copy,
-  Info
-} from 'lucide-react'
 import { useLabLocale, type LabLocale } from '../labLocale'
 
 type Locale = LabLocale
@@ -59,37 +54,37 @@ const I18N = {
     methodCard: 'クレジットカード'
   },
   en: {
-    badge: 'Cancelled',
-    title: 'Pass Order Cancelled Successfully',
-    subtitle: 'Your order cancellation and full refund request have been processed.',
+    badge: 'Order Cancelled',
+    title: 'Your Pass Order Has Been Cancelled',
+    subtitle: 'We have processed your cancellation and queued your full refund.',
     orderNumber: 'Order Number',
-    orderDate: 'Order Date',
+    orderDate: 'Order Placed',
     cancelledAt: 'Cancelled At',
-    refundSummary: 'Refund Breakdown',
-    passItemLabel: 'Pass Item',
+    refundSummary: 'Refund Summary',
+    passItemLabel: 'Product',
     passItemName: 'Scalably Genesis VIP Pass',
-    passTier: 'Tier 1 Premium Access',
-    priceOriginal: '$100.00 (100 MATIC)',
+    passTier: 'Tier 1 Premium Membership',
+    priceOriginal: '¥15,000 (100 MATIC)',
     refundAmountLabel: 'Total Refund Amount',
-    refundAmount: '$100.00',
-    refundFull: '100% Refunded',
+    refundAmount: '¥15,000',
+    refundFull: '100% Refund',
     refundDestinationLabel: 'Refund Destination',
     refundDestWallet: 'Connected Wallet (Polygon · 0x71C4...39F2)',
     refundDestCard: 'Credit Card (Visa •••• 4242)',
     timelineLabel: 'Estimated Arrival',
-    timelineCrypto: 'Automatic on-chain transfer (usually 5–15 mins)',
+    timelineCrypto: 'Automatic on-chain payout (usually 5–15 mins)',
     timelineCard: 'Processed by card issuer within 1–3 business days',
-    refIdLabel: 'Refund Ref ID',
-    noticeHeader: 'Notice & Confirmation',
-    noticeText: 'A confirmation email with the cancellation receipt has been sent to your registered email address. You can verify on-chain status anytime.',
+    refIdLabel: 'Refund Reference ID',
+    noticeHeader: 'Important Notice',
+    noticeText: 'A cancellation confirmation has been dispatched to your verified email address. You can verify transaction finality via blockchain explorer.',
     primaryBtn: 'Return to Passes',
     secondaryBtn: 'View Order History',
-    supportLink: 'Need assistance? Contact Scalably Support',
+    supportLink: 'Need help? Contact our Concierge Support',
     copiedText: 'Order ID copied to clipboard',
-    reopenTitle: 'Cancellation modal is currently closed',
-    reopenDesc: 'Click the button below to reopen the cancellation confirmation popup.',
-    reopenBtn: 'Reopen Modal',
-    refundMethod: 'Refund Method',
+    reopenTitle: 'Modal is currently dismissed',
+    reopenDesc: 'Click the button below to re-open the cancellation confirmation dialog.',
+    reopenBtn: 'Re-open Modal',
+    refundMethod: 'Refund Method Switch',
     methodCrypto: 'Crypto Wallet',
     methodCard: 'Credit Card'
   }
@@ -100,8 +95,8 @@ export function CancelPassOrderModalFrame() {
   const t = I18N[locale]
 
   const [isOpen, setIsOpen] = useState(true)
-  const [refundMethod, setRefundMethod] = useState<'crypto' | 'card'>('crypto')
   const [copied, setCopied] = useState(false)
+  const [refundMethod, setRefundMethod] = useState<'crypto' | 'card'>('crypto')
 
   const handleCopyOrder = () => {
     navigator.clipboard?.writeText('ORD-8842-SCB')
@@ -117,53 +112,52 @@ export function CancelPassOrderModalFrame() {
           <div className="flex items-center gap-2">
             <span className="font-medium text-[#232323]">Component Test:</span>
             <div className="inline-flex rounded-lg border border-[#E6E8EC] bg-white p-0.5 shadow-xs">
-              <button
-                type="button"
+              <Button
+                variant={refundMethod === 'crypto' ? 'default' : 'ghost'}
+                size="sm"
                 onClick={() => setRefundMethod('crypto')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  refundMethod === 'crypto'
-                    ? 'bg-[#36499B] text-white'
-                    : 'text-[#777E90] hover:text-[#232323]'
+                className={`h-7 px-2.5 text-xs font-medium ${
+                  refundMethod === 'crypto' ? 'bg-[#36499B] text-white' : 'text-[#777E90]'
                 }`}
               >
                 {t.methodCrypto}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={refundMethod === 'card' ? 'default' : 'ghost'}
+                size="sm"
                 onClick={() => setRefundMethod('card')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  refundMethod === 'card'
-                    ? 'bg-[#36499B] text-white'
-                    : 'text-[#777E90] hover:text-[#232323]'
+                className={`h-7 px-2.5 text-xs font-medium ${
+                  refundMethod === 'card' ? 'bg-[#36499B] text-white' : 'text-[#777E90]'
                 }`}
               >
                 {t.methodCard}
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {!isOpen && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsOpen(true)}
-                className="text-xs font-medium text-[#2772F0] hover:underline flex items-center gap-1"
+                className="text-xs font-medium text-[#2772F0] hover:bg-[#E1EAF8] flex items-center gap-1 h-7"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateLeftIcon className="w-3.5 h-3.5" />
                 {t.reopenBtn}
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         {/* Modal Container */}
         {isOpen ? (
-          <div className="w-full max-w-[520px] bg-white rounded-2xl border border-[#E6E8EC] shadow-[0_12px_36px_rgba(3,7,18,0.08)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-[520px] bg-white rounded-xl border border-[#E6E8EC] shadow-[0_12px_36px_rgba(3,7,18,0.08)] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Top Bar */}
             <div className="px-6 pt-5 pb-3.5 flex items-start justify-between border-b border-[#F4F5F7]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#FFF1F2] border border-[#FFE4E6] flex items-center justify-center text-[#EA3540] shrink-0 shadow-xs">
-                  <XCircle className="w-5 h-5 stroke-[1.75]" />
+                <div className="w-10 h-10 rounded-lg bg-[#FFF1F2] border border-[#FFE4E6] flex items-center justify-center text-[#EA3540] shrink-0 shadow-xs">
+                  <ErrorIcon className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF1F2] text-[#EA3540] text-[11px] font-medium tracking-wide uppercase mb-0.5">
@@ -175,14 +169,15 @@ export function CancelPassOrderModalFrame() {
                   </h2>
                 </div>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-lg text-[#777E90] hover:text-[#232323] hover:bg-[#F2F4F8] flex items-center justify-center transition-colors -mr-1 -mt-1"
+                className="w-8 h-8 p-0 rounded-lg text-[#777E90] hover:text-[#232323] hover:bg-[#F2F4F8] flex items-center justify-center -mr-1 -mt-1"
                 aria-label="Close modal"
               >
-                <X className="w-4 h-4" />
-              </button>
+                <CloseIcon className="w-4 h-4" />
+              </Button>
             </div>
 
             {/* Modal Body */}
@@ -192,11 +187,11 @@ export function CancelPassOrderModalFrame() {
               </p>
 
               {/* Order & Refund Item Summary Card */}
-              <div className="rounded-xl border border-[#E6E8EC] bg-[#F8FAFF] p-4 space-y-3.5">
+              <div className="rounded-lg border border-[#E6E8EC] bg-[#F8FAFF] p-4 space-y-3.5">
                 {/* Product row */}
                 <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]/80">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#36499B] to-[#2772F0] flex items-center justify-center text-white text-xs font-bold shadow-xs">
+                    <div className="w-10 h-10 rounded-md bg-gradient-to-br from-[#36499B] to-[#2772F0] flex items-center justify-center text-white text-xs font-bold shadow-xs">
                       PASS
                     </div>
                     <div>
@@ -212,9 +207,9 @@ export function CancelPassOrderModalFrame() {
                     <span className="text-xs text-[#777E90] line-through block">
                       {t.priceOriginal}
                     </span>
-                    <span className="inline-block px-2 py-0.5 rounded bg-[#E6E8EC]/80 text-[#555] text-[11px] font-medium">
+                    <Badge variant="secondary" className="px-2 py-0.5 text-[11px]">
                       {t.refundFull}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
 
@@ -224,14 +219,15 @@ export function CancelPassOrderModalFrame() {
                     <span className="text-[#777E90] block mb-0.5">{t.orderNumber}</span>
                     <div className="flex items-center gap-1.5 font-mono font-medium text-[#232323]">
                       <span>#ORD-8842-SCB</span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={handleCopyOrder}
-                        className="text-[#777E90] hover:text-[#2772F0] transition-colors"
+                        className="h-5 w-5 p-0 text-[#777E90] hover:text-[#2772F0]"
                         title={t.copiedText}
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-[#22BC4D]" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
+                        {copied ? <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D]" /> : <CopyIcon className="w-3.5 h-3.5" />}
+                      </Button>
                     </div>
                   </div>
                   <div>
@@ -248,7 +244,7 @@ export function CancelPassOrderModalFrame() {
                     <span className="text-xs text-[#777E90] block mb-0.5">
                       {t.refundAmountLabel}
                     </span>
-                    <span className="text-xl font-bold text-[#232323] tracking-tight">
+                    <span className="text-xl font-medium text-[#232323] tracking-tight">
                       {t.refundAmount}
                     </span>
                   </div>
@@ -259,12 +255,12 @@ export function CancelPassOrderModalFrame() {
                     <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#36499B] bg-[#E1EAF8]/70 px-2.5 py-1 rounded-md">
                       {refundMethod === 'crypto' ? (
                         <>
-                          <Wallet className="w-3.5 h-3.5 text-[#2772F0]" />
+                          <WalletIcon className="w-3.5 h-3.5 text-[#2772F0]" />
                           <span>Polygon · 0x71C4...39F2</span>
                         </>
                       ) : (
                         <>
-                          <CreditCard className="w-3.5 h-3.5 text-[#2772F0]" />
+                          <DigitalCardIcon className="w-3.5 h-3.5 text-[#2772F0]" />
                           <span>Visa •••• 4242</span>
                         </>
                       )}
@@ -275,9 +271,9 @@ export function CancelPassOrderModalFrame() {
 
               {/* Timeline Info Box */}
               <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F2F6FC] border border-[#DCE4F2] text-xs text-[#36499B]">
-                <Info className="w-4 h-4 shrink-0 text-[#2772F0] mt-0.5" />
+                <InfoIcon className="w-4 h-4 shrink-0 text-[#2772F0] mt-0.5" />
                 <div className="space-y-0.5 leading-relaxed">
-                  <span className="font-semibold">{t.timelineLabel}: </span>
+                  <span className="font-medium">{t.timelineLabel}: </span>
                   <span>{refundMethod === 'crypto' ? t.timelineCrypto : t.timelineCard}</span>
                 </div>
               </div>
@@ -295,7 +291,7 @@ export function CancelPassOrderModalFrame() {
                 onClick={(e) => e.preventDefault()}
                 className="text-xs text-[#777E90] hover:text-[#2772F0] transition-colors order-2 sm:order-1 flex items-center gap-1"
               >
-                <HelpCircle className="w-3.5 h-3.5" />
+                <HelpCircleIcon className="w-3.5 h-3.5" />
                 <span>{t.supportLink}</span>
               </a>
 
@@ -319,12 +315,12 @@ export function CancelPassOrderModalFrame() {
           </div>
         ) : (
           /* Closed State Preview with Reopen CTA */
-          <div className="w-full max-w-[420px] bg-white rounded-2xl border border-dashed border-[#E6E8EC] p-8 text-center space-y-4 shadow-xs">
+          <div className="w-full max-w-[420px] bg-white rounded-xl border border-dashed border-[#E6E8EC] p-8 text-center space-y-4 shadow-xs">
             <div className="w-12 h-12 rounded-full bg-[#F2F6FC] text-[#36499B] mx-auto flex items-center justify-center">
-              <RotateCcw className="w-6 h-6" />
+              <RotateLeftIcon className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-[#232323] mb-1">
+              <h3 className="text-base font-medium text-[#232323] mb-1">
                 {t.reopenTitle}
               </h3>
               <p className="text-xs text-[#777E90] max-w-xs mx-auto">

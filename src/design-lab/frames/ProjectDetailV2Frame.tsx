@@ -434,11 +434,10 @@ export default function ProjectDetailV2Frame() {
                             className="p-0.5 hover:scale-110 transition-transform"
                           >
                             <Star
-                              className={`w-3.5 h-3.5 ${
-                                (userRatingHover || userRating) >= star
-                                  ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                  : 'text-slate-300'
-                              }`}
+                              className={`w-3.5 h-3.5 ${(userRatingHover || userRating) >= star
+                                ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                : 'text-slate-300'
+                                }`}
                             />
                           </button>
                         ))}
@@ -527,18 +526,16 @@ export default function ProjectDetailV2Frame() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-all flex items-center gap-2 ${
-                    isActive
-                      ? 'border-[#36499B] text-[#36499B]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                  }`}
+                  className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-all flex items-center gap-2 ${isActive
+                    ? 'border-[#36499B] text-[#36499B]'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    }`}
                 >
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                        isActive ? 'bg-[#36499B] text-white' : 'bg-slate-100 text-slate-500'
-                      }`}
+                      className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? 'bg-[#36499B] text-white' : 'bg-slate-100 text-slate-500'
+                        }`}
                     >
                       {tab.count}
                     </span>
@@ -678,9 +675,8 @@ export default function ProjectDetailV2Frame() {
                       key={pass.id}
                       role="button"
                       tabIndex={0}
-                      className={`itemCard transition-all duration-200 cursor-pointer rounded-xl ${
-                        isSelected ? 'ring-2 ring-[#36499B]' : ''
-                      }`}
+                      className={`itemCard transition-all duration-200 cursor-pointer rounded-xl ${isSelected ? 'ring-2 ring-[#36499B]' : ''
+                        }`}
                     >
                       <div className="flex flex-col w-full h-full rounded-xl bg-white gap-3 p-4 text-sm shadow border border-slate-100 hover:shadow-md transition-shadow">
                         {/* Artwork Preview (Aspect 256/343, exact clone structure) */}
@@ -798,9 +794,8 @@ export default function ProjectDetailV2Frame() {
                     <button
                       type="button"
                       onClick={() => setEditorBold(!editorBold)}
-                      className={`p-1.5 rounded hover:bg-slate-200 transition-colors ${
-                        editorBold ? 'bg-slate-200 text-[#36499B]' : 'text-slate-600'
-                      }`}
+                      className={`p-1.5 rounded hover:bg-slate-200 transition-colors ${editorBold ? 'bg-slate-200 text-[#36499B]' : 'text-slate-600'
+                        }`}
                       title="Bold"
                     >
                       <Bold className="w-3.5 h-3.5" />
@@ -808,9 +803,8 @@ export default function ProjectDetailV2Frame() {
                     <button
                       type="button"
                       onClick={() => setEditorItalic(!editorItalic)}
-                      className={`p-1.5 rounded hover:bg-slate-200 transition-colors ${
-                        editorItalic ? 'bg-slate-200 text-[#36499B]' : 'text-slate-600'
-                      }`}
+                      className={`p-1.5 rounded hover:bg-slate-200 transition-colors ${editorItalic ? 'bg-slate-200 text-[#36499B]' : 'text-slate-600'
+                        }`}
                       title="Italic"
                     >
                       <Italic className="w-3.5 h-3.5" />
@@ -840,9 +834,8 @@ export default function ProjectDetailV2Frame() {
                     rows={4}
                     value={editorText}
                     onChange={e => setEditorText(e.target.value)}
-                    className={`w-full p-3.5 text-xs text-slate-800 bg-white focus:outline-none resize-y ${
-                      editorBold ? 'font-bold' : ''
-                    } ${editorItalic ? 'italic' : ''}`}
+                    className={`w-full p-3.5 text-xs text-slate-800 bg-white focus:outline-none resize-y ${editorBold ? 'font-bold' : ''
+                      } ${editorItalic ? 'italic' : ''}`}
                     placeholder="Write project guidelines, terms of service and holder benefits..."
                   />
                 </div>
@@ -885,11 +878,10 @@ export default function ProjectDetailV2Frame() {
                       ])
                     }
                   }}
-                  className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
-                    isDragging
-                      ? 'border-[#2772F0] bg-blue-50/50'
-                      : 'border-slate-300 hover:border-[#2772F0] hover:bg-slate-50/50'
-                  }`}
+                  className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${isDragging
+                    ? 'border-[#2772F0] bg-blue-50/50'
+                    : 'border-slate-300 hover:border-[#2772F0] hover:bg-slate-50/50'
+                    }`}
                   onClick={() => {
                     const input = document.createElement('input')
                     input.type = 'file'
@@ -974,60 +966,60 @@ export default function ProjectDetailV2Frame() {
             title="Edit Project"
           >
             <div className="p-6 space-y-4 text-xs">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Project Name</label>
-                    <input
-                      type="text"
-                      value={projectName}
-                      onChange={e => setProjectName(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#36499B]/30"
-                    />
-                  </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Project Name</label>
+                <input
+                  type="text"
+                  value={projectName}
+                  onChange={e => setProjectName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#36499B]/30"
+                />
+              </div>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Introduction Paragraph</label>
-                    <textarea
-                      rows={3}
-                      value={projectIntro}
-                      onChange={e => setProjectIntro(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#36499B]/30"
-                    />
-                  </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Introduction Paragraph</label>
+                <textarea
+                  rows={3}
+                  value={projectIntro}
+                  onChange={e => setProjectIntro(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#36499B]/30"
+                />
+              </div>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Project Avatar Initial</label>
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-[#36499B] text-white flex items-center justify-center text-lg font-bold">
-                        {projectName.slice(0, 2).toUpperCase() || '26'}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => alert('Select a new emblem file')}
-                        className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 font-medium hover:bg-slate-50"
-                      >
-                        Change Icon Image
-                      </button>
-                    </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Project Avatar Initial</label>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-[#36499B] text-white flex items-center justify-center text-lg font-bold">
+                    {projectName.slice(0, 2).toUpperCase() || '26'}
                   </div>
-                </div>
-
-                <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
                   <button
-                    onClick={() => setIsEditProjectOpen(false)}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-white"
+                    type="button"
+                    onClick={() => alert('Select a new emblem file')}
+                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 font-medium hover:bg-slate-50"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsEditProjectOpen(false)
-                      alert('Project details saved!')
-                    }}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#36499B] text-white hover:bg-[#2c3d80]"
-                  >
-                    Save Changes
+                    Change Icon Image
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setIsEditProjectOpen(false)}
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-white"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditProjectOpen(false)
+                  alert('Project details saved!')
+                }}
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#36499B] text-white hover:bg-[#2c3d80]"
+              >
+                Save Changes
+              </button>
+            </div>
           </LabModal>
         )}
 

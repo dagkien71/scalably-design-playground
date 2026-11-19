@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
 import {
   ScalablyUIProvider,
-  Button
+  Button,
+  Input,
+  LineIcon,
+  GlobeIcon
 } from '@scalably/ui'
-import { ArrowLeft, Globe } from 'lucide-react'
 import { useLabLocale, type LabLocale } from '../labLocale'
 
 type Locale = LabLocale
@@ -55,14 +57,15 @@ export function FlowRegisterAccountFrame() {
             <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider">
               {t.stepLabel}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E6E8EC] hover:bg-[#F8FAFF] text-xs font-medium text-[#232323] transition-colors"
+              className="h-7 px-2 text-xs font-medium gap-1 text-[#232323] border-[#E6E8EC]"
             >
-              <Globe className="w-3.5 h-3.5 text-[#777E90]" />
+              <GlobeIcon className="w-3.5 h-3.5 text-[#777E90]" />
               <span>{locale === 'ja' ? '日本語' : 'ENG'}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Main Content Area */}
@@ -89,12 +92,12 @@ export function FlowRegisterAccountFrame() {
                 <label className="block text-xs font-normal text-[#6B7280] mb-1.5">
                   {t.emailLabel}
                 </label>
-                <input
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.emailPlaceholder}
-                  className="w-full h-11 px-3.5 rounded-md border border-[#D1D5DB] text-sm text-[#232323] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#36499B] focus:ring-1 focus:ring-[#36499B] transition-all bg-white"
+                  className="w-full h-11 text-sm border-[#D1D5DB] rounded-md focus:border-[#36499B]"
                 />
                 <span className="block text-[11px] text-[#9CA3AF] mt-1.5">
                   {t.emailHelper}
@@ -102,21 +105,23 @@ export function FlowRegisterAccountFrame() {
               </div>
 
               {/* Primary Action Button (Clean 6px radius, #36499B) */}
-              <button
-                type="submit"
-                className="w-full h-11 bg-[#36499B] hover:bg-[#2E3E84] text-white text-sm font-medium rounded-md transition-colors shadow-xs"
+              <Button
+                variant="default"
+                className="w-full h-11 bg-[#36499B] hover:bg-[#2E3E84] text-white text-sm font-medium rounded-md shadow-xs"
+                onClick={() => {}}
               >
                 {t.verifyBtn}
-              </button>
+              </Button>
 
               {/* Secondary Link Button */}
               <div className="text-center pt-1">
-                <button
-                  type="button"
-                  className="text-xs text-[#36499B] hover:underline font-medium"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-[#36499B] hover:bg-[#E1EAF8] font-medium h-auto py-1"
                 >
                   {t.alreadyAccount}
-                </button>
+                </Button>
               </div>
 
               {/* Social Login Alternative (LINE) */}
@@ -128,15 +133,13 @@ export function FlowRegisterAccountFrame() {
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  className="w-full h-11 bg-white hover:bg-[#F9FAFB] border border-[#D1D5DB] rounded-md text-xs font-medium text-[#232323] flex items-center justify-center gap-2 transition-colors shadow-xs"
+                <Button
+                  variant="outline"
+                  className="w-full h-11 bg-white hover:bg-[#F9FAFB] border-[#D1D5DB] rounded-md text-xs font-medium text-[#232323] flex items-center justify-center gap-2 shadow-xs"
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#06C755] flex items-center justify-center text-white text-[9px] font-bold">
-                    L
-                  </span>
+                  <LineIcon className="w-4 h-4 text-[#06C755]" />
                   <span>{t.lineBtn}</span>
-                </button>
+                </Button>
               </div>
             </form>
           </div>

@@ -42,11 +42,15 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 ## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
 
 All Lab designs must strictly conform to Scalably's visual system:
-1. **Palette & Color Density (Cực kỳ ít màu, tối giản, thanh lịch — Minimalist & Low-color density)**:
-   - UI của Scalably **dùng rất ít màu sắc, gần như đơn sắc tinh tế**: 90% diện tích là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB` / `#E6E8EC`, chữ đen `#232323` và chữ phụ xám `#777E90`.
-   - **Màu nhấn duy nhất (Single Accent)**: Chỉ dùng **1 màu Primary `#36499B`** cho nút hành động chính (Primary Button). Các nút còn lại là nút trắng viền xám nhạt (outline) hoặc text link.
-   - **Tuyệt đối KHÔNG phối nhiều màu sắc**: Không tự ý chèn các badge xanh/vàng/tím/đỏ, không làm nền icon nhiều màu pastel (`bg-[#E1EAF8]`, `bg-[#FFF1F2]`, `bg-[#EAF8F0]`), không dải gradient đa sắc, không hiệu ứng phát sáng ambient light.
-   - Primary: `#36499B` (hover `#2E3E84`), Link/Secondary: `#2772F0`, Error/Destructive: `#EA3540` (chỉ dùng khi báo lỗi/hủy thật sự), Neutral text: `#232323` / `#777E90`.
+1. **Palette (Strict Core System Palette)**:
+   - **Quy tắc màu mặc định**: Khi prompt và options **không chỉ định chọn màu cụ thể**, TUYỆT ĐỐI CHỈ ĐƯỢC DÙNG CÁC MÀU CƠ BẢN CỦA HỆ THỐNG SCALABLY dưới đây. Tuyệt đối KHÔNG tự ý đưa thêm những màu lạ, màu neon hay các gam màu ngoại lai mà hệ thống không dùng (như tím/indigo AI gradient, cam chói, teal/cyan lạ, vàng đất terracotta, gradient đa sắc).
+   - Primary: `#36499B` (hover `#2E3E84`, soft `#E1EAF8`) — primary CTA, active navigation, brand headers.
+   - Secondary / Info: `#2772F0` — links, info accents, badges.
+   - Success: `#22BC4D` — active status, confirmation.
+   - Danger: `#EA3540` — destructive actions, cancellation.
+   - Text: `#232323` (titles & body), `#777E90` (muted secondary text).
+   - Surface / Border: `#FFFFFF` (panels/cards), `#E6E8EC` (dividers/borders).
+   - Page background: `#F8FAFF` / `#F2F6FC`.
 2. **Typography (Refined Scalably Scale & Weight — Không làm quá to hoặc quá đậm)**:
    - Families: `Poppins` & `Noto Sans JP` (tuyệt đối không dùng Inter, Roboto, Arial).
    - **Font Weight (Thanh mảnh, tinh tế theo phong cách Nhật)**:
@@ -60,32 +64,33 @@ All Lab designs must strictly conform to Scalably's visual system:
      - Body text & form input: `13px–14px` (`text-[13px]` / `text-sm`), line-height 150%.
      - Subtitle, helper text, chú thích: `12px–13px` (`text-xs`), màu `#777E90`.
      - Badges, status pills, meta counters: `11px–12px` (`text-[11px]`).
-3. **Geometry & Bo góc (Gọn gàng, vuông vức, KHÔNG bo tròn quá mức — Anti Over-rounded)**:
-   - **Buttons, Inputs & OTP boxes**: Bo góc nhỏ gọn **`4px–6px` (`rounded` hoặc `rounded-md`)**. Tuyệt đối **KHÔNG dùng `rounded-xl` hay `rounded-2xl`** cho nút bấm và ô input, không dùng nút tròn viên thuốc `rounded-full`.
-   - **Cards & Containers**: Bo góc thanh lịch **`8px–10px` (`rounded-lg`)**, tối đa `12px` cho modal lớn. Tuyệt đối **KHÔNG dùng `rounded-2xl` (16px) hay `rounded-3xl`** tạo cảm giác bầu bĩnh, cồng kềnh như app đồ chơi.
-   - **Shadows**: Phẳng (flat) hoặc đổ bóng siêu nhẹ `0 1px 3px rgba(0,0,0,0.04)` (`shadow-xs` / `shadow-none`). Không dùng bóng đổ đậm hay neon glow.
-4. **Bố cục & Chi tiết (Clean, Focused, Không rối rắm)**:
-   - Giữ bố cục tối giản như mẫu thực tế: Logo thương hiệu tròn gọn -> Tiêu đề 1 dòng (18px) -> Subtitle ngắn gọn (12px) -> Form nhập liệu với viền mỏng -> 1 nút chính (Primary `#36499B`) -> 1 link/nút phụ -> Footnote điều khoản ở đáy.
-   - Không chèn thêm các tag trang trí "HERO TAG", không gắn icon lấp lánh (sparkles), không lồng card trong card (no card-in-card clutter).
-5. **Components & Asset Reuse (Tận dụng tối đa component & SVG sẵn có của Scalably)**:
-   - **Tận dụng component `@scalably/ui` thay vì code thẻ HTML thô**:
-     - Form controls: dùng `CheckBox`, `CheckBoxGroup`, `Input`, `PasswordInput`, `SearchInput`, `Radio`, `Switch`, `CodeInput`. Tuyệt đối không tự gõ `<input type="checkbox">` thô khi đã có `CheckBox` trong `@scalably/ui`.
-     - Actions: dùng `Button` (các variant `"default"` [primary `#36499B`], `"outline"`, `"secondary"`), `IconButton`.
-     - Data & Display: `Card`, `Badge`, `StatusBadge`, `Tag`, `Avatar`, `AvatarGroup`, `Logo`, `Table`, `Tabs`, `TabItem`, `LoadingSpinner`, `Countdown`, `Rating`.
-   - **SVG & Icons**: Tận dụng icon từ `@scalably/ui` (`CheckIcon`, `SearchIcon`, `SettingsIcon`, `BellIcon`, `UserIcon`, `HomeIcon`) hoặc icon Lucide với nét mảnh tinh tế (kích thước `w-4 h-4` [16px], stroke `1.5`–`1.75`), không vẽ lại icon to thô.
+3. **Geometry & Shadows**:
+   - Corner radius: `8px` (`--lab-radius-sm`), `12px` (`--lab-radius`), `16px` (`--lab-radius-lg`). Avoid full pill-shaped primary buttons.
+   - Shadows: Soft elevation `0 4px 16px rgba(3,7,18,0.06)`. No harsh dropshadows or neon glows.
+4. **Components & Asset Reuse (BẮT BUỘC DÙNG `@scalably/ui` & TRA CỨU `src/design-lab/SCALABLY_UI_CATALOG.md`)**:
+   - **QUY TẮC CẤM CHỈ TUYỆT ĐỐI (ZERO-TOLERANCE HARD RULE)**:
+     - **CẤM HOÀN TOÀN** viết các thẻ HTML thô: `<button>`, `<input>`, `<select>`, `<textarea>`. Khi cần controls, **BẮT BUỘC** import từ `@scalably/ui`.
+     - **CẤM HOÀN TOÀN** import icon từ thư viện ngoài (`lucide-react`, `heroicons`...) cho các icon đã có trong `@scalably/ui` (xem danh mục trong `SCALABLY_UI_CATALOG.md`).
+   - **Bảng Map Bắt Buộc 1:1**:
+     - Nút bấm: `<Button variant="default|outline|secondary">` hoặc `<IconButton>`.
+     - Nhập liệu: `<Input>`, `<PasswordInput>`, `<SearchInput>`.
+     - Nhập mã OTP / Verify Code: `<OtpInput>`, `<CodeInput>`, `<PinInput>`.
+     - Checkbox / Radio / Switch: `<CheckBox>`, `<CheckBoxGroup>`, `<Radio>`, `<RadioGroup>`, `<Switch>`.
+     - Hiển thị & Dữ liệu: `<Card>`, `<Badge>`, `<StatusBadge>`, `<Tag>`, `<Avatar>`, `<AvatarGroup>`, `<Logo>`, `<AppLogo>`, `<Table>`, `<Tabs>`, `<TabItem>`, `<LoadingSpinner>`, `<Countdown>`, `<Rating>`, `<Alert>`.
+     - Icon nội bộ: `CheckIcon`, `CloseIcon`, `SearchIcon`, `SettingsIcon`, `BellIcon`, `UserIcon`, `HomeIcon`, `LineIcon`, `GoogleIcon`, `DiscordIcon`, `TelegramIcon`, `XIcon`, `FlagEnIcon`, `FlagJaIcon`, `ArrowLeftIcon`, `ArrowRightIcon`, `CopyIcon`, `LockIcon`, `WalletIcon`... (hơn 120+ icon chuẩn).
    - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
-6. **Multilingual (EN & JA / Bilingual UI)**:
+   - **Trước khi code bất kỳ frame nào**, BẮT BUỘC đọc file [`src/design-lab/SCALABLY_UI_CATALOG.md`](src/design-lab/SCALABLY_UI_CATALOG.md) để lấy đúng tên component và icon.
+   - **Kiểm tra tuân thủ**: Chạy `npm run check:ui-compliance` để đảm bảo không sót thẻ HTML thô nào.
+5. **Multilingual (EN & JA / Bilingual UI)**:
    - Scalably serves both Japanese and global English communities.
    - All Lab screens and components should support bilingual copy (English and Japanese):
      - English: `Poppins` font, concise Title Case for action buttons, clear product tone.
      - Japanese: `Noto Sans JP` font, natural phrasing (`です/ます` or concise UI nouns).
      - When designing UI components or flow steps, support an `EN | 日本語` toggle or bilingual dictionary so designers can inspect both language variants.
-7. **Forbidden (Common AI Drift)**:
-   - NO over-colored layouts, NO rainbow badges, NO colored pastel icon circles.
-   - NO over-rounded `rounded-2xl` / `rounded-3xl` / pill buttons.
-   - NO generic purple/indigo AI gradients or terracotta themes.
+6. **Forbidden (Common AI Drift)**:
+   - NO generic purple/indigo AI gradients or terracotta themes. Tuyệt đối không dùng các màu lạ ngoài bảng màu hệ thống trừ khi Brief chỉ định rõ.
    - NO marketing landing heroes on product/settings/admin screens.
-   - NO decorative emoji, sparkles, or floating sticker badges.
+   - NO decorative emoji or floating sticker badges.
 
 ## Product UI parity (critical)
 

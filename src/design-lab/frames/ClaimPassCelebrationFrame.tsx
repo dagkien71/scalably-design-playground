@@ -1,21 +1,20 @@
 import React, { useState } from 'react'
-import { ScalablyUIProvider, Button } from '@scalably/ui'
 import {
-  CheckCircle2,
-  Sparkles,
-  Ticket,
-  Check,
-  RotateCcw,
-  Layers,
-  Share2,
-  Download,
-  X
-} from 'lucide-react'
+  ScalablyUIProvider,
+  Button,
+  Badge,
+  CheckIcon,
+  CloseIcon,
+  RotateLeftIcon,
+  DownloadIcon,
+  SparklesIcon,
+  DigitalCardIcon
+} from '@scalably/ui'
 import { useLabLocale } from '../labLocale'
 
 export default function ClaimPassCelebrationFrame() {
   const [isOpen, setIsOpen] = useState(true)
-  const { locale, isJapanese } = useLabLocale()
+  const { locale } = useLabLocale()
 
   const t = {
     ja: {
@@ -69,10 +68,10 @@ export default function ClaimPassCelebrationFrame() {
       <div className="relative min-h-[720px] bg-[#F8FAFF] flex flex-col font-sans select-none overflow-hidden items-center justify-center p-6">
         {/* Component Header Tag */}
         <div className="absolute top-4 inset-x-6 flex items-center justify-between pointer-events-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/20">
-            <Layers className="w-3.5 h-3.5" />
+          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold gap-1.5">
+            <DigitalCardIcon className="w-3.5 h-3.5" />
             {t.tag}
-          </span>
+          </Badge>
 
           {!isOpen && (
             <Button
@@ -81,7 +80,7 @@ export default function ClaimPassCelebrationFrame() {
               onClick={() => setIsOpen(true)}
               className="gap-1.5 text-xs bg-[#36499B] text-white"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateLeftIcon className="w-3.5 h-3.5" />
               {t.reopen}
             </Button>
           )}
@@ -89,32 +88,33 @@ export default function ClaimPassCelebrationFrame() {
 
         {/* Modal Popup Component */}
         {isOpen ? (
-          <div className="w-full max-w-[480px] bg-white rounded-3xl shadow-[0_12px_40px_rgba(54,73,155,0.12)] border border-[#E6E8EC] overflow-hidden relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-[480px] bg-white rounded-xl shadow-[0_12px_40px_rgba(54,73,155,0.12)] border border-[#E6E8EC] overflow-hidden relative animate-in fade-in zoom-in-95 duration-200">
             {/* Top decorative banner */}
-            <div className="h-2 bg-gradient-to-r from-amber-400 via-[#36499B] to-[#2772F0]" />
+            <div className="h-1.5 bg-[#36499B]" />
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setIsOpen(false)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors z-10"
+              className="absolute top-4 right-4 w-8 h-8 p-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors z-10"
               aria-label="Close"
             >
-              <X className="w-4 h-4" />
-            </button>
+              <CloseIcon className="w-4 h-4" />
+            </Button>
 
             <div className="p-7 sm:p-8 flex flex-col items-center text-center">
               {/* Badge Icon */}
               <div className="relative mb-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E1EAF8] to-white border-2 border-[#36499B]/20 flex items-center justify-center text-[#36499B] shadow-sm">
-                  <Ticket className="w-8 h-8" />
+                <div className="w-14 h-14 rounded-xl bg-[#E1EAF8] border border-[#36499B]/20 flex items-center justify-center text-[#36499B] shadow-xs">
+                  <DigitalCardIcon className="w-7 h-7" />
                 </div>
-                <span className="absolute -top-1 -right-1 p-1.5 rounded-full bg-amber-400 text-white shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 fill-current" />
+                <span className="absolute -top-1 -right-1 p-1 rounded-full bg-[#36499B] text-white shadow-xs">
+                  <SparklesIcon className="w-3 h-3" />
                 </span>
               </div>
 
               {/* Title & Subtitle */}
-              <h2 className="text-xl font-bold text-[#232323] tracking-tight mb-1.5">
+              <h2 className="text-lg font-medium text-[#232323] tracking-tight mb-1.5">
                 {t.title}
               </h2>
               <p className="text-xs text-[#777E90] max-w-sm mb-5 leading-relaxed">
@@ -122,46 +122,43 @@ export default function ClaimPassCelebrationFrame() {
               </p>
 
               {/* Graphical VIP Pass Card */}
-              <div className="w-full rounded-2xl p-5 border text-left relative overflow-hidden shadow-sm bg-gradient-to-br from-slate-900 via-[#1a2347] to-[#36499B] text-white border-slate-800 mb-5">
-                {/* Holographic accent glow */}
-                <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-amber-400/20 blur-2xl pointer-events-none" />
-
-                <div className="flex items-start justify-between mb-6">
+              <div className="w-full rounded-lg p-5 border text-left relative overflow-hidden shadow-xs bg-[#1E293B] text-white border-slate-700 mb-5">
+                <div className="flex items-start justify-between mb-5">
                   <div>
-                    <div className="text-[10px] tracking-wider uppercase text-amber-300 font-semibold mb-0.5">
+                    <div className="text-[10px] tracking-wider uppercase text-slate-300 font-medium mb-0.5">
                       SCALABLY MEMBERSHIP
                     </div>
-                    <div className="text-sm font-bold tracking-tight">
+                    <div className="text-sm font-medium tracking-tight">
                       {t.passName}
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                  <Badge variant="secondary" className="text-[10px] bg-white/10 text-white border-white/20">
                     VIP TIER
-                  </span>
+                  </Badge>
                 </div>
 
                 {/* Card metadata */}
                 <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-white/10">
                   <div>
-                    <div className="text-[10px] text-slate-300 uppercase">{t.serialLabel}</div>
-                    <div className="font-mono font-bold text-amber-200">{t.serialValue}</div>
+                    <div className="text-[10px] text-slate-400 uppercase">{t.serialLabel}</div>
+                    <div className="font-mono font-medium text-white">{t.serialValue}</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-slate-300 uppercase">{t.validLabel}</div>
+                    <div className="text-[10px] text-slate-400 uppercase">{t.validLabel}</div>
                     <div className="font-medium text-slate-200">{t.validValue}</div>
                   </div>
                 </div>
               </div>
 
               {/* Perks list */}
-              <div className="w-full bg-[#F8FAFF] rounded-xl p-3.5 border border-[#E6E8EC] mb-5 text-left">
-                <div className="text-[11px] font-bold text-[#36499B] uppercase tracking-wider mb-2">
+              <div className="w-full bg-[#F8FAFF] rounded-lg p-3.5 border border-[#E6E8EC] mb-5 text-left">
+                <div className="text-[11px] font-medium text-[#36499B] uppercase tracking-wider mb-2">
                   {t.perksTitle}
                 </div>
                 <div className="space-y-1.5">
                   {t.perks.map((perk, i) => (
                     <div key={i} className="flex items-start gap-2 text-xs text-[#232323]">
-                      <Check className="w-3.5 h-3.5 text-[#22BC4D] shrink-0 mt-0.5" />
+                      <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D] shrink-0 mt-0.5" />
                       <span>{perk}</span>
                     </div>
                   ))}
@@ -172,22 +169,22 @@ export default function ClaimPassCelebrationFrame() {
               <div className="w-full flex flex-col gap-2">
                 <Button
                   variant="default"
-                  className="w-full justify-center gap-2 text-xs font-semibold py-2.5 bg-[#36499B] hover:bg-[#2E3E84] text-white rounded-xl shadow-xs"
+                  className="w-full justify-center gap-2 text-xs font-medium py-2.5 bg-[#36499B] hover:bg-[#2E3E84] text-white rounded-md shadow-xs"
                 >
-                  <Ticket className="w-4 h-4" />
+                  <DigitalCardIcon className="w-4 h-4" />
                   <span>{t.viewBtn}</span>
                 </Button>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    className="flex-1 justify-center gap-1.5 text-xs font-semibold py-2 border-[#E6E8EC] text-slate-700 hover:bg-slate-50 rounded-xl"
+                    className="flex-1 justify-center gap-1.5 text-xs font-medium py-2 border-[#E6E8EC] text-slate-700 hover:bg-slate-50 rounded-md"
                   >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
+                    <DownloadIcon className="w-3.5 h-3.5 text-slate-500" />
                     <span>{t.walletBtn}</span>
                   </Button>
                   <Button
                     variant="outline"
-                    className="justify-center text-xs font-semibold py-2 px-4 border-[#E6E8EC] text-slate-600 hover:bg-slate-50 rounded-xl"
+                    className="justify-center text-xs font-medium py-2 px-4 border-[#E6E8EC] text-slate-600 hover:bg-slate-50 rounded-md"
                     onClick={() => setIsOpen(false)}
                   >
                     <span>{t.closeBtn}</span>

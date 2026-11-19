@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:ui-compliance": "node scripts/check-ui-compliance.mjs"
   },
   "dependencies": {
     "@scalably/ui": "^0.23.5",

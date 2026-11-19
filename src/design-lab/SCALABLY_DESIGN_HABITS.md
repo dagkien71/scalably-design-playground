@@ -25,7 +25,9 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
   - Labels & Body: **13–14px**, weight **400** hoặc **500**, line-height ~150%.
   - Subtitle & Helper: **12px**, muted `#777E90`.
   - Badges & meta: **11–12px**.
-- Component & Asset reuse: Tận dụng trực tiếp `@scalably/ui` (`CheckBox`, `Button`, `Input`, `Card`, `Badge`, `Tabs`, `Table`, `Avatar`, `Logo`...) và SVG/icon chuẩn thay vì tự code HTML thô (`<input type="checkbox">`).
+- Component & Asset reuse: **BẮT BUỘC 100%** sử dụng component và icon từ `@scalably/ui` theo hướng dẫn tại [`SCALABLY_UI_CATALOG.md`](SCALABLY_UI_CATALOG.md).
+  - **CẤM HOÀN TOÀN** viết thẻ `<button>`, `<input>`, `<select>`, `<textarea>` thô. Bắt buộc dùng `Button`, `Input`, `OtpInput`, `CheckBox`, `Switch`...
+  - **CẤM HOÀN TOÀN** import icon từ thư viện ngoài (`lucide-react`) khi `@scalably/ui` đã có sẵn hơn 120+ SVG icons (`LineIcon`, `GoogleIcon`, `CheckIcon`, `CloseIcon`, `FlagJaIcon`, `FlagEnIcon`, `ArrowLeftIcon`, v.v.).
 - Radius (Gọn gàng, thanh thoát, KHÔNG bo tròn quá mức):
   - Buttons, Inputs & OTP boxes: **4px–6px** (`rounded-md`). Tuyệt đối tránh `rounded-xl`, `rounded-2xl` hay `rounded-full` dạng viên thuốc.
   - Containers & Panels: **8px–10px** (`rounded-lg`), tối đa `12px` cho modal. Không dùng `rounded-2xl` (16px) hay `rounded-3xl` gây cảm giác bầu bĩnh trẻ con.

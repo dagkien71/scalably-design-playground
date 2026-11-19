@@ -1,6 +1,14 @@
 import React from 'react'
-import { ScalablyUIProvider } from '@scalably/ui'
-import { MessageSquare, Globe, ChevronRight, Check } from 'lucide-react'
+import {
+  ScalablyUIProvider,
+  Button,
+  Badge,
+  Avatar,
+  AvatarFallback,
+  ChatBubbleIcon,
+  ChevronRightIcon,
+  GlobeIcon
+} from '@scalably/ui'
 import { useLabLocale, type LabLocale } from '../labLocale'
 
 type Locale = LabLocale
@@ -52,14 +60,15 @@ export function FlowRegisterWelcomeFrame() {
             <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider">
               {t.stepLabel}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#E6E8EC] bg-white text-[11px] text-[#232323]"
+              className="h-6 px-1.5 text-[11px] gap-1 border-[#E6E8EC]"
             >
-              <Globe className="w-3 h-3 text-[#777E90]" />
+              <GlobeIcon className="w-3 h-3 text-[#777E90]" />
               <span>{locale === 'ja' ? 'JA' : 'EN'}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Banner Graphic Header */}
@@ -79,17 +88,17 @@ export function FlowRegisterWelcomeFrame() {
           <div className="px-6 py-5 flex-1 space-y-4">
             {/* Group Profile Row */}
             <div className="flex items-start gap-3">
-              <div className="w-13 h-13 rounded-full bg-[#18181B] text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs border border-white">
-                OP
-              </div>
+              <Avatar className="w-13 h-13 rounded-full bg-[#18181B] text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs border border-white">
+                <AvatarFallback>OP</AvatarFallback>
+              </Avatar>
               <div className="space-y-0.5 flex-1">
                 <h2 className="text-sm font-semibold text-[#232323] leading-snug">
                   {t.groupName}
                 </h2>
                 <div className="flex items-center gap-2 text-[11px] text-[#9CA3AF]">
-                  <span className="inline-block px-1.5 py-0.2 bg-[#F3F4F6] text-[#6B7280] rounded text-[10px]">
+                  <Badge variant="secondary" className="px-1.5 py-0.2 rounded text-[10px]">
                     {t.badgeOfficial}
-                  </span>
+                  </Badge>
                   <span>{t.friendsCount}</span>
                 </div>
               </div>
@@ -100,14 +109,14 @@ export function FlowRegisterWelcomeFrame() {
               {t.groupDesc}
             </p>
 
-            {/* Clean Chat Button (matching reference image) */}
-            <button
-              type="button"
-              className="w-full h-10 rounded-md border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#232323] flex items-center justify-center gap-2 transition-colors shadow-xs"
+            {/* Clean Chat Button using @scalably/ui Button */}
+            <Button
+              variant="outline"
+              className="w-full h-10 border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#232323] flex items-center justify-center gap-2 shadow-xs"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-[#232323]" />
+              <ChatBubbleIcon className="w-3.5 h-3.5 text-[#232323]" />
               <span>{t.chatBtn}</span>
-            </button>
+            </Button>
 
             <div className="border-t border-[#F3F4F6] pt-3" />
 
@@ -123,28 +132,28 @@ export function FlowRegisterWelcomeFrame() {
               <div className="space-y-2">
                 <div className="p-2.5 rounded-md hover:bg-[#F9FAFB] transition-colors flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-[#EA4335] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                      Y!
-                    </div>
+                    <Avatar className="w-9 h-9 rounded-full bg-[#EA4335] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      <AvatarFallback>Y!</AvatarFallback>
+                    </Avatar>
                     <div>
                       <div className="text-xs font-medium text-[#232323]">{t.rec1Title}</div>
                       <div className="text-[11px] text-[#9CA3AF]">{t.rec1Desc}</div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                  <ChevronRightIcon className="w-4 h-4 text-[#9CA3AF]" />
                 </div>
 
                 <div className="p-2.5 rounded-md hover:bg-[#F9FAFB] transition-colors flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                      Z
-                    </div>
+                    <Avatar className="w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      <AvatarFallback>Z</AvatarFallback>
+                    </Avatar>
                     <div>
                       <div className="text-xs font-medium text-[#232323]">{t.rec2Title}</div>
                       <div className="text-[11px] text-[#9CA3AF]">{t.rec2Desc}</div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                  <ChevronRightIcon className="w-4 h-4 text-[#9CA3AF]" />
                 </div>
               </div>
             </div>

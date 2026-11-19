@@ -1,7 +1,7 @@
 # Design Brief
 
 ## Intent
-làm một popup thông báo claim thẻ pass thành công
+làm flow đăng ký tài khoản scalably
 
 ## Flow
 redesign-page: Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.
@@ -14,11 +14,13 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - lab `project-detail-v2` · Project Detail v2
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
-- **Brand Palette**: Primary `#36499B` (hover `#2E3E84`, soft `#E1EAF8`), Link/Info `#2772F0`, Success `#22BC4D`, Danger `#EA3540`, Surface `#FFFFFF`, Page Bg `#F8FAFF`/`#F2F6FC`, Border `#E6E8EC`, Text `#232323`, Muted `#777E90`.
-- **Typography**: Font family `Poppins`, `Noto Sans JP`, sans-serif. Headings font-weight 500, letter-spacing -0.02em. Body text 14px, line-height 150%.
-- **Shape & Elevation**: Radius 8px / 12px / 16px (`--lab-radius-sm/md/lg`). Soft shadows `0 4px 16px rgba(3,7,18,0.06)`. Avoid full pill-buttons for primary actions.
-- **Components & Modals**: Use `@scalably/ui` (`Button`, `Card`, `Badge`, `Tabs`, `Table`). For all popups/modals in Lab, ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) — never bare Modal.
-- **Forbidden (AI Drift)**: NO generic purple/indigo AI themes, NO neon glows, NO marketing hero banners on product screens.
+- **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.
+- **Typography**: Font family `Poppins`, `Noto Sans JP`. KHÔNG lạm dụng font-bold (700) hay chữ to thô. Tiêu đề H1/H2 font-weight 500 (18px–22px), labels 12px–13px, body 13px–14px, helper 12px muted `#777E90`.
+- **Geometry & Bo góc (Anti Over-rounded)**: Nút bấm, ô input, OTP boxes bo góc nhỏ gọn `4px–6px` (`rounded` hoặc `rounded-md`). KHÔNG dùng `rounded-xl`, `rounded-2xl` hay pill `rounded-full` cho nút bấm/input. Containers/Cards bo góc `8px–10px` (`rounded-lg`), tối đa `12px` cho modal. Shadow phẳng hoặc `shadow-xs`.
+- **Bố cục thoáng đãng & Tối giản**: Không trang trí rườm rà, không thêm hero tags, không sparkles, không lồng card trong card. Chỉ gồm Logo -> Title -> Subtitle -> Form fields -> 1 CTA chính -> link/nút phụ -> Footnote.
+- **Components & Asset Reuse (BẮT BUỘC DÙNG `@scalably/ui`)**: Tra cứu `src/design-lab/SCALABLY_UI_CATALOG.md`. TUYỆT ĐỐI CẤM dùng thẻ `<button>`, `<input>`, `<select>`, `<textarea>` thô. BẮT BUỘC 100% dùng `Button`, `Input`, `OtpInput`, `CodeInput`, `CheckBox`, `Switch`, `Badge`, `Logo` từ `@scalably/ui`. TUYỆT ĐỐI CẤM import icon từ `lucide-react` khi `@scalably/ui` đã có sẵn hơn 120+ SVG icons (`LineIcon`, `GoogleIcon`, `CheckIcon`, `CloseIcon`, `FlagJaIcon`, `FlagEnIcon`, `ArrowLeftIcon`, v.v.). Dùng `LabModal` (`src/design-lab/labPortal.tsx`) cho overlays.
+- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA dictionary/toggle). Japanese uses Noto Sans JP; English uses Poppins.
+- **Forbidden (AI Drift)**: NO over-colored layouts, NO rainbow badges, NO over-rounded 16px/24px bubbles, NO generic AI purple gradients, NO ambient glows.
 
 ## Rules
 - Prefer listed `@scalably/ui` when Items name them.
@@ -26,6 +28,7 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - No Reference base → new Lab frame; still anchor to related Scalably UI patterns.
 - Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
+- Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
 - Viewports desktop + mobile: responsive layout that works at each listed width (verify in Lab Size presets).
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
