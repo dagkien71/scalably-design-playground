@@ -16,6 +16,7 @@ import { CommentOverlay } from './CommentLayer'
 import { ConnectPickLayer } from './ConnectPickLayer'
 import {
   addFlowConnector,
+  clearAllFlowConnectors,
   LAB_CONNECTORS_CHANGED,
   loadFlowConnectors,
   removeFlowConnector,
@@ -1149,6 +1150,21 @@ export function BoardCanvas({
                 Xóa mũi tên
               </button>
             ) : null}
+            {connectors.length > 0 && connectorsVisible && !selectedConnectorId && (
+              <button
+                type="button"
+                className="lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                style={{ color: '#EF4444' }}
+                title="Xóa tất cả các đường mũi tên hiện có trên Board"
+                onClick={() => {
+                  clearAllFlowConnectors()
+                  setSelectedConnectorId(null)
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                Xóa tất cả mũi tên
+              </button>
+            )}
             <button
               type="button"
               className={`lab-chrome-float h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 ${

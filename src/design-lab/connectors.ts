@@ -30,6 +30,17 @@ export interface FlowConnector {
 
 export const LAB_CONNECTORS_CHANGED = 'scalably-lab-connectors-changed'
 const KEY = 'scalably-lab-flow-connectors'
+const PURGE_KEY = 'scalably-lab-connectors-purged-v3'
+
+// Auto-purge legacy pre-drawn connectors once so old UI arrows are deleted
+try {
+  if (typeof window !== 'undefined' && !localStorage.getItem(PURGE_KEY)) {
+    localStorage.removeItem(KEY)
+    localStorage.setItem(PURGE_KEY, '1')
+  }
+} catch {
+  /* ignore */
+}
 
 function notify() {
   window.dispatchEvent(new Event(LAB_CONNECTORS_CHANGED))
