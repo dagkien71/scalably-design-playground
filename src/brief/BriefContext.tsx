@@ -162,7 +162,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
 
   const toggleViewport = useCallback(
     (viewport: BriefViewportId) => {
-      const current = briefRef.current.viewports || ['desktop', 'mobile']
+      const current = briefRef.current.viewports || ['desktop', 'tablet', 'mobile']
       const has = current.includes(viewport)
       if (has && current.length === 1) return
       const next = has ? current.filter((v) => v !== viewport) : [...current, viewport]
@@ -264,7 +264,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       ...current,
       intent: '',
       interactive: true,
-      viewports: ['desktop', 'mobile'],
+      viewports: ['desktop', 'tablet', 'mobile'],
       screens: [],
       items: []
     })

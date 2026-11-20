@@ -23,7 +23,7 @@ export function emptyBrief(): DesignBrief {
     flow: 'redesign-page',
     intent: '',
     interactive: true,
-    viewports: ['desktop', 'mobile'],
+    viewports: ['desktop', 'tablet', 'mobile'],
     screens: [],
     items: []
   }

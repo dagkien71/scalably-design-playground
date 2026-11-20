@@ -34,7 +34,7 @@ export function normalizeBriefViewports(raw: unknown): BriefViewportId[] {
     ? raw.filter((v): v is BriefViewportId => typeof v === 'string' && allowed.has(v as BriefViewportId))
     : []
   const unique = [...new Set(list)]
-  return unique.length ? unique : ['desktop', 'mobile']
+  return unique.length ? unique : ['desktop', 'tablet', 'mobile']
 }
 
 /** Legacy Brief flows (pre-simplify) → map into the supported ids. */

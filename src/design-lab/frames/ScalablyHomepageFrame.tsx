@@ -236,23 +236,23 @@ export default function ScalablyHomepageFrame() {
   }
 
   return (
-    <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] flex flex-col font-sans select-none antialiased">
+    <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] flex flex-col font-sans select-none antialiased pb-16 sm:pb-0">
       {/* 1. Global Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E6E8EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-4 sm:gap-8">
             <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded-lg bg-[#36499B] flex items-center justify-center text-white font-semibold text-sm shadow-xs">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#36499B] flex items-center justify-center text-white font-semibold text-xs sm:text-sm shadow-xs">
                 S
               </div>
-              <span className="font-semibold text-base text-[#232323] tracking-tight">Scalably</span>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B]">
+              <span className="font-semibold text-sm sm:text-base text-[#232323] tracking-tight">Scalably</span>
+              <span className="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B]">
                 Protocol v2.4
               </span>
             </div>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#777E90]">
+            <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-[#777E90]">
               <a href="#features" className="hover:text-[#36499B] transition-colors">
                 {lang === 'en' ? 'Features' : '機能一覧'}
               </a>
@@ -268,7 +268,7 @@ export default function ScalablyHomepageFrame() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Language Switcher */}
             <div className="flex items-center bg-[#F2F6FC] rounded-md p-0.5 border border-[#E6E8EC]">
               <div
@@ -276,7 +276,7 @@ export default function ScalablyHomepageFrame() {
                 tabIndex={0}
                 onClick={() => setLang('en')}
                 onKeyDown={(e) => e.key === 'Enter' && setLang('en')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs cursor-pointer select-none transition-all ${
+                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-[11px] sm:text-xs cursor-pointer select-none transition-all ${
                   lang === 'en' ? 'bg-white shadow-xs font-semibold text-[#36499B]' : 'text-[#777E90] hover:text-[#232323]'
                 }`}
               >
@@ -288,7 +288,7 @@ export default function ScalablyHomepageFrame() {
                 tabIndex={0}
                 onClick={() => setLang('ja')}
                 onKeyDown={(e) => e.key === 'Enter' && setLang('ja')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs cursor-pointer select-none transition-all ${
+                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded text-[11px] sm:text-xs cursor-pointer select-none transition-all ${
                   lang === 'ja' ? 'bg-white shadow-xs font-semibold text-[#36499B]' : 'text-[#777E90] hover:text-[#232323]'
                 }`}
               >
@@ -301,20 +301,21 @@ export default function ScalablyHomepageFrame() {
             <Button
               variant="default"
               onClick={() => setIsWalletModalOpen(true)}
-              className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-3.5 text-xs font-medium rounded-md shadow-xs flex items-center gap-1.5"
+              className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-8 sm:!h-9 px-2.5 sm:px-3.5 text-xs font-medium rounded-md shadow-xs flex items-center gap-1.5"
             >
               <WalletIcon className="w-3.5 h-3.5 text-white" />
-              <span>{lang === 'en' ? 'Connect Wallet' : 'ウォレット接続'}</span>
+              <span className="hidden sm:inline">{lang === 'en' ? 'Connect Wallet' : 'ウォレット接続'}</span>
+              <span className="sm:hidden">{lang === 'en' ? 'Connect' : '接続'}</span>
             </Button>
           </div>
         </div>
       </header>
 
       {/* 2. Hero Section */}
-      <section className="relative overflow-hidden bg-white border-b border-[#E6E8EC] py-14 sm:py-20">
+      <section className="relative overflow-hidden bg-white border-b border-[#E6E8EC] py-10 sm:py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E1EAF8] text-[#36499B] text-xs font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#E1EAF8] text-[#36499B] text-[11px] sm:text-xs font-medium mb-4 sm:mb-6">
               <SparklesIcon className="w-3.5 h-3.5" />
               <span>
                 {lang === 'en'
@@ -323,7 +324,7 @@ export default function ScalablyHomepageFrame() {
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-semibold text-[#232323] tracking-tight leading-snug sm:leading-tight mb-4">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-semibold text-[#232323] tracking-tight leading-snug sm:leading-tight mb-3 sm:mb-4">
               {lang === 'en' ? (
                 <>
                   Connect Japanese Communities with the World Through <span className="text-[#36499B]">Digital Passes</span> & Verified Commerce.
@@ -335,20 +336,20 @@ export default function ScalablyHomepageFrame() {
               )}
             </h1>
 
-            <p className="text-sm sm:text-base text-[#777E90] leading-relaxed mb-8 max-w-2xl">
+            <p className="text-xs sm:text-sm lg:text-base text-[#777E90] leading-relaxed mb-6 sm:mb-8 max-w-2xl">
               {lang === 'en'
                 ? 'Scalably empowers creators, artisan roasters, and brands to issue on-chain memberships, run transparent crowdfunding, and deliver token-gated perks to loyal global backers.'
                 : 'クリエイター、クラフト珈琲店、公式ブランドのオンチェーン会員証発行、透明なクラウドファンディング、そして世界中のファンへの限定特典配送を一気通貫で支援します。'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <Button
                 variant="default"
                 onClick={() => {
                   const el = document.getElementById('projects')
                   el?.scrollIntoView({ behavior: 'smooth' })
                 }}
-                className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-10 px-5 text-xs font-medium rounded-md shadow-xs flex items-center gap-2"
+                className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 sm:!h-10 px-4 sm:px-5 text-xs font-medium rounded-md shadow-xs flex items-center justify-center gap-2"
               >
                 <span>{lang === 'en' ? 'Explore Ecosystem' : 'エコシステムを見る'}</span>
                 <ArrowRightIcon className="w-3.5 h-3.5 text-white" />
@@ -357,7 +358,7 @@ export default function ScalablyHomepageFrame() {
               <Button
                 variant="secondary"
                 onClick={() => setIsWalletModalOpen(true)}
-                className="!bg-[#F8FAFF] hover:!bg-[#E1EAF8] !text-[#36499B] !border-[#E6E8EC] !h-10 px-4 text-xs font-medium rounded-md flex items-center gap-2"
+                className="!bg-[#F8FAFF] hover:!bg-[#E1EAF8] !text-[#36499B] !border-[#E6E8EC] !h-9 sm:!h-10 px-4 text-xs font-medium rounded-md flex items-center justify-center gap-2"
               >
                 <ShieldIcon className="w-3.5 h-3.5 text-[#36499B]" />
                 <span>{lang === 'en' ? 'Verify On-Chain Pass' : 'パス認証・保有確認'}</span>
@@ -691,8 +692,8 @@ export default function ScalablyHomepageFrame() {
       </section>
 
       {/* 7. Footer */}
-      <footer className="bg-white py-12 border-t border-[#E6E8EC] text-xs text-[#777E90]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="bg-white py-10 sm:py-12 border-t border-[#E6E8EC] text-xs text-[#777E90]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded bg-[#36499B] flex items-center justify-center text-white text-xs font-semibold">
               S
@@ -701,13 +702,45 @@ export default function ScalablyHomepageFrame() {
             <span className="text-[11px] text-[#777E90]">© 2026 Scalably, Inc. All rights reserved.</span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[11px] sm:text-xs">
             <span className="hover:text-[#36499B] cursor-pointer">{lang === 'en' ? 'Terms of Service' : '利用規約'}</span>
             <span className="hover:text-[#36499B] cursor-pointer">{lang === 'en' ? 'Privacy Policy' : 'プライバシーポリシー'}</span>
             <span className="hover:text-[#36499B] cursor-pointer">{lang === 'en' ? 'Documentation' : 'ドキュメント'}</span>
           </div>
         </div>
       </footer>
+
+      {/* 8. Mobile Sticky Bottom Action Dock (Visible only on mobile screens < 640px) */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-t border-[#E6E8EC] px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-[#22BC4D] animate-pulse" />
+          <span className="text-[11px] font-medium text-[#777E90]">
+            {lang === 'en' ? 'Mainnet Live' : '稼働中'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const el = document.getElementById('projects')
+              el?.scrollIntoView({ behavior: 'smooth' })
+            }}
+            className="!h-8 px-2.5 text-[11px] font-medium rounded !bg-[#F8FAFF] !border-[#E6E8EC] !text-[#36499B]"
+          >
+            {lang === 'en' ? 'Explore' : '探す'}
+          </Button>
+
+          <Button
+            variant="default"
+            onClick={() => setIsWalletModalOpen(true)}
+            className="!h-8 px-3 text-[11px] font-medium rounded !bg-[#36499B] !text-white flex items-center gap-1.5 shadow-xs"
+          >
+            <WalletIcon className="w-3 h-3 text-white" />
+            <span>{lang === 'en' ? 'Connect' : '接続'}</span>
+          </Button>
+        </div>
+      </div>
 
       {/* Interactive Wallet Connect Modal (LabModal) */}
       <LabModal

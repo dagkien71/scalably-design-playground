@@ -42,8 +42,6 @@ import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
 import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import ScalablyHomepageFrame from './frames/ScalablyHomepageFrame'
-import ScalablyHomepageMobileFrame from './frames/ScalablyHomepageMobileFrame'
-import ScalablyHomepageTabletFrame from './frames/ScalablyHomepageTabletFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -327,26 +325,8 @@ export const LAB_FRAMES: LabFrame[] = [
     shortLabel: 'Homepage',
     version: 'v1',
     group: 'redesigns',
-    notes: 'Scalably official protocol homepage: Global nav with bilingual toggle (EN/JA), core feature suite (Digital Passes, Crowdfunding, Store, Verified Reviews), transparent live metrics bar, ecosystem project explorer, and wallet connection modal',
+    notes: 'Scalably official protocol homepage: 100% responsive (Desktop 1280px, Tablet 768px, Mobile 390px), global nav with bilingual toggle (EN/JA), core feature suite, live metrics bar, ecosystem project explorer, and wallet connection modal',
     Component: ScalablyHomepageFrame
-  },
-  {
-    id: 'scalably-homepage-mobile',
-    title: 'Scalably Homepage · Mobile (~390px)',
-    shortLabel: 'Homepage Mobile',
-    version: 'v1',
-    group: 'redesigns',
-    notes: 'Mobile-first dedicated composition (~390px): Top status simulation, compact header with language toggle, 2x2 live metrics grid, horizontal feature tabs, mobile ecosystem cards, trust verification, and sticky bottom action dock',
-    Component: ScalablyHomepageMobileFrame
-  },
-  {
-    id: 'scalably-homepage-tablet',
-    title: 'Scalably Homepage · Tablet (~768px)',
-    shortLabel: 'Homepage Tablet',
-    version: 'v1',
-    group: 'redesigns',
-    notes: 'Tablet dedicated composition (~768px): 2-column project cards, 2x2 metrics grid, tablet header with language toggle, and compact touch-friendly actions',
-    Component: ScalablyHomepageTabletFrame
   },
   {
     id: 'claim-pass-modal',
