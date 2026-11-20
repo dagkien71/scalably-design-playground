@@ -18,6 +18,7 @@ import { useLabFrames } from './useLabFrames'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
 import FocusCanvas from './FocusCanvas'
+import { ScreenSearchPicker } from './ScreenSearchPicker'
 import type { LabFrameId } from './types'
 import './tokens.css'
 
@@ -247,25 +248,12 @@ function DesignLabInner({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
-            {labFrames.map((f) => {
-              const active = f.id === frame.id
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => onSelectFrame(f.id)}
-                  className={`lab-chrome-chip shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
-                    active ? 'is-active' : ''
-                  }`}
-                  title={f.title}
-                >
-                  {f.shortLabel}
-                  {f.version ? <span className="ml-1 opacity-50">{f.version}</span> : null}
-                </button>
-              )
-            })}
-          </div>
+          {/* Screen Search Bar (Replaces cluttered row of screen names with smart search & navigation) */}
+          <ScreenSearchPicker
+            frames={labFrames}
+            currentFrameId={frame.id}
+            onSelectFrame={handleSelectFrame}
+          />
           <button
             type="button"
             onClick={() => {
