@@ -39,6 +39,7 @@ import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
 import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
 import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
 import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
+import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
@@ -296,6 +297,16 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-community-project-pass-detail',
     notes: 'Element & Layout redesign: 2-column layout for Pass Media Gallery (with cover badge & aspect ratio info) and Listing Details specs with Scalably design tokens and bilingual support',
     Component: ProjectPassDetailV2Frame
+  },
+  {
+    id: 'community-review-v2',
+    title: 'Community Reviews v2',
+    shortLabel: 'Reviews v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-community-review',
+    notes: 'Full parity redesign of Community Reviews: hub hero with search, category tabs (Passes, Products, Services), interactive write review modal with on-chain simulation, and responsive layout',
+    Component: CommunityReviewV2Frame
   },
   {
     id: 'cart-checkout-v2',
