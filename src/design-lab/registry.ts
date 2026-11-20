@@ -5,6 +5,7 @@ import TokensShowcaseFrame from './frames/TokensShowcaseFrame'
 import AccountSettingsV2Frame from './frames/AccountSettingsV2Frame'
 import AccountSettingsV3Frame from './frames/AccountSettingsV3Frame'
 import AccountSettingsV4Frame from './frames/AccountSettingsV4Frame'
+import AccountSettingsFacebookFrame from './frames/AccountSettingsFacebookFrame'
 import LoginV2Frame from './frames/LoginV2Frame'
 import NotificationsV2Frame from './frames/NotificationsV2Frame'
 import PerkDropTypeFrame from './frames/PerkDropTypeFrame'
@@ -239,6 +240,16 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Parity redesign of auth-settings — close to original IA; Brief colors + Tabs/TabItem/Card/AvatarGroup/Button/LoadingSpinner/LabModal',
     Component: AccountSettingsV4Frame
+  },
+  {
+    id: 'account-settings-facebook',
+    title: 'Account Settings · Facebook Style',
+    shortLabel: 'Settings FB',
+    version: 'fb',
+    referencePageId: 'auth-settings',
+    notes:
+      'Meta Accounts Center Facebook-style redesign of auth-settings: 2-column layout, left profile & category navigation, personal details, password & 2FA security, notifications, connected accounts, and billing receipts',
+    Component: AccountSettingsFacebookFrame
   },
   {
     id: 'mgmt-projects-v2',

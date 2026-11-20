@@ -35,6 +35,12 @@ import {
   type BriefItem
 } from './types'
 import { appendPromptHistory, newPromptHistoryId } from './promptHistory'
+import {
+  loadGeneratingSessions,
+  LAB_GENERATING_CHANGED,
+  LAB_STATUS_CHANGED,
+  fetchLabStatus
+} from '../design-lab/generating'
 import type { StudioMode } from '../components/FastPageNavigator'
 import './brief.css'
 
@@ -232,6 +238,38 @@ export function BriefTray({
   const [copied, setCopied] = useState(false)
   const [runningAI, setRunningAI] = useState(false)
   const [aiStarted, setAiStarted] = useState(false)
+  const [isAiGenerating, setIsAiGenerating] = useState(() => {
+    return loadGeneratingSessions().some((s) => s.phase === 'generating')
+  })
+
+  // Synchronize AI generating status so Run AI button is strictly disabled while AI is working
+  useEffect(() => {
+    const sync = () => {
+      const sessions = loadGeneratingSessions()
+      setIsAiGenerating(sessions.some((s) => s.phase === 'generating'))
+    }
+
+    window.addEventListener(LAB_GENERATING_CHANGED, sync)
+    window.addEventListener(LAB_STATUS_CHANGED, sync)
+    window.addEventListener('scalably-lab-frames-changed', sync)
+
+    const timer = setInterval(async () => {
+      const status = await fetchLabStatus()
+      if (status?.status === 'generating') {
+        setIsAiGenerating(true)
+      } else if (status?.status === 'ready' || status?.status === 'idle') {
+        const sessions = loadGeneratingSessions()
+        setIsAiGenerating(sessions.some((s) => s.phase === 'generating'))
+      }
+    }, 1200)
+
+    return () => {
+      window.removeEventListener(LAB_GENERATING_CHANGED, sync)
+      window.removeEventListener(LAB_STATUS_CHANGED, sync)
+      window.removeEventListener('scalably-lab-frames-changed', sync)
+      clearInterval(timer)
+    }
+  }, [])
   const [confirmClear, setConfirmClear] = useState(false)
   const weakIntent = isWeakBriefIntent(brief.intent)
   const [customHex, setCustomHex] = useState('#36499B')
@@ -325,7 +363,7 @@ export function BriefTray({
   }, [compQuery])
 
   const handleRunAI = async () => {
-    if (runningAI) return
+    if (runningAI || isAiGenerating) return
     setRunningAI(true)
     const reservedGenId = `gen-${Date.now().toString(36)}`
     const promptHistoryId = newPromptHistoryId()
@@ -341,8 +379,9 @@ export function BriefTray({
       void navigator.clipboard.writeText(prompt).catch(() => null)
     }
 
-    // Immediately trigger Lab view so user/designer sees the skeleton loading
+    // Immediately trigger Lab view so user/designer sees the skeleton loading & lock button
     onPrepareLab?.(reservedGenId)
+    setIsAiGenerating(true)
 
     try {
       const res = await fetch('/__run-ai', {
@@ -358,10 +397,11 @@ export function BriefTray({
       const data = (await res.json()) as { ok?: boolean }
       if (data.ok) {
         setAiStarted(true)
-        window.setTimeout(() => setAiStarted(false), 3000)
+        window.setTimeout(() => setAiStarted(false), 2000)
       }
     } catch (err) {
       console.error('Run AI failed:', err)
+      setIsAiGenerating(false)
     } finally {
       setRunningAI(false)
     }
@@ -994,17 +1034,27 @@ export function BriefTray({
             type="button"
             className="brief-primary brief-run-btn"
             onClick={handleRunAI}
-            disabled={runningAI}
-            title="Trigger AI CLI prompt and open Lab skeleton"
+            disabled={runningAI || isAiGenerating}
+            title={
+              isAiGenerating
+                ? 'AI is currently designing. Please wait until generation is complete.'
+                : 'Trigger AI CLI prompt and open Lab skeleton'
+            }
           >
             {aiStarted ? (
               <Check className="w-3.5 h-3.5" />
-            ) : runningAI ? (
+            ) : isAiGenerating || runningAI ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            {aiStarted ? 'AI Started!' : runningAI ? 'Starting AI...' : 'Run AI'}
+            {aiStarted
+              ? 'AI Started!'
+              : isAiGenerating
+              ? 'AI is Designing…'
+              : runningAI
+              ? 'Starting AI...'
+              : 'Run AI'}
           </button>
           <div className="brief-footer-subrow">
             <button
