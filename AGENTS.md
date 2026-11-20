@@ -1,5 +1,20 @@
 # Agent notes — Scalably Design Playground
 
+## Startup Rule & Architecture (Quy tắc khởi động source — 1 lệnh duy nhất)
+
+Khi bắt đầu làm việc hoặc khi người dùng kéo source về, **LUÔN LUÔN dùng một lệnh duy nhất**:
+
+```bash
+npm start
+# (hoặc npm run dev)
+```
+
+**Nguyên lý vận hành hợp nhất (Unified Daemon)**:
+1. `scripts/start.mjs` tự động khởi chạy song song **2 tiến trình bắt buộc**:
+   - **Vite Dev Server** (cổng `5173`): Phục vụ toàn bộ Studio, Canvas và Hot Module Replacement (HMR).
+   - **Continuous AI Hook Daemon** (`scripts/watch-brief.mjs`): Lắng nghe ngầm file `brief-active/PROMPT_LATEST.json` mỗi 600ms, tự động chuyển tiếp prompt trực tiếp vào Antigravity IDE CLI ngay khi người dùng ấn **Run AI** từ Element Popover hay Brief Tray.
+2. **Tuyệt đối KHÔNG yêu cầu người dùng mở thêm terminal phụ** hay chạy thêm bất kỳ lệnh hook riêng lẻ nào. Toàn bộ cơ chế lắng nghe AI tự động chạy ngầm đã được tích hợp trọn gói 100% trong `npm start`.
+
 ## Design Brief (core handoff)
 
 Designers collect intent into a **Design Brief** (not a shopping cart): colors, `@scalably/ui` components, page/frame roots, images, and a flow recipe.
