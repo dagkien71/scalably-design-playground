@@ -29,6 +29,7 @@ tmp-*/
 brief-active/PROMPT_HISTORY.json
 brief-active/PROMPT_LATEST.json
 brief-active/LAB_STATUS.json
+brief-active/AI_DISPATCH_ACK.json
 
 # OS
 Thumbs.db
