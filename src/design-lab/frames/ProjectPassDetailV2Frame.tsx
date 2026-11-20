@@ -308,7 +308,7 @@ export default function ProjectPassDetailV2Frame() {
                             {img.isCover ? t.coverBadge : t.cardBadge}
                           </p>
                         </div>
-                      </button>
+                      </div>
                     )
                   })}
                 </div>
