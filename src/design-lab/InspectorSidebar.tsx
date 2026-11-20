@@ -3,8 +3,6 @@ import {
   PanelRightClose,
   SlidersHorizontal,
   RotateCcw,
-  Maximize2,
-  Copy,
   Layers,
   ArrowRight,
   Sparkles,
@@ -22,7 +20,6 @@ import {
   resetFrameDimensions,
   renameLabFrame
 } from './frameMeta'
-import { useLabLocale } from './labLocale'
 
 interface Props {
   frame: LabFrame
@@ -54,8 +51,6 @@ export function InspectorSidebar({
   onDuplicate,
   onFocusMode
 }: Props) {
-  const { locale, setLocale } = useLabLocale()
-
   const currentDims = getFrameDimensions(frame.id)
   const isMobile = frame.group === 'flow:register'
   const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
@@ -476,70 +471,6 @@ export function InspectorSidebar({
               ))}
             </div>
           )}
-        </div>
-
-        <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
-
-        {/* Language & Actions */}
-        <div className="space-y-2.5">
-          <span
-            className="text-[11px] font-semibold uppercase tracking-wider block"
-            style={{ color: 'var(--chrome-text-3)' }}
-          >
-            Language & Actions
-          </span>
-
-          {/* Bilingual Quick Toggle */}
-          <div className="flex items-center justify-between">
-            <span style={{ color: 'var(--chrome-text-2)' }}>Preview Language:</span>
-            <div className="flex rounded-md border overflow-hidden p-0.5" style={{ borderColor: 'var(--chrome-border)' }}>
-              <button
-                type="button"
-                onClick={() => setLocale('en')}
-                className={`px-2 py-0.5 rounded-xs text-[10px] font-medium cursor-pointer ${
-                  locale === 'en' ? 'bg-[#36499B] text-white' : 'text-gray-500'
-                }`}
-              >
-                ENG
-              </button>
-              <button
-                type="button"
-                onClick={() => setLocale('ja')}
-                className={`px-2 py-0.5 rounded-xs text-[10px] font-medium cursor-pointer ${
-                  locale === 'ja' ? 'bg-[#36499B] text-white' : 'text-gray-500'
-                }`}
-              >
-                日本語
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Buttons: Focus Mode, Duplicate */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            {onFocusMode && (
-              <button
-                type="button"
-                onClick={onFocusMode}
-                className="h-8 px-2 rounded-md border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                style={{ borderColor: 'var(--chrome-border)', color: 'var(--chrome-text)' }}
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Focus Screen</span>
-              </button>
-            )}
-
-            {onDuplicate && (
-              <button
-                type="button"
-                onClick={() => onDuplicate(frame.id)}
-                className="h-8 px-2 rounded-md border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                style={{ borderColor: 'var(--chrome-border)', color: 'var(--chrome-text)' }}
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Duplicate</span>
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </aside>
