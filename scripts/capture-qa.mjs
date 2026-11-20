@@ -193,14 +193,15 @@ async function run() {
   })()`)
   await delay(400)
 
-  // Step 3: Turn on Inspect Mode and Click an Element to open Element AI Chat Popover
-  console.log('--- Step 3: Testing Inspect Element & AI Chat Popover ---')
+  // Step 3: Turn on Inspect Mode and test its visual active styling
+  console.log('--- Step 3: Testing Inspect Active State & Popover ---')
   await client.eval(`(() => {
     const btns = [...document.querySelectorAll('header button')];
     const inspectBtn = btns.find(b => b.textContent.includes('Inspect') || (b.title && b.title.includes('Inspect')));
     if (inspectBtn) inspectBtn.click();
   })()`)
   await delay(700)
+  await client.captureScreenshot('qa-inspect-active.png')
 
   // Click on a visible element inside an artboard
   await client.eval(`(() => {
@@ -221,6 +222,16 @@ async function run() {
   })()`)
   await delay(900)
   await client.captureScreenshot('qa-step3-element-chat-popover.png')
+
+  // Step 3b: Test Comment Mode active state
+  console.log('--- Step 3b: Testing Comment Active State ---')
+  await client.eval(`(() => {
+    const btns = [...document.querySelectorAll('header button')];
+    const commentBtn = btns.find(b => b.textContent.includes('Comment') || (b.title && b.title.includes('Comment')));
+    if (commentBtn) commentBtn.click();
+  })()`)
+  await delay(700)
+  await client.captureScreenshot('qa-comment-active.png')
 
   // Step 4: Zoom into a specific screen (e.g. Focus on Login v2 or Checkout v2)
   console.log('--- Step 4: Testing Single Screen High-Fidelity Details ---')

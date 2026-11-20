@@ -261,32 +261,37 @@ function DesignLabInner({
               setInspectMode((v) => !v)
               setCommentModeOn(false)
             }}
-            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition ${
-              inspectMode
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
-                : ''
+            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer select-none ${
+              inspectMode ? 'is-active-inspect' : ''
             }`}
-            title="Inspect element to copy selector"
+            title="Inspect element to prompt AI or inspect properties"
           >
-            <Crosshair className="w-3.5 h-3.5" />
-            Inspect
+            <Crosshair className={`w-3.5 h-3.5 shrink-0 ${inspectMode ? 'text-[#22bc4d] dark:text-[#4ade80]' : ''}`} />
+            <span>Inspect</span>
+            {inspectMode && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22bc4d] dark:bg-[#4ade80] animate-pulse shrink-0" />
+            )}
           </button>
           <button
             type="button"
-            onClick={() => setCommentModeOn(!commentMode)}
-            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition ${
-              commentMode
-                ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/45 text-[#6D28D9]'
-                : ''
+            onClick={() => {
+              setCommentModeOn(!commentMode)
+              if (!commentMode) setInspectMode(false)
+            }}
+            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer select-none ${
+              commentMode ? 'is-active-comment' : ''
             }`}
             title="Comment mode"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
-            Comment
+            <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${commentMode ? 'text-[#8b5cf6] dark:text-[#a78bfa]' : ''}`} />
+            <span>Comment</span>
+            {commentMode && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8b5cf6] dark:bg-[#a78bfa] animate-pulse shrink-0" />
+            )}
             {openCount > 0 && (
               <span
                 className={`min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center ${
-                  commentMode ? 'bg-[#8B5CF6] text-white' : 'lab-chrome-chip is-active'
+                  commentMode ? 'bg-[#7C3AED] text-white' : 'lab-chrome-chip is-active'
                 }`}
               >
                 {openCount}
