@@ -169,8 +169,8 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
     '- Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.',
     viewports.length > 1
-      ? `- Viewports ${viewports.join(' + ')}: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px).`
-      : `- Viewport ${viewports[0] || 'desktop'}: layout optimized for this width.`,
+      ? `- Viewports ${viewports.join(' + ')}: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-3 to px-4, card p-3 to p-3.5) to avoid squishing content.`
+      : `- Viewport ${viewports[0] || 'desktop'}: layout optimized for this width (on mobile, avoid wide wrapper and heavy padding: use px-3/px-4 and card p-3/p-3.5).`,
     '- One composition per screen (each Lab frame = one screen); follow playground frontend design rules.',
     '',
     '## Done',

@@ -46,6 +46,12 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
 8. **Modals** = `LabModal` only (stay inside artboard). Confirm destructive actions.
 9. **Loading** = `LoadingSpinner` in the content area (not full-studio overlay).
 10. **Interactive Brief** → real state (search, pagination, toggles, forms). Visual-only if interactive=no.
+11. **Mobile padding & wrapper efficiency** — Mobile screens (~390px) có diện tích rất hạn hẹp. Tuyệt đối tránh sai wrapper và không dùng padding 2 bên quá nhiều:
+    - Wrapper: luôn dùng `w-full max-w-none` trên mobile (không dùng `max-w-6xl` hay fixed width).
+    - Outer padding: chỉ dùng `px-3` (12px) hoặc tối đa `px-4` (16px). CẤM dùng `px-6` hay `px-8`.
+    - Inner card padding: `p-3` hoặc `p-3.5` (12px–14px). CẤM dùng `p-6` hay `p-8` trong card.
+    - Tránh lồng Card trong Card gây mất diện tích nội dung lõi.
+    - Gaps: giảm xuống `gap-2.5` – `gap-3.5` và `space-y-3`.
 
 ## Match live Scalably (reference clones)
 

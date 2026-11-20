@@ -73,8 +73,16 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
             ```
          2. **Nguyên tắc bố cục chuẩn theo từng Device**:
             - **Mobile (~390px, `isMobile === true`)**:
+              - **TRÁNH SAI WRAPPER & PADDING 2 BÊN QUÁ NHIỀU (ANTI OVER-PADDING & WRAPPER SQUISHING)**:
+                - *Vấn đề cốt tử về diện tích màn hình*: Màn hình Mobile chỉ có chiều rộng hạn hẹp (~390px, hoặc 350px–375px trên thiết bị nhỏ). Nếu áp dụng padding lớn của Desktop (`px-6` = 48px, `px-8` = 64px) hay lồng nhiều lớp padding (`p-6`, `p-8` bên trong Card), diện tích thực tế của nội dung bị bóp nghẹt chỉ còn ~280px–320px, làm chữ bị gãy dòng liên tục, ô input bị teo tóp và giao diện bị ngột ngạt, méo mó.
+                - *Quy tắc Wrapper ngoài*: Ở Mobile, thẻ bọc nội dung LUÔN LUÔN dùng `w-full max-w-none` (hoặc `w-full`). Tuyệt đối KHÔNG giữ các class cố định như `max-w-6xl`, `max-w-4xl`, `w-[500px]` hay `min-w-[...]` làm hỏng tỷ lệ khung hình.
+                - *Quy tắc Padding 2 bên (Tight, Space-Efficient Padding)*:
+                  - Outer padding viền màn hình: Dùng `px-3` (12px) hoặc tối đa `px-4` (16px), hoặc `p-3` đến `p-3.5`. Tuyệt đối **CẤM DÙNG `px-6` hay `px-8`** trên Mobile.
+                  - Inner Card padding: Bên trong các Card/Panel ở Mobile chỉ dùng `p-3` hoặc `p-3.5` (12px–14px). Tuyệt đối **CẤM DÙNG `p-6` hay `p-8`** bên trong Card Mobile.
+                  - Tránh lồng Card nhiều tầng (No Nested Card Padding): Không đặt Card trong Card trên Mobile vì mỗi tầng lại gặm mất 12px–16px mỗi bên, bóp nghẹt diện tích lõi.
+                  - Gaps & Khoảng cách dòng: Giảm `gap-6`/`space-y-6` xuống `gap-2.5`–`gap-3.5`, `space-y-3`–`space-y-4` trên Mobile để nội dung vừa vặn màn hình mà không phải cuộn quá dài.
               - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs cuộn ngang. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
-              - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width, form inputs giãn 100% chiều rộng.
+              - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width hoặc Sticky Action Dock ở đáy màn hình, form inputs giãn 100% chiều rộng.
             - **Tablet (~768px, `isTablet === true`)**:
               - Bố cục 2 cột gọn gàng (sidebar thu hẹp 220px–260px, padding vừa phải `p-4` đến `p-5`).
             - **Desktop (~1280px, `isDesktop === true`)**:
