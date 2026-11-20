@@ -57,9 +57,14 @@ export function InspectorSidebar({
   const { locale, setLocale } = useLabLocale()
 
   const currentDims = getFrameDimensions(frame.id)
-  const currentW = currentDims?.width ?? layout?.width ?? 390
-  const currentH = currentDims?.height ?? layout?.height ?? 820
-  const currentR = currentDims?.radius ?? 12
+  const isMobile = frame.group === 'flow:register'
+  const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
+  const defaultFallbackW = isMobile ? 390 : isComponent ? 520 : 1280
+  const defaultFallbackH = isMobile ? 844 : 820
+
+  const currentW = currentDims?.width ?? layout?.width ?? defaultFallbackW
+  const currentH = currentDims?.height ?? layout?.height ?? defaultFallbackH
+  const currentR = currentDims?.radius ?? (currentW <= 500 ? 24 : 12)
 
   const [widthInput, setWidthInput] = useState<string>(String(currentW))
   const [heightInput, setHeightInput] = useState<string>(String(currentH))
@@ -327,7 +332,12 @@ export function InspectorSidebar({
             <div className="grid grid-cols-3 gap-1">
               {PRESET_VIEWPORTS.map((v) => {
                 const Icon = v.icon
-                const isActive = currentW === v.w
+                const isActive =
+                  v.w === 390
+                    ? currentW <= 520
+                    : v.w === 768
+                      ? currentW > 520 && currentW < 1024
+                      : currentW >= 1024
                 return (
                   <button
                     key={v.w}

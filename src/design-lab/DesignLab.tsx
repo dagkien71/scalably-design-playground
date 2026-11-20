@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Crosshair, Frame, Globe, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Square, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
+import { layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
@@ -182,6 +183,15 @@ function DesignLabInner({
       document.documentElement.style.overflow = prevHtmlOverflow
     }
   }, [])
+
+  const selectedBoardLayout = useMemo(() => {
+    const all = layoutBoardArtboards(
+      labFrames,
+      artboard.width ?? 1280,
+      artboard.maxHeight ?? 820
+    )
+    return all.find((l) => l.id === frame.id)
+  }, [labFrames, frame.id, artboard.width, artboard.maxHeight])
 
   return (
     <div
@@ -477,6 +487,7 @@ function DesignLabInner({
         {inspectorOpen && (
           <InspectorSidebar
             frame={frame}
+            layout={selectedBoardLayout}
             connectors={connectors}
             onClose={() => {
               setInspectorOpen(false)
