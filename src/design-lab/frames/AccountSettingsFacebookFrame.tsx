@@ -41,6 +41,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import { LabModal } from '../labPortal'
+import { useArtboardDevice } from '../useArtboardDevice'
 
 /** Facebook-inspired Scalably System Tokens */
 const FB_BG = '#F0F2F5'
@@ -63,7 +64,9 @@ interface ConnectedProvider {
 }
 
 export default function AccountSettingsFacebookFrame() {
+  const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
   const [activeTab, setActiveTab] = useState<SettingsTab>('personal')
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [lang, setLang] = useState<'en' | 'ja'>('en')
 
   // Personal details state
@@ -143,225 +146,144 @@ export default function AccountSettingsFacebookFrame() {
     )
   }
 
-  return (
-    <div className="w-full min-h-screen bg-[#F0F2F5] text-[#232323] font-sans antialiased flex flex-col select-none">
-      {/* Facebook-style Top Navigation Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E4E6EB] shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#36499B] flex items-center justify-center text-white font-semibold text-base shadow-xs">
-              S
+  const categories: Array<{
+    id: SettingsTab
+    labelEn: string
+    labelJa: string
+    icon: React.ReactNode
+    descEn?: string
+    descJa?: string
+  }> = [
+    {
+      id: 'personal',
+      labelEn: 'Personal Details',
+      labelJa: '個人情報・プロファイル',
+      icon: <UserIcon className="w-3.5 h-3.5" />,
+      descEn: 'Name, handle, email, and phone',
+      descJa: '表示名、ID、メール、電話番号'
+    },
+    {
+      id: 'security',
+      labelEn: 'Password & Security',
+      labelJa: 'パスワードとセキュリティ',
+      icon: <LockIcon className="w-3.5 h-3.5" />,
+      descEn: 'Password change, 2FA, active logins',
+      descJa: 'パスワード変更、2FA、セッション管理'
+    },
+    {
+      id: 'preferences',
+      labelEn: 'Notifications & Language',
+      labelJa: '通知設定・言語',
+      icon: <BellIcon className="w-3.5 h-3.5" />,
+      descEn: 'Marketing, community updates, alerts',
+      descJa: 'お知らせ、コミュニティ通知、配信設定'
+    },
+    {
+      id: 'connected',
+      labelEn: 'Connected Accounts',
+      labelJa: '連携アカウント',
+      icon: <Globe className="w-3.5 h-3.5" />,
+      descEn: 'Google, Discord, LINE, Apple ID',
+      descJa: 'Google、Discord、LINE、Apple連携'
+    },
+    {
+      id: 'payments',
+      labelEn: 'Payments & Orders',
+      labelJa: '支払い・購入履歴',
+      icon: <CreditCard className="w-3.5 h-3.5" />,
+      descEn: 'Polygon wallets, tax receipts, orders',
+      descJa: 'Polygonウォレット、領収書、購入履歴'
+    }
+  ]
+
+  const renderSidebar = () => (
+    <aside className={`shrink-0 space-y-4 ${isMobile ? 'w-full' : isTablet ? 'w-64' : 'w-80'}`}>
+      {/* Facebook Meta Accounts Center Hero Card */}
+      <div className="bg-white rounded-2xl border border-[#E4E6EB] p-4 shadow-2xs">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative shrink-0">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#36499B] to-[#2772F0] p-0.5">
+              <img
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=140&q=80"
+                alt={displayName}
+                className="w-full h-full rounded-full object-cover bg-white"
+              />
             </div>
-            <div>
-              <span className="font-semibold text-sm text-[#232323] tracking-tight">Scalably Accounts Center</span>
-              <span className="hidden sm:inline-block ml-2 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B]">
-                Meta Layout
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNameDraft(displayName)
+                setIsEditNameModalOpen(true)
+              }}
+              className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[#E4E6EB] flex items-center justify-center text-[#65676B] hover:text-[#36499B] shadow-2xs cursor-pointer"
+              title="Edit profile"
+            >
+              <Pencil className="w-3 h-3" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {/* Language Switcher */}
-            <div className="flex items-center bg-[#F0F2F5] rounded-lg p-0.5 border border-[#E4E6EB]">
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
-                  lang === 'en' ? 'bg-white shadow-2xs text-[#36499B] font-semibold' : 'text-[#65676B]'
-                }`}
-              >
-                <FlagEnIcon className="w-3 h-3" />
-                <span>EN</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('ja')}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
-                  lang === 'ja' ? 'bg-white shadow-2xs text-[#36499B] font-semibold' : 'text-[#65676B]'
-                }`}
-              >
-                <FlagJaIcon className="w-3 h-3" />
-                <span>JA</span>
-              </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-semibold text-[#232323] truncate">{displayName}</h2>
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#22BC4D] shrink-0" />
             </div>
-
-            <Button
-              variant="secondary"
-              onClick={() => setIsLogoutModalOpen(true)}
-              className="!h-8 px-2.5 text-xs font-medium rounded-lg !border-[#E4E6EB] !text-[#65676B] hover:!text-[#EA3540] flex items-center gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{lang === 'en' ? 'Log Out' : 'ログアウト'}</span>
-            </Button>
+            <p className="text-xs text-[#65676B] truncate">@{scalablyId}</p>
+            <span className="inline-block text-[10px] font-medium text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.2 rounded mt-1 truncate max-w-full">
+              Verified Scalably Passholder
+            </span>
           </div>
         </div>
-      </header>
 
-      {/* Main Body: Facebook 2-column Accounts Center */}
-      <main className="max-w-6xl mx-auto w-full px-4 py-6 sm:py-8 flex-1">
-        <div className="flex flex-col md:flex-row gap-6 items-start">
-          {/* Left Column: Accounts Center Profile Card & Sidebar Navigation */}
-          <aside className="w-full md:w-80 shrink-0 space-y-4">
-            {/* Facebook Meta Accounts Center Hero Card */}
-            <div className="bg-white rounded-2xl border border-[#E4E6EB] p-4 shadow-2xs">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="relative">
-                  <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#36499B] to-[#2772F0] p-0.5">
-                    <img
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=140&q=80"
-                      alt={displayName}
-                      className="w-full h-full rounded-full object-cover bg-white"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNameDraft(displayName)
-                      setIsEditNameModalOpen(true)
-                    }}
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[#E4E6EB] flex items-center justify-center text-[#65676B] hover:text-[#36499B] shadow-2xs cursor-pointer"
-                    title="Edit profile"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
+        <div className="pt-3 border-t border-[#E4E6EB] flex items-center justify-between text-xs text-[#65676B]">
+          <span>{lang === 'en' ? 'Accounts Center' : 'アカウントセンター'}</span>
+          <span className="text-[11px] font-semibold text-[#36499B]">Meta System</span>
+        </div>
+      </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-sm font-semibold text-[#232323] truncate">{displayName}</h2>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#22BC4D] shrink-0" />
-                  </div>
-                  <p className="text-xs text-[#65676B] truncate">@{scalablyId}</p>
-                  <span className="inline-block text-[10px] font-medium text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.2 rounded mt-1">
-                    Verified Scalably Passholder
-                  </span>
-                </div>
+      {/* Facebook Settings Category Navigation */}
+      <nav className="bg-white rounded-2xl border border-[#E4E6EB] p-2 shadow-2xs space-y-1">
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => {
+              setActiveTab(cat.id)
+              if (isMobile) setMobileDetailOpen(true)
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
+              activeTab === cat.id
+                ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
+                : 'text-[#232323] hover:bg-[#F0F2F5]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                  activeTab === cat.id ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
+                }`}
+              >
+                {cat.icon}
               </div>
-
-              <div className="pt-3 border-t border-[#E4E6EB] flex items-center justify-between text-xs text-[#65676B]">
-                <span>{lang === 'en' ? 'Accounts Center' : 'アカウントセンター'}</span>
-                <span className="text-[11px] font-semibold text-[#36499B]">Meta System</span>
+              <div className="text-left truncate">
+                <span className="block truncate">{lang === 'en' ? cat.labelEn : cat.labelJa}</span>
+                {isMobile && cat.descEn && (
+                  <span className="text-[10px] text-[#65676B] font-normal block truncate">
+                    {lang === 'en' ? cat.descEn : cat.descJa}
+                  </span>
+                )}
               </div>
             </div>
+            <ChevronRight className="w-3.5 h-3.5 opacity-40 shrink-0 ml-2" />
+          </button>
+        ))}
+      </nav>
+    </aside>
+  )
 
-            {/* Facebook Settings Category Navigation */}
-            <nav className="bg-white rounded-2xl border border-[#E4E6EB] p-2 shadow-2xs space-y-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab('personal')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                  activeTab === 'personal'
-                    ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
-                    : 'text-[#232323] hover:bg-[#F0F2F5]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      activeTab === 'personal' ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
-                    }`}
-                  >
-                    <UserIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span>{lang === 'en' ? 'Personal Details' : '個人情報・プロファイル'}</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('security')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                  activeTab === 'security'
-                    ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
-                    : 'text-[#232323] hover:bg-[#F0F2F5]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      activeTab === 'security' ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
-                    }`}
-                  >
-                    <LockIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span>{lang === 'en' ? 'Password & Security' : 'パスワードとセキュリティ'}</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('preferences')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                  activeTab === 'preferences'
-                    ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
-                    : 'text-[#232323] hover:bg-[#F0F2F5]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      activeTab === 'preferences' ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
-                    }`}
-                  >
-                    <BellIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span>{lang === 'en' ? 'Notifications & Language' : '通知設定・言語'}</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('connected')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                  activeTab === 'connected'
-                    ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
-                    : 'text-[#232323] hover:bg-[#F0F2F5]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      activeTab === 'connected' ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
-                    }`}
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                  </div>
-                  <span>{lang === 'en' ? 'Connected Accounts' : '連携アカウント'}</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('payments')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
-                  activeTab === 'payments'
-                    ? 'bg-[#E1EAF8] text-[#36499B] font-semibold'
-                    : 'text-[#232323] hover:bg-[#F0F2F5]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                      activeTab === 'payments' ? 'bg-[#36499B] text-white' : 'bg-[#F0F2F5] text-[#65676B]'
-                    }`}
-                  >
-                    <CreditCard className="w-3.5 h-3.5" />
-                  </div>
-                  <span>{lang === 'en' ? 'Payments & Orders' : '支払い・購入履歴'}</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 opacity-40" />
-              </button>
-            </nav>
-          </aside>
-
-          {/* Right Column: Settings Detail Cards */}
-          <section className="flex-1 min-w-0 w-full space-y-4">
-            {/* TAB 1: Personal Details */}
-            {activeTab === 'personal' && (
+  const renderDetailSection = () => (
+    <section className={isMobile ? 'w-full space-y-4' : 'flex-1 min-w-0 w-full space-y-4'}>
+      {/* TAB 1: Personal Details */}
+      {activeTab === 'personal' && (
               <div className="bg-white rounded-2xl border border-[#E4E6EB] p-6 shadow-2xs space-y-6">
                 <div>
                   <h1 className="text-base font-semibold text-[#232323]">
@@ -768,8 +690,117 @@ export default function AccountSettingsFacebookFrame() {
                 </div>
               </div>
             )}
-          </section>
+    </section>
+  )
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full min-h-screen bg-[#F0F2F5] text-[#232323] font-sans antialiased flex flex-col select-none overflow-x-hidden"
+    >
+      {/* Facebook-style Top Navigation Header */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#E4E6EB] shadow-2xs">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#36499B] flex items-center justify-center text-white font-semibold text-sm sm:text-base shadow-xs shrink-0">
+              S
+            </div>
+            <div className="min-w-0 truncate">
+              <span className="font-semibold text-xs sm:text-sm text-[#232323] tracking-tight truncate block">
+                {isMobile ? 'Accounts Center' : 'Scalably Accounts Center'}
+              </span>
+              {!isMobile && (
+                <span className="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E1EAF8] text-[#36499B]">
+                  Meta Layout
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Language Switcher */}
+            <div className="flex items-center bg-[#F0F2F5] rounded-lg p-0.5 border border-[#E4E6EB]">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
+                  lang === 'en' ? 'bg-white shadow-2xs text-[#36499B] font-semibold' : 'text-[#65676B]'
+                }`}
+              >
+                <FlagEnIcon className="w-3 h-3" />
+                <span>EN</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('ja')}
+                className={`flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
+                  lang === 'ja' ? 'bg-white shadow-2xs text-[#36499B] font-semibold' : 'text-[#65676B]'
+                }`}
+              >
+                <FlagJaIcon className="w-3 h-3" />
+                <span>JA</span>
+              </button>
+            </div>
+
+            <Button
+              variant="secondary"
+              onClick={() => setIsLogoutModalOpen(true)}
+              className="!h-8 px-2 sm:px-2.5 text-xs font-medium rounded-lg !border-[#E4E6EB] !text-[#65676B] hover:!text-[#EA3540] flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              {!isMobile && <span className="hidden sm:inline">{lang === 'en' ? 'Log Out' : 'ログアウト'}</span>}
+            </Button>
+          </div>
         </div>
+      </header>
+
+      {/* Main Body: Facebook Responsive Accounts Center */}
+      <main className="max-w-6xl mx-auto w-full px-3 sm:px-4 py-4 sm:py-6 flex-1">
+        {isMobile ? (
+          !mobileDetailOpen ? (
+            renderSidebar()
+          ) : (
+            <div className="w-full space-y-3">
+              {/* Mobile Back Button Bar */}
+              <div className="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-[#E4E6EB] shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setMobileDetailOpen(false)}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#36499B] hover:opacity-80 cursor-pointer"
+                >
+                  <ArrowLeftIcon className="w-3.5 h-3.5" />
+                  <span>{lang === 'en' ? 'Back to Accounts Center' : 'アカウントセンターに戻る'}</span>
+                </button>
+                <span className="text-[11px] font-semibold text-[#36499B]">Meta System</span>
+              </div>
+
+              {/* Mobile Horizontal Category Switcher */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setActiveTab(c.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                      activeTab === c.id
+                        ? 'bg-[#36499B] text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-[#E4E6EB] text-[#65676B] hover:bg-[#F0F2F5]'
+                    }`}
+                  >
+                    {lang === 'en' ? c.labelEn : c.labelJa}
+                  </button>
+                ))}
+              </div>
+
+              {renderDetailSection()}
+            </div>
+          )
+        ) : (
+          <div className="flex flex-row gap-5 lg:gap-6 items-start">
+            {renderSidebar()}
+            {renderDetailSection()}
+          </div>
+        )}
       </main>
 
       {/* Floating Toast Notification */}

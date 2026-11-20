@@ -52,11 +52,33 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 9. **Viewports & Responsive (1 Single Responsive Component per Screen — Mặc định chọn đủ 3 Device):**
    - **Mặc định Brief**: Brief luôn mặc định chọn đủ 3 viewports: `desktop` (~1280), `tablet` (~768), `mobile` (~390).
    - **QUY TẮC CỨNG (1 COMPONENT RESPONSIVE - KHÔNG TÁCH NHIỀU FILE)**:
-     - Khi thiết kế một màn hình (hoặc redesign), AI **BẮT BUỘC CHỈ TẠO 1 COMPONENT/FILE DUY NHẤT** (`<frameId>.tsx`), trong đó tích hợp sẵn tính năng Responsive 100% bằng Tailwind CSS breakpoints (`sm:`, `md:`, `lg:`).
-     - Component này phải tự động co giãn và bố cục mượt mà khi designer xem ở các kích thước khác nhau trên Canvas (hoặc khi chuyển đổi Viewport Presets 390 / 768 / 1280 trên thanh Zoom dock hoặc Focus Canvas):
-       - **Mobile (~390px)**: Header thu gọn (nút icon/rút gọn), menu chuyển dạng gọn hoặc sticky bottom action dock, lưới 1 cột, nút CTA stack dọc hoặc full-width, cỡ chữ tiêu đề 18px–20px.
-       - **Tablet (~768px)**: Bố cục 2 cột gọn gàng, tiêu đề 20px–24px, thanh điều hướng tinh gọn.
-       - **Desktop (~1280px)**: Bố cục đầy đủ đa cột (3–4 cột), full thanh điều hướng, sticky header, tiêu đề 24px–32px.
+     - Khi thiết kế một màn hình (hoặc redesign), AI **BẮT BUỘC CHỈ TẠO 1 COMPONENT/FILE DUY NHẤT** (`<frameId>.tsx`), trong đó tích hợp sẵn tính năng Responsive 100% cho cả 3 thiết bị.
+     - **BẪY CHẾT NGƯỜI VỀ CSS BREAKPOINTS (CRITICAL ARTBOARD BREAKPOINT PITFALL)**:
+       - Trong Studio Canvas / Design Lab, các màn hình được đặt trong các artboard có kích thước độc lập (390px cho mobile, 768px cho tablet, 1280px cho desktop). Trong khi đó, cửa sổ trình duyệt (browser window) của designer luôn là desktop (>= 1920px)!
+       - Các media query CSS thông thường (`@media` hay Tailwind `sm:`, `md:`, `lg:`) luôn kiểm tra kích thước của **cửa sổ trình duyệt**, KHÔNG kiểm tra kích thước của artboard! Do đó, nếu viết `md:flex-row` hay `md:w-80`, khi xem ở preset Mobile 390px trên Canvas, trình duyệt vẫn kích hoạt `md:flex-row`, làm layout 2 cột bị đè bẹp, cột phải bị đẩy văng ra ngoài màn hình (overflow/bị cắt cụt)!
+       - **GIẢI PHÁP BẮT BUỘC 100% CHO MỌI FRAME MỚI**:
+         1. **Import và sử dụng hook `useArtboardDevice`** (`src/design-lab/useArtboardDevice.ts`):
+            Gắn `ref={containerRef}` vào thẻ bọc root của frame:
+            ```tsx
+            import { useArtboardDevice } from '../useArtboardDevice'
+
+            export default function MyScreenFrame() {
+              const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
+              return (
+                <div ref={containerRef} className="w-full min-h-screen ...">
+                  {/* Dùng isMobile, isTablet, isDesktop để điều khiển bố cục */}
+                </div>
+              )
+            }
+            ```
+         2. **Nguyên tắc bố cục chuẩn theo từng Device**:
+            - **Mobile (~390px, `isMobile === true`)**:
+              - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs cuộn ngang. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
+              - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width, form inputs giãn 100% chiều rộng.
+            - **Tablet (~768px, `isTablet === true`)**:
+              - Bố cục 2 cột gọn gàng (sidebar thu hẹp 220px–260px, padding vừa phải `p-4` đến `p-5`).
+            - **Desktop (~1280px, `isDesktop === true`)**:
+              - Đầy đủ 2–4 cột (sidebar chuẩn 300px–320px, nội dung rộng rãi thoáng đãng `max-w-6xl` hoặc full-bleed).
      - **TUYỆT ĐỐI KHÔNG TÁCH THÀNH NHIỀU FILE RIÊNG LẺ** (không tạo `<frameId>-mobile.tsx` hay `<frameId>-tablet.tsx`). Mỗi màn hình là một đơn vị mã nguồn thống nhất, duy nhất và đáp ứng trọn vẹn cả 3 thiết bị.
 10. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
 11. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.

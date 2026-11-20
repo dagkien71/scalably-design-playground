@@ -52,9 +52,10 @@ export function detectBriefTarget(
     }
 
     // 3. Look for referencePageId in latest prompt
-    if (latest?.referencePageId) {
+    const latestRefPage = (latest as any)?.referencePageId
+    if (latestRefPage) {
       const match = allLabFrames.find(
-        (f) => f.id === latest.referencePageId || f.referencePageId === latest.referencePageId
+        (f) => f.id === latestRefPage || f.referencePageId === latestRefPage
       )
       if (match) {
         return {
