@@ -41,6 +41,12 @@ import {
   LAB_STATUS_CHANGED,
   fetchLabStatus
 } from '../design-lab/generating'
+import {
+  getActiveTargetSlot,
+  setActiveTargetSlotId,
+  LAB_SLOTS_CHANGED,
+  type ArtboardSlot
+} from '../design-lab/slots'
 import type { StudioMode } from '../components/FastPageNavigator'
 import './brief.css'
 
@@ -234,6 +240,20 @@ export function BriefTray({
     itemCount,
     savedAt
   } = useBrief()
+
+  const [activeTargetSlot, setActiveTargetSlot] = useState<ArtboardSlot | null>(() => getActiveTargetSlot())
+
+  useEffect(() => {
+    const sync = () => setActiveTargetSlot(getActiveTargetSlot())
+    window.addEventListener(LAB_SLOTS_CHANGED, sync)
+    return () => window.removeEventListener(LAB_SLOTS_CHANGED, sync)
+  }, [])
+
+  useEffect(() => {
+    const handleOpen = () => setOpen(true)
+    window.addEventListener('scalably-open-brief', handleOpen)
+    return () => window.removeEventListener('scalably-open-brief', handleOpen)
+  }, [setOpen])
 
   const [copied, setCopied] = useState(false)
   const [runningAI, setRunningAI] = useState(false)
@@ -552,6 +572,25 @@ export function BriefTray({
           <X className="w-4 h-4" />
         </button>
       </header>
+
+      {activeTargetSlot && (
+        <div className="mx-4 mt-2.5 mb-1 px-3 py-2 rounded-xl bg-[#E1EAF8] border border-[#36499B]/30 flex items-center justify-between text-[12px] text-[#36499B]">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-3.5 h-3.5 flex-shrink-0 text-[#36499B]" />
+            <span className="truncate">
+              Target: <strong>{activeTargetSlot.title}</strong> ({activeTargetSlot.width}×{activeTargetSlot.height})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTargetSlotId(null)}
+            className="p-1 rounded hover:bg-black/5 text-[#36499B] transition flex-shrink-0"
+            title="Detach target slot"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       <div className="brief-tray-scroll">
         <BriefSection

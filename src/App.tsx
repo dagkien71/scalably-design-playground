@@ -18,8 +18,9 @@ import {
   loadGeneratingSessions,
   writeLabStatus
 } from './design-lab/generating'
-import { LAB_FRAMES_CHANGED } from './design-lab/frameMeta'
-import { layoutBoardArtboards, pinArtboardSwap } from './design-lab/boardLayout'
+import { LAB_FRAMES_CHANGED, setFrameDimensions } from './design-lab/frameMeta'
+import { layoutBoardArtboards, pinArtboardPosition, pinArtboardSwap } from './design-lab/boardLayout'
+import { consumeActiveTargetSlot, getActiveTargetSlot } from './design-lab/slots'
 import { detectBriefTarget } from './design-lab/briefTarget'
 import {
   applyFlowConnectorsFromStatus,
@@ -546,6 +547,13 @@ export function App() {
   }
 
   const prepareLabForBrief = (frameId: string) => {
+    const activeSlot = getActiveTargetSlot()
+    if (activeSlot) {
+      pinArtboardPosition(frameId, activeSlot.x, activeSlot.y)
+      if (activeSlot.width && activeSlot.height) {
+        setFrameDimensions(frameId, { width: activeSlot.width, height: activeSlot.height })
+      }
+    }
     bumpForks((n) => n + 1)
     goLabFrame(frameId)
   }
@@ -660,6 +668,13 @@ export function App() {
             group: target.group,
             isNewGroup: target.isNewGroup
           })
+          const activeSlot = consumeActiveTargetSlot()
+          if (activeSlot && pack[0]) {
+            pinArtboardPosition(pack[0].id, activeSlot.x, activeSlot.y)
+            if (activeSlot.width && activeSlot.height) {
+              setFrameDimensions(pack[0].id, { width: activeSlot.width, height: activeSlot.height })
+            }
+          }
           bumpForks((n) => n + 1)
           goLabFrame(pack[0].id)
           if (latest?.id && (latest.status === 'queued' || latest.status === 'pending')) {

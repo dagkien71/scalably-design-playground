@@ -10,9 +10,20 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Spline, Trash2, ZoomIn } from 'lucide-react'
+import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Spline, SquareDashed, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
+import { ArtboardSlotCard } from './ArtboardSlotCard'
+import {
+  addArtboardSlot,
+  getActiveTargetSlotId,
+  loadArtboardSlots,
+  removeArtboardSlot,
+  setActiveTargetSlotId,
+  updateArtboardSlot,
+  LAB_SLOTS_CHANGED,
+  type ArtboardSlot
+} from './slots'
 import { CommentOverlay } from './CommentLayer'
 import { ConnectPickLayer } from './ConnectPickLayer'
 import {
@@ -54,7 +65,7 @@ import type { CommentAnchor, CommentAuthor, LabComment } from './comments'
 import type { LabProfile } from './profile'
 import type { LabFrame, LabFrameId } from './types'
 
-type BoardTool = 'select' | 'pan' | 'zoom' | 'connect'
+type BoardTool = 'select' | 'pan' | 'zoom' | 'connect' | 'slot'
 
 /** Zoom out to ~5% so many artboards fit; up to 200% for detail. */
 export const BOARD_ZOOM_MIN = 5
@@ -262,6 +273,99 @@ export function BoardCanvas({
     [labFrames, displayLayouts, customSectionNames]
   )
 
+  const [slots, setSlots] = useState<ArtboardSlot[]>(() => loadArtboardSlots())
+  const [activeTargetSlotId, setActiveTargetSlotIdState] = useState<string | null>(() => getActiveTargetSlotId())
+  const [slotMove, setSlotMove] = useState<{
+    id: string
+    originX: number
+    originY: number
+    startClientX: number
+    startClientY: number
+    dx: number
+    dy: number
+  } | null>(null)
+  const slotMoveRef = useRef(slotMove)
+  slotMoveRef.current = slotMove
+
+  useEffect(() => {
+    const sync = () => {
+      setSlots(loadArtboardSlots())
+      setActiveTargetSlotIdState(getActiveTargetSlotId())
+    }
+    window.addEventListener(LAB_SLOTS_CHANGED, sync)
+    return () => window.removeEventListener(LAB_SLOTS_CHANGED, sync)
+  }, [])
+
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      const isTyping = !!(e.target as HTMLElement | null)?.closest?.('input,textarea,[contenteditable]')
+      if (isTyping) return
+      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setTool((t) => (t === 'slot' ? 'select' : 'slot'))
+      }
+      if (e.key === 'v' || e.key === 'V') {
+        setTool('select')
+      }
+      if (e.key === 'Escape') {
+        setTool('select')
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKey)
+    return () => window.removeEventListener('keydown', handleGlobalKey)
+  }, [])
+
+  const beginSlotMove = useCallback((e: ReactPointerEvent, slotId: string) => {
+    const s = slots.find((sl) => sl.id === slotId)
+    if (!s) return
+    e.preventDefault()
+    e.stopPropagation()
+    const nextMove = {
+      id: slotId,
+      originX: s.x,
+      originY: s.y,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      dx: 0,
+      dy: 0
+    }
+    slotMoveRef.current = nextMove
+    setSlotMove(nextMove)
+
+    const onWinMove = (ev: PointerEvent) => {
+      if (!slotMoveRef.current) return
+      const sScale = zoomRef.current / 100
+      const dx = (ev.clientX - slotMoveRef.current.startClientX) / sScale
+      const dy = (ev.clientY - slotMoveRef.current.startClientY) / sScale
+      const updated = { ...slotMoveRef.current, dx, dy }
+      slotMoveRef.current = updated
+      setSlotMove(updated)
+    }
+
+    const onWinUp = () => {
+      window.removeEventListener('pointermove', onWinMove)
+      window.removeEventListener('pointerup', onWinUp)
+      window.removeEventListener('pointercancel', onWinUp)
+      const cur = slotMoveRef.current
+      if (cur && (Math.abs(cur.dx) > 2 || Math.abs(cur.dy) > 2)) {
+        updateArtboardSlot(cur.id, {
+          x: Math.round(cur.originX + cur.dx),
+          y: Math.round(cur.originY + cur.dy)
+        })
+      }
+      slotMoveRef.current = null
+      setSlotMove(null)
+    }
+
+    window.addEventListener('pointermove', onWinMove)
+    window.addEventListener('pointerup', onWinUp)
+    window.addEventListener('pointercancel', onWinUp)
+  }, [slots])
+
+  const handleOpenBriefForSlot = useCallback((slot: ArtboardSlot) => {
+    setActiveTargetSlotId(slot.id)
+    window.dispatchEvent(new CustomEvent('scalably-open-brief', { detail: { slotId: slot.id } }))
+  }, [])
+
   useEffect(() => {
     const sync = () => setConnectors(loadFlowConnectors())
     window.addEventListener(LAB_CONNECTORS_CHANGED, sync)
@@ -390,6 +494,14 @@ export function BoardCanvas({
     const isTyping = !!(e.target as HTMLElement | null)?.closest?.('input,textarea,[contenteditable]')
     if (isTyping) return
 
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      setTool((t) => (t === 'slot' ? 'select' : 'slot'))
+    }
+    if (e.key === 'v' || e.key === 'V') {
+      setTool('select')
+    }
+
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault()
       setSpaceHeld(true)
@@ -403,6 +515,7 @@ export function BoardCanvas({
       setSelectedConnectorId(null)
     }
     if (e.key === 'Escape') {
+      setTool('select')
       setConnectFrom(null)
       setConnectCursor(null)
       setSelectedConnectorId(null)
@@ -653,7 +766,27 @@ export function BoardCanvas({
 
     const middle = e.button === 1
     const onFrame = !!t?.closest?.('.design-lab-root') || !!t?.closest?.('[data-board-artboard="1"]')
+    const onSlot = !!t?.closest?.('[data-artboard-slot="1"]')
     const toolNow = toolRef.current
+
+    if (toolNow === 'slot' && e.button === 0 && !spaceHeld && !e.altKey) {
+      if (!onSlot && !onFrame) {
+        const world = clientToWorld(e.clientX, e.clientY)
+        const newSlot: ArtboardSlot = {
+          id: `slot-${Date.now()}`,
+          title: `Slot #${slots.length + 1}`,
+          x: Math.round(world.x - 640),
+          y: Math.round(world.y - 100),
+          width: 1280,
+          height: 800,
+          preset: 'desktop',
+          createdAt: new Date().toISOString()
+        }
+        addArtboardSlot(newSlot)
+        setTool('select')
+      }
+      return
+    }
 
     if (toolNow === 'connect' && e.button === 0 && !spaceHeld && !e.altKey) {
       if (!onFrame) {
@@ -670,7 +803,7 @@ export function BoardCanvas({
       (spaceHeld ||
         e.altKey ||
         toolNow === 'pan' ||
-        (toolNow === 'select' && !onFrame))
+        (toolNow === 'select' && !onFrame && !onSlot))
 
     if (!middle && !leftPan) return
     e.preventDefault()
@@ -768,16 +901,16 @@ export function BoardCanvas({
       ref={viewportRef}
       tabIndex={0}
       className={`board-viewport relative w-full h-full min-h-0 overflow-hidden outline-none ${
-        frameMove
+        frameMove || slotMove
           ? 'cursor-grabbing'
           : tool === 'zoom'
             ? 'cursor-zoom-in'
-            : tool === 'connect'
+            : tool === 'connect' || tool === 'slot'
               ? 'cursor-crosshair'
               : spaceHeld || tool === 'pan' || panning
                 ? 'cursor-grab'
                 : 'cursor-default'
-      } ${panning || frameMove?.moved ? 'cursor-grabbing' : ''}`}
+      } ${panning || frameMove?.moved || slotMove ? 'cursor-grabbing' : ''}`}
       style={{
         backgroundColor: 'var(--chrome-bg)',
         backgroundImage:
@@ -786,11 +919,11 @@ export function BoardCanvas({
         backgroundPosition: `${pan.x}px ${pan.y}px`,
         // Pan / Space / active drag — block browser text selection sticking
         userSelect:
-          tool === 'pan' || tool === 'connect' || spaceHeld || panning || frameMove
+          tool === 'pan' || tool === 'connect' || tool === 'slot' || spaceHeld || panning || frameMove || slotMove
             ? 'none'
             : undefined,
         WebkitUserSelect:
-          tool === 'pan' || tool === 'connect' || spaceHeld || panning || frameMove
+          tool === 'pan' || tool === 'connect' || tool === 'slot' || spaceHeld || panning || frameMove || slotMove
             ? 'none'
             : undefined
       }}
@@ -1020,6 +1153,24 @@ export function BoardCanvas({
           )
         })}
 
+        {/* Empty Artboard Slots placed on Canvas */}
+        {slots.map((s) => {
+          const displaySlot =
+            slotMove && slotMove.id === s.id
+              ? { ...s, x: slotMove.originX + slotMove.dx, y: slotMove.originY + slotMove.dy }
+              : s
+          return (
+            <ArtboardSlotCard
+              key={s.id}
+              slot={displaySlot}
+              isActiveTarget={activeTargetSlotId === s.id}
+              onDelete={removeArtboardSlot}
+              onMovePointerDown={beginSlotMove}
+              onOpenBrief={handleOpenBriefForSlot}
+            />
+          )
+        })}
+
         {/* Remote collaborative cursors on canvas */}
         {presence?.peers.map((peer) => {
           if (peer.worldX == null || peer.worldY == null) return null
@@ -1093,6 +1244,20 @@ export function BoardCanvas({
           <button
             type="button"
             role="tab"
+            aria-selected={tool === 'slot'}
+            onClick={() => setTool((t) => (t === 'slot' ? 'select' : 'slot'))}
+            className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+              tool === 'slot' ? 'is-active bg-[#36499B] text-white shadow-sm' : ''
+            }`}
+            title="Add empty Slot container on canvas (Shortcut: F). Click anywhere on canvas to drop"
+          >
+            <SquareDashed className="w-3.5 h-3.5" />
+            + Add Slot
+            <kbd className="text-[9px] px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono">F</kbd>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tool === 'connect'}
             onClick={() => {
               if (!connectorsVisible) {
@@ -1152,6 +1317,14 @@ export function BoardCanvas({
             {connectFrom
               ? `Target: click element in another screen${connectFrom.hint ? ` ← ${connectFrom.hint}` : ''}`
               : 'Source: click element inside screen'}
+          </span>
+        ) : null}
+        {tool === 'slot' ? (
+          <span
+            className="lab-chrome-float h-8 px-3 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5 text-[#36499B] bg-[#E1EAF8] border border-[#36499B]/30 animate-pulse"
+          >
+            <SquareDashed className="w-3.5 h-3.5" />
+            Click anywhere on canvas to drop Slot container (Esc to cancel)
           </span>
         ) : null}
         <div className="lab-chrome-float flex items-center gap-0.5 p-0.5 rounded-lg">
