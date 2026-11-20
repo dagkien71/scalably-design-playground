@@ -100,10 +100,10 @@ export function ArtboardLabelBar({
           />
         ) : (
           <span
-            className="min-w-0 text-left text-[11px] truncate rounded px-0.5 -mx-0.5"
+            className="min-w-0 text-left text-[11px] truncate rounded px-0.5 -mx-0.5 transition-colors"
             style={{
-              color: selected ? 'var(--chrome-text)' : 'var(--chrome-text-3)',
-              fontWeight: selected ? 600 : 400
+              color: selected ? 'var(--chrome-text)' : 'var(--chrome-text-2)',
+              fontWeight: selected ? 600 : 500
             }}
             title="Drag to reposition · Double-click to rename"
             onDoubleClick={(e) => {

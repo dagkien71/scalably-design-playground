@@ -1,7 +1,7 @@
 import type { DesignBrief, BriefFrameItem, BriefPageItem } from '../brief/types'
 import { getAllLabFrames } from './registry'
 import { getFrameGroupKey } from './boardLayout'
-import type { PromptLatestHead } from '../brief/promptHistory'
+import type { PromptHistoryEntry } from '../brief/promptHistory'
 
 export interface BriefTargetResult {
   isExistingRedesign: boolean
@@ -16,7 +16,7 @@ export interface BriefTargetResult {
  */
 export function detectBriefTarget(
   brief: DesignBrief,
-  latest?: PromptLatestHead | null
+  latest?: PromptHistoryEntry | null
 ): BriefTargetResult {
   const allLabFrames = getAllLabFrames({ includeRevealTargets: true })
 

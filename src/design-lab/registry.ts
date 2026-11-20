@@ -43,7 +43,7 @@ import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
 import { loadFrameMeta, resolveSourceFrameId } from './frameMeta'
-import { loadGeneratingSessions } from './generating'
+import { loadGeneratingSessions, type GeneratingSession } from './generating'
 
 /**
  * Static design frames.

@@ -806,7 +806,7 @@ export function BoardCanvas({
           const badgeClass = isComp
             ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
             : isFlow
-              ? 'bg-blue-50 dark:bg-blue-950/80 text-[#36499B] dark:text-blue-300 border-blue-200 dark:border-blue-800'
+              ? 'bg-[#E1EAF8] dark:bg-blue-950/80 text-[#36499B] dark:text-blue-300 border-[#36499B]/30 dark:border-blue-800'
               : isRedesign
                 ? 'bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
                 : isFork
@@ -874,12 +874,19 @@ export function BoardCanvas({
                         }}
                         onBlur={() => commitSectionRename(sec.id, editingSectionTitle)}
                         placeholder="Section name..."
-                        className="px-2 py-0.5 text-base sm:text-lg font-semibold rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-2 border-indigo-500 outline-none min-w-[220px]"
+                        className="px-2 py-0.5 text-base sm:text-lg font-semibold rounded-lg border-2 border-[#36499B] outline-none min-w-[220px]"
+                        style={{
+                          background: 'var(--chrome-surface, #ffffff)',
+                          color: 'var(--chrome-text, #0f172a)'
+                        }}
                         autoFocus
                       />
                     </form>
                   ) : (
-                    <span className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 tracking-tight whitespace-nowrap group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <span
+                      className="text-base sm:text-lg font-semibold tracking-tight whitespace-nowrap group-hover:text-[#36499B] dark:group-hover:text-blue-400 transition-colors"
+                      style={{ color: 'var(--chrome-text, #0f172a)' }}
+                    >
                       {sec.title}
                     </span>
                   )}
@@ -892,7 +899,8 @@ export function BoardCanvas({
 
                   {editingSectionId !== sec.id && (
                     <span
-                      className="opacity-0 group-hover:opacity-60 transition-opacity text-slate-400 ml-0.5"
+                      className="opacity-0 group-hover:opacity-60 transition-opacity ml-0.5"
+                      style={{ color: 'var(--chrome-text-3)' }}
                       title="Double-click to rename"
                     >
                       <Pencil className="w-3.5 h-3.5 inline" />
