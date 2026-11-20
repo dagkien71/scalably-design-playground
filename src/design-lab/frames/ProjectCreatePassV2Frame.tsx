@@ -256,60 +256,72 @@ export default function ProjectCreatePassV2Frame() {
                 <span className="text-[10px] text-[#777E90]">Scale: 100%</span>
               </div>
 
-              {/* Card Container */}
-              <div className="w-full bg-gradient-to-br from-slate-900 via-[#1E293B] to-[#0F172A] rounded-2xl p-6 text-white shadow-xl border border-slate-800 relative overflow-hidden group">
-                {/* Holographic Sheen Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-60 pointer-events-none group-hover:opacity-100 transition-opacity" />
+              {/* Card Container — Redesigned Scalably Light & Royal Blue Brand Pass (No Black) */}
+              <div className="w-full bg-white rounded-2xl p-6 text-[#232323] shadow-lg border-2 border-[#36499B]/20 relative overflow-hidden group hover:border-[#36499B]/50 transition-all">
+                {/* Subtle Brand Ambient Sheen */}
+                <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-[#E1EAF8]/70 blur-2xl pointer-events-none" />
+                <div className="absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-[#2772F0]/10 blur-xl pointer-events-none" />
 
+                {/* Card Top Row */}
                 <div className="flex items-start justify-between relative z-10">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#36499B] flex items-center justify-center font-bold text-xs text-white">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#36499B] flex items-center justify-center font-bold text-xs text-white shadow-xs">
                       SC
                     </div>
                     <div>
-                      <span className="text-[10px] tracking-widest uppercase opacity-70 block font-mono">
+                      <span className="text-[10px] tracking-widest uppercase font-mono text-[#36499B] font-semibold block">
                         SCALABLY PASSPORT
                       </span>
-                      <span className="text-xs font-semibold">Community Edition</span>
+                      <span className="text-xs font-medium text-[#777E90]">
+                        {isJa ? '公式コミュニティ発行パス' : 'Verified Community Pass'}
+                      </span>
                     </div>
                   </div>
 
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs ${
                       tier === 'VIP'
-                        ? 'bg-[#36499B] text-white ring-1 ring-blue-400'
+                        ? 'bg-[#36499B] text-white ring-2 ring-[#36499B]/20'
                         : tier === 'Gold'
-                          ? 'bg-amber-500 text-black font-semibold'
-                          : 'bg-slate-700 text-slate-200'
+                          ? 'bg-amber-500 text-white font-medium'
+                          : 'bg-[#F2F6FC] text-[#36499B] border border-[#E6E8EC]'
                     }`}
                   >
                     {tier} PASS
                   </span>
                 </div>
 
-                <div className="my-8 relative z-10 space-y-1">
-                  <span className="text-[10px] text-slate-400 block font-mono">TOKEN SPECIFICATION</span>
-                  <h3 className="text-xl font-bold tracking-tight text-white leading-tight">
-                    {passTitle || 'Pass Title Preview'}
+                {/* Middle Content */}
+                <div className="my-6 relative z-10 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[#777E90] font-mono uppercase tracking-wider">
+                    <DigitalCardIcon className="w-3.5 h-3.5 text-[#36499B]" />
+                    <span>TOKEN SPECIFICATION · GENESIS</span>
+                  </div>
+                  <h3 className="text-[20px] font-semibold tracking-tight text-[#232323] leading-snug">
+                    {passTitle || (isJa ? 'パスのタイトル' : 'Genesis Founder Access Pass')}
                   </h3>
-                  <div className="flex items-baseline gap-2 pt-2">
-                    <span className="text-2xl font-extrabold text-[#38BDF8]">¥{priceJpy || '0'}</span>
-                    <span className="text-xs text-slate-400 font-mono">/ {priceCrypto}</span>
+                  <div className="flex items-baseline gap-2 pt-1.5">
+                    <span className="text-[24px] font-bold text-[#36499B]">¥{priceJpy || '0'}</span>
+                    <span className="text-xs text-[#777E90] font-mono">/ {priceCrypto || '0.00 ETH'}</span>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300 relative z-10">
+                {/* Card Specs Bottom Matrix */}
+                <div className="pt-4 border-t border-[#E6E8EC] grid grid-cols-3 gap-2 text-[11px] relative z-10 bg-[#F8FAFF] -mx-6 -mb-6 px-6 py-4">
                   <div>
-                    <span className="text-[9px] text-slate-400 block uppercase font-mono">MAX SUPPLY</span>
-                    <span className="font-semibold text-white">{supply || '0'} EDITIONS</span>
+                    <span className="text-[9px] text-[#777E90] block uppercase font-mono font-medium">MAX SUPPLY</span>
+                    <span className="font-semibold text-[#232323]">{supply || '0'} EDITIONS</span>
                   </div>
                   <div>
-                    <span className="text-[9px] text-slate-400 block uppercase font-mono">ROYALTY</span>
-                    <span className="font-semibold text-white">{royalty}% CREATOR</span>
+                    <span className="text-[9px] text-[#777E90] block uppercase font-mono font-medium">ROYALTY</span>
+                    <span className="font-semibold text-[#232323]">{royalty}% CREATOR</span>
                   </div>
                   <div>
-                    <span className="text-[9px] text-slate-400 block uppercase font-mono">STATUS</span>
-                    <span className="font-semibold text-emerald-400">READY</span>
+                    <span className="text-[9px] text-[#777E90] block uppercase font-mono font-medium">STATUS</span>
+                    <span className="font-semibold text-[#22BC4D] flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D] animate-pulse" />
+                      READY
+                    </span>
                   </div>
                 </div>
               </div>
