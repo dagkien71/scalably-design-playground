@@ -10,7 +10,6 @@ import {
   StarIcon,
   MessageIcon,
   ArrowRightIcon,
-  ArrowLeftIcon,
   CheckIcon,
   CloseIcon,
   FlagEnIcon,
@@ -310,14 +309,6 @@ export default function CommunityReviewV2Frame() {
     return () => clearInterval(timer)
   }, [isPaused])
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)
-  }
-
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-  }
-
   // Write review form state
   const [formCategory, setFormCategory] = useState<'passes' | 'products' | 'services'>('passes')
   const [formTargetId, setFormTargetId] = useState(REVIEW_ITEMS[0].id)
@@ -527,25 +518,6 @@ export default function CommunityReviewV2Frame() {
                         title={s.titleEn}
                       />
                     ))}
-                  </div>
-
-                  <div className="flex items-center gap-1 pl-2">
-                    <Button
-                      variant="secondary"
-                      onClick={prevSlide}
-                      className="!w-8 !h-8 !p-0 !rounded-full !bg-white/15 hover:!bg-white/30 !text-white !border-white/20 flex items-center justify-center backdrop-blur-md"
-                      title="Previous Slide"
-                    >
-                      <ArrowLeftIcon className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={nextSlide}
-                      className="!w-8 !h-8 !p-0 !rounded-full !bg-white/15 hover:!bg-white/30 !text-white !border-white/20 flex items-center justify-center backdrop-blur-md"
-                      title="Next Slide"
-                    >
-                      <ArrowRightIcon className="w-3.5 h-3.5" />
-                    </Button>
                   </div>
                 </div>
               </div>

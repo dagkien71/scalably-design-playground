@@ -947,7 +947,22 @@ export function BriefTray({
             ) : null}
           </div>
           {ordered.length === 0 ? (
-            <p className="brief-empty">Nothing collected yet</p>
+            <p
+              className="brief-empty"
+              style={{
+                backgroundColor: '#F8FAFF',
+                color: '#485066',
+                border: '1px dashed #C9D2E3',
+                padding: '12px',
+                borderRadius: '10px',
+                fontSize: '12px',
+                textAlign: 'center',
+                margin: 0,
+                display: 'block'
+              }}
+            >
+              Nothing collected yet
+            </p>
           ) : (
             <div className="brief-collected">
               {groupedCollected.map((group) => (
