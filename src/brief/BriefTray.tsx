@@ -264,11 +264,31 @@ export function BriefTray({
       list.push(item)
       map.set(item.kind, list)
     }
-    return KIND_ORDER.filter((k) => map.has(k)).map((kind) => ({
-      kind,
-      label: KIND_LABEL[kind],
-      items: map.get(kind)!
-    }))
+    const allKinds: BriefItem['kind'][] = [
+      'page',
+      'frame',
+      'color',
+      'component',
+      'image',
+      'token',
+      'goal',
+      'link',
+      'note'
+    ]
+    const seen = new Set<BriefItem['kind']>()
+    const result: { kind: BriefItem['kind']; label: string; items: BriefItem[] }[] = []
+    for (const k of allKinds) {
+      if (map.has(k)) {
+        seen.add(k)
+        result.push({ kind: k, label: KIND_LABEL[k] || k, items: map.get(k)! })
+      }
+    }
+    for (const [k, items] of map.entries()) {
+      if (!seen.has(k)) {
+        result.push({ kind: k, label: KIND_LABEL[k] || k, items })
+      }
+    }
+    return result
   }, [ordered])
 
   const selectedComponents = useMemo(() => {
@@ -1005,10 +1025,40 @@ export function BriefTray({
             </p>
             <p className="brief-confirm-body">Cannot undo.</p>
             <div className="brief-confirm-actions">
-              <button type="button" className="brief-secondary" onClick={() => setConfirmClear(false)}>
+              <button
+                type="button"
+                className="brief-secondary"
+                style={{
+                  backgroundColor: '#f4f5f6',
+                  color: '#485066',
+                  border: '1px solid #e6e8ec',
+                  height: 36,
+                  padding: '0 14px',
+                  borderRadius: 10,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  cursor: 'pointer'
+                }}
+                onClick={() => setConfirmClear(false)}
+              >
                 Cancel
               </button>
-              <button type="button" className="brief-danger" onClick={confirmClearAll}>
+              <button
+                type="button"
+                className="brief-danger"
+                style={{
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  border: '1px solid #dc2626',
+                  height: 36,
+                  padding: '0 14px',
+                  borderRadius: 10,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+                onClick={confirmClearAll}
+              >
                 Clear all
               </button>
             </div>
