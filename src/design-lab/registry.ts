@@ -43,6 +43,7 @@ import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import ScalablyHomepageFrame from './frames/ScalablyHomepageFrame'
 import ScalablyHomepageMobileFrame from './frames/ScalablyHomepageMobileFrame'
+import ScalablyHomepageTabletFrame from './frames/ScalablyHomepageTabletFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -337,6 +338,15 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'redesigns',
     notes: 'Mobile-first dedicated composition (~390px): Top status simulation, compact header with language toggle, 2x2 live metrics grid, horizontal feature tabs, mobile ecosystem cards, trust verification, and sticky bottom action dock',
     Component: ScalablyHomepageMobileFrame
+  },
+  {
+    id: 'scalably-homepage-tablet',
+    title: 'Scalably Homepage · Tablet (~768px)',
+    shortLabel: 'Homepage Tablet',
+    version: 'v1',
+    group: 'redesigns',
+    notes: 'Tablet dedicated composition (~768px): 2-column project cards, 2x2 metrics grid, tablet header with language toggle, and compact touch-friendly actions',
+    Component: ScalablyHomepageTabletFrame
   },
   {
     id: 'claim-pass-modal',

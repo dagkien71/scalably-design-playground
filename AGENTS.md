@@ -49,7 +49,17 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
      - **Vị trí Button & CTA**: Thay đổi cách bố trí nút hành động (Full-width stacked ở đáy vs Cặp nút side-by-side vs Cụm nút căn phải vs Action Dock gắn đáy phân chia tỷ lệ 65/35).
      - **Cấu trúc phân cấp thông tin**: Bản ưu tiên thị giác thẻ VIP (Visual-first), bản ưu tiên bảng dữ liệu on-chain (Data-first specs table), bản ưu tiên mở quà & chia sẻ mạng xã hội (Gamification & Social share).
 8. **Wire controls (`interactive`):** default **yes** — wire working controls (modal/form/pagination/search). Only if Brief says interactive is off, visual mock is enough.
-9. **Viewports:** Brief may list `desktop` / `mobile` / `tablet` (multi-select; default desktop + mobile). Cover **every** listed viewport — one responsive composition verified at Lab Size presets (~1280 / ~390 / ~768), and/or separate Lab artboards per width. Never ship desktop-only when mobile is listed.
+9. **Viewports (BẮT BUỘC TỰ ĐỘNG XUẤT ĐỦ CÁC BẢN DEVICE ĐƯỢC CHỌN - MULTI-DEVICE GENERATION RULE):**
+   - Brief hỗ trợ chọn nhiều viewports cùng lúc: `desktop` (~1280), `mobile` (~390), `tablet` (~768).
+   - **QUY TẮC CỨNG (ZERO-DEFECT RULE)**: Khi Brief có chọn `desktop` VÀ `mobile` (hoặc `tablet`):
+     - AI **BẮT BUỘC PHẢI TỰ ĐỘNG TẠO VÀ XUẤT ĐỦ TẤT CẢ CÁC BẢN FRAME TƯƠNG ỨNG** ngay trong cùng một lượt chạy:
+       - Bản Desktop: `<frameId>` (width: 1280px)
+       - Bản Mobile: `<frameId>-mobile` (width: 390px, bố cục dọc, touch-friendly, bottom dock)
+       - Bản Tablet: `<frameId>-tablet` (width: 768px, bố cục 2 cột gọn gàng)
+     - Đăng ký toàn bộ các frame này vào `registry.ts` và trả về danh sách đầy đủ trong `LAB_STATUS.json`:
+       `{ "status": "ready", "frameId": "<frameId>", "frameIds": ["<frameId>", "<frameId>-mobile", "<frameId>-tablet"] }`
+     - **TUYỆT ĐỐI KHÔNG BAO GIỜ** chỉ tạo mỗi bản Desktop rồi bắt người dùng phải chat yêu cầu thêm bản mobile hay tablet.
+     - Board Canvas tự động nhận diện và hiển thị các artboards theo đúng tỷ lệ thật (390px dạng dọc, 768px dạng tablet, 1280px dạng desktop).
 10. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
 11. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
 12. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.

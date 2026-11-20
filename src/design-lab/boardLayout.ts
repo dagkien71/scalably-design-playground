@@ -200,6 +200,42 @@ function getGroupMeta(
   }
 }
 
+/** Determine default layout dimensions based on frame device type or component role */
+export function getDefaultFrameDimensions(
+  f: LabFrame,
+  fallbackW: number,
+  fallbackH: number
+): { width: number; height: number } {
+  const id = f.id.toLowerCase()
+  const title = (f.title || '').toLowerCase()
+  const gKey = getFrameGroupKey(f)
+
+  // 1. Mobile devices (~390px)
+  if (id.includes('mobile') || title.includes('mobile') || title.includes('~390')) {
+    return { width: 390, height: 844 }
+  }
+
+  // 2. Tablet devices (~768px)
+  if (id.includes('tablet') || title.includes('tablet') || title.includes('~768')) {
+    return { width: 768, height: 960 }
+  }
+
+  // 3. UI Components, Popups, Modals (~480px - 520px)
+  if (
+    gKey === 'components' ||
+    gKey.startsWith('comp:') ||
+    id.includes('modal') ||
+    id.includes('popup') ||
+    title.includes('modal') ||
+    title.includes('popup')
+  ) {
+    return { width: 500, height: 680 }
+  }
+
+  // 4. Default Desktop Screen
+  return { width: fallbackW || 1280, height: fallbackH || BOARD_DEFAULT_HEIGHT }
+}
+
 /**
  * Place frames organized into distinct non-overlapping lanes:
  * - Lane 0: Standalone Screens & Page Redesigns (strictly packed left-to-right at top)
@@ -266,8 +302,9 @@ export function layoutBoardArtboards(
 
     for (const f of sorted) {
       const customDims = meta.dimensions?.[f.id]
-      const fWidth = customDims?.width ?? width
-      const fHeight = customDims?.height ?? effectiveHeight
+      const defaultDims = getDefaultFrameDimensions(f, width, effectiveHeight)
+      const fWidth = customDims?.width ?? defaultDims.width
+      const fHeight = customDims?.height ?? defaultDims.height
       if (fHeight > laneMaxH) laneMaxH = fHeight
 
       results.push({
