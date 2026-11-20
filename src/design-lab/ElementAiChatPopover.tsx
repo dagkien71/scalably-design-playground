@@ -17,7 +17,7 @@ interface Props {
   target: InspectedElement
   screen?: InspectScreen
   onClose: () => void
-  onPromptSent?: (prompt: string) => void
+  onPromptSent?: (prompt: string, promptId?: string) => void
 }
 
 interface AttachedImage {
@@ -268,6 +268,8 @@ export function ElementAiChatPopover({
       .filter(Boolean)
       .join('\n')
 
+    const promptId = `ph-${Date.now()}`
+
     // 1. Immediately copy to clipboard synchronously (while user click gesture is active)
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(fullPrompt).catch(() => null)
@@ -278,6 +280,7 @@ export function ElementAiChatPopover({
       window.dispatchEvent(
         new CustomEvent('scalably-element-run-ai', {
           detail: {
+            id: promptId,
             selector: target.selector,
             prompt: fullPrompt,
             screen: screen?.id
@@ -286,8 +289,8 @@ export function ElementAiChatPopover({
       )
     }
 
-    // 3. Immediately trigger item in-place loading state on target element!
-    onPromptSent?.(fullPrompt)
+    // 3. Immediately trigger item in-place loading state on target element (persists until agent reports done)!
+    onPromptSent?.(fullPrompt, promptId)
 
     try {
       // 4. Post directly to Vite /__run-ai endpoint to trigger Antigravity IDE CLI
@@ -295,6 +298,7 @@ export function ElementAiChatPopover({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: promptId,
           prompt: fullPrompt,
           intent: `Inspect Prompt: ${(userText || 'Element refinement').slice(0, 60)}`,
           images: images.map((i) => ({ name: i.name, dataUrl: i.dataUrl })),

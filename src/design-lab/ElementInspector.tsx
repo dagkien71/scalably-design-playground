@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 import { ElementAiChatPopover } from './ElementAiChatPopover'
+import { fetchLabStatus } from './generating'
+import { fetchPromptLatest } from '../brief/promptHistory'
 
 export interface InspectedElement {
   tag: string
@@ -73,7 +75,7 @@ function buildSelector(el: HTMLElement, path: string): string {
 }
 
 /** Scope selector to Lab screen so utility classes don't collide across frames. */
-export function buildScopedCopyText(selector: string, screen?: InspectScreen): string {
+function buildScopedCopyText(selector: string, screen?: InspectScreen): string {
   if (!screen?.id) return selector
   return `screen:${screen.id} (${screen.label}) › ${selector}`
 }
@@ -118,6 +120,7 @@ interface LoadingElement {
   rect: { top: number; left: number; width: number; height: number }
   tag: string
   startedAt: number
+  promptId?: string
   successRevealing?: boolean
 }
 
@@ -137,46 +140,67 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
     }
   }, [enabled])
 
-  // Listen for HMR updates or status ready to reveal new UI
+  // Listen strictly for Agent completion (PROMPT_LATEST status=done or LAB_STATUS status=ready)
   useEffect(() => {
     if (!loadingTarget) return
 
-    // 1. Observe DOM mutations in the frame (Vite Hot Reload / component update)
-    const observer = new MutationObserver(() => {
-      // If mutation occurs after at least 1000ms from dispatch, code was hot-reloaded
-      if (Date.now() - loadingTarget.startedAt > 1000) {
-        setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
-        window.setTimeout(() => {
-          setLoadingTarget(null)
-        }, 700)
+    let cancelled = false
+
+    const checkFinished = async () => {
+      if (cancelled) return
+      try {
+        const [latest, status] = await Promise.all([
+          fetchPromptLatest(),
+          fetchLabStatus()
+        ])
+        if (cancelled) return
+
+        // 1. Check if current prompt task was marked done by agent
+        const isPromptDone =
+          latest &&
+          (latest.id === loadingTarget.promptId || !loadingTarget.promptId) &&
+          latest.status === 'done'
+
+        // 2. Check if LAB_STATUS was published as ready after this prompt started
+        const isStatusReady =
+          status &&
+          status.status === 'ready' &&
+          status.updatedAt &&
+          new Date(status.updatedAt).getTime() >= loadingTarget.startedAt - 2000
+
+        if (isPromptDone || isStatusReady) {
+          // Agent explicitly confirmed DONE / READY!
+          setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
+          window.setTimeout(() => {
+            if (!cancelled) setLoadingTarget(null)
+          }, 900)
+        }
+      } catch (err) {
+        /* ignore polling errors */
       }
-    })
-
-    if (rootRef.current) {
-      observer.observe(rootRef.current, { childList: true, subtree: true, attributes: true })
     }
 
-    // 2. Listen to custom status events (when status ready)
-    const handleStatusReady = () => {
-      setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
-      window.setTimeout(() => {
-        setLoadingTarget(null)
-      }, 700)
+    // Active polling: check status every 1.2s while agent is working
+    const pollInterval = window.setInterval(checkFinished, 1200)
+
+    // Also trigger check whenever custom status events fire
+    const handleStatusEvent = () => {
+      void checkFinished()
     }
+    window.addEventListener('scalably-lab-status-changed', handleStatusEvent)
+    window.addEventListener('scalably-lab-frames-changed', handleStatusEvent)
 
-    window.addEventListener('scalably-lab-status-changed', handleStatusReady)
-    window.addEventListener('scalably-lab-frames-changed', handleStatusReady)
-
-    // 3. Fallback timeout (auto-clear after 90s)
+    // Safety fallback: 5 minutes timeout
     const timeout = window.setTimeout(() => {
-      setLoadingTarget(null)
-    }, 90000)
+      if (!cancelled) setLoadingTarget(null)
+    }, 300000)
 
     return () => {
-      observer.disconnect()
-      window.removeEventListener('scalably-lab-status-changed', handleStatusReady)
-      window.removeEventListener('scalably-lab-frames-changed', handleStatusReady)
+      cancelled = true
+      window.clearInterval(pollInterval)
       window.clearTimeout(timeout)
+      window.removeEventListener('scalably-lab-status-changed', handleStatusEvent)
+      window.removeEventListener('scalably-lab-frames-changed', handleStatusEvent)
     }
   }, [loadingTarget])
 
@@ -333,12 +357,13 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
           target={activeElement}
           screen={screen}
           onClose={() => setActiveElement(null)}
-          onPromptSent={() => {
+          onPromptSent={(_fullPrompt, promptId) => {
             setLoadingTarget({
               selector: activeElement.selector,
               rect: activeElement.rect,
               tag: activeElement.tag,
-              startedAt: Date.now()
+              startedAt: Date.now(),
+              promptId
             })
           }}
         />
