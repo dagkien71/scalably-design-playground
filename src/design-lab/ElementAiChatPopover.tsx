@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Send,
+  Sparkles,
   X
 } from 'lucide-react'
 import type { InspectedElement, InspectScreen } from './ElementInspector'
@@ -229,8 +230,11 @@ export function ElementAiChatPopover({
   }
 
   const handleSend = async () => {
-    const text = prompt.trim()
-    if ((!text && images.length === 0) || status === 'sending') return
+    if (status === 'sending') return
+
+    const userText = prompt.trim()
+    const defaultInstruction = 'Refine, restyle and optimize this element following Scalably tokens and original parity.'
+    const instruction = userText || (images.length > 0 ? 'See attached reference image(s) for design instructions.' : defaultInstruction)
 
     setStatus('sending')
     setErrorMessage(null)
@@ -245,35 +249,49 @@ export function ElementAiChatPopover({
       images.length > 0 ? `- **Attached Images**: ${images.length} reference image(s) provided` : '',
       '',
       '## Designer Instruction:',
-      text || (images.length > 0 ? 'See attached reference image(s) for design instructions.' : ''),
+      instruction,
       '',
       'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
     ]
       .filter(Boolean)
       .join('\n')
 
-    // Immediately trigger item in-place loading state and close popover
+    // 1. Immediately copy to clipboard synchronously (while user click gesture is active)
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(fullPrompt).catch(() => null)
+    }
+
+    // 2. Dispatch custom event for immediate UI reaction / toast
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('scalably-element-run-ai', {
+          detail: {
+            selector: target.selector,
+            prompt: fullPrompt,
+            screen: screen?.id
+          }
+        })
+      )
+    }
+
+    // 3. Immediately trigger item in-place loading state and close popover
     onPromptSent?.(fullPrompt)
     onClose()
 
     try {
-      // 1. Post directly to Vite /__run-ai endpoint to trigger Antigravity IDE CLI
+      // 4. Post directly to Vite /__run-ai endpoint to trigger Antigravity IDE CLI
       await fetch('/__run-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: fullPrompt,
-          intent: `Inspect Prompt: ${(text || 'Image reference').slice(0, 60)}`,
+          intent: `Inspect Prompt: ${(userText || 'Element refinement').slice(0, 60)}`,
           images: images.map((i) => ({ name: i.name, dataUrl: i.dataUrl })),
           scope: 'element'
         })
       })
-
-      // 2. Also copy to clipboard so designer has it ready in chat as well
-      await navigator.clipboard.writeText(fullPrompt).catch(() => null)
     } catch (err) {
-      // Fallback clipboard copy succeeded
-      await navigator.clipboard.writeText(fullPrompt).catch(() => null)
+      console.warn('[Run AI] fetch failed:', err)
     }
   }
 
@@ -466,28 +484,29 @@ export function ElementAiChatPopover({
           <button
             type="button"
             onClick={handleSend}
-            disabled={(!prompt.trim() && images.length === 0) || status === 'sending'}
-            className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${status === 'success'
-              ? 'bg-emerald-600 text-white'
-              : (!prompt.trim() && images.length === 0) || status === 'sending'
+            disabled={status === 'sending'}
+            className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+              status === 'success'
+                ? 'bg-emerald-600 text-white'
+                : status === 'sending'
                 ? 'bg-black/10 dark:bg-white/10 text-[var(--chrome-text-3)] cursor-not-allowed'
-                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs'
-              }`}
+                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs active:scale-95'
+            }`}
           >
             {status === 'sending' ? (
               <>
                 <Loader2 className="w-3 h-3 animate-spin" />
-                <span>Dispatching…</span>
+                <span>Running AI…</span>
               </>
             ) : status === 'success' ? (
               <>
                 <Check className="w-3 h-3" />
-                <span>Sent</span>
+                <span>Sent!</span>
               </>
             ) : (
               <>
-                <Send className="w-3 h-3" />
-                <span>Send to AI</span>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Run AI</span>
               </>
             )}
           </button>

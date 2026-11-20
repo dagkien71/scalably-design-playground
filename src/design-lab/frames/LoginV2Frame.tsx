@@ -4,7 +4,10 @@ import {
   Button,
   LoadingSpinner,
   Logo,
-  ScalablyUIProvider
+  ScalablyUIProvider,
+  LineIcon,
+  GoogleIcon,
+  DiscordIcon
 } from '@scalably/ui'
 import { Eye, EyeOff } from 'lucide-react'
 
@@ -315,19 +318,54 @@ export default function LoginV2Frame() {
               </div>
 
               <div className="mt-5 flex justify-center gap-5 pb-4">
-                {SOCIAL.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    title={s.label}
-                    aria-label={`Login with ${s.label}`}
-                    onClick={() => onSocial(s.label)}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-[12px] font-semibold text-white transition-opacity hover:opacity-80"
-                    style={{ background: s.tone }}
-                  >
-                    {s.label.slice(0, 1)}
-                  </button>
-                ))}
+                {/* LINE */}
+                <button
+                  type="button"
+                  title="LINE"
+                  aria-label="Login with LINE"
+                  onClick={() => onSocial('LINE')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 shadow-xs"
+                  style={{ background: '#06C755' }}
+                >
+                  <LineIcon className="w-5 h-5 text-white" />
+                </button>
+
+                {/* Apple */}
+                <button
+                  type="button"
+                  title="Apple"
+                  aria-label="Login with Apple"
+                  onClick={() => onSocial('Apple')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 shadow-xs"
+                  style={{ background: '#111111' }}
+                >
+                  <svg className="w-5 h-5 fill-white" viewBox="0 0 170 170">
+                    <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.7-3.04-7.58-7.71-11.65-14-4.88-7.5-8.87-16.14-11.97-25.91-3.1-9.78-4.65-19.34-4.65-28.69 0-14.12 3.69-25.54 11.08-34.27 7.39-8.72 16.51-13.16 27.36-13.31 4.58 0 9.78 1.25 15.6 3.76 5.82 2.5 9.78 3.82 11.88 3.93 1.91-.22 5.98-1.57 12.2-4.04 6.23-2.47 11.51-3.6 15.86-3.4 11.45.65 20.67 4.78 27.67 12.4-10.02 6.1-15 14.5-14.93 25.19.11 8.48 3.32 15.67 9.63 21.57 6.31 5.9 13.88 9.3 22.7 10.2-2.17 6.3-4.67 12.5-7.51 18.6zM119.22 31.84c0-7.39 2.61-14.24 7.83-20.55 5.22-6.31 11.63-10.29 19.23-11.95.87 7.07-1.31 14.02-6.53 20.85-5.22 6.84-11.88 10.74-19.98 11.71-.11-.06-.55-.06-.55-.06z" />
+                  </svg>
+                </button>
+
+                {/* Google */}
+                <button
+                  type="button"
+                  title="Google"
+                  aria-label="Login with Google"
+                  onClick={() => onSocial('Google')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white border border-[#E6E8EC] transition-transform hover:scale-105 active:scale-95 shadow-xs"
+                >
+                  <GoogleIcon className="w-5 h-5" />
+                </button>
+
+                {/* Discord */}
+                <button
+                  type="button"
+                  title="Discord"
+                  aria-label="Login with Discord"
+                  onClick={() => onSocial('Discord')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 shadow-xs"
+                  style={{ background: '#5865F2' }}
+                >
+                  <DiscordIcon className="w-5 h-5 text-white" />
+                </button>
               </div>
             </div>
           </section>

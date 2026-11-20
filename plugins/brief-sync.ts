@@ -459,15 +459,13 @@ export function briefSyncPlugin(): Plugin {
             const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
             writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })
 
-            // 3. Dispatch CLI trigger to Antigravity IDE
-            const result = await triggerAntigravityChat(body.prompt || '')
+            // 3. Dispatch CLI trigger to Antigravity IDE (non-blocking)
+            void triggerAntigravityChat(body.prompt || '')
 
             res.setHeader('Content-Type', 'application/json')
             res.end(
               JSON.stringify({
                 ok: true,
-                cliSuccess: result.ok,
-                message: result.message,
                 id: promptId,
                 generatingFrameId: reservedGenId
               })

@@ -1,17 +1,17 @@
 # Design Brief
 
 ## Intent
-làm flow đăng ký tài khoản scalably
+thiết kế cho tôi ba bản popup claim pass khác nhau
 
 ## Flow
-redesign-page: Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.
+ui-component: Component-only design: Focus EXCLUSIVELY on coding the requested UI component/popup itself. Do NOT code a full page, mock background, or fake dashboard around it. Render the component centered on a clean canvas with interactive states (open/close/variants). Register in registry.ts with group: "components".
 
 ## Options
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
 - viewports: **desktop** (~1280), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
 ## Base
-- lab `project-detail-v2` · Project Detail v2
+- lab `claim-pass-modal` · Claim Pass Popup
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
 - **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.
@@ -26,14 +26,14 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - Prefer listed `@scalably/ui` when Items name them.
 - Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.
 - No Reference base → new Lab frame; still anchor to related Scalably UI patterns.
-- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.
+- UI Component / Modal: Focus EXCLUSIVELY on coding the component/popup itself. Do NOT code a full page, mock background, or fake dashboard around it. Render the component directly in the center with interactive controls (open/close/variants).
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
 - Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
 - Viewports desktop + mobile: responsive layout that works at each listed width (verify in Lab Size presets).
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
 ## Done
-- UI visible in Lab; matches Intent + Base; patterns anchored to Scalably UI.
+- Isolated component/modal in Lab registered with group: 'components'; focused purely on the component (no fake surrounding page); interactive states working; matches Intent + Base.
 - Checked at listed viewports (desktop, mobile), not desktop-only.
 - Key controls demoable in Lab (not static-only chrome).
 - Do not clear Brief unless asked.

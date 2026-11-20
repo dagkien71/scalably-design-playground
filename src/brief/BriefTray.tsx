@@ -316,6 +316,11 @@ export function BriefTray({
       promptHistoryId
     })
 
+    // Immediately copy prompt to clipboard so user can paste anywhere if needed
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(prompt).catch(() => null)
+    }
+
     // Immediately trigger Lab view so user/designer sees the skeleton loading
     onPrepareLab?.(reservedGenId)
 
