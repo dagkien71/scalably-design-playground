@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import {
   Button,
   Badge,
@@ -10,6 +10,7 @@ import {
   StarIcon,
   MessageIcon,
   ArrowRightIcon,
+  ArrowLeftIcon,
   CheckIcon,
   CloseIcon,
   FlagEnIcon,
@@ -23,6 +24,66 @@ import {
   FilterIcon
 } from '@scalably/ui'
 import { LabModal } from '../labPortal'
+
+interface HeroSlide {
+  id: string
+  tagEn: string
+  tagJa: string
+  titleEn: string
+  titleJa: string
+  subtitleEn: string
+  subtitleJa: string
+  rating: number
+  reviewCount: number
+  imageUrl: string
+  ctaTextEn: string
+  ctaTextJa: string
+}
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 'slide-genesis',
+    tagEn: 'COMMUNITY PASS EXCLUSIVE',
+    tagJa: 'コミュニティパス限定',
+    titleEn: 'Genesis Founder Experience & On-Chain Review Hub',
+    titleJa: 'ジェネシス創設者パス & オンチェーン検証ハブ',
+    subtitleEn: 'Explore peer-verified member feedback across digital passes, single-origin roasts, and partner wellness checks.',
+    subtitleJa: 'デジタルメンバーシップパス、有機栽培コーヒー豆、提携クリニックの検証済みレビューを閲覧・投稿できます。',
+    rating: 4.9,
+    reviewCount: 29,
+    imageUrl: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?q=80&w=1200&auto=format&fit=crop',
+    ctaTextEn: 'Explore Passes',
+    ctaTextJa: 'パス一覧を見る'
+  },
+  {
+    id: 'slide-products',
+    tagEn: 'TOP RATED MERCHANDISE',
+    tagJa: '高評価グッズ・コーヒー豆',
+    titleEn: 'Pure Nature Organic Blend & Handcrafted Ceramic Dripper',
+    titleJa: 'Pure Nature 有機特選ブレンド & 日本職人製陶器ドリッパー',
+    subtitleEn: 'Rated 4.9/5 by 13 verified coffee lovers. Exclusive 10% discount for pass holders with instant on-chain verification.',
+    subtitleJa: 'コーヒー愛好家13名が星4.9と評価。コミュニティパス保有者は10%OFFで限定ストアから即時注文可能。',
+    rating: 4.9,
+    reviewCount: 13,
+    imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=1200&auto=format&fit=crop',
+    ctaTextEn: 'View Products',
+    ctaTextJa: '商品を見る'
+  },
+  {
+    id: 'slide-services',
+    tagEn: 'VERIFIED HEALTHCARE PARTNER',
+    tagJa: '公認ヘルスケアパートナー',
+    titleEn: 'VIGO MEDICAL Health Checkups & Wellness Consultations',
+    titleJa: 'VIGO MEDICAL 総合ウェルネス検診 & 提携クリニック優待',
+    subtitleEn: 'Exclusive 25% off comprehensive health checkups for token holders across Tokyo and Osaka clinic networks.',
+    subtitleJa: '東京・大阪の提携ネットワークにて、トークン保有者限定25%優待価格で提供されるプレミアム健康診断。',
+    rating: 4.8,
+    reviewCount: 4,
+    imageUrl: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=1200&auto=format&fit=crop',
+    ctaTextEn: 'View Partner Perks',
+    ctaTextJa: '提携特典を見る'
+  }
+]
 
 interface ReviewCardItem {
   id: string
@@ -237,6 +298,25 @@ export default function CommunityReviewV2Frame() {
   const [searchQuery, setSearchQuery] = useState('')
   const [writeModalOpen, setWriteModalOpen] = useState(false)
   const [submittedMessage, setSubmittedMessage] = useState(false)
+  const [currentSlide, setCurrentSlide] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+
+  // Auto-advance slideshow every 6s unless paused
+  useEffect(() => {
+    if (isPaused) return
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)
+    }, 6000)
+    return () => clearInterval(timer)
+  }, [isPaused])
+
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)
+  }
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+  }
 
   // Write review form state
   const [formCategory, setFormCategory] = useState<'passes' | 'products' | 'services'>('passes')
@@ -362,31 +442,129 @@ export default function CommunityReviewV2Frame() {
         </div>
       </header>
 
-      {/* 2. Hero Hub: Search & Quick Actions */}
+      {/* 2. Hero Hub: Large Cover Slideshow & Search Controls */}
       <section className="bg-white border-b border-[#E6E8EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B]">
-                  {lang === 'en' ? 'Verified Community Hub' : '公認コミュニティハブ'}
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D]" />
-                <span className="text-xs text-[#777E90]">
-                  {lang === 'en' ? '29 Total Reviews' : '累計 29 件のレビュー'}
-                </span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Large Hero Slideshow Carousel */}
+          <div
+            className="relative w-full rounded-2xl overflow-hidden mb-6 border border-[#E6E8EC] shadow-sm bg-slate-900 group"
+            style={{ minHeight: '320px' }}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+          >
+            {/* Background Image with smooth transition */}
+            <div
+              className="absolute inset-0 bg-cover bg-center transition-all duration-700 ease-in-out scale-100 group-hover:scale-105"
+              style={{
+                backgroundImage: `url('${HERO_SLIDES[currentSlide].imageUrl}')`
+              }}
+            />
+            {/* Dark gradient overlay for crisp text readability */}
+            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30" />
+
+            {/* Slide Content */}
+            <div className="relative z-10 p-6 sm:p-10 flex flex-col justify-between min-h-[320px] max-w-3xl">
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-white/20 text-white backdrop-blur-md border border-white/20">
+                    {lang === 'en' ? HERO_SLIDES[currentSlide].tagEn : HERO_SLIDES[currentSlide].tagJa}
+                  </span>
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 text-white text-[11px] backdrop-blur-md">
+                    <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    <span className="font-semibold">{HERO_SLIDES[currentSlide].rating.toFixed(1)}</span>
+                    <span className="opacity-70">({HERO_SLIDES[currentSlide].reviewCount} reviews)</span>
+                  </div>
+                </div>
+
+                <h1 className="text-xl sm:text-3xl font-semibold text-white tracking-tight leading-snug mb-2">
+                  {lang === 'en' ? HERO_SLIDES[currentSlide].titleEn : HERO_SLIDES[currentSlide].titleJa}
+                </h1>
+
+                <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-xl">
+                  {lang === 'en' ? HERO_SLIDES[currentSlide].subtitleEn : HERO_SLIDES[currentSlide].subtitleJa}
+                </p>
               </div>
-              <h1 className="text-xl sm:text-2xl font-semibold text-[#232323]">
+
+              {/* Slide CTA & Indicators */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/10 mt-4">
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="default"
+                    onClick={() => {
+                      if (currentSlide === 0) setActiveTab('passes')
+                      else if (currentSlide === 1) setActiveTab('products')
+                      else setActiveTab('services')
+                    }}
+                    className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-4 text-xs font-medium rounded-lg shadow-sm"
+                  >
+                    <span>{lang === 'en' ? HERO_SLIDES[currentSlide].ctaTextEn : HERO_SLIDES[currentSlide].ctaTextJa}</span>
+                    <ArrowRightIcon className="w-3.5 h-3.5 text-white" />
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleOpenWrite()}
+                    className="!bg-white/20 hover:!bg-white/30 !text-white !border-white/30 !h-9 px-3.5 text-xs font-medium rounded-lg backdrop-blur-md"
+                  >
+                    <MessageIcon className="w-3.5 h-3.5 text-white" />
+                    <span>{lang === 'en' ? 'Write Review' : 'レビューを書く'}</span>
+                  </Button>
+                </div>
+
+                {/* Navigation Controls: Prev / Next & Dots */}
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    {HERO_SLIDES.map((s, idx) => (
+                      <div
+                        key={s.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setCurrentSlide(idx)}
+                        onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
+                        className={`h-2 rounded-full cursor-pointer transition-all ${
+                          idx === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
+                        }`}
+                        title={s.titleEn}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1 pl-2">
+                    <Button
+                      variant="secondary"
+                      onClick={prevSlide}
+                      className="!w-8 !h-8 !p-0 !rounded-full !bg-white/15 hover:!bg-white/30 !text-white !border-white/20 flex items-center justify-center backdrop-blur-md"
+                      title="Previous Slide"
+                    >
+                      <ArrowLeftIcon className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={nextSlide}
+                      className="!w-8 !h-8 !p-0 !rounded-full !bg-white/15 hover:!bg-white/30 !text-white !border-white/20 flex items-center justify-center backdrop-blur-md"
+                      title="Next Slide"
+                    >
+                      <ArrowRightIcon className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Search bar & Quick action row */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pt-2">
+            <div>
+              <h2 className="text-base font-semibold text-[#232323]">
                 {lang === 'en' ? 'What are you looking for?' : 'お探しのレビューは何ですか？'}
-              </h1>
-              <p className="text-xs sm:text-sm text-[#777E90] mt-1 max-w-xl">
+              </h2>
+              <p className="text-xs text-[#777E90] mt-0.5">
                 {lang === 'en'
-                  ? 'Explore honest on-chain ratings and member feedback across digital passes, roasted beans, and partner clinics.'
-                  : 'デジタルパス、焙煎豆グッズ、提携クリニックまで、メンバーによる率直なレビューと検証結果を閲覧できます。'}
+                  ? 'Search and filter honest on-chain ratings across passes, specialty beans, and partners.'
+                  : 'デジタルパス、焙煎豆グッズ、提携クリニックの率直なレビューと検証結果を検索できます。'}
               </p>
             </div>
 
-            {/* Actions: Search bar & Write review CTA */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
               <div className="relative w-full sm:w-72">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#777E90]">
