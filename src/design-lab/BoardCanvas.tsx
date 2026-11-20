@@ -351,14 +351,17 @@ export function BoardCanvas({
   }, [selectedFrameId])
 
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
+    // Never intercept keyboard actions when user is typing in any input or textarea
+    const isTyping = !!(e.target as HTMLElement | null)?.closest?.('input,textarea,[contenteditable]')
+    if (isTyping) return
+
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault()
       setSpaceHeld(true)
     }
     if (
       (e.key === 'Delete' || e.key === 'Backspace') &&
-      selectedConnectorId &&
-      !(e.target as HTMLElement | null)?.closest?.('input,textarea,[contenteditable]')
+      selectedConnectorId
     ) {
       e.preventDefault()
       removeFlowConnector(selectedConnectorId)

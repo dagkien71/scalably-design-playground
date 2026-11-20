@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Check,
+  Code2,
   Copy,
   CornerDownLeft,
   Loader2,
   Send,
-  Sparkles,
   X
 } from 'lucide-react'
 import type { InspectedElement, InspectScreen } from './ElementInspector'
@@ -18,12 +19,77 @@ interface Props {
 }
 
 const QUICK_SUGGESTIONS = [
-  '🎨 Restyle with Scalably tokens (#36499B)',
-  '📱 Optimize for mobile responsive view',
-  '✨ Clean up spacing, borders & corner radius',
-  '⚡ Add interactive hover & active states',
-  '🏷️ Update label & typography hierarchy'
+  'Restyle with Scalably tokens',
+  'Mobile responsive layout',
+  'Clean spacing & radius',
+  'Interactive states',
+  'Typography hierarchy'
 ]
+
+function getElementClientRect(target: InspectedElement) {
+  if (target.domNode && typeof target.domNode.getBoundingClientRect === 'function') {
+    const r = target.domNode.getBoundingClientRect()
+    return {
+      top: r.top,
+      left: r.left,
+      width: r.width,
+      height: r.height,
+      right: r.right,
+      bottom: r.bottom
+    }
+  }
+  return target.clientRect
+}
+
+function calculatePopoverPosition(cr?: { top: number; left: number; width: number; height: number; right: number; bottom: number }) {
+  const popoverWidth = 350
+  const popoverHeight = 350
+  if (typeof window === 'undefined') {
+    return { left: 100, top: 100 }
+  }
+
+  const viewportW = window.innerWidth
+  const viewportH = window.innerHeight
+
+  if (!cr) {
+    return {
+      left: Math.max(16, (viewportW - popoverWidth) / 2),
+      top: Math.max(70, (viewportH - popoverHeight) / 2)
+    }
+  }
+
+  const spaceOnRight = viewportW - cr.right
+  const spaceOnLeft = cr.left
+
+  let leftPos: number
+  let topPos: number
+
+  // 1. If enough space on right (> 370px), place to the right of element with 12px gap
+  if (spaceOnRight >= popoverWidth + 16) {
+    leftPos = cr.right + 12
+    topPos = cr.top
+  }
+  // 2. Otherwise if enough space on left (> 370px), place to the left
+  else if (spaceOnLeft >= popoverWidth + 16) {
+    leftPos = cr.left - popoverWidth - 12
+    topPos = cr.top
+  }
+  // 3. Fallback: place below or above
+  else {
+    leftPos = Math.max(16, Math.min(viewportW - popoverWidth - 16, cr.left))
+    if (viewportH - cr.bottom >= 280) {
+      topPos = cr.bottom + 12
+    } else {
+      topPos = Math.max(64, cr.top - popoverHeight - 12)
+    }
+  }
+
+  // Clamping to stay inside viewport visible bounds
+  leftPos = Math.max(16, Math.min(viewportW - popoverWidth - 16, leftPos))
+  topPos = Math.max(60, Math.min(viewportH - popoverHeight - 16, topPos))
+
+  return { left: Math.round(leftPos), top: Math.round(topPos) }
+}
 
 export function ElementAiChatPopover({
   target,
@@ -38,18 +104,59 @@ export function ElementAiChatPopover({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
 
+  const [pos, setPos] = useState(() => calculatePopoverPosition(getElementClientRect(target)))
+
+  const updatePosition = useCallback(() => {
+    const cr = getElementClientRect(target)
+    setPos(calculatePopoverPosition(cr))
+  }, [target])
+
+  // Track position dynamically when window resizes, or when canvas pans / zooms
+  useEffect(() => {
+    updatePosition()
+
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('wheel', updatePosition, { passive: true })
+
+    const handlePointerMove = (e: PointerEvent) => {
+      // If user is dragging/panning the board canvas with mouse down
+      if (e.buttons > 0) {
+        updatePosition()
+      }
+    }
+    window.addEventListener('pointermove', handlePointerMove)
+
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('wheel', updatePosition)
+      window.removeEventListener('pointermove', handlePointerMove)
+    }
+  }, [updatePosition])
+
   // Auto-focus input on mount
   useEffect(() => {
     textareaRef.current?.focus()
   }, [])
 
-  // Close on Escape
+  // Close on Escape or click outside
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
+    const onPointerDownOutside = (e: PointerEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        // If clicking another element to inspect, let InspectOverlay handle it
+        const el = e.target as HTMLElement | null
+        if (el?.closest('[data-inspect-ui]')) return
+        onClose()
+      }
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', onPointerDownOutside)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDownOutside)
+    }
   }, [onClose])
 
   const handleCopySelector = () => {
@@ -119,70 +226,52 @@ export function ElementAiChatPopover({
     }
   }
 
-  // Calculate smart anchor coordinates relative to element bounding box
-  const popoverWidth = 340
-  const elementRight = target.rect.left + target.rect.width
-  const spaceOnRight = typeof window !== 'undefined' ? window.innerWidth - elementRight : 500
-
-  // If there's enough space on the right (>360px), place on the right; otherwise place below or to the left
-  let leftPos = elementRight + 12
-  let topPos = target.rect.top
-
-  if (spaceOnRight < popoverWidth + 20) {
-    if (target.rect.left > popoverWidth + 20) {
-      leftPos = Math.max(10, target.rect.left - popoverWidth - 12)
-    } else {
-      leftPos = Math.max(10, target.rect.left)
-      topPos = target.rect.top + target.rect.height + 12
-    }
-  }
-
-  return (
+  const popoverContent = (
     <div
       ref={popoverRef}
       data-inspect-ui="1"
-      className="absolute z-[9999] w-[340px] rounded-2xl border shadow-2xl overflow-hidden pointer-events-auto select-none transition-all animate-in fade-in zoom-in-95 duration-150"
+      className="fixed z-[99999] w-[352px] rounded-xl border overflow-hidden pointer-events-auto select-none transition-all duration-150 font-sans"
       style={{
-        left: leftPos,
-        top: Math.max(10, topPos),
+        left: pos.left,
+        top: pos.top,
         backgroundColor: 'var(--chrome-panel, #ffffff)',
         borderColor: 'var(--chrome-border)',
-        color: 'var(--chrome-text)'
+        color: 'var(--chrome-text)',
+        boxShadow: '0 16px 40px -8px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.05)'
       }}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      onKeyUp={(e) => e.stopPropagation()}
     >
-      {/* Popover Header */}
+      {/* Popover Header: Clean & Technical */}
       <div
-        className="px-3.5 py-2.5 border-b flex items-center justify-between"
+        className="px-3 py-2 border-b flex items-center justify-between"
         style={{
           borderColor: 'var(--chrome-border)',
           backgroundColor: 'var(--chrome-bg)'
         }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#36499B]/15 dark:bg-[#36499B]/30 flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#36499B] dark:text-blue-300" />
+          <div className="w-5 h-5 rounded-md bg-[#36499B]/10 dark:bg-blue-400/15 flex items-center justify-center shrink-0">
+            <Code2 className="w-3 h-3 text-[#36499B] dark:text-blue-400" />
           </div>
-          <div className="min-w-0">
-            <h3 className="text-[12px] font-semibold tracking-tight truncate flex items-center gap-1.5">
-              <span>Prompt Element to AI</span>
-              <span className="text-[10px] font-normal px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                CLI Live
-              </span>
-            </h3>
-            <p className="text-[10px] text-[var(--chrome-text-3)] truncate">
-              {screen?.label || 'Screen'} › {target.selector}
-            </p>
+          <div className="min-w-0 flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold tracking-tight text-[var(--chrome-text)]">
+              Inspect &amp; Edit
+            </span>
+            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 text-[var(--chrome-text-3)] border border-black/5 dark:border-white/10">
+              CLI
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={handleCopySelector}
-            className="p-1 rounded-md text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="p-1 rounded text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             title="Copy selector"
           >
             {copiedSelector ? (
@@ -194,7 +283,7 @@ export function ElementAiChatPopover({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="p-1 rounded text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             title="Close (Esc)"
           >
             <X className="w-3.5 h-3.5" />
@@ -203,16 +292,16 @@ export function ElementAiChatPopover({
       </div>
 
       {/* Target Element Specs Badge */}
-      <div className="px-3.5 pt-2.5 pb-1.5">
+      <div className="px-3 pt-2.5 pb-1.5">
         <div
-          className="p-2 rounded-lg border text-[11px] font-mono flex items-center justify-between gap-2 overflow-hidden"
+          className="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono flex items-center justify-between gap-2 overflow-hidden"
           style={{
             backgroundColor: 'var(--chrome-bg)',
             borderColor: 'var(--chrome-border)'
           }}
         >
           <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <span className="text-[#36499B] dark:text-blue-400 font-semibold shrink-0">
+            <span className="text-[#36499B] dark:text-blue-400 font-medium shrink-0">
               &lt;{target.tag}&gt;
             </span>
             <span className="text-[var(--chrome-text-2)] truncate">
@@ -220,19 +309,19 @@ export function ElementAiChatPopover({
             </span>
           </div>
           <span className="text-[9px] text-[var(--chrome-text-3)] shrink-0 tabular-nums">
-            {Math.round(target.rect.width)}×{Math.round(target.rect.height)}px
+            {Math.round(target.rect.width)}×{Math.round(target.rect.height)}
           </span>
         </div>
       </div>
 
-      {/* Quick Suggestions Chips */}
-      <div className="px-3.5 py-1.5 flex flex-wrap gap-1">
+      {/* Quick Suggestions Chips: Clean & Professional */}
+      <div className="px-3 py-1 flex flex-wrap gap-1">
         {QUICK_SUGGESTIONS.map((s, idx) => (
           <button
             key={idx}
             type="button"
-            onClick={() => setPrompt((prev) => (prev ? `${prev}. ${s.replace(/^[^\s]+\s/, '')}` : s.replace(/^[^\s]+\s/, '')))}
-            className="text-[10px] px-2 py-0.5 rounded-full border border-black/10 dark:border-white/10 hover:border-[#36499B] dark:hover:border-blue-400 hover:bg-[#36499B]/5 text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] transition-all cursor-pointer whitespace-nowrap"
+            onClick={() => setPrompt((prev) => (prev ? `${prev}. ${s}` : s))}
+            className="text-[10px] px-2 py-0.5 rounded-md border border-[var(--chrome-border)] hover:border-[#36499B] hover:text-[#36499B] dark:hover:border-blue-400 dark:hover:text-blue-300 bg-[var(--chrome-bg)] text-[var(--chrome-text-2)] transition-colors cursor-pointer whitespace-nowrap font-medium"
           >
             {s}
           </button>
@@ -240,20 +329,21 @@ export function ElementAiChatPopover({
       </div>
 
       {/* Textarea Input */}
-      <div className="p-3.5 pt-1 space-y-2">
+      <div className="p-3 pt-1.5 space-y-2">
         <textarea
           ref={textareaRef}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {
+            e.stopPropagation()
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
               e.preventDefault()
               void handleSend()
             }
           }}
-          placeholder="What should change on this element? (e.g. Change to secondary outline button, add cart icon, increase padding...)"
+          placeholder="Describe changes (e.g. outline button, add cart icon, padding)..."
           rows={3}
-          className="w-full p-2.5 rounded-xl border text-[12px] leading-relaxed resize-none outline-none transition-all placeholder-[var(--chrome-text-3)] focus:ring-2 focus:ring-[#36499B]/30 focus:border-[#36499B]"
+          className="w-full p-2 rounded-lg border text-[12px] leading-relaxed resize-none outline-none transition-all placeholder-[var(--chrome-text-3)] focus:ring-1 focus:ring-[#36499B] focus:border-[#36499B]"
           style={{
             backgroundColor: 'var(--chrome-bg)',
             borderColor: 'var(--chrome-border)',
@@ -269,32 +359,33 @@ export function ElementAiChatPopover({
 
         {/* Action Button & Shortcuts */}
         <div className="flex items-center justify-between pt-0.5">
-          <span className="text-[10px] text-[var(--chrome-text-3)] flex items-center gap-1">
-            <CornerDownLeft className="w-2.5 h-2.5 inline" />
-            <span>Enter to send</span>
+          <span className="text-[10px] text-[var(--chrome-text-3)] flex items-center gap-1 font-mono">
+            <span>↵ Send</span>
+            <span className="opacity-40">·</span>
+            <span>Esc</span>
           </span>
 
           <button
             type="button"
             onClick={handleSend}
             disabled={!prompt.trim() || status === 'sending'}
-            className={`h-8 px-3 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+            className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
               status === 'success'
                 ? 'bg-emerald-600 text-white'
                 : !prompt.trim() || status === 'sending'
                   ? 'bg-black/10 dark:bg-white/10 text-[var(--chrome-text-3)] cursor-not-allowed'
-                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white'
+                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs'
             }`}
           >
             {status === 'sending' ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Sending CLI…</span>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Dispatching…</span>
               </>
             ) : status === 'success' ? (
               <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Prompt Sent!</span>
+                <Check className="w-3 h-3" />
+                <span>Sent</span>
               </>
             ) : (
               <>
@@ -307,4 +398,7 @@ export function ElementAiChatPopover({
       </div>
     </div>
   )
+
+  if (typeof document === 'undefined') return popoverContent
+  return createPortal(popoverContent, document.body)
 }

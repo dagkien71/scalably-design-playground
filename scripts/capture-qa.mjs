@@ -223,6 +223,26 @@ async function run() {
   await delay(900)
   await client.captureScreenshot('qa-step3-element-chat-popover.png')
 
+  // Test typing with spaces in the textarea to verify Spacebar bug is resolved
+  console.log('--- Step 3-input: Testing Spacebar and typing in prompt textarea ---')
+  const typedText = await client.eval(`(() => {
+    const textarea = document.querySelector('[data-inspect-ui="1"] textarea');
+    if (!textarea) return 'no-textarea';
+    textarea.focus();
+    // Simulate typing text with multiple spaces
+    const textToType = 'Add primary outline button with icon and padding';
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+    setter.call(textarea, textToType);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    // Also test pressing space key event
+    const spaceEvt = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+    textarea.dispatchEvent(spaceEvt);
+    return textarea.value;
+  })()`)
+  console.log('Textarea Value after typing:', typedText)
+  await delay(700)
+  await client.captureScreenshot('qa-popover-professional.png')
+
   // Step 3b: Test Comment Mode active state
   console.log('--- Step 3b: Testing Comment Active State ---')
   await client.eval(`(() => {

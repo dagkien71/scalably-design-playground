@@ -8,6 +8,10 @@ export interface InspectedElement {
   text: string
   path: string
   rect: { top: number; left: number; width: number; height: number }
+  /** Viewport bounding client rect (screen-space pixels) */
+  clientRect?: { top: number; left: number; width: number; height: number; right: number; bottom: number }
+  /** Direct DOM element reference for live viewport tracking */
+  domNode?: HTMLElement
   /** Compact clipboard payload */
   copyText: string
   /** Selector only (no screen prefix) */
@@ -94,6 +98,15 @@ function describe(el: HTMLElement, root: HTMLElement, screen?: InspectScreen): I
       width: r.width / (scaleX || 1),
       height: r.height / (scaleY || 1)
     },
+    clientRect: {
+      top: r.top,
+      left: r.left,
+      width: r.width,
+      height: r.height,
+      right: r.right,
+      bottom: r.bottom
+    },
+    domNode: el,
     selector,
     copyText: buildScopedCopyText(selector, screen)
   }
@@ -159,9 +172,8 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       {enabled && box && (
         <div
           data-inspect-ui="1"
-          className={`pointer-events-none absolute z-[40] border-2 ${
-            flash ? 'border-emerald-300 bg-emerald-400/20' : 'border-emerald-400 bg-emerald-400/10'
-          }`}
+          className={`pointer-events-none absolute z-[40] border-2 ${flash ? 'border-emerald-300 bg-emerald-400/20' : 'border-emerald-400 bg-emerald-400/10'
+            }`}
           style={{
             top: box.rect.top,
             left: box.rect.left,
