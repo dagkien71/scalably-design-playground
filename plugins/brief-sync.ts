@@ -395,6 +395,7 @@ export function briefSyncPlugin(): Plugin {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
               prompt: string
+              images?: Array<{ name?: string; dataUrl?: string }>
               id?: string
               generatingFrameId?: string
               intent?: string
@@ -402,6 +403,23 @@ export function briefSyncPlugin(): Plugin {
 
             const promptId = body.id || `ph-${Date.now()}`
             const reservedGenId = body.generatingFrameId || `gen-${Date.now().toString(36)}`
+
+            // Save any pasted/attached images directly to brief-active/images/
+            if (Array.isArray(body.images) && body.images.length > 0) {
+              const imgDir = path.resolve('brief-active/images')
+              fs.mkdirSync(imgDir, { recursive: true })
+              body.images.forEach((img, idx) => {
+                if (img.dataUrl && img.dataUrl.includes(',')) {
+                  try {
+                    const base64Data = img.dataUrl.split(',')[1]
+                    const filename = `inspect-${Date.now()}-${idx + 1}.png`
+                    fs.writeFileSync(path.join(imgDir, filename), Buffer.from(base64Data, 'base64'))
+                  } catch (err) {
+                    console.error('[brief-sync] Failed to save image:', err)
+                  }
+                }
+              })
+            }
 
             // 1. Immediately write LAB_STATUS.json so Studio starts skeleton
             fs.mkdirSync(outDir(), { recursive: true })

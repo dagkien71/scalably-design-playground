@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Loader2 } from 'lucide-react'
 import { ElementAiChatPopover } from './ElementAiChatPopover'
 
 export interface InspectedElement {
@@ -112,12 +113,21 @@ function describe(el: HTMLElement, root: HTMLElement, screen?: InspectScreen): I
   }
 }
 
+interface LoadingElement {
+  selector: string
+  rect: { top: number; left: number; width: number; height: number }
+  tag: string
+  startedAt: number
+  successRevealing?: boolean
+}
+
 /** Crosshair overlay — click copies screen-scoped selector. */
 export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<InspectedElement | null>(null)
   const [flash, setFlash] = useState<InspectedElement | null>(null)
   const [activeElement, setActiveElement] = useState<InspectedElement | null>(null)
+  const [loadingTarget, setLoadingTarget] = useState<LoadingElement | null>(null)
 
   useEffect(() => {
     if (!enabled) {
@@ -126,6 +136,49 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       setActiveElement(null)
     }
   }, [enabled])
+
+  // Listen for HMR updates or status ready to reveal new UI
+  useEffect(() => {
+    if (!loadingTarget) return
+
+    // 1. Observe DOM mutations in the frame (Vite Hot Reload / component update)
+    const observer = new MutationObserver(() => {
+      // If mutation occurs after at least 1000ms from dispatch, code was hot-reloaded
+      if (Date.now() - loadingTarget.startedAt > 1000) {
+        setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
+        window.setTimeout(() => {
+          setLoadingTarget(null)
+        }, 700)
+      }
+    })
+
+    if (rootRef.current) {
+      observer.observe(rootRef.current, { childList: true, subtree: true, attributes: true })
+    }
+
+    // 2. Listen to custom status events (when status ready)
+    const handleStatusReady = () => {
+      setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
+      window.setTimeout(() => {
+        setLoadingTarget(null)
+      }, 700)
+    }
+
+    window.addEventListener('scalably-lab-status-changed', handleStatusReady)
+    window.addEventListener('scalably-lab-frames-changed', handleStatusReady)
+
+    // 3. Fallback timeout (auto-clear after 90s)
+    const timeout = window.setTimeout(() => {
+      setLoadingTarget(null)
+    }, 90000)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scalably-lab-status-changed', handleStatusReady)
+      window.removeEventListener('scalably-lab-frames-changed', handleStatusReady)
+      window.clearTimeout(timeout)
+    }
+  }, [loadingTarget])
 
   const pickTarget = useCallback(
     (e: React.MouseEvent) => {
@@ -141,8 +194,6 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
     },
     [enabled, screen]
   )
-
-  const box = flash || hover
 
   return (
     <div
@@ -169,25 +220,105 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       }}
     >
       {children}
-      {enabled && box && (
+
+      {/* 1. Persistent Selected Element Highlight (Active while popover is open) */}
+      {enabled && activeElement && (
         <div
           data-inspect-ui="1"
-          className={`pointer-events-none absolute z-[40] border-2 ${flash ? 'border-emerald-300 bg-emerald-400/20' : 'border-emerald-400 bg-emerald-400/10'
-            }`}
+          className="pointer-events-none absolute z-[45] border-2 border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15 shadow-[0_0_0_1px_rgba(255,255,255,0.8),0_0_14px_rgba(34,188,77,0.35)] transition-all duration-75"
           style={{
-            top: box.rect.top,
-            left: box.rect.left,
-            width: Math.max(box.rect.width, 2),
-            height: Math.max(box.rect.height, 2)
+            top: activeElement.rect.top,
+            left: activeElement.rect.left,
+            width: Math.max(activeElement.rect.width, 2),
+            height: Math.max(activeElement.rect.height, 2)
+          }}
+        >
+          {/* Corner anchor handles (Figma Dev Mode style) */}
+          <span className="absolute -top-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
+          <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
+          <span className="absolute -bottom-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
+
+          {/* Selected Tag Badge */}
+          <span
+            data-inspect-ui="1"
+            className="absolute -top-5.5 left-0 text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-600 text-white shadow-sm whitespace-nowrap max-w-[min(420px,70vw)] truncate flex items-center gap-1"
+            title={activeElement.copyText}
+          >
+            <span>&lt;{activeElement.tag}&gt;</span>
+            <span className="opacity-60">·</span>
+            <span className="tabular-nums opacity-90">{Math.round(activeElement.rect.width)}×{Math.round(activeElement.rect.height)}px</span>
+          </span>
+        </div>
+      )}
+
+      {/* 2. Hover Outline (Pre-selection preview) */}
+      {enabled && hover && (!activeElement || hover.selector !== activeElement.selector) && (
+        <div
+          data-inspect-ui="1"
+          className="pointer-events-none absolute z-[40] border border-dashed border-emerald-400 bg-emerald-400/5 transition-all duration-75"
+          style={{
+            top: hover.rect.top,
+            left: hover.rect.left,
+            width: Math.max(hover.rect.width, 2),
+            height: Math.max(hover.rect.height, 2)
           }}
         >
           <span
             data-inspect-ui="1"
-            className="absolute -top-5 left-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500 text-black whitespace-nowrap max-w-[min(420px,70vw)] truncate"
-            title={box.copyText}
+            className="absolute -top-5 left-0 text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/90 text-white whitespace-nowrap max-w-[min(360px,60vw)] truncate"
           >
-            {flash ? `Selected ${box.copyText}` : box.copyText}
+            &lt;{hover.tag}&gt; {Math.round(hover.rect.width)}×{Math.round(hover.rect.height)}
           </span>
+        </div>
+      )}
+
+      {/* 3. In-place Item Loading State (AI is updating this selected element) */}
+      {loadingTarget && (
+        <div
+          data-inspect-ui="1"
+          className={`pointer-events-none absolute z-[48] rounded-xl border-2 overflow-hidden backdrop-blur-xs flex items-center justify-center transition-all duration-300 ${
+            loadingTarget.successRevealing
+              ? 'border-emerald-500 bg-emerald-500/15 opacity-0 scale-102'
+              : 'border-[#36499B] bg-white/75 dark:bg-slate-950/75 shadow-lg'
+          }`}
+          style={{
+            top: loadingTarget.rect.top,
+            left: loadingTarget.rect.left,
+            width: Math.max(loadingTarget.rect.width, 48),
+            height: Math.max(loadingTarget.rect.height, 36)
+          }}
+        >
+          {/* Skeleton Shimmer Sweep */}
+          {!loadingTarget.successRevealing && (
+            <div
+              className="absolute inset-0 pointer-events-none opacity-40 animate-pulse"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(54, 73, 155, 0.1) 0%, rgba(39, 114, 240, 0.25) 50%, rgba(54, 73, 155, 0.1) 100%)'
+              }}
+            />
+          )}
+
+          <div
+            className={`relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-full shadow-sm border text-[11px] font-medium whitespace-nowrap transition-transform duration-200 ${
+              loadingTarget.successRevealing
+                ? 'bg-emerald-600 text-white border-emerald-400 scale-105'
+                : 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-blue-300 border-[#36499B]/30'
+            }`}
+          >
+            {loadingTarget.successRevealing ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Updated!</span>
+              </>
+            ) : (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#36499B] dark:text-blue-400 shrink-0" />
+                <span>AI updating &lt;{loadingTarget.tag}&gt;…</span>
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -197,6 +328,12 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
           screen={screen}
           onClose={() => setActiveElement(null)}
           onPromptSent={() => {
+            setLoadingTarget({
+              selector: activeElement.selector,
+              rect: activeElement.rect,
+              tag: activeElement.tag,
+              startedAt: Date.now()
+            })
             setActiveElement(null)
           }}
         />

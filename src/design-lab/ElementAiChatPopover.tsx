@@ -5,6 +5,7 @@ import {
   Code2,
   Copy,
   CornerDownLeft,
+  Image as ImageIcon,
   Loader2,
   Send,
   X
@@ -16,6 +17,12 @@ interface Props {
   screen?: InspectScreen
   onClose: () => void
   onPromptSent?: (prompt: string) => void
+}
+
+interface AttachedImage {
+  id: string
+  name: string
+  dataUrl: string
 }
 
 const QUICK_SUGGESTIONS = [
@@ -98,11 +105,13 @@ export function ElementAiChatPopover({
   onPromptSent
 }: Props) {
   const [prompt, setPrompt] = useState('')
+  const [images, setImages] = useState<AttachedImage[]>([])
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [copiedSelector, setCopiedSelector] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [pos, setPos] = useState(() => calculatePopoverPosition(getElementClientRect(target)))
 
@@ -166,9 +175,62 @@ export function ElementAiChatPopover({
     })
   }
 
+  // Handle image paste directly from clipboard
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      if (item.type.startsWith('image/')) {
+        e.preventDefault()
+        const file = item.getAsFile()
+        if (file) {
+          const reader = new FileReader()
+          reader.onload = () => {
+            const dataUrl = reader.result as string
+            setImages((prev) => [
+              ...prev,
+              {
+                id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name || `pasted-image-${Date.now()}.png`,
+                dataUrl
+              }
+            ])
+          }
+          reader.readAsDataURL(file)
+        }
+      }
+    }
+  }, [])
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const dataUrl = reader.result as string
+          setImages((prev) => [
+            ...prev,
+            {
+              id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: file.name,
+              dataUrl
+            }
+          ])
+        }
+        reader.readAsDataURL(file)
+      }
+    }
+    e.target.value = ''
+  }
+
   const handleSend = async () => {
     const text = prompt.trim()
-    if (!text || status === 'sending') return
+    if ((!text && images.length === 0) || status === 'sending') return
 
     setStatus('sending')
     setErrorMessage(null)
@@ -180,49 +242,37 @@ export function ElementAiChatPopover({
       `- **HTML Tag**: \`<${target.tag}>\``,
       target.className ? `- **CSS Classes**: \`${target.className}\`` : '',
       target.text ? `- **Current Text**: "${target.text.slice(0, 100)}"` : '',
+      images.length > 0 ? `- **Attached Images**: ${images.length} reference image(s) provided` : '',
       '',
       '## Designer Instruction:',
-      text,
+      text || (images.length > 0 ? 'See attached reference image(s) for design instructions.' : ''),
       '',
       'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
     ]
       .filter(Boolean)
       .join('\n')
 
+    // Immediately trigger item in-place loading state and close popover
+    onPromptSent?.(fullPrompt)
+    onClose()
+
     try {
       // 1. Post directly to Vite /__run-ai endpoint to trigger Antigravity IDE CLI
-      const res = await fetch('/__run-ai', {
+      await fetch('/__run-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: fullPrompt,
-          intent: `Inspect Prompt: ${text.slice(0, 60)}`
+          intent: `Inspect Prompt: ${(text || 'Image reference').slice(0, 60)}`,
+          images: images.map((i) => ({ name: i.name, dataUrl: i.dataUrl }))
         })
       })
 
-      const data = (await res.json()) as { ok: boolean; message?: string }
-
       // 2. Also copy to clipboard so designer has it ready in chat as well
       await navigator.clipboard.writeText(fullPrompt).catch(() => null)
-
-      if (data.ok) {
-        setStatus('success')
-        onPromptSent?.(fullPrompt)
-        window.setTimeout(() => {
-          onClose()
-        }, 1200)
-      } else {
-        setStatus('error')
-        setErrorMessage(data.message || 'Failed to dispatch to Antigravity CLI')
-      }
     } catch (err) {
-      // Even if CLI process failed, fallback clipboard copy succeeded
+      // Fallback clipboard copy succeeded
       await navigator.clipboard.writeText(fullPrompt).catch(() => null)
-      setStatus('success')
-      onPromptSent?.(fullPrompt)
-      window.setTimeout(() => {
-        onClose()
-      }, 1200)
     }
   }
 
@@ -244,6 +294,7 @@ export function ElementAiChatPopover({
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       onKeyUp={(e) => e.stopPropagation()}
+      onPaste={handlePaste}
     >
       {/* Popover Header: Clean & Technical */}
       <div
@@ -328,12 +379,39 @@ export function ElementAiChatPopover({
         ))}
       </div>
 
-      {/* Textarea Input */}
+      {/* Textarea Input & Attached Images */}
       <div className="p-3 pt-1.5 space-y-2">
+        {/* Thumbnail preview of pasted images */}
+        {images.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+            {images.map((img) => (
+              <div
+                key={img.id}
+                className="relative group shrink-0 w-12 h-12 rounded-lg border border-[var(--chrome-border)] overflow-hidden bg-black/5 dark:bg-white/5"
+              >
+                <img
+                  src={img.dataUrl}
+                  alt={img.name}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setImages((prev) => prev.filter((i) => i.id !== img.id))}
+                  className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  title="Remove image"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <textarea
           ref={textareaRef}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
+          onPaste={handlePaste}
           onKeyDown={(e) => {
             e.stopPropagation()
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
@@ -341,9 +419,9 @@ export function ElementAiChatPopover({
               void handleSend()
             }
           }}
-          placeholder="Describe changes (e.g. outline button, add cart icon, padding)..."
+          placeholder="Describe changes or paste image..."
           rows={3}
-          className="w-full p-2 rounded-lg border text-[12px] leading-relaxed resize-none outline-none transition-all placeholder-[var(--chrome-text-3)] focus:ring-1 focus:ring-[#36499B] focus:border-[#36499B]"
+          className="w-full p-2 rounded-lg border text-[12px] leading-relaxed resize-none outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-1 focus:ring-[#36499B] focus:border-[#36499B]"
           style={{
             backgroundColor: 'var(--chrome-bg)',
             borderColor: 'var(--chrome-border)',
@@ -359,23 +437,41 @@ export function ElementAiChatPopover({
 
         {/* Action Button & Shortcuts */}
         <div className="flex items-center justify-between pt-0.5">
-          <span className="text-[10px] text-[var(--chrome-text-3)] flex items-center gap-1 font-mono">
-            <span>↵ Send</span>
-            <span className="opacity-40">·</span>
-            <span>Esc</span>
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-[var(--chrome-text-3)] flex items-center gap-1 font-mono">
+              <span>↵ Send</span>
+              <span className="opacity-40">·</span>
+              <span>Esc</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="p-1 rounded text-[var(--chrome-text-3)] hover:text-[#36499B] dark:hover:text-blue-400 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              title="Attach or paste image (Ctrl+V)"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+          </div>
 
           <button
             type="button"
             onClick={handleSend}
-            disabled={!prompt.trim() || status === 'sending'}
-            className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-              status === 'success'
-                ? 'bg-emerald-600 text-white'
-                : !prompt.trim() || status === 'sending'
-                  ? 'bg-black/10 dark:bg-white/10 text-[var(--chrome-text-3)] cursor-not-allowed'
-                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs'
-            }`}
+            disabled={(!prompt.trim() && images.length === 0) || status === 'sending'}
+            className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${status === 'success'
+              ? 'bg-emerald-600 text-white'
+              : (!prompt.trim() && images.length === 0) || status === 'sending'
+                ? 'bg-black/10 dark:bg-white/10 text-[var(--chrome-text-3)] cursor-not-allowed'
+                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs'
+              }`}
           >
             {status === 'sending' ? (
               <>

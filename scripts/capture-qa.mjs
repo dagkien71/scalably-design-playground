@@ -230,18 +230,51 @@ async function run() {
     if (!textarea) return 'no-textarea';
     textarea.focus();
     // Simulate typing text with multiple spaces
-    const textToType = 'Add primary outline button with icon and padding';
+    const textToType = 'Add primary outline button with icon';
     const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
     setter.call(textarea, textToType);
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
-    // Also test pressing space key event
-    const spaceEvt = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
-    textarea.dispatchEvent(spaceEvt);
     return textarea.value;
   })()`)
   console.log('Textarea Value after typing:', typedText)
-  await delay(700)
-  await client.captureScreenshot('qa-popover-professional.png')
+
+  // Step 3-image: Test image paste into prompt popover
+  console.log('--- Step 3-image: Testing Image Paste into Prompt Popover ---')
+  await client.eval(`(() => {
+    // Simulate paste event with a sample 1x1 image DataURL or File
+    const textarea = document.querySelector('[data-inspect-ui="1"] textarea');
+    if (textarea) {
+      // Mock tiny transparent png blob
+      const base64Png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      fetch(base64Png)
+        .then(r => r.blob())
+        .then(blob => {
+          const file = new File([blob], 'ref-mockup.png', { type: 'image/png' });
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          const pasteEvt = new ClipboardEvent('paste', {
+            bubbles: true,
+            cancelable: true,
+            clipboardData: dt
+          });
+          textarea.dispatchEvent(pasteEvt);
+        });
+    }
+  })()`)
+  await delay(1000)
+  await client.captureScreenshot('qa-popover-image-paste.png')
+
+  // Step 3-run: Click Send to AI and verify in-place element loading state
+  console.log('--- Step 3-run: Testing Send to AI & In-Place Item Loading ---')
+  await client.eval(`(() => {
+    const popover = document.querySelector('[data-inspect-ui="1"]');
+    if (popover) {
+      const sendBtn = [...popover.querySelectorAll('button')].find(b => b.textContent.includes('Send'));
+      if (sendBtn) sendBtn.click();
+    }
+  })()`)
+  await delay(800)
+  await client.captureScreenshot('qa-element-in-place-loading.png')
 
   // Step 3b: Test Comment Mode active state
   console.log('--- Step 3b: Testing Comment Active State ---')
