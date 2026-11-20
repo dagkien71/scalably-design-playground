@@ -3,7 +3,7 @@ import LiveOriginalHome from './components/LiveOriginalHome'
 
 import CrowdfundingPage from './components/pages/CrowdfundingPage'
 import ClonedHtmlView from './components/ClonedHtmlView'
-import FastPageNavigator, { type StudioMode } from './components/FastPageNavigator'
+import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
@@ -31,9 +31,10 @@ import {
   patchPromptHistoryStatus,
   PROMPT_HISTORY_CHANGED
 } from './brief/promptHistory'
-import { BriefProvider, BriefTray } from './brief'
+import { BriefProvider, BriefTray, useBrief } from './brief'
 import { PresenceProvider, usePresenceOptional } from './presence/PresenceContext'
 import { PresenceBar, PresenceCursors } from './presence/PresenceUI'
+import { Sparkles, Globe, Frame, Layers, Laptop, Smartphone, GitFork } from 'lucide-react'
 
 /** Heavy @scalably/ui catalog — only load when Studio · UI is open */
 const ScalablyUiKit = lazy(() => import('./ui-kit/ScalablyUiKit'))
@@ -336,6 +337,151 @@ function PresenceViewSync({
   return null
 }
 
+function StudioTopNav({
+  studioMode,
+  onStudioModeChange,
+  activePage,
+  onSelectPage,
+  viewport,
+  onViewportChange,
+  onForkToLab
+}: {
+  studioMode: StudioMode
+  onStudioModeChange: (m: StudioMode) => void
+  activePage: PageId
+  onSelectPage: (p: PageId) => void
+  viewport: 'desktop' | 'mobile'
+  onViewportChange: (v: 'desktop' | 'mobile') => void
+  onForkToLab?: (pageId: PageId) => void
+}) {
+  const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
+
+  return (
+    <header className="sticky top-0 z-[100] h-12 px-4 flex items-center justify-between gap-3 bg-[#10141c] border-b border-white/10 text-white select-none shrink-0 shadow-sm">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider text-emerald-400 shrink-0">
+          <Sparkles className="w-4 h-4" />
+          <span>Studio</span>
+        </div>
+
+        <span className="text-white/20 text-xs shrink-0">|</span>
+
+        {/* 3 Main Mode Tabs */}
+        <div className="flex p-0.5 rounded-lg bg-black/40 border border-white/10 text-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => onStudioModeChange('reference')}
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
+              studioMode === 'reference'
+                ? 'bg-white text-black font-semibold shadow-xs'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Web UI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onStudioModeChange('lab')}
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
+              studioMode === 'lab'
+                ? 'bg-white text-black font-semibold shadow-xs'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Frame className="w-3.5 h-3.5 text-[#36499B]" />
+            <span>Design</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onStudioModeChange('ui')}
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
+              studioMode === 'ui'
+                ? 'bg-white text-black font-semibold shadow-xs'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Component</span>
+          </button>
+        </div>
+
+        {/* If Reference Mode: Page Selector Dropdown + Viewport toggle + Fork button */}
+        {studioMode === 'reference' && (
+          <>
+            <span className="text-white/20 text-xs shrink-0">|</span>
+            <select
+              value={activePage}
+              onChange={(e) => onSelectPage(e.target.value as PageId)}
+              className="h-7 rounded-md px-2 text-xs font-medium bg-white/10 border border-white/15 text-white outline-none cursor-pointer max-w-xs truncate"
+            >
+              {PAGES_CATALOG.map((p) => (
+                <option key={p.id} value={p.id} className="bg-[#10141c] text-white">
+                  {p.title} ({p.shortLabel})
+                </option>
+              ))}
+            </select>
+
+            {/* Viewport switch: Desktop / Mobile */}
+            <div className="flex p-0.5 rounded-lg bg-black/40 border border-white/10 text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => onViewportChange('desktop')}
+                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'desktop' ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white'}`}
+                title="Desktop viewport"
+              >
+                <Laptop className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onViewportChange('mobile')}
+                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'mobile' ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white'}`}
+                title="Mobile viewport"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Fork to Lab button */}
+            {onForkToLab && (
+              <button
+                type="button"
+                onClick={() => onForkToLab(activePage)}
+                className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition cursor-pointer shrink-0"
+                title="Fork this reference screen into Lab"
+              >
+                <GitFork className="w-3.5 h-3.5" />
+                <span>Fork to Lab</span>
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Right side: Brief trigger button */}
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={toggleBriefOpen}
+          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition cursor-pointer border shadow-xs ${
+            isBriefOpen
+              ? 'bg-[#36499B] text-white border-[#36499B]'
+              : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <span>Brief</span>
+          {brief.items.length > 0 && (
+            <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold bg-white text-[#36499B] flex items-center justify-center">
+              {brief.items.length}
+            </span>
+          )}
+        </button>
+      </div>
+    </header>
+  )
+}
+
 export function App() {
   // Default to Logged In (Admin / TADA) so all features and pages are immediately accessible
   const [role, setRole] = useState<UserRole>('admin')
@@ -368,7 +514,6 @@ export function App() {
       return 'desktop'
     }
   })
-  const [showDevTools, setShowDevTools] = useState<boolean>(true)
   /** Cache HTML of visited Reference pages so Fork can snapshot without a full map */
   const htmlCacheRef = useRef<Partial<Record<PageId, string>>>({})
   /** Per-fork navigation stack (page ids) for back inside sandbox */
@@ -956,29 +1101,32 @@ export function App() {
               : 'relative min-h-screen bg-[#07090E] text-white'
         }
       >
-        {!showDevTools && (
-          <button
-            onClick={() => setShowDevTools(true)}
-            title="Open Studio toolbar"
-            className="fixed bottom-12 right-3 z-[9999] flex items-center gap-2 px-3 py-1.5 bg-[#161B26]/90 hover:bg-[#1F2637] text-white/80 hover:text-white border border-white/10 hover:border-emerald-500/50 rounded-full shadow-2xl backdrop-blur-md transition-all text-xs font-medium cursor-pointer"
-          >
-            <Sliders className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Studio</span>
-          </button>
-        )}
-
         <main
           className={
             studioMode === 'lab'
               ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
-              : 'min-h-screen text-[#232323]'
+              : 'min-h-screen text-[#232323] flex flex-col'
           }
         >
+          {studioMode !== 'lab' && (
+            <StudioTopNav
+              studioMode={studioMode}
+              onStudioModeChange={handleStudioModeChange}
+              activePage={activePage}
+              onSelectPage={handleNavigate}
+              viewport={viewport}
+              onViewportChange={handleViewportChange}
+              onForkToLab={handleForkToLab}
+            />
+          )}
+
           {studioMode === 'lab' ? (
             <DesignLab
               frameId={labFrameId}
               onSelectFrame={goLabFrame}
               viewport={viewport}
+              studioMode={studioMode}
+              onStudioModeChange={handleStudioModeChange}
             />
           ) : studioMode === 'ui' ? (
             <Suspense
@@ -1002,22 +1150,6 @@ export function App() {
             </div>
           )}
         </main>
-
-        {showDevTools && (
-          <FastPageNavigator
-            studioMode={studioMode}
-            onStudioModeChange={handleStudioModeChange}
-            activePage={activePage}
-            onSelectPage={handleNavigate}
-            viewport={viewport}
-            onViewportChange={handleViewportChange}
-            onClose={() => setShowDevTools(false)}
-            labFrameChips={getAllLabFrames().map((f) => ({ id: f.id, shortLabel: f.shortLabel }))}
-            activeLabFrameId={labFrameId}
-            onSelectLabFrame={goLabFrame}
-            onForkToLab={handleForkToLab}
-          />
-        )}
 
         <BriefTray
           studioMode={studioMode}

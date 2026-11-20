@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Crosshair, Frame, Globe, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Square, Sun } from 'lucide-react'
+import { Crosshair, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Sparkles, Square, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
@@ -17,6 +17,7 @@ import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
+import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import type { LabFrameId } from './types'
@@ -28,13 +29,18 @@ interface Props {
   frameId: LabFrameId
   onSelectFrame: (id: LabFrameId) => void
   viewport?: 'desktop' | 'mobile'
+  studioMode?: 'reference' | 'lab' | 'ui'
+  onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui') => void
 }
 
 function DesignLabInner({
   frameId,
   onSelectFrame,
-  viewport = 'desktop'
+  viewport = 'desktop',
+  studioMode = 'lab',
+  onStudioModeChange
 }: Props) {
+  const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
   const { locale, setLocale } = useLabLocale()
   const { frames: labFrames, frame } = useLabFrames(frameId)
   const FrameComponent = frame.Component
@@ -204,11 +210,66 @@ function DesignLabInner({
       <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-1.5 px-4 py-2 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]/95 backdrop-blur-md">
         {/* Row 1: Brand, Mode, ScreenSearchPicker, Tools */}
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1 max-w-xl">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 max-w-2xl">
             <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
               <Frame className="w-3.5 h-3.5 text-[#36499B]" />
-              <span className="text-[11px] font-bold tracking-wider uppercase text-[#232323] dark:text-white">Lab</span>
+              <span className="text-[11px] font-bold tracking-wider uppercase text-[#232323] dark:text-white">Studio</span>
             </div>
+
+            {/* 3 Main Mode Tabs: Web UI | Design | Component */}
+            {onStudioModeChange && (
+              <div
+                className="shrink-0 flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                role="tablist"
+                aria-label="Studio mode"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'reference'}
+                  onClick={() => onStudioModeChange('reference')}
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                    studioMode === 'reference'
+                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
+                  }`}
+                  title="View original Web UI Reference cloned screens"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Web UI</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'lab'}
+                  onClick={() => onStudioModeChange('lab')}
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                    studioMode === 'lab'
+                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
+                  }`}
+                  title="Design Lab canvas & artboards"
+                >
+                  <Frame className="w-3.5 h-3.5 text-[#36499B]" />
+                  <span>Design</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'ui'}
+                  onClick={() => onStudioModeChange('ui')}
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                    studioMode === 'ui'
+                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
+                  }`}
+                  title="Scalably UI component catalog showcase"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Component</span>
+                </button>
+              </div>
+            )}
 
             <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0">|</span>
 
@@ -301,6 +362,32 @@ function DesignLabInner({
               {openCount > 0 && (
                 <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold bg-[#7C3AED] text-white flex items-center justify-center">
                   {openCount}
+                </span>
+              )}
+            </button>
+
+            <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0">|</span>
+
+            {/* Brief Tray Button */}
+            <button
+              type="button"
+              onClick={toggleBriefOpen}
+              className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs ${
+                isBriefOpen
+                  ? 'bg-[#36499B] text-white border-[#36499B]'
+                  : 'bg-[#36499B]/10 hover:bg-[#36499B]/15 border-[#36499B]/30 text-[#36499B] dark:bg-[#8B5CF6]/15 dark:border-[#8B5CF6]/40 dark:text-[#a78bfa]'
+              }`}
+              title="Open Design Brief tray"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
+              <span>Brief</span>
+              {brief.items.length > 0 && (
+                <span
+                  className={`min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center ${
+                    isBriefOpen ? 'bg-white text-[#36499B]' : 'bg-[#36499B] text-white dark:bg-[#8B5CF6]'
+                  }`}
+                >
+                  {brief.items.length}
                 </span>
               )}
             </button>
