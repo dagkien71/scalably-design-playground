@@ -458,8 +458,19 @@ export function App() {
       const status = await fetchLabStatus()
       if (cancelled || !status) return
 
+      // Check if this action is an element-level edit (from inspector popover)
+      const isElementScope =
+        status.scope === 'element' ||
+        (latest as any)?.source === 'inspect-element' ||
+        (latest as any)?.scope === 'element'
+
       // AI started → show skeleton(s) (not on Copy / queued)
+      // IMPORTANT: If editing an element, do NOT navigate away or spawn full-screen skeletons!
       if (status.status === 'generating') {
+        if (isElementScope) {
+          // Keep designer directly on their active screen — in-place element overlay handles feedback!
+          return
+        }
         // Watchdog: auto-recover from stuck generation if AI doesn't respond within 45s
         const genStartedAt = status.updatedAt ? new Date(status.updatedAt).getTime() : 0
         const now = Date.now()
@@ -519,6 +530,26 @@ export function App() {
         status.frameId ||
         (Array.isArray(status.frameIds) ? status.frameIds.find(Boolean) : undefined)
       if (status.status === 'ready' && readyFrameId) {
+        if (isElementScope) {
+          // Element edit finished — do NOT clear or swap screen sessions
+          const stamp = status.updatedAt || readyFrameId
+          if (stamp !== lastReadyAt) {
+            lastReadyAt = stamp
+            if (latest?.id && latest.status === 'active') {
+              void patchPromptHistoryStatus(latest.id, 'done', {
+                labFrameId: readyFrameId,
+                message: status.message
+              })
+            }
+            void writeLabStatus({
+              status: 'idle',
+              frameId: readyFrameId,
+              message: status.message
+            })
+          }
+          return
+        }
+
         const stamp = status.updatedAt || readyFrameId
         if (stamp === lastReadyAt) return
         lastReadyAt = stamp

@@ -17,6 +17,7 @@ import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
+import FocusCanvas from './FocusCanvas'
 import type { LabFrameId } from './types'
 import './tokens.css'
 
@@ -420,61 +421,36 @@ function DesignLabInner({
               }}
             />
           ) : (
-            <div className="h-full overflow-auto">
-              <div className="lab-chrome-canvas lab-canvas min-h-full p-6 flex justify-center">
-                <section className="flex flex-col items-center gap-2 min-w-0">
-                  <div
-                    className="flex items-center justify-between px-1"
-                    style={{
-                      width: focusWidth,
-                      maxWidth: '100%'
-                    }}
-                  >
-                    <p className="lab-chrome-label text-[11px] truncate" style={{ color: 'var(--chrome-text-2)' }}>
-                      {frame.title}
-                      {frame.notes ? ` · ${frame.notes}` : ''}
-                    </p>
-                    <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0 ml-2">
-                      {artboard.label}
-                      {artboard.width ? ` · ${artboard.width}px` : ''}
-                    </span>
-                  </div>
-                  <div
-                    ref={setFocusPortalEl}
-                    className="design-lab-root overflow-auto shadow-2xl border border-white/10 bg-[var(--lab-bg-page)]"
-                    style={boardStyle}
-                  >
-                    <LabPortalProvider container={focusPortalEl}>
-                      <InspectOverlay
-                        enabled={inspectMode}
-                        screen={{
-                          id: frame.id,
-                          label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
-                        }}
-                        onCopied={(payload) => {
-                          setCopiedHint(payload)
-                          window.setTimeout(() => setCopiedHint(null), 1600)
-                        }}
-                      >
-                        <CommentOverlay
-                          frameId={frame.id}
-                          enabled={commentMode}
-                          profile={profile}
-                          comments={comments}
-                          activeId={activeId}
-                          onSelect={setActiveId}
-                          onAdd={addComment}
-                          onDelete={removeComment}
-                          boardZoom={zoom}
-                        >
-                          <FrameComponent />
-                        </CommentOverlay>
-                      </InspectOverlay>
-                    </LabPortalProvider>
-                  </div>
-                </section>
-              </div>
-            </div>
+            <FocusCanvas
+              frame={frame}
+              artboard={{
+                width: artboard.width ?? 1280,
+                minHeight: artboard.minHeight,
+                maxHeight: artboard.maxHeight,
+                radius: artboard.radius,
+                label: artboard.label
+              }}
+              zoom={zoom}
+              onZoomChange={setZoom}
+              onPresetChange={(w) => {
+                setCustomWidth('')
+                if (w === 390) setPresetId('mobile-390')
+                else if (w === 768) setPresetId('tablet-768')
+                else setPresetId('desktop-1280')
+              }}
+              inspectMode={inspectMode}
+              commentMode={commentMode}
+              profile={profile}
+              comments={comments}
+              activeId={activeId}
+              onSelectComment={setActiveId}
+              onAddComment={addComment}
+              onDeleteComment={removeComment}
+              onCopied={(payload) => {
+                setCopiedHint(payload)
+                window.setTimeout(() => setCopiedHint(null), 1600)
+              }}
+            />
           )}
 
           {copiedHint && (

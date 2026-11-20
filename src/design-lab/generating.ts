@@ -24,6 +24,8 @@ export interface GeneratingSession {
 
 export type LabWorkStatus = {
   status: 'idle' | 'generating' | 'ready'
+  /** Scope of work: 'screen' (default, whole screen) or 'element' (in-place element update) */
+  scope?: 'screen' | 'element'
   /** Primary frame to reveal in Studio (required for ready). */
   frameId?: string
   /** Multi-screen new-flow pack — all Lab frame ids created for this Brief. */

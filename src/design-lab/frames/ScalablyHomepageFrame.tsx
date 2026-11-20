@@ -590,7 +590,7 @@ export default function ScalablyHomepageFrame() {
                         {p.name}
                       </h3>
                       {p.verified && (
-                        <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D] flex-shrink-0" title="Verified Project" />
+                        <CheckIcon className="w-3.5 h-3.5 text-[#22BC4D] flex-shrink-0" />
                       )}
                     </div>
 
