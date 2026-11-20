@@ -264,7 +264,8 @@ export function ElementAiChatPopover({
         body: JSON.stringify({
           prompt: fullPrompt,
           intent: `Inspect Prompt: ${(text || 'Image reference').slice(0, 60)}`,
-          images: images.map((i) => ({ name: i.name, dataUrl: i.dataUrl }))
+          images: images.map((i) => ({ name: i.name, dataUrl: i.dataUrl })),
+          scope: 'element'
         })
       })
 

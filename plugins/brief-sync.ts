@@ -399,10 +399,12 @@ export function briefSyncPlugin(): Plugin {
               id?: string
               generatingFrameId?: string
               intent?: string
+              scope?: 'screen' | 'element'
             }
 
             const promptId = body.id || `ph-${Date.now()}`
             const reservedGenId = body.generatingFrameId || `gen-${Date.now().toString(36)}`
+            const isElementEdit = body.scope === 'element'
 
             // Save any pasted/attached images directly to brief-active/images/
             if (Array.isArray(body.images) && body.images.length > 0) {
@@ -421,31 +423,34 @@ export function briefSyncPlugin(): Plugin {
               })
             }
 
-            // 1. Immediately write LAB_STATUS.json so Studio starts skeleton
-            fs.mkdirSync(outDir(), { recursive: true })
-            fs.writeFileSync(
-              statusPath(),
-              JSON.stringify(
-                {
-                  status: 'generating',
-                  frameId: reservedGenId,
-                  message: 'AI agent is generating UI...',
-                  updatedAt: new Date().toISOString()
-                },
-                null,
-                2
-              ),
-              'utf8'
-            )
+            // 1. Only write LAB_STATUS.json when generating a new screen or full page redesign.
+            // DO NOT write LAB_STATUS.json for scoped element edits (so no phantom screen skeletons are created on the board)!
+            if (!isElementEdit) {
+              fs.mkdirSync(outDir(), { recursive: true })
+              fs.writeFileSync(
+                statusPath(),
+                JSON.stringify(
+                  {
+                    status: 'generating',
+                    frameId: reservedGenId,
+                    message: 'AI agent is generating UI...',
+                    updatedAt: new Date().toISOString()
+                  },
+                  null,
+                  2
+                ),
+                'utf8'
+              )
+            }
 
             // 2. Append to prompt history as active
             const file = readHistory()
             const entry: HistoryEntry = {
               id: promptId,
               at: new Date().toISOString(),
-              source: 'brief-run-btn',
+              source: isElementEdit ? 'inspect-element' : 'brief-run-btn',
               signal: 'active',
-              generatingFrameId: reservedGenId,
+              generatingFrameId: isElementEdit ? undefined : reservedGenId,
               intent: body.intent || '',
               status: 'active',
               prompt: body.prompt || '',
