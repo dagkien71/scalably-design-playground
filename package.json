@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/start.mjs",
+    "vite": "vite",
+    "watch:brief": "node scripts/watch-brief.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "check:ui-compliance": "node scripts/check-ui-compliance.mjs"
