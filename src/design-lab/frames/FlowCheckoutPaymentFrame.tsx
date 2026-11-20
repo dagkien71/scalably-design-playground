@@ -1,37 +1,27 @@
 import React, { useState } from 'react'
 import {
+  ArrowLeftIcon,
   Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  ScalablyUIProvider
+  CheckBox,
+  CheckIcon,
+  DigitalCardIcon,
+  InfoIcon,
+  Input,
+  LockIcon,
+  ScalablyUIProvider,
+  ShieldIcon,
+  SparklesIcon,
+  WalletIcon
 } from '@scalably/ui'
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Clock,
-  CreditCard,
-  Globe,
-  HelpCircle,
-  Info,
-  Lock,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Wallet
-} from 'lucide-react'
-
-const PRIMARY = '#36499B'
-const INFO = '#2772F0'
-const TEXT = '#232323'
-const BORDER = '#E6E8EC'
-const SUCCESS = '#10B981'
+import { useArtboardDevice } from '../useArtboardDevice'
 
 export default function FlowCheckoutPaymentFrame() {
+  const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
+
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple' | 'wallet'>('card')
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242')
   const [cardExpiry, setCardExpiry] = useState('12/28')
@@ -39,6 +29,7 @@ export default function FlowCheckoutPaymentFrame() {
   const [cardName, setCardName] = useState('TAKAHASHI REN')
   const [saveCard, setSaveCard] = useState(true)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [summaryExpanded, setSummaryExpanded] = useState(false)
 
   const amount = 4320
 
@@ -52,205 +43,283 @@ export default function FlowCheckoutPaymentFrame() {
 
   return (
     <ScalablyUIProvider>
-      <div className="min-h-screen bg-[#F8FAFC] text-[#232323] font-sans antialiased pb-16">
+      <div
+        ref={containerRef}
+        className={`min-h-screen bg-[#F8FAFC] text-[#232323] font-sans antialiased overflow-x-hidden select-none ${
+          isMobile ? 'pb-28' : 'pb-16'
+        }`}
+      >
         {/* Top Header */}
         <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+          <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <Button
+                variant="outline"
+                size="sm"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 rounded-md border-slate-200"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Cart</span>
-              </button>
-              <div className="h-4 w-px bg-slate-200" />
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[11px] font-bold">
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Back to Cart</span>
+              </Button>
+              <div className="h-3.5 w-px bg-slate-200 shrink-0" />
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0">
                   L
                 </div>
-                <span className="text-xs font-semibold text-slate-700">Lumaris Community</span>
+                <span className="text-xs font-semibold text-slate-700 truncate max-w-[90px] sm:max-w-none">
+                  Lumaris
+                </span>
                 <span className="text-slate-400 text-xs">/</span>
-                <span className="text-xs font-semibold text-[#36499B]">Payment Processing</span>
+                <span className="text-xs font-semibold text-[#36499B] truncate">
+                  {isMobile ? 'Payment' : 'Payment Processing'}
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-[#10B981]">
-              <ShieldCheck className="w-4 h-4" />
-              <span className="font-semibold">PCI-DSS Level 1 Compliant</span>
+            <div className="flex items-center gap-1.5 text-xs text-[#22BC4D] shrink-0">
+              <ShieldIcon className="w-3.5 h-3.5" />
+              <span className="font-medium text-[11px] sm:text-xs">
+                {isMobile ? 'PCI-DSS' : 'PCI-DSS Level 1'}
+              </span>
             </div>
           </div>
         </header>
 
         {/* Stepper Navigation */}
-        <div className="bg-white border-b border-[#E6E8EC] py-3 shadow-2xs">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="flex items-center justify-center max-w-xl mx-auto">
-              {/* Step 1: Cart (Done) */}
-              <div className="flex items-center gap-2 text-[#10B981]">
-                <div className="w-7 h-7 rounded-full bg-emerald-100 text-[#10B981] flex items-center justify-center text-xs font-bold">
-                  <Check className="w-4 h-4 stroke-[2.5]" />
+        <div className="bg-white border-b border-[#E6E8EC] py-2 sm:py-3 shadow-2xs">
+          <div className="max-w-6xl mx-auto px-3 sm:px-6">
+            {isMobile ? (
+              /* Mobile Stepper: 66.6% progress line + Step label */
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#36499B] flex items-center gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[10px]">
+                      2
+                    </span>
+                    <span>2. Payment Details</span>
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400">Step 2 of 3</span>
                 </div>
-                <span className="text-xs font-semibold">1. Cart & Review</span>
-              </div>
-
-              <div className="flex-1 h-0.5 mx-3 bg-[#10B981]" />
-
-              {/* Step 2: Payment (Active) */}
-              <div className="flex items-center gap-2 text-[#36499B]">
-                <div className="w-7 h-7 rounded-full bg-[#36499B] text-white flex items-center justify-center text-xs font-bold ring-4 ring-[#36499B]/10">
-                  2
+                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#36499B] rounded-full" style={{ width: '66.6%' }} />
                 </div>
-                <span className="text-xs font-bold tracking-tight">2. Payment</span>
               </div>
-
-              <div className="flex-1 h-0.5 mx-3 bg-[#E6E8EC]" />
-
-              {/* Step 3: Success */}
-              <div className="flex items-center gap-2 text-slate-400">
-                <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-semibold">
-                  3
+            ) : (
+              /* Desktop & Tablet Stepper */
+              <div className="flex items-center justify-center max-w-xl mx-auto">
+                {/* Step 1: Cart (Done) */}
+                <div className="flex items-center gap-2 text-[#22BC4D]">
+                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#22BC4D] flex items-center justify-center text-xs font-bold">
+                    <CheckIcon className="w-3.5 h-3.5 stroke-[2.5]" />
+                  </div>
+                  <span className="text-xs font-medium">1. Cart & Review</span>
                 </div>
-                <span className="text-xs font-medium">3. Success</span>
+
+                <div className="flex-1 h-0.5 mx-3 bg-[#22BC4D]" />
+
+                {/* Step 2: Payment (Active) */}
+                <div className="flex items-center gap-2 text-[#36499B]">
+                  <div className="w-6 h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-xs font-bold ring-4 ring-[#36499B]/10">
+                    2
+                  </div>
+                  <span className="text-xs font-semibold tracking-tight">2. Payment</span>
+                </div>
+
+                <div className="flex-1 h-0.5 mx-3 bg-[#E6E8EC]" />
+
+                {/* Step 3: Success */}
+                <div className="flex items-center gap-2 text-slate-400">
+                  <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-medium">
+                    3
+                  </div>
+                  <span className="text-xs font-medium">3. Success</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
         {/* Main Content Layout */}
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Payment Form (7 cols) */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Payment Method Selector */}
-              <div className="bg-white rounded-2xl border border-[#E6E8EC] p-6 shadow-sm space-y-4">
-                <h2 className="text-base font-bold text-[#232323] flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-[#36499B]" />
+        <main className={`max-w-6xl mx-auto ${isMobile ? 'p-3 space-y-4' : 'px-4 sm:px-6 pt-6'}`}>
+          {/* Mobile Order Summary Collapsible (Saves vertical space) */}
+          {isMobile && (
+            <div className="bg-white rounded-xl border border-[#E6E8EC] p-3 shadow-2xs">
+              <div
+                className="flex items-center justify-between cursor-pointer"
+                onClick={() => setSummaryExpanded(!summaryExpanded)}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-slate-700">Order Summary</span>
+                  <span className="text-[11px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono">
+                    1 item
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-[#36499B]">¥{amount.toLocaleString()}</span>
+                  <span className="text-xs text-slate-400">{summaryExpanded ? '▲' : '▼'}</span>
+                </div>
+              </div>
+
+              {summaryExpanded && (
+                <div className="mt-3 pt-3 border-t border-[#E6E8EC] space-y-2 text-xs">
+                  <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+                    <img
+                      src="https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/template/%C3%A2%C2%80%C2%94Pngtree%C3%A2%C2%80%C2%94coffee+preparation+with+an+espresso_19835817-dcffeb6dfec3b264e54764b031a040a1.png"
+                      alt="Coffee Lover Pass"
+                      className="w-10 h-12 object-cover rounded border border-[#E6E8EC]"
+                    />
+                    <div className="flex-1">
+                      <div className="font-medium text-[#232323]">Coffee Lover Pass 05</div>
+                      <div className="text-[11px] text-slate-500">Qty: 1 · Season Pass</div>
+                    </div>
+                    <div className="font-semibold text-slate-800">¥4,800</div>
+                  </div>
+                  <div className="flex justify-between text-slate-600 text-[11px]">
+                    <span>Item Subtotal</span>
+                    <span>¥4,800</span>
+                  </div>
+                  <div className="flex justify-between text-[#22BC4D] text-[11px]">
+                    <span>Discount (WELCOME2026)</span>
+                    <span>-¥480</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600 text-[11px]">
+                    <span>Processing Fee</span>
+                    <span className="text-[#22BC4D] font-medium">Free</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={isMobile ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start'}>
+            {/* Payment Method Selector & Inputs */}
+            <div className={isMobile ? 'space-y-4' : 'lg:col-span-7 space-y-6'}>
+              <div className="bg-white rounded-xl border border-[#E6E8EC] p-4 sm:p-6 shadow-2xs space-y-4">
+                <h2 className="text-sm sm:text-base font-semibold text-[#232323] flex items-center gap-2">
+                  <DigitalCardIcon className="w-4 h-4 text-[#36499B]" />
                   <span>Choose Payment Method</span>
                 </h2>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <button
-                    type="button"
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <Button
+                    variant={paymentMethod === 'card' ? 'default' : 'outline'}
                     onClick={() => setPaymentMethod('card')}
-                    className={`p-4 rounded-xl border text-center transition-all flex flex-col items-center gap-2 ${
+                    className={`h-auto py-2.5 sm:py-3.5 px-2 flex flex-col items-center gap-1 rounded-lg text-center transition-all ${
                       paymentMethod === 'card'
-                        ? 'border-[#36499B] bg-[#36499B]/5 text-[#36499B] ring-2 ring-[#36499B]/20 font-bold'
-                        : 'border-[#E6E8EC] hover:bg-slate-50 text-slate-700 font-medium'
+                        ? 'bg-[#36499B] text-white shadow-xs'
+                        : 'border-[#E6E8EC] text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <CreditCard className="w-5 h-5" />
-                    <span className="text-xs">Credit Card</span>
-                  </button>
+                    <DigitalCardIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="text-[11px] sm:text-xs font-medium">Card</span>
+                  </Button>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant={paymentMethod === 'apple' ? 'default' : 'outline'}
                     onClick={() => setPaymentMethod('apple')}
-                    className={`p-4 rounded-xl border text-center transition-all flex flex-col items-center gap-2 ${
+                    className={`h-auto py-2.5 sm:py-3.5 px-2 flex flex-col items-center gap-1 rounded-lg text-center transition-all ${
                       paymentMethod === 'apple'
-                        ? 'border-[#36499B] bg-[#36499B]/5 text-[#36499B] ring-2 ring-[#36499B]/20 font-bold'
-                        : 'border-[#E6E8EC] hover:bg-slate-50 text-slate-700 font-medium'
+                        ? 'bg-[#36499B] text-white shadow-xs'
+                        : 'border-[#E6E8EC] text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="w-5 h-5 flex items-center justify-center font-bold text-sm"></div>
-                    <span className="text-xs">Apple Pay</span>
-                  </button>
+                    <span className="text-sm sm:text-base font-bold leading-none"></span>
+                    <span className="text-[11px] sm:text-xs font-medium">Apple Pay</span>
+                  </Button>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant={paymentMethod === 'wallet' ? 'default' : 'outline'}
                     onClick={() => setPaymentMethod('wallet')}
-                    className={`p-4 rounded-xl border text-center transition-all flex flex-col items-center gap-2 ${
+                    className={`h-auto py-2.5 sm:py-3.5 px-2 flex flex-col items-center gap-1 rounded-lg text-center transition-all ${
                       paymentMethod === 'wallet'
-                        ? 'border-[#36499B] bg-[#36499B]/5 text-[#36499B] ring-2 ring-[#36499B]/20 font-bold'
-                        : 'border-[#E6E8EC] hover:bg-slate-50 text-slate-700 font-medium'
+                        ? 'bg-[#36499B] text-white shadow-xs'
+                        : 'border-[#E6E8EC] text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <Wallet className="w-5 h-5" />
-                    <span className="text-xs">Web3 Wallet</span>
-                  </button>
+                    <WalletIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="text-[11px] sm:text-xs font-medium">Web3</span>
+                  </Button>
                 </div>
 
                 {/* Card Inputs */}
                 {paymentMethod === 'card' && (
-                  <div className="pt-4 space-y-4 border-t border-[#E6E8EC]">
+                  <div className="pt-3 space-y-3.5 border-t border-[#E6E8EC]">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
                         Card Number
                       </label>
                       <div className="relative">
-                        <input
+                        <Input
                           type="text"
                           value={cardNumber}
-                          onChange={e => setCardNumber(e.target.value)}
-                          className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-[#E6E8EC] focus:outline-none focus:ring-2 focus:ring-[#36499B]/20 focus:border-[#36499B]"
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardNumber(e.target.value)}
+                          className="font-mono text-xs pr-16 h-9"
                         />
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded bg-blue-100 text-[#36499B] font-bold text-[10px]">
+                        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+                          <span className="px-1 py-0.2 rounded bg-blue-100 text-[#36499B] font-bold text-[9px]">
                             VISA
                           </span>
-                          <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-600 font-bold text-[10px]">
+                          <span className="px-1 py-0.2 rounded bg-red-100 text-red-600 font-bold text-[9px]">
                             MC
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Expiry Date (MM/YY)
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Expiry (MM/YY)
                         </label>
-                        <input
+                        <Input
                           type="text"
                           value={cardExpiry}
-                          onChange={e => setCardExpiry(e.target.value)}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardExpiry(e.target.value)}
                           placeholder="MM/YY"
-                          className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-[#E6E8EC] focus:outline-none focus:ring-2 focus:ring-[#36499B]/20 focus:border-[#36499B]"
+                          className="font-mono text-xs h-9"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Security Code (CVC)
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Security CVC
                         </label>
-                        <input
+                        <Input
                           type="password"
                           maxLength={4}
                           value={cardCvc}
-                          onChange={e => setCardCvc(e.target.value)}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardCvc(e.target.value)}
                           placeholder="•••"
-                          className="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl border border-[#E6E8EC] focus:outline-none focus:ring-2 focus:ring-[#36499B]/20 focus:border-[#36499B]"
+                          className="font-mono text-xs h-9"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
                         Name on Card
                       </label>
-                      <input
+                      <Input
                         type="text"
                         value={cardName}
-                        onChange={e => setCardName(e.target.value)}
-                        className="w-full text-xs uppercase px-3.5 py-2.5 rounded-xl border border-[#E6E8EC] focus:outline-none focus:ring-2 focus:ring-[#36499B]/20 focus:border-[#36499B]"
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardName(e.target.value)}
+                        className="uppercase text-xs h-9"
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 pt-1 text-xs text-slate-600 cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <div className="pt-1">
+                      <CheckBox
                         checked={saveCard}
-                        onChange={e => setSaveCard(e.target.checked)}
-                        className="rounded text-[#36499B] focus:ring-[#36499B]"
+                        onChange={setSaveCard}
+                        label="Save card securely for 1-click checkout"
                       />
-                      <span>Save card securely for future 1-click checkout</span>
-                    </label>
+                    </div>
                   </div>
                 )}
 
                 {paymentMethod !== 'card' && (
-                  <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-[#E6E8EC] space-y-2">
-                    <p className="text-xs font-semibold text-slate-700">
-                      You will be redirected to {paymentMethod === 'apple' ? 'Apple Pay biometric authorization' : 'MetaMask / WalletConnect'}
+                  <div className="p-6 text-center bg-slate-50 rounded-lg border border-dashed border-[#E6E8EC] space-y-1.5">
+                    <p className="text-xs font-medium text-slate-700">
+                      Redirecting to {paymentMethod === 'apple' ? 'Apple Pay authentication' : 'MetaMask / WalletConnect'}
                     </p>
                     <p className="text-[11px] text-slate-400">Total payable: ¥{amount.toLocaleString()}</p>
                   </div>
@@ -258,10 +327,10 @@ export default function FlowCheckoutPaymentFrame() {
               </div>
 
               {/* Security Banner */}
-              <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-100 flex items-start gap-3 text-xs text-blue-900">
-                <Shield className="w-5 h-5 text-[#2772F0] shrink-0 mt-0.5" />
+              <div className="p-3 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-100 flex items-start gap-2.5 text-xs text-blue-900">
+                <ShieldIcon className="w-4 h-4 text-[#2772F0] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold">Guaranteed Authentic Membership Pass</span>
+                  <span className="font-semibold">Guaranteed Authentic Membership Pass</span>
                   <p className="text-blue-700/80 text-[11px] mt-0.5">
                     Upon payment completion, your pass token is instantly assigned to your Lumaris profile.
                   </p>
@@ -269,71 +338,99 @@ export default function FlowCheckoutPaymentFrame() {
               </div>
             </div>
 
-            {/* Right Column: Order Recap & Pay Button (5 cols) */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-white rounded-2xl border border-[#E6E8EC] p-6 shadow-sm space-y-5 sticky top-20">
-                <h3 className="text-base font-bold text-[#232323] border-b border-[#E6E8EC] pb-3">
-                  Payment Summary
-                </h3>
+            {/* Desktop / Tablet Right Column: Order Summary */}
+            {!isMobile && (
+              <div className="lg:col-span-5 space-y-6">
+                <div className="bg-white rounded-xl border border-[#E6E8EC] p-5 sm:p-6 shadow-2xs space-y-5 sticky top-20">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#232323] border-b border-[#E6E8EC] pb-3">
+                    Payment Summary
+                  </h3>
 
-                <div className="flex items-center gap-3 pb-3 border-b border-[#E6E8EC]">
-                  <img
-                    src="https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/template/%C3%A2%C2%80%C2%94Pngtree%C3%A2%C2%80%C2%94coffee+preparation+with+an+espresso_19835817-dcffeb6dfec3b264e54764b031a040a1.png"
-                    alt="Coffee Lover Pass"
-                    className="w-12 h-16 object-cover rounded-lg border border-[#E6E8EC]"
-                  />
-                  <div className="flex-1">
-                    <h4 className="text-xs font-bold text-[#232323]">Coffee Lover Pass 05</h4>
-                    <span className="text-[11px] text-slate-500">Qty: 1 · Season Pass</span>
-                    <div className="text-xs font-bold text-[#36499B] mt-1">¥4,320</div>
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#E6E8EC]">
+                    <img
+                      src="https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/template/%C3%A2%C2%80%C2%94Pngtree%C3%A2%C2%80%C2%94coffee+preparation+with+an+espresso_19835817-dcffeb6dfec3b264e54764b031a040a1.png"
+                      alt="Coffee Lover Pass"
+                      className="w-12 h-16 object-cover rounded-lg border border-[#E6E8EC]"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-xs font-semibold text-[#232323]">Coffee Lover Pass 05</h4>
+                      <span className="text-[11px] text-slate-500">Qty: 1 · Season Pass</span>
+                      <div className="text-xs font-semibold text-[#36499B] mt-1">¥4,320</div>
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-2.5 text-xs text-slate-600">
-                  <div className="flex justify-between">
-                    <span>Item Subtotal</span>
-                    <span className="font-semibold text-[#232323]">¥4,800</span>
+                  <div className="space-y-2 text-xs text-slate-600">
+                    <div className="flex justify-between">
+                      <span>Item Subtotal</span>
+                      <span className="font-medium text-[#232323]">¥4,800</span>
+                    </div>
+                    <div className="flex justify-between text-[#22BC4D]">
+                      <span>Discount (WELCOME2026)</span>
+                      <span className="font-medium">-¥480</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Processing Fee</span>
+                      <span className="font-medium text-[#22BC4D]">Free</span>
+                    </div>
+                    <div className="h-px bg-[#E6E8EC] my-2" />
+                    <div className="flex justify-between text-sm sm:text-base font-semibold text-[#232323]">
+                      <span>Total Charged</span>
+                      <span className="text-lg text-[#36499B]">¥{amount.toLocaleString()}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-[#10B981]">
-                    <span>Discount (WELCOME2026)</span>
-                    <span className="font-semibold">-¥480</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Processing Fee</span>
-                    <span className="font-semibold text-[#10B981]">Free</span>
-                  </div>
-                  <div className="h-px bg-[#E6E8EC] my-2" />
-                  <div className="flex justify-between text-base font-bold text-[#232323]">
-                    <span>Total Charged</span>
-                    <span className="text-xl text-[#36499B]">¥{amount.toLocaleString()}</span>
-                  </div>
-                </div>
 
-                <button
-                  type="button"
-                  id="btn-pay-now"
-                  disabled={isProcessing}
-                  onClick={handlePay}
-                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-[#36499B] hover:bg-[#2c3d80] disabled:bg-slate-300 transition-all shadow-md shadow-[#36499B]/20 flex items-center justify-center gap-2"
-                >
-                  {isProcessing ? (
-                    <span>Authorizing Payment...</span>
-                  ) : (
-                    <>
-                      <Lock className="w-4 h-4" />
-                      <span>Pay ¥{amount.toLocaleString()} Now</span>
-                    </>
-                  )}
-                </button>
+                  <Button
+                    variant="default"
+                    disabled={isProcessing}
+                    onClick={handlePay}
+                    className="w-full py-3 h-auto font-medium text-sm text-white bg-[#36499B] hover:bg-[#2c3d80] disabled:bg-slate-300 transition-all shadow-xs flex items-center justify-center gap-2 rounded-lg"
+                  >
+                    {isProcessing ? (
+                      <span>Authorizing Payment...</span>
+                    ) : (
+                      <>
+                        <LockIcon className="w-3.5 h-3.5" />
+                        <span>Pay ¥{amount.toLocaleString()} Now</span>
+                      </>
+                    )}
+                  </Button>
 
-                <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
-                  <Lock className="w-3 h-3 text-[#10B981]" />
-                  <span>256-Bit SSL Encrypted Checkout</span>
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                    <LockIcon className="w-3 h-3 text-[#22BC4D]" />
+                    <span>256-Bit SSL Encrypted Checkout</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </main>
+
+        {/* Mobile Sticky Bottom Action Dock */}
+        {isMobile && (
+          <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#E6E8EC] p-3 shadow-lg z-30">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] text-slate-500 block leading-tight">Total to Pay</span>
+                <span className="text-base font-bold text-[#36499B]">¥{amount.toLocaleString()}</span>
+              </div>
+              <Button
+                variant="default"
+                disabled={isProcessing}
+                onClick={handlePay}
+                className="flex-1 py-2.5 h-auto text-xs font-semibold bg-[#36499B] text-white rounded-lg flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                {isProcessing ? (
+                  <span>Authorizing...</span>
+                ) : (
+                  <>
+                    <LockIcon className="w-3.5 h-3.5" />
+                    <span>Pay ¥{amount.toLocaleString()}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </ScalablyUIProvider>
   )
