@@ -41,6 +41,7 @@ import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
 import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
 import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
+import ScalablyHomepageFrame from './frames/ScalablyHomepageFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -317,6 +318,15 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-cart',
     notes: 'Complex root redesign: Multi-item cart with quantity steppers, voucher discount, payment selector & order modal',
     Component: CartCheckoutV2Frame
+  },
+  {
+    id: 'scalably-homepage',
+    title: 'Scalably Homepage & Ecosystem Hub',
+    shortLabel: 'Homepage',
+    version: 'v1',
+    group: 'redesigns',
+    notes: 'Scalably official protocol homepage: Global nav with bilingual toggle (EN/JA), core feature suite (Digital Passes, Crowdfunding, Store, Verified Reviews), transparent live metrics bar, ecosystem project explorer, and wallet connection modal',
+    Component: ScalablyHomepageFrame
   },
   {
     id: 'claim-pass-modal',
