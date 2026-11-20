@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -137,6 +138,15 @@ export function BoardCanvas({
     originY: number
     space: boolean
   }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, space: false })
+  const rafPanRef = useRef<number>(0)
+  const rafMoveRef = useRef<number>(0)
+
+  useEffect(() => {
+    return () => {
+      if (rafPanRef.current) cancelAnimationFrame(rafPanRef.current)
+      if (rafMoveRef.current) cancelAnimationFrame(rafMoveRef.current)
+    }
+  }, [])
   const [spaceHeld, setSpaceHeld] = useState(false)
   const [panning, setPanning] = useState(false)
   const [tool, setTool] = useState<BoardTool>('select')
@@ -540,9 +550,18 @@ export function BoardCanvas({
         const moved = cur.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3
         const updated = { ...cur, dx, dy, moved }
         frameMoveRef.current = updated
-        setFrameMove(updated)
+        if (!rafMoveRef.current) {
+          rafMoveRef.current = requestAnimationFrame(() => {
+            rafMoveRef.current = 0
+            setFrameMove(frameMoveRef.current)
+          })
+        }
       }
       const onWinUp = () => {
+        if (rafMoveRef.current) {
+          cancelAnimationFrame(rafMoveRef.current)
+          rafMoveRef.current = 0
+        }
         window.removeEventListener('pointermove', onWinMove)
         window.removeEventListener('pointerup', onWinUp)
         window.removeEventListener('pointercancel', onWinUp)
@@ -643,10 +662,17 @@ export function BoardCanvas({
     }
     if (frameMoveRef.current) return
     if (!dragRef.current.active) return
-    setPan({
+    const nextPan = {
       x: dragRef.current.originX + (e.clientX - dragRef.current.startX),
       y: dragRef.current.originY + (e.clientY - dragRef.current.startY)
-    })
+    }
+    panRef.current = nextPan
+    if (!rafPanRef.current) {
+      rafPanRef.current = requestAnimationFrame(() => {
+        rafPanRef.current = 0
+        setPan(panRef.current)
+      })
+    }
   }
 
   const endPan = (e: ReactPointerEvent) => {
@@ -654,6 +680,11 @@ export function BoardCanvas({
     if (!dragRef.current.active) return
     dragRef.current.active = false
     setPanning(false)
+    if (rafPanRef.current) {
+      cancelAnimationFrame(rafPanRef.current)
+      rafPanRef.current = 0
+    }
+    setPan(panRef.current)
     try {
       viewportRef.current?.releasePointerCapture(e.pointerId)
     } catch {
@@ -683,7 +714,12 @@ export function BoardCanvas({
         y: panRef.current.y - e.deltaY
       }
       panRef.current = nextPan
-      setPan(nextPan)
+      if (!rafPanRef.current) {
+        rafPanRef.current = requestAnimationFrame(() => {
+          rafPanRef.current = 0
+          setPan(panRef.current)
+        })
+      }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -733,7 +769,7 @@ export function BoardCanvas({
         style={{
           width: content.width,
           height: content.height,
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
@@ -1238,37 +1274,7 @@ export function BoardCanvas({
 }
 
 /** One board artboard — owns portal root so Modal stays inside this screen. */
-function BoardArtboard({
-  frame,
-  FrameComponent,
-  layout,
-  selected,
-  showTools,
-  moving,
-  connectMode,
-  connectSource,
-  artboard,
-  width,
-  height,
-  boardZoom,
-  spaceHeld,
-  inspectMode,
-  commentMode,
-  profile,
-  comments,
-  activeId,
-  onSelectFrame,
-  onConnectPick,
-  onRename,
-  onDuplicate,
-  onRequestDelete,
-  onMovePointerDown,
-  onResizePointerDown,
-  onSelectComment,
-  onAddComment,
-  onDeleteComment,
-  onCopied
-}: {
+interface BoardArtboardProps {
   frame: LabFrame
   FrameComponent: ComponentType
   layout: BoardArtboardLayout
@@ -1298,22 +1304,58 @@ function BoardArtboard({
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
   onCopied: (payload: string) => void
-}) {
-  const { locale } = useLabLocale()
-  const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
+}
 
-  return (
-    <div
-      data-board-artboard="1"
-      data-frame-id={frame.id}
-      className="absolute"
-      style={{
-        left: layout.x,
-        top: layout.y,
-        width: layout.width,
-        zIndex: moving ? 20 : selected || connectSource ? 5 : 1,
-        opacity: moving ? 0.92 : 1
-      }}
+const BoardArtboard = memo(
+  function BoardArtboard({
+    frame,
+    FrameComponent,
+    layout,
+    selected,
+    showTools,
+    moving,
+    connectMode,
+    connectSource,
+    artboard,
+    width,
+    height,
+    boardZoom,
+    spaceHeld,
+    inspectMode,
+    commentMode,
+    profile,
+    comments,
+    activeId,
+    onSelectFrame,
+    onConnectPick,
+    onRename,
+    onDuplicate,
+    onRequestDelete,
+    onMovePointerDown,
+    onResizePointerDown,
+    onSelectComment,
+    onAddComment,
+    onDeleteComment,
+    onCopied
+  }: BoardArtboardProps) {
+    const { locale } = useLabLocale()
+    const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
+
+    return (
+      <div
+        data-board-artboard="1"
+        data-frame-id={frame.id}
+        className="absolute"
+        style={{
+          left: layout.x,
+          top: layout.y,
+          width: layout.width,
+          zIndex: moving ? 20 : selected || connectSource ? 5 : 1,
+          opacity: moving ? 0.92 : 1,
+          contain: 'layout style',
+          contentVisibility: selected || moving ? 'visible' : 'auto',
+          containIntrinsicSize: `${layout.width}px ${layout.height}px`
+        }}
       onPointerDown={(e) => {
         if (spaceHeld || e.button === 1 || e.altKey) return
         if ((e.target as HTMLElement | null)?.closest?.('[data-artboard-drag="1"]')) return
@@ -1425,4 +1467,23 @@ function BoardArtboard({
       </div>
     </div>
   )
+},
+(prev, next) => {
+  // Only re-render if visual state or selection or layout changed — IGNORE pan / canvas moves!
+  if (prev.selected !== next.selected) return false
+  if (prev.moving !== next.moving) return false
+  if (prev.connectMode !== next.connectMode) return false
+  if (prev.connectSource !== next.connectSource) return false
+  if (prev.showTools !== next.showTools) return false
+  if (prev.spaceHeld !== next.spaceHeld) return false
+  if (prev.boardZoom !== next.boardZoom) return false
+  if (prev.width !== next.width || prev.height !== next.height) return false
+  if (prev.layout.x !== next.layout.x || prev.layout.y !== next.layout.y) return false
+  if (prev.layout.width !== next.layout.width || prev.layout.height !== next.layout.height) return false
+  if (prev.frame.id !== next.frame.id || prev.frame.shortLabel !== next.frame.shortLabel) return false
+  if (prev.comments !== next.comments) return false
+  if (prev.activeId !== next.activeId) return false
+  if (prev.inspectMode !== next.inspectMode || prev.commentMode !== next.commentMode) return false
+  return true
 }
+)

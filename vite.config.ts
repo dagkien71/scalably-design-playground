@@ -7,6 +7,20 @@ import { presencePlugin } from './plugins/presence'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), briefSyncPlugin(), presencePlugin()],
+  build: {
+    chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('@scalably/ui')) return 'vendor-scalably-ui'
+            if (id.includes('lucide-react')) return 'vendor-lucide'
+            return 'vendor-core'
+          }
+        }
+      }
+    }
+  },
   server: {
     port: 5173,
     host: true,
