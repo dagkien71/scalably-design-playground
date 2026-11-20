@@ -48,7 +48,7 @@ function triggerAntigravity(prompt) {
 
   proc.on('close', (code) => {
     if (code === 0) {
-      console.log('[watch-brief] Antigravity IDE chat triggered successfully.')
+      console.log('\x1b[32m[watch-brief] Antigravity IDE chat triggered successfully.\x1b[0m')
     }
   })
 
@@ -64,22 +64,23 @@ function triggerAntigravity(prompt) {
 const initial = readLatest()
 let lastSeenId = initial?.id ?? null
 
-console.log('Brief watcher started. Waiting for new active brief task...')
+console.log('\x1b[36m[AI WATCHER]\x1b[0m Continuous Brief & Inspect Hook started. Listening for prompts...')
 
-const interval = setInterval(() => {
+// Persistent polling loop — runs continuously alongside Vite dev server
+setInterval(() => {
   const current = readLatest()
   if (!current) return
 
-  // Detect new task triggered by "Run AI"
+  // Detect fresh task triggered by "Run AI"
   if (
     (current.status === 'active' || current.status === 'queued') &&
     current.id &&
     current.id !== lastSeenId
   ) {
     lastSeenId = current.id
-    console.log(`\n\x1b[35m[AI TRIGGER]\x1b[0m NEW_TASK_ARRIVED:${current.id}:${current.generatingFrameId || ''}`)
+    console.log(`\n\x1b[35m[AI TRIGGER]\x1b[0m New prompt detected: ${current.id} (${current.intent || 'Element Inspect'})`)
 
-    // Find full prompt from history if not present in latest
+    // Extract full prompt from history if not present in latest
     let fullPrompt = current.prompt
     if (!fullPrompt) {
       const hist = readHistory()
@@ -91,8 +92,5 @@ const interval = setInterval(() => {
       console.log(`\x1b[36m[AI TRIGGER]\x1b[0m Sending prompt to Antigravity IDE agent session...`)
       triggerAntigravity(fullPrompt)
     }
-
-    clearInterval(interval)
-    process.exit(0)
   }
-}, 1200)
+}, 600)
