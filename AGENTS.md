@@ -139,6 +139,13 @@ Copy AI from the Brief tray writes:
 
 If the paste contains `BRIEF_SIGNAL` / `PROMPT_ID: ph-…`, or `PROMPT_LATEST` is `queued`/`active`, treat this turn as a Brief UI job.
 
+### Continuous Prompt Polling & Auto-Pickup (Zero-Waiting Rule)
+- **Tự động nhận diện Prompt mới**: Ở đầu và cuối mỗi lượt thực thi, Agent LUÔN LUÔN đọc `brief-active/PROMPT_LATEST.json`.
+- Nếu phát hiện `status === "active"` hoặc `signal === "active"` (do người dùng vừa ấn **Run AI** trên Studio từ Brief Tray hoặc Element Popover):
+  Agent **BẮT TAY VÀO LÀM NGAY LẬP TỨC** trong cùng lượt đó, không được dừng lại hoặc để người dùng phải chat nhắc nhở.
+- **Quy tắc giải phóng Skeleton (Watchdog Prevention)**:
+  Không bao giờ để `brief-active/LAB_STATUS.json` ở trạng thái `"status": "generating"` kéo dài mà không có cập nhật. Khi hoàn tất code frame, lập tức ghi `"status": "ready"` để Studio gỡ bỏ skeleton và hiển thị UI thực tế. Studio có tích hợp cơ chế tự động Watchdog 45 giây để tự huỷ skeleton nếu AI không phản hồi kịp, tránh treo màn hình của designer.
+
 ### Live Design Lab (no F5)
 
 1. **When you start:** write [`brief-active/LAB_STATUS.json`](brief-active/LAB_STATUS.json) `{ "status":"generating", "frameId":"gen-…" }` (use `generatingFrameId` from PROMPT_LATEST if present). Studio then shows the % skeleton and opens Design.

@@ -460,6 +460,25 @@ export function App() {
 
       // AI started → show skeleton(s) (not on Copy / queued)
       if (status.status === 'generating') {
+        // Watchdog: auto-recover from stuck generation if AI doesn't respond within 45s
+        const genStartedAt = status.updatedAt ? new Date(status.updatedAt).getTime() : 0
+        const now = Date.now()
+        if (genStartedAt > 0 && now - genStartedAt > 45000) {
+          console.warn('[Studio Watchdog] Generation timed out after 45s. Clearing stuck skeleton.')
+          clearGeneratingSessions()
+          bumpForks((n) => n + 1)
+          void writeLabStatus({
+            status: 'idle',
+            message: 'Timeout: AI Agent did not respond after 45s. Please click Run AI again.'
+          })
+          if (latest?.id && latest.status === 'active') {
+            void patchPromptHistoryStatus(latest.id, 'queued', {
+              message: 'Timeout: AI Agent did not respond in 45s.'
+            })
+          }
+          return
+        }
+
         const key = latest?.id || status.frameId || 'generating'
         const already = loadGeneratingSessions()
         if (key !== lastGeneratingAt && !already.length) {

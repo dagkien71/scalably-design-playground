@@ -121,17 +121,33 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
         </div>
 
         {!revealing && (
-          <button
-            type="button"
-            onClick={() => {
-              if (session?.id) removeGeneratingSession(session.id)
-              else clearGeneratingSessions()
-              void writeLabStatus({ status: 'idle' })
-            }}
-            className="mt-6 px-3 py-1.5 rounded-lg border border-[#E6E8EC] bg-white text-[11px] font-medium text-[#777E90] hover:text-[#EA3540] hover:border-[#EA3540]/30 transition-colors shadow-xs"
-          >
-            Cancel / Dismiss
-          </button>
+          <div className="flex flex-col items-center gap-2 mt-6">
+            <button
+              type="button"
+              onClick={() => {
+                if (session?.id) removeGeneratingSession(session.id)
+                else clearGeneratingSessions()
+                void writeLabStatus({ status: 'idle' })
+              }}
+              style={{
+                backgroundColor: '#ffffff',
+                color: '#485066',
+                border: '1px solid #e6e8ec',
+                borderRadius: 8,
+                padding: '6px 12px',
+                fontSize: 11,
+                fontWeight: 500,
+                cursor: 'pointer',
+                boxShadow: '0 1px 2px rgba(15,23,42,0.05)'
+              }}
+              className="hover:!text-[#EA3540] hover:!border-[#EA3540]/40 transition-colors"
+            >
+              Cancel / Dismiss
+            </button>
+            <p className="text-[10px] text-[#98A0B3]">
+              Tip: Click to dismiss if AI takes longer than 45s.
+            </p>
+          </div>
         )}
       </div>
 

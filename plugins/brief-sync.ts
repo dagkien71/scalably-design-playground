@@ -461,8 +461,8 @@ export function briefSyncPlugin(): Plugin {
             const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
             writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })
 
-            // 3. Dispatch CLI trigger to Antigravity IDE (non-blocking)
-            void triggerAntigravityChat(body.prompt || '')
+            // 3. Prompt file is written — watch-brief daemon handles single-owner CLI dispatch
+            // (Avoiding duplicate CLI spawn collision between Vite server and background daemon)
 
             res.setHeader('Content-Type', 'application/json')
             res.end(
