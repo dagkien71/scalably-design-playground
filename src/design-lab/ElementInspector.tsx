@@ -99,18 +99,18 @@ function describe(el: HTMLElement, root: HTMLElement, screen?: InspectScreen): I
   }
 }
 
-/** Crosshair overlay — click opens in-context AI Chat Popover & copies selector. */
+/** Crosshair overlay — click copies screen-scoped selector. */
 export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<InspectedElement | null>(null)
   const [flash, setFlash] = useState<InspectedElement | null>(null)
-  const [chatTarget, setChatTarget] = useState<InspectedElement | null>(null)
+  const [activeElement, setActiveElement] = useState<InspectedElement | null>(null)
 
   useEffect(() => {
     if (!enabled) {
       setHover(null)
       setFlash(null)
-      setChatTarget(null)
+      setActiveElement(null)
     }
   }, [enabled])
 
@@ -123,90 +123,69 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       let el: Element | null = raw
       while (el && el !== root && !(el instanceof HTMLElement)) el = el.parentElement
       if (!el || el === root || !root.contains(el) || !(el instanceof HTMLElement)) return null
-      if (el.dataset.inspectUi === '1' || el.closest?.('[data-inspect-ui="1"]')) return null
+      if (el.dataset.inspectUi === '1') return null
       return describe(el, root, screen)
     },
     [enabled, screen]
   )
 
-  const activeBox = chatTarget || flash || hover
+  const box = flash || hover
 
   return (
     <div
       ref={rootRef}
       className={`inspect-root relative min-h-full ${enabled ? 'cursor-crosshair' : ''}`}
       onMouseMove={(e) => {
-        if (!enabled || chatTarget) return
+        if (!enabled) return
         setHover(pickTarget(e))
       }}
-      onMouseLeave={() => {
-        if (!chatTarget) setHover(null)
-      }}
+      onMouseLeave={() => setHover(null)}
       onClickCapture={(e) => {
         if (!enabled) return
-        const targetEl = e.target as HTMLElement | null
-        if (targetEl?.dataset.inspectUi === '1' || targetEl?.closest?.('[data-inspect-ui="1"]')) {
-          return
-        }
-
         e.preventDefault()
         e.stopPropagation()
         const d = pickTarget(e)
         if (!d) return
+        setActiveElement(d)
         setFlash(d)
-        setChatTarget(d)
-        void navigator.clipboard.writeText(d.copyText).then(() => {
-          onCopied?.(d.copyText)
-        })
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(d.copyText).catch(() => null)
+        }
+        onCopied?.(d.copyText)
         window.setTimeout(() => setFlash(null), 900)
       }}
     >
       {children}
-
-      {/* Element Highlight Box */}
-      {enabled && activeBox && (
+      {enabled && box && (
         <div
           data-inspect-ui="1"
-          className={`pointer-events-none absolute z-[40] border-2 transition-colors ${
-            chatTarget
-              ? 'border-[#36499B] bg-[#36499B]/15 ring-2 ring-[#36499B]/30'
-              : flash
-                ? 'border-emerald-300 bg-emerald-400/20'
-                : 'border-emerald-400 bg-emerald-400/10'
+          className={`pointer-events-none absolute z-[40] border-2 ${
+            flash ? 'border-emerald-300 bg-emerald-400/20' : 'border-emerald-400 bg-emerald-400/10'
           }`}
           style={{
-            top: activeBox.rect.top,
-            left: activeBox.rect.left,
-            width: Math.max(activeBox.rect.width, 2),
-            height: Math.max(activeBox.rect.height, 2)
+            top: box.rect.top,
+            left: box.rect.left,
+            width: Math.max(box.rect.width, 2),
+            height: Math.max(box.rect.height, 2)
           }}
         >
           <span
             data-inspect-ui="1"
-            className={`absolute -top-5 left-0 text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap max-w-[min(420px,70vw)] truncate shadow-xs ${
-              chatTarget
-                ? 'bg-[#36499B] text-white'
-                : 'bg-emerald-500 text-black'
-            }`}
-            title={activeBox.copyText}
+            className="absolute -top-5 left-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500 text-black whitespace-nowrap max-w-[min(420px,70vw)] truncate"
+            title={box.copyText}
           >
-            {chatTarget
-              ? `Prompting: ${activeBox.selector}`
-              : flash
-                ? `Copied ${activeBox.copyText}`
-                : activeBox.copyText}
+            {flash ? `Selected ${box.copyText}` : box.copyText}
           </span>
         </div>
       )}
 
-      {/* Floating In-Context AI Chat Popover right next to element */}
-      {enabled && chatTarget && (
+      {enabled && activeElement && (
         <ElementAiChatPopover
-          target={chatTarget}
+          target={activeElement}
           screen={screen}
-          onClose={() => setChatTarget(null)}
-          onPromptSent={(fullPrompt) => {
-            onCopied?.(`AI Prompt Dispatched: ${activeBox?.selector}`)
+          onClose={() => setActiveElement(null)}
+          onPromptSent={() => {
+            setActiveElement(null)
           }}
         />
       )}

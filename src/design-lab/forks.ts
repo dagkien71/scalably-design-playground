@@ -25,16 +25,14 @@ const DUMMY_FORK_IDS = new Set([
 export function loadForks(): LabFork[] {
   try {
     const raw = localStorage.getItem(KEY)
-    let userForks: LabFork[] = []
-    if (raw) {
-      const parsed = JSON.parse(raw) as LabFork[]
-      if (Array.isArray(parsed)) {
-        // Strip out any legacy blank dummy forks
-        userForks = parsed.filter((f) => !DUMMY_FORK_IDS.has(f.id))
-      }
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as LabFork[]
+    if (!Array.isArray(parsed)) return []
+    const cleaned = parsed.filter((f) => !DUMMY_FORK_IDS.has(f.id))
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(KEY, JSON.stringify(cleaned))
     }
-    saveForks(userForks)
-    return userForks
+    return cleaned
   } catch {
     return []
   }
