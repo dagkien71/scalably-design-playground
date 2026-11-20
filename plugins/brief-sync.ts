@@ -86,7 +86,7 @@ export function briefSyncPlugin(): Plugin {
   const triggerAntigravityChat = (prompt: string): Promise<{ ok: boolean; message?: string }> => {
     return new Promise((resolve) => {
       const isWin = process.platform === 'win32'
-      let cmd = isWin ? 'antigravity-ide.cmd' : 'antigravity-ide'
+      let proc
       if (isWin) {
         const localApp = path.join(
           process.env.LOCALAPPDATA || 'C:\\Users\\admin\\AppData\\Local',
@@ -95,15 +95,16 @@ export function briefSyncPlugin(): Plugin {
           'bin',
           'antigravity-ide.cmd'
         )
-        if (fs.existsSync(localApp)) {
-          cmd = `"${localApp}"`
-        }
+        const fullCmd = `""${localApp}" chat -r --mode agent -"`
+        proc = spawn('cmd.exe', ['/d', '/s', '/c', fullCmd], {
+          windowsVerbatimArguments: true,
+          stdio: ['pipe', 'pipe', 'pipe']
+        })
+      } else {
+        proc = spawn('antigravity-ide', ['chat', '-r', '--mode', 'agent', '-'], {
+          stdio: ['pipe', 'pipe', 'pipe']
+        })
       }
-
-      const proc = spawn(cmd, ['chat', '-r', '--mode', 'agent', '-'], {
-        shell: isWin,
-        stdio: ['pipe', 'pipe', 'pipe']
-      })
 
       let stdout = ''
       let stderr = ''
@@ -121,6 +122,7 @@ export function briefSyncPlugin(): Plugin {
 
       proc.on('close', (code) => {
         if (code === 0) {
+          console.log('[Run AI] Antigravity IDE received prompt successfully.')
           resolve({ ok: true, message: stdout.trim() })
         } else {
           console.warn(`[Run AI] Exited with code ${code}:`, stderr)
