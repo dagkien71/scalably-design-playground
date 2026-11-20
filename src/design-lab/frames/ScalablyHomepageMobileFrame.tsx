@@ -321,30 +321,33 @@ export default function ScalablyHomepageMobileFrame() {
             </div>
           </div>
 
-          {/* 4. Mobile Live Metrics (2x2 Grid) */}
-          <div className="p-4 bg-[#F8FAFF] border-b border-[#E6E8EC]">
+          {/* 4. Mobile Live Metrics (2x2 Grid) - Green Theme */}
+          <div className="p-4 bg-[#F2FBF5] border-b border-[#D1F2DE]">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-semibold text-[#777E90] uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-[#1B6334] uppercase tracking-wider">
                 {lang === 'en' ? 'Protocol Metrics' : 'プロトコル指標'}
               </span>
-              <span className="flex items-center gap-1 text-[10px] text-[#22BC4D] font-medium bg-[#22BC4D]/10 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D] animate-pulse" />
+              <span className="flex items-center gap-1 text-[10px] text-white font-medium bg-[#22BC4D] px-2 py-0.5 rounded-full shadow-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                 <span>Live Mainnet</span>
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               {MOBILE_STATS.map((st) => (
-                <div key={st.id} className="bg-white p-3 rounded-lg border border-[#E6E8EC] shadow-xs">
+                <div
+                  key={st.id}
+                  className="bg-[#EBF7EE] p-3 rounded-lg border border-[#B7E5C3] shadow-xs hover:border-[#22BC4D] transition-colors"
+                >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-[#777E90] font-medium truncate">
+                    <span className="text-[10px] text-[#376947] font-medium truncate">
                       {lang === 'en' ? st.labelEn : st.labelJa}
                     </span>
-                    <span className="text-[9px] font-semibold text-[#22BC4D] bg-[#22BC4D]/10 px-1 rounded">
+                    <span className="text-[9px] font-semibold text-white bg-[#22BC4D] px-1 rounded">
                       {st.growth}
                     </span>
                   </div>
-                  <div className="text-base font-semibold text-[#232323]">{st.value}</div>
+                  <div className="text-base font-semibold text-[#16532B]">{st.value}</div>
                 </div>
               ))}
             </div>
