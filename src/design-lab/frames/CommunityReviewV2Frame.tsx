@@ -476,51 +476,50 @@ export default function CommunityReviewV2Frame() {
                 </p>
               </div>
 
-              {/* Slide CTA & Indicators */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/10 mt-4">
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="default"
-                    onClick={() => {
-                      if (currentSlide === 0) setActiveTab('passes')
-                      else if (currentSlide === 1) setActiveTab('products')
-                      else setActiveTab('services')
-                    }}
-                    className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-4 text-xs font-medium rounded-lg shadow-sm"
-                  >
-                    <span>{lang === 'en' ? HERO_SLIDES[currentSlide].ctaTextEn : HERO_SLIDES[currentSlide].ctaTextJa}</span>
-                    <ArrowRightIcon className="w-3.5 h-3.5 text-white" />
-                  </Button>
+              {/* Slide CTA */}
+              <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-white/10 mt-4">
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    if (currentSlide === 0) setActiveTab('passes')
+                    else if (currentSlide === 1) setActiveTab('products')
+                    else setActiveTab('services')
+                  }}
+                  className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-4 text-xs font-medium rounded-lg shadow-sm"
+                >
+                  <span>{lang === 'en' ? HERO_SLIDES[currentSlide].ctaTextEn : HERO_SLIDES[currentSlide].ctaTextJa}</span>
+                  <ArrowRightIcon className="w-3.5 h-3.5 text-white" />
+                </Button>
 
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleOpenWrite()}
-                    className="!bg-white/20 hover:!bg-white/30 !text-white !border-white/30 !h-9 px-3.5 text-xs font-medium rounded-lg backdrop-blur-md"
-                  >
-                    <MessageIcon className="w-3.5 h-3.5 text-white" />
-                    <span>{lang === 'en' ? 'Write Review' : 'レビューを書く'}</span>
-                  </Button>
-                </div>
-
-                {/* Navigation Controls: Prev / Next & Dots */}
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5">
-                    {HERO_SLIDES.map((s, idx) => (
-                      <div
-                        key={s.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setCurrentSlide(idx)}
-                        onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
-                        className={`h-2 rounded-full cursor-pointer transition-all ${
-                          idx === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
-                        }`}
-                        title={s.titleEn}
-                      />
-                    ))}
-                  </div>
-                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => handleOpenWrite()}
+                  className="!bg-white/20 hover:!bg-white/30 !text-white !border-white/30 !h-9 px-3.5 text-xs font-medium rounded-lg backdrop-blur-md"
+                >
+                  <MessageIcon className="w-3.5 h-3.5 text-white" />
+                  <span>{lang === 'en' ? 'Write Review' : 'レビューを書く'}</span>
+                </Button>
               </div>
+            </div>
+
+            {/* Vertical Slide Indicators on the right */}
+            <div
+              className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 p-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/10"
+              aria-label="Slideshow pagination"
+            >
+              {HERO_SLIDES.map((s, idx) => (
+                <div
+                  key={s.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setCurrentSlide(idx)}
+                  onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
+                  className={`w-2 rounded-full cursor-pointer transition-all duration-300 ${
+                    idx === currentSlide ? 'h-6 bg-white shadow-xs' : 'h-2 bg-white/40 hover:bg-white/80'
+                  }`}
+                  title={lang === 'en' ? s.titleEn : s.titleJa}
+                />
+              ))}
             </div>
           </div>
 
