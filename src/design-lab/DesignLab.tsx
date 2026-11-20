@@ -201,16 +201,19 @@ function DesignLabInner({
       data-theme={chromeTheme}
       data-lang={locale}
     >
-      <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-2 px-4 py-2.5">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="lab-chrome-header relative z-40 shrink-0 h-12 px-3.5 flex items-center justify-between gap-2.5 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]/95 backdrop-blur-md">
+        {/* Left: Brand + Board/Focus Mode + Screen Search Picker */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 max-w-xl">
           <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
-            <Frame className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-semibold tracking-wide uppercase">Lab</span>
+            <Frame className="w-3.5 h-3.5 text-[#36499B]" />
+            <span className="text-[11px] font-bold tracking-wider uppercase text-[#232323] dark:text-white">Lab</span>
           </div>
-          <span className="lab-chrome-divider text-xs">|</span>
 
+          <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0">|</span>
+
+          {/* View Mode Toggle: Board vs Focus */}
           <div
-            className="lab-chrome-seg shrink-0 flex p-0.5 rounded-lg"
+            className="lab-chrome-seg shrink-0 flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800"
             role="tablist"
             aria-label="Lab view mode"
           >
@@ -222,13 +225,13 @@ function DesignLabInner({
                 setViewMode('board')
                 setZoom((z) => (z > 75 ? 50 : z))
               }}
-              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
-                viewMode === 'board' ? 'is-active' : ''
+              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition ${
+                viewMode === 'board' ? 'is-active bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] font-semibold' : 'text-slate-600 dark:text-slate-400'
               }`}
-              title="All frames on one canvas"
+              title="All frames on one canvas (Board view)"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              Board
+              <span>Board</span>
             </button>
             <button
               type="button"
@@ -238,145 +241,134 @@ function DesignLabInner({
                 setViewMode('focus')
                 setZoom((z) => (z < 75 ? 100 : z))
               }}
-              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
-                viewMode === 'focus' ? 'is-active' : ''
+              className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition ${
+                viewMode === 'focus' ? 'is-active bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] font-semibold' : 'text-slate-600 dark:text-slate-400'
               }`}
-              title="Single frame"
+              title="Single frame with zoom/pan"
             >
               <Square className="w-3.5 h-3.5" />
-              Focus
+              <span>Focus</span>
             </button>
           </div>
 
-          {/* Screen Search Bar (Replaces cluttered row of screen names with smart search & navigation) */}
+          {/* Screen Search Picker */}
           <ScreenSearchPicker
             frames={labFrames}
             currentFrameId={frame.id}
             onSelectFrame={handleSelectFrame}
           />
+        </div>
+
+        {/* Right: Tools, Size/Zoom & Profile */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Inspect Tool */}
           <button
             type="button"
             onClick={() => {
               setInspectMode((v) => !v)
               setCommentModeOn(false)
             }}
-            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer select-none ${
-              inspectMode ? 'is-active-inspect' : ''
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border ${
+              inspectMode
+                ? 'bg-[#22BC4D]/10 border-[#22BC4D] text-[#22BC4D] font-semibold shadow-xs'
+                : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
             title="Inspect element to prompt AI or inspect properties"
           >
-            <Crosshair className={`w-3.5 h-3.5 shrink-0 ${inspectMode ? 'text-[#22bc4d] dark:text-[#4ade80]' : ''}`} />
+            <Crosshair className={`w-3.5 h-3.5 shrink-0 ${inspectMode ? 'text-[#22bc4d]' : 'text-slate-400'}`} />
             <span>Inspect</span>
             {inspectMode && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22bc4d] dark:bg-[#4ade80] animate-pulse shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22bc4d] animate-pulse shrink-0" />
             )}
           </button>
+
+          {/* Comment Tool */}
           <button
             type="button"
             onClick={() => {
               setCommentModeOn(!commentMode)
               if (!commentMode) setInspectMode(false)
             }}
-            className={`lab-chrome-tool shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer select-none ${
-              commentMode ? 'is-active-comment' : ''
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border ${
+              commentMode
+                ? 'bg-[#8B5CF6]/10 border-[#8B5CF6] text-[#8B5CF6] font-semibold shadow-xs'
+                : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
             title="Comment mode"
           >
-            <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${commentMode ? 'text-[#8b5cf6] dark:text-[#a78bfa]' : ''}`} />
+            <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${commentMode ? 'text-[#8b5cf6]' : 'text-slate-400'}`} />
             <span>Comment</span>
-            {commentMode && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#8b5cf6] dark:bg-[#a78bfa] animate-pulse shrink-0" />
-            )}
             {openCount > 0 && (
-              <span
-                className={`min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center ${
-                  commentMode ? 'bg-[#7C3AED] text-white' : 'lab-chrome-chip is-active'
-                }`}
-              >
+              <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold bg-[#7C3AED] text-white flex items-center justify-center">
                 {openCount}
               </span>
             )}
           </button>
-        </div>
 
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0">Size</span>
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1">
-            {LAB_PRESETS.map((p) => {
-              const active = !useCustom && presetId === p.id
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setPresetId(p.id)
-                    setCustomWidth('')
-                  }}
-                  className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition ${
-                    active ? 'is-active border-[color:var(--chrome-border)]' : 'border-transparent'
-                  }`}
-                  title={p.label}
-                >
-                  {p.shortLabel}
-                </button>
-              )
-            })}
-          </div>
-          <label className="lab-chrome-field shrink-0 flex items-center gap-1.5 text-[11px]">
-            W
-            <input
-              type="number"
-              min={280}
-              max={1920}
-              placeholder="px"
-              value={customWidth}
-              onChange={(e) => setCustomWidth(e.target.value)}
-              className="lab-chrome-input w-16 h-7 rounded-md px-1.5 text-[11px] outline-none"
-            />
-          </label>
-          <label className="lab-chrome-field shrink-0 flex items-center gap-1.5 text-[11px]">
-            Zoom
+          <span className="text-slate-300 dark:text-slate-700 text-xs">|</span>
+
+          {/* Size Preset Selector (visible in Focus mode) */}
+          {viewMode === 'focus' ? (
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] text-slate-400 uppercase font-semibold">Size</span>
+              <select
+                value={useCustom ? 'custom' : presetId}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === 'custom') return
+                  setPresetId(val as LabPresetId)
+                  setCustomWidth('')
+                }}
+                className="h-7 rounded-md px-1.5 text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 outline-none"
+              >
+                {LAB_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.shortLabel} ({p.label})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          {/* Zoom Selector */}
+          <div className="flex items-center gap-1">
             <select
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="lab-chrome-input h-7 rounded-md px-1.5 text-[11px] outline-none"
+              className="h-7 rounded-md px-1.5 text-[11px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 outline-none"
             >
-              {[5, 10, 15, 25, 50, 75, 90, 100, 125, 150, 200].map((z) => (
+              {[10, 25, 50, 75, 100, 125, 150, 200].map((z) => (
                 <option key={z} value={z}>
                   {z}%
                 </option>
               ))}
-              {![5, 10, 15, 25, 50, 75, 90, 100, 125, 150, 200].includes(zoom) ? (
-                <option value={zoom}>{zoom}%</option>
-              ) : null}
             </select>
-          </label>
-
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
-            <button
-              type="button"
-              onClick={toggleInspector}
-              className={`lab-chrome-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
-                inspectorOpen
-                  ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
-                  : 'border-transparent text-[var(--chrome-text-2)] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-              title="Toggle Figma Inspector sidebar"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Inspector</span>
-            </button>
-
-            {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
-            <LabUserMenu
-              profile={profile}
-              locale={locale}
-              setLocale={setLocale}
-              chromeTheme={chromeTheme}
-              toggleChromeTheme={toggleChromeTheme}
-              onOpenProfile={() => setProfileOpen(true)}
-            />
           </div>
+
+          {/* Inspector Sidebar Toggle */}
+          <button
+            type="button"
+            onClick={toggleInspector}
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+              inspectorOpen
+                ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+            title="Toggle Figma Inspector sidebar"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Inspector</span>
+          </button>
+
+          {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
+          <LabUserMenu
+            profile={profile}
+            locale={locale}
+            setLocale={setLocale}
+            chromeTheme={chromeTheme}
+            toggleChromeTheme={toggleChromeTheme}
+            onOpenProfile={() => setProfileOpen(true)}
+          />
         </div>
       </header>
 

@@ -74,7 +74,6 @@ export function ScreenSearchPicker({
   // Keyboard shortcut Ctrl+K / Cmd+K or "/" to focus search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept if user is typing in another input/textarea
       const target = e.target as HTMLElement
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') && target !== inputRef.current) {
         return
@@ -82,12 +81,12 @@ export function ScreenSearchPicker({
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        inputRef.current?.focus()
         setIsOpen(true)
+        setTimeout(() => inputRef.current?.focus(), 50)
       } else if (e.key === '/' && target !== inputRef.current) {
         e.preventDefault()
-        inputRef.current?.focus()
         setIsOpen(true)
+        setTimeout(() => inputRef.current?.focus(), 50)
       }
     }
 
@@ -100,6 +99,7 @@ export function ScreenSearchPicker({
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false)
+        setQuery('')
       }
     }
 
@@ -110,6 +110,8 @@ export function ScreenSearchPicker({
   const handleSelect = (id: LabFrameId) => {
     onSelectFrame(id)
     onNavigateToFrame?.(id)
+    // Dispatch global pan-to-frame event for BoardCanvas
+    window.dispatchEvent(new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: id } }))
     setIsOpen(false)
     setQuery('')
     inputRef.current?.blur()
@@ -139,93 +141,95 @@ export function ScreenSearchPicker({
     } else if (e.key === 'Escape') {
       e.preventDefault()
       setIsOpen(false)
+      setQuery('')
       inputRef.current?.blur()
     }
   }
 
-  // Flattened index tracking for keyboard navigation across groups
   let flatIndexCounter = 0
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-md min-w-[220px]">
-      {/* Search Input Bar */}
-      <div
-        className={`flex items-center gap-2 h-8 px-2.5 rounded-lg border transition-all duration-150 ${
-          isOpen
-            ? 'bg-white dark:bg-[#1E2330] border-[#36499B] shadow-sm ring-1 ring-[#36499B]/20'
-            : 'bg-white/80 dark:bg-[#161B26]/80 hover:bg-white dark:hover:bg-[#1E2330] border-slate-200 dark:border-slate-800'
-        }`}
-      >
-        <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            if (!isOpen) setIsOpen(true)
+    <div ref={containerRef} className="relative flex-1 max-w-sm min-w-[200px]">
+      {/* Sleek Command Trigger / Input */}
+      {!isOpen ? (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            setIsOpen(true)
+            setTimeout(() => inputRef.current?.focus(), 50)
           }}
-          onFocus={() => setIsOpen(true)}
-          onKeyDown={handleInputKeyDown}
-          placeholder={
-            currentFrame
-              ? `Screen: ${currentFrame.shortLabel} (${frames.length} total)...`
-              : 'Search screen (e.g. Login, Checkout)...'
-          }
-          className="w-full bg-transparent text-[11px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none"
-        />
-
-        {query ? (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('')
-              inputRef.current?.focus()
-            }}
-            className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded shrink-0"
-            title="Clear search"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        ) : (
-          <div className="flex items-center gap-1.5 shrink-0">
-            {currentFrame && (
-              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300 max-w-[110px] truncate">
-                {currentFrame.shortLabel}
-                {currentFrame.version && (
-                  <span className="text-[9px] text-[#36499B] dark:text-indigo-400 font-semibold">
-                    {currentFrame.version}
-                  </span>
-                )}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              setIsOpen(true)
+              setTimeout(() => inputRef.current?.focus(), 50)
+            }
+          }}
+          className="flex items-center gap-2 h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-[#36499B]/50 hover:bg-white dark:hover:bg-slate-900 cursor-pointer transition-all shadow-2xs select-none"
+        >
+          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-1.5 truncate flex-1 min-w-0">
+            <span className="text-[11px] font-medium text-slate-800 dark:text-slate-100 truncate">
+              {currentFrame ? currentFrame.shortLabel : 'Select Screen'}
+            </span>
+            {currentFrame?.version && (
+              <span className="text-[9px] font-semibold text-[#36499B] dark:text-indigo-300 bg-[#E1EAF8] dark:bg-[#36499B]/30 px-1 py-0.2 rounded shrink-0">
+                {currentFrame.version}
               </span>
             )}
-            <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[9px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+            <span className="text-[10px] text-slate-400 hidden xl:inline shrink-0">
+              · {frames.length} screens
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0 text-slate-400">
+            <kbd className="hidden lg:inline-flex items-center px-1 py-0.2 text-[9px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
               ⌘K
             </kbd>
-            <ChevronDown
-              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 cursor-pointer ${
-                isOpen ? 'rotate-180' : ''
-              }`}
-              onClick={() => {
-                if (!isOpen) {
-                  inputRef.current?.focus()
-                  setIsOpen(true)
-                } else {
-                  setIsOpen(false)
-                }
-              }}
-            />
+            <ChevronDown className="w-3 h-3 text-slate-400" />
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 h-7 px-2.5 rounded-lg border border-[#36499B] bg-white dark:bg-slate-900 shadow-sm ring-1 ring-[#36499B]/20">
+          <Search className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleInputKeyDown}
+            placeholder="Search screens by name, flow or version..."
+            className="w-full bg-transparent text-[11px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none"
+            autoFocus
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                inputRef.current?.focus()
+              }}
+              className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded shrink-0"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
+            >
+              Esc
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Dropdown Results Menu */}
       {isOpen && (
         <div
           ref={listRef}
-          className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-[360px] overflow-y-auto rounded-xl bg-white dark:bg-[#1A1F2C] border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 animate-in fade-in slide-in-from-top-1 duration-100"
-          style={{ minWidth: '320px' }}
+          className="absolute left-0 top-full mt-1 z-50 w-[340px] sm:w-[380px] max-h-[380px] overflow-y-auto rounded-xl bg-white dark:bg-[#1A1F2C] border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 animate-in fade-in slide-in-from-top-1 duration-100"
         >
           {/* Header Stats */}
           <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">

@@ -341,14 +341,49 @@ export function BoardCanvas({
     }
   }, [deleteTarget, labFrames, onSelectFrame, selectedFrameId])
 
-  /**
-   * Keep board camera 100% stationary when selecting an artboard —
-   * do NOT pan, recenter or pull camera up on select.
-   */
+  const panToFrame = useCallback(
+    (frameId: string) => {
+      if (!viewportRef.current || !layouts.length) return
+      const target = layouts.find((l) => l.id === frameId)
+      if (!target) return
+
+      const rect = viewportRef.current.getBoundingClientRect()
+      const currentScale = zoomRef.current / 100
+
+      // Center the target artboard in the viewport
+      const targetX = rect.width / 2 - (target.x + target.width / 2) * currentScale
+      const targetY = rect.height / 2 - (target.y + Math.min(target.height, 800) / 2) * currentScale
+
+      setPanSmooth(true)
+      setPan({ x: targetX, y: targetY })
+      panRef.current = { x: targetX, y: targetY }
+      boardCameraMemory.pan = { x: targetX, y: targetY }
+      window.setTimeout(() => setPanSmooth(false), 380)
+    },
+    [layouts]
+  )
+
+  // Listen for explicit pan-to-frame commands from ScreenSearchPicker or external
   useEffect(() => {
+    const handlePanEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ frameId: string }>).detail
+      if (detail?.frameId) {
+        panToFrame(detail.frameId)
+      }
+    }
+
+    window.addEventListener('scalably-lab-pan-to-frame', handlePanEvent)
+    return () => window.removeEventListener('scalably-lab-pan-to-frame', handlePanEvent)
+  }, [panToFrame])
+
+  /** Smoothly fly camera to selected artboard when selection changes */
+  useEffect(() => {
+    if (!selectedFrameId) return
+    if (lastPannedToRef.current === selectedFrameId) return
     lastPannedToRef.current = selectedFrameId
     boardCameraMemory.lastPannedTo = selectedFrameId
-  }, [selectedFrameId])
+    panToFrame(selectedFrameId)
+  }, [selectedFrameId, panToFrame])
 
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     // Never intercept keyboard actions when user is typing in any input or textarea
