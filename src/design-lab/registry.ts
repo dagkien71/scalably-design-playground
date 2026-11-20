@@ -38,6 +38,7 @@ import CampaignManagementV2Frame from './frames/CampaignManagementV2Frame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
 import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
 import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
+import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
@@ -285,6 +286,16 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-community-project-create-pass',
     notes: 'Complex root redesign: 2-column pass builder with live holographic card preview & Polygon mint specs',
     Component: ProjectCreatePassV2Frame
+  },
+  {
+    id: 'project-pass-detail-v2',
+    title: 'Project Pass Card Detail v2',
+    shortLabel: 'Pass Detail v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-community-project-pass-detail',
+    notes: 'Element & Layout redesign: 2-column layout for Pass Media Gallery (with cover badge & aspect ratio info) and Listing Details specs with Scalably design tokens and bilingual support',
+    Component: ProjectPassDetailV2Frame
   },
   {
     id: 'cart-checkout-v2',
