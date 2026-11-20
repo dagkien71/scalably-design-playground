@@ -42,6 +42,7 @@ import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
 import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
 import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
 import ScalablyHomepageFrame from './frames/ScalablyHomepageFrame'
+import ScalablyHomepageMobileFrame from './frames/ScalablyHomepageMobileFrame'
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -327,6 +328,15 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'redesigns',
     notes: 'Scalably official protocol homepage: Global nav with bilingual toggle (EN/JA), core feature suite (Digital Passes, Crowdfunding, Store, Verified Reviews), transparent live metrics bar, ecosystem project explorer, and wallet connection modal',
     Component: ScalablyHomepageFrame
+  },
+  {
+    id: 'scalably-homepage-mobile',
+    title: 'Scalably Homepage · Mobile (~390px)',
+    shortLabel: 'Homepage Mobile',
+    version: 'v1',
+    group: 'redesigns',
+    notes: 'Mobile-first dedicated composition (~390px): Top status simulation, compact header with language toggle, 2x2 live metrics grid, horizontal feature tabs, mobile ecosystem cards, trust verification, and sticky bottom action dock',
+    Component: ScalablyHomepageMobileFrame
   },
   {
     id: 'claim-pass-modal',
