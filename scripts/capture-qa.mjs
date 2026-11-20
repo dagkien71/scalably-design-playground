@@ -264,13 +264,13 @@ async function run() {
   await delay(1000)
   await client.captureScreenshot('qa-popover-image-paste.png')
 
-  // Step 3-run: Click Send to AI and verify in-place element loading state
-  console.log('--- Step 3-run: Testing Send to AI & In-Place Item Loading ---')
+  // Step 3-run: Click Run AI and verify in-place element loading state
+  console.log('--- Step 3-run: Testing Run AI & In-Place Item Loading ---')
   await client.eval(`(() => {
     const popover = document.querySelector('[data-inspect-ui="1"]');
     if (popover) {
-      const sendBtn = [...popover.querySelectorAll('button')].find(b => b.textContent.includes('Send'));
-      if (sendBtn) sendBtn.click();
+      const runAiBtn = [...popover.querySelectorAll('button')].find(b => b.textContent.includes('Run AI') || b.textContent.includes('Send'));
+      if (runAiBtn) runAiBtn.click();
     }
   })()`)
   await delay(800)

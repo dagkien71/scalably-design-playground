@@ -50,8 +50,8 @@ function getElementClientRect(target: InspectedElement) {
 }
 
 function calculatePopoverPosition(cr?: { top: number; left: number; width: number; height: number; right: number; bottom: number }) {
-  const popoverWidth = 350
-  const popoverHeight = 350
+  const popoverWidth = 352
+  const popoverHeight = 360
   if (typeof window === 'undefined') {
     return { left: 100, top: 100 }
   }
@@ -59,41 +59,53 @@ function calculatePopoverPosition(cr?: { top: number; left: number; width: numbe
   const viewportW = window.innerWidth
   const viewportH = window.innerHeight
 
+  // Check if Inspector sidebar or comments panel exists on the right
+  let maxRight = viewportW - 16
+  if (typeof document !== 'undefined') {
+    const asideEl = document.querySelector('aside')
+    if (asideEl) {
+      const asideRect = asideEl.getBoundingClientRect()
+      if (asideRect.left > 200 && asideRect.left < viewportW) {
+        maxRight = Math.min(maxRight, asideRect.left - 12)
+      }
+    }
+  }
+
   if (!cr) {
     return {
-      left: Math.max(16, (viewportW - popoverWidth) / 2),
+      left: Math.max(16, (maxRight - popoverWidth) / 2),
       top: Math.max(70, (viewportH - popoverHeight) / 2)
     }
   }
 
-  const spaceOnRight = viewportW - cr.right
-  const spaceOnLeft = cr.left
+  const spaceOnRight = maxRight - cr.right
+  const spaceOnLeft = cr.left - 16
 
   let leftPos: number
   let topPos: number
 
-  // 1. If enough space on right (> 370px), place to the right of element with 12px gap
-  if (spaceOnRight >= popoverWidth + 16) {
+  // 1. If enough space on right, place to the right of element with 12px gap
+  if (spaceOnRight >= popoverWidth + 12) {
     leftPos = cr.right + 12
     topPos = cr.top
   }
-  // 2. Otherwise if enough space on left (> 370px), place to the left
-  else if (spaceOnLeft >= popoverWidth + 16) {
+  // 2. Otherwise if enough space on left, place to the left
+  else if (spaceOnLeft >= popoverWidth + 12) {
     leftPos = cr.left - popoverWidth - 12
     topPos = cr.top
   }
   // 3. Fallback: place below or above
   else {
-    leftPos = Math.max(16, Math.min(viewportW - popoverWidth - 16, cr.left))
-    if (viewportH - cr.bottom >= 280) {
+    leftPos = Math.max(16, Math.min(maxRight - popoverWidth, cr.left + (cr.width - popoverWidth) / 2))
+    if (viewportH - cr.bottom >= 300) {
       topPos = cr.bottom + 12
     } else {
       topPos = Math.max(64, cr.top - popoverHeight - 12)
     }
   }
 
-  // Clamping to stay inside viewport visible bounds
-  leftPos = Math.max(16, Math.min(viewportW - popoverWidth - 16, leftPos))
+  // Clamping to stay strictly inside visible canvas bounds (respecting right sidebar)
+  leftPos = Math.max(16, Math.min(maxRight - popoverWidth, leftPos))
   topPos = Math.max(60, Math.min(viewportH - popoverHeight - 16, topPos))
 
   return { left: Math.round(leftPos), top: Math.round(topPos) }
@@ -274,9 +286,8 @@ export function ElementAiChatPopover({
       )
     }
 
-    // 3. Immediately trigger item in-place loading state and close popover
+    // 3. Immediately trigger item in-place loading state on target element!
     onPromptSent?.(fullPrompt)
-    onClose()
 
     try {
       // 4. Post directly to Vite /__run-ai endpoint to trigger Antigravity IDE CLI
@@ -290,8 +301,14 @@ export function ElementAiChatPopover({
           scope: 'element'
         })
       })
+      setStatus('success')
     } catch (err) {
       console.warn('[Run AI] fetch failed:', err)
+    } finally {
+      // 5. Keep visual active feedback briefly then close popover cleanly
+      window.setTimeout(() => {
+        onClose()
+      }, 500)
     }
   }
 
@@ -483,7 +500,12 @@ export function ElementAiChatPopover({
 
           <button
             type="button"
-            onClick={handleSend}
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              void handleSend()
+            }}
             disabled={status === 'sending'}
             className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
               status === 'success'

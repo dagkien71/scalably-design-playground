@@ -201,11 +201,17 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       className={`inspect-root relative min-h-full ${enabled ? 'cursor-crosshair' : ''}`}
       onMouseMove={(e) => {
         if (!enabled) return
+        if ((e.target as HTMLElement)?.closest('[data-inspect-ui]')) return
         setHover(pickTarget(e))
       }}
       onMouseLeave={() => setHover(null)}
       onClickCapture={(e) => {
         if (!enabled) return
+        const targetEl = e.target as HTMLElement | null
+        if (targetEl?.closest('[data-inspect-ui]')) {
+          // NEVER intercept clicks originating inside inspect UI components (popover, buttons, textarea, chips)
+          return
+        }
         e.preventDefault()
         e.stopPropagation()
         const d = pickTarget(e)
@@ -334,7 +340,6 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
               tag: activeElement.tag,
               startedAt: Date.now()
             })
-            setActiveElement(null)
           }}
         />
       )}
