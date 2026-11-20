@@ -12,12 +12,9 @@ function readLatest() {
   }
 }
 
-// Initial state
-let lastSeenId = null
+// Initial state: record existing head task so we only trigger on fresh tasks
 const initial = readLatest()
-if (initial && initial.status === 'done') {
-  lastSeenId = initial.id
-}
+let lastSeenId = initial?.id ?? null
 
 console.log('Brief watcher started. Waiting for new active brief task...')
 
