@@ -53,8 +53,8 @@ All Lab designs must strictly conform to Scalably's visual system:
    - Page background: `#F8FAFF` / `#F2F6FC`.
 2. **Typography (Refined Scalably Scale & Weight — Không làm quá to hoặc quá đậm)**:
    - Families: `Poppins` & `Noto Sans JP` (tuyệt đối không dùng Inter, Roboto, Arial).
-   - **Font Weight (Thanh mảnh, tinh tế theo phong cách Nhật)**:
-     - Tuyệt đối **KHÔNG lạm dụng `font-bold` (700) hay chữ quá đậm** trên các màn hình chức năng.
+   - **Font Weight (Thanh mảnh, tinh tế theo phong cách Nhật — Tuyệt đối KHÔNG dùng 700)**:
+     - Tuyệt đối **KHÔNG DÙNG `font-bold` (700)** hay bất kỳ font weight nào từ 700 trở lên trong toàn bộ thiết kế giao diện Scalably (chữ 700 làm kanji/kana và tiếng Anh bị thô, gắt và mất đi tính thẩm mỹ tối giản của Nhật).
      - Tiêu đề chính (H1, H2, modal title, card header): dùng `font-medium` (500) hoặc `font-semibold` nhẹ (600 max).
      - Nhãn form (labels), text nội dung, mô tả: dùng `font-normal` (400) hoặc `font-medium` (500).
      - Nút hành động (buttons): `font-medium` (500), 13px–14px.
