@@ -143,6 +143,8 @@ If the paste contains `BRIEF_SIGNAL` / `PROMPT_ID: ph-…`, or `PROMPT_LATEST` i
 - **Tự động nhận diện Prompt mới**: Ở đầu và cuối mỗi lượt thực thi, Agent LUÔN LUÔN đọc `brief-active/PROMPT_LATEST.json`.
 - Nếu phát hiện `status === "active"` hoặc `signal === "active"` (do người dùng vừa ấn **Run AI** trên Studio từ Brief Tray hoặc Element Popover):
   Agent **BẮT TAY VÀO LÀM NGAY LẬP TỨC** trong cùng lượt đó, không được dừng lại hoặc để người dùng phải chat nhắc nhở.
+- **Quy tắc duy trì Reactive Wakeup ngầm VĨNH CỬU**:
+  Vì ứng dụng Scalably Design Playground hoạt động chủ yếu thông qua tương tác AI trực tiếp từ trình duyệt (Run AI trên Brief Tray, Element Chat Popover), Agent **BẮT BUỘC LUÔN LUÔN DUY TRÌ TIẾN TRÌNH NGẦM `node scripts/watch-and-wake.mjs`** ở cuối mỗi turn. Khi người dùng click Run AI trên web, tiến trình này sẽ kích hoạt Reactive Wakeup đánh thức Agent ngay lập tức mà không cần người dùng phải gõ tin nhắn nhắc nhở trong IDE.
 - **Quy tắc giải phóng Skeleton (Watchdog Prevention)**:
   Không bao giờ để `brief-active/LAB_STATUS.json` ở trạng thái `"status": "generating"` kéo dài mà không có cập nhật. Khi hoàn tất code frame, lập tức ghi `"status": "ready"` để Studio gỡ bỏ skeleton và hiển thị UI thực tế. Studio có tích hợp cơ chế tự động Watchdog 45 giây để tự huỷ skeleton nếu AI không phản hồi kịp, tránh treo màn hình của designer.
 
