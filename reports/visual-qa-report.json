@@ -1,0 +1,4226 @@
+{
+  "timestamp": "2026-11-21T19:19:40.618Z",
+  "viewportsTested": [
+    "Mobile",
+    "Desktop"
+  ],
+  "issues": [
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Inspect",
+      "message": "Clickable element touch target too small (78x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Comment",
+      "message": "Clickable element touch target too small (93x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Brief1",
+      "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Fluid",
+      "message": "Clickable element touch target too small (42x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "1440",
+      "message": "Clickable element touch target too small (41x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "1280",
+      "message": "Clickable element touch target too small (40x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "1024",
+      "message": "Clickable element touch target too small (40x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "768",
+      "message": "Clickable element touch target too small (36x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "430",
+      "message": "Clickable element touch target too small (37x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "390",
+      "message": "Clickable element touch target too small (37x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "360",
+      "message": "Clickable element touch target too small (37x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Inspector",
+      "message": "Clickable element touch target too small (90x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ETEnzo Tanaka",
+      "message": "Clickable element touch target too small (121x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Primary · Scalably blue",
+      "message": "Clickable element touch target too small (91x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Secondary soft",
+      "message": "Clickable element touch target too small (64x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ENG",
+      "message": "Clickable element touch target too small (38x19px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Forgot password?",
+      "message": "Clickable element touch target too small (62x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Login",
+      "message": "Clickable element touch target too small (235x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Register",
+      "message": "Clickable element touch target too small (29x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (19x19px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (19x19px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (19x19px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (19x19px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (6x6px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (6x6px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (6x6px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "(UTC+09:00) Osaka, Sapporo, To",
+      "message": "Clickable element touch target too small (360x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "-",
+      "message": "Clickable element touch target too small (13x17px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (13x17px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "-",
+      "message": "Clickable element touch target too small (13x17px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (13x17px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+ Add Gift",
+      "message": "Clickable element touch target too small (345x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Create Gift Event",
+      "message": "Clickable element touch target too small (360x23px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apply",
+      "message": "Clickable element touch target too small (39x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "a",
+      "text": "Privacy Policy",
+      "message": "Clickable element touch target too small (49x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "a",
+      "text": "Terms of Use",
+      "message": "Clickable element touch target too small (46x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get Now · ¥5,280",
+      "message": "Clickable element touch target too small (472x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apply",
+      "message": "Clickable element touch target too small (38x22px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (9x9px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (9x9px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (6x6px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "a",
+      "text": "Privacy Policy",
+      "message": "Clickable element touch target too small (49x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "a",
+      "text": "Terms of Use",
+      "message": "Clickable element touch target too small (46x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get Now · ¥4,224",
+      "message": "Clickable element touch target too small (472x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Exit Mode",
+      "message": "Clickable element touch target too small (33x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "戻る",
+      "message": "Clickable element touch target too small (32x15px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "プロジェクト編集",
+      "message": "Clickable element touch target too small (76x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "新規パス発行",
+      "message": "Clickable element touch target too small (61x15px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Notify Me",
+      "message": "Clickable element touch target too small (44x15px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "パス34",
+      "message": "Clickable element touch target too small (49x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ギフト1",
+      "message": "Clickable element touch target too small (51x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "商品90",
+      "message": "Clickable element touch target too small (49x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "クラウドファンディング",
+      "message": "Clickable element touch target too small (101x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "注文履歴",
+      "message": "Clickable element touch target too small (46x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "メンバー249",
+      "message": "Clickable element touch target too small (70x24px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (7x7px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "More",
+      "message": "Clickable element touch target too small (531x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Save Guidelines",
+      "message": "Clickable element touch target too small (69x15px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Store",
+      "message": "Clickable element touch target too small (18x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apply",
+      "message": "Clickable element touch target too small (35x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (17x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Continue to Payment",
+      "message": "Clickable element touch target too small (188x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back to Cart",
+      "message": "Clickable element touch target too small (18x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Card",
+      "message": "Clickable element touch target too small (156x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apple Pay",
+      "message": "Clickable element touch target too small (156x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Web3",
+      "message": "Clickable element touch target too small (156x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Pay ¥4,320 Now",
+      "message": "Clickable element touch target too small (472x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Store",
+      "message": "Clickable element touch target too small (18x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Copy",
+      "message": "Clickable element touch target too small (34x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Pass in My Wallet",
+      "message": "Clickable element touch target too small (100x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Invoice",
+      "message": "Clickable element touch target too small (47x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Share",
+      "message": "Clickable element touch target too small (43x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語",
+      "message": "Clickable element touch target too small (30x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Mark all as read",
+      "message": "Clickable element touch target too small (59x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All5",
+      "message": "Clickable element touch target too small (29x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Feed2",
+      "message": "Clickable element touch target too small (37x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Members1",
+      "message": "Clickable element touch target too small (51x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "System/Account2",
+      "message": "Clickable element touch target too small (73x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Unread only",
+      "message": "Clickable element touch target too small (47x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Mark read",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Order",
+      "message": "Clickable element touch target too small (43x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Track Package",
+      "message": "Clickable element touch target too small (55x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Mark read",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Unread",
+      "message": "Clickable element touch target too small (33x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Mark read",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Unread",
+      "message": "Clickable element touch target too small (33x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Notification Archive",
+      "message": "Clickable element touch target too small (85x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Cancel",
+      "message": "Clickable element touch target too small (36x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Continue",
+      "message": "Clickable element touch target too small (42x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back",
+      "message": "Clickable element touch target too small (30x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Continue",
+      "message": "Clickable element touch target too small (42x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All members",
+      "message": "Clickable element touch target too small (55x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Pass holders",
+      "message": "Clickable element touch target too small (55x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Specific pass",
+      "message": "Clickable element touch target too small (56x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back",
+      "message": "Clickable element touch target too small (30x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Continue",
+      "message": "Clickable element touch target too small (42x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit type",
+      "message": "Clickable element touch target too small (28x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit perk",
+      "message": "Clickable element touch target too small (28x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit audience",
+      "message": "Clickable element touch target too small (45x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit schedule",
+      "message": "Clickable element touch target too small (44x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back",
+      "message": "Clickable element touch target too small (30x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Publish drop",
+      "message": "Clickable element touch target too small (51x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All",
+      "message": "Clickable element touch target too small (18x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Core",
+      "message": "Clickable element touch target too small (26x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Accents",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Neutrals",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get Now",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Share Pass",
+      "message": "Clickable element touch target too small (44x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Product Catalog",
+      "message": "Clickable element touch target too small (68x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Save",
+      "message": "Clickable element touch target too small (34x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Share",
+      "message": "Clickable element touch target too small (37x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Play",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (18x18px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (18x18px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (10x4px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (4x4px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (4x4px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (4x4px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Information",
+      "message": "Clickable element touch target too small (36x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Inventory",
+      "message": "Clickable element touch target too small (27x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Seller",
+      "message": "Clickable element touch target too small (16x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "S",
+      "message": "Clickable element touch target too small (22x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "M",
+      "message": "Clickable element touch target too small (22x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "L",
+      "message": "Clickable element touch target too small (22x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "XL",
+      "message": "Clickable element touch target too small (22x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get Now — $42.00",
+      "message": "Clickable element touch target too small (504x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Contact Creator",
+      "message": "Clickable element touch target too small (504x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Refresh",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All",
+      "message": "Clickable element touch target too small (8x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Available",
+      "message": "Clickable element touch target too small (31x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Limited",
+      "message": "Clickable element touch target too small (24x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Details",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get card",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Details",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get card",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Details",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get card",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Details",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get card",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Previous",
+      "message": "Clickable element touch target too small (37x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Next",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "My Account",
+      "message": "Clickable element touch target too small (37x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Notifications",
+      "message": "Clickable element touch target too small (40x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Link Account",
+      "message": "Clickable element touch target too small (40x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Security",
+      "message": "Clickable element touch target too small (26x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (23x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (23x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Receipts",
+      "message": "Clickable element touch target too small (50x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Blue Badge",
+      "message": "Clickable element touch target too small (52x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Account",
+      "message": "Clickable element touch target too small (38x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Notifications",
+      "message": "Clickable element touch target too small (49x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Linked",
+      "message": "Clickable element touch target too small (31x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Security",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Profile",
+      "message": "Clickable element touch target too small (21x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Verification",
+      "message": "Clickable element touch target too small (38x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (31x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "My Account",
+      "message": "Clickable element touch target too small (561x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Payment Method",
+      "message": "Clickable element touch target too small (561x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Seller Settings",
+      "message": "Clickable element touch target too small (561x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (539x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Receipts",
+      "message": "Clickable element touch target too small (53x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Blue Badge",
+      "message": "Clickable element touch target too small (44x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (19x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "English",
+      "message": "Clickable element touch target too small (24x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語",
+      "message": "Clickable element touch target too small (21x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect",
+      "message": "Clickable element touch target too small (30x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Disconnect",
+      "message": "Clickable element touch target too small (39x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect",
+      "message": "Clickable element touch target too small (30x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect",
+      "message": "Clickable element touch target too small (30x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Change Password",
+      "message": "Clickable element touch target too small (69x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Log out",
+      "message": "Clickable element touch target too small (54x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Log out from all devices",
+      "message": "Clickable element touch target too small (112x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (19x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (19x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Log Out",
+      "message": "Clickable element touch target too small (21x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Personal Details",
+      "message": "Clickable element touch target too small (132x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Password & Security",
+      "message": "Clickable element touch target too small (132x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Notifications & Language",
+      "message": "Clickable element touch target too small (132x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connected Accounts",
+      "message": "Clickable element touch target too small (132x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Payments & Orders",
+      "message": "Clickable element touch target too small (132x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Create Project",
+      "message": "Clickable element touch target too small (508x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (21x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (21x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (21x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit",
+      "message": "Clickable element touch target too small (21x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "エクスポート",
+      "message": "Clickable element touch target too small (61x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "新規キャンペーン",
+      "message": "Clickable element touch target too small (74x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "すべて",
+      "message": "Clickable element touch target too small (30x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "進行中",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "予定",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "完了",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細",
+      "message": "Clickable element touch target too small (24x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細",
+      "message": "Clickable element touch target too small (24x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細",
+      "message": "Clickable element touch target too small (24x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細",
+      "message": "Clickable element touch target too small (24x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "新規キャンペーン",
+      "message": "Clickable element touch target too small (121x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "すべて",
+      "message": "Clickable element touch target too small (30x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "進行中",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "予定",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "完了",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細を確認",
+      "message": "Clickable element touch target too small (169x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細を確認",
+      "message": "Clickable element touch target too small (169x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細を確認",
+      "message": "Clickable element touch target too small (169x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "詳細を確認",
+      "message": "Clickable element touch target too small (169x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "¥5,000 で支援する",
+      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "¥25,000 で支援する",
+      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "¥100,000 で支援する",
+      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "エクスポート",
+      "message": "Clickable element touch target too small (61x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All",
+      "message": "Clickable element touch target too small (19x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Leader",
+      "message": "Clickable element touch target too small (35x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Admin",
+      "message": "Clickable element touch target too small (34x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "VIP",
+      "message": "Clickable element touch target too small (22x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Member",
+      "message": "Clickable element touch target too small (40x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "ロール変更",
+      "message": "Clickable element touch target too small (42x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "下書き保存",
+      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "パスを発行・デプロイ",
+      "message": "Clickable element touch target too small (88x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "VIP Tier",
+      "message": "Clickable element touch target too small (160x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Gold Tier",
+      "message": "Clickable element touch target too small (160x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Standard Tier",
+      "message": "Clickable element touch target too small (160x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (24x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語",
+      "message": "Clickable element touch target too small (35x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back to Pass List",
+      "message": "Clickable element touch target too small (68x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Copy Link",
+      "message": "Clickable element touch target too small (42x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Issuance History",
+      "message": "Clickable element touch target too small (60x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Gift History",
+      "message": "Clickable element touch target too small (44x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Campaign",
+      "message": "Clickable element touch target too small (60x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Gift Pass to Member",
+      "message": "Clickable element touch target too small (602x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Edit Listing Specs",
+      "message": "Clickable element touch target too small (602x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Explore Passes",
+      "message": "Clickable element touch target too small (70x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Write Review",
+      "message": "Clickable element touch target too small (64x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Share your experience",
+      "message": "Clickable element touch target too small (546x18px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Review",
+      "message": "Clickable element touch target too small (29x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Write Feedback",
+      "message": "Clickable element touch target too small (53x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Write Feedback",
+      "message": "Clickable element touch target too small (53x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (28x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (27x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "−",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "×",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "−",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "×",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "−",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "×",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "適用",
+      "message": "Clickable element touch target too small (25x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Credit Card",
+      "message": "Clickable element touch target too small (141x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Web3 Wallet",
+      "message": "Clickable element touch target too small (141x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "LINE Pay",
+      "message": "Clickable element touch target too small (141x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "¥22,400 で注文を確定",
+      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect WalletConnect",
+      "message": "Clickable element touch target too small (52x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Explore Ecosystem",
+      "message": "Clickable element touch target too small (336x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Verify On-Chain Pass",
+      "message": "Clickable element touch target too small (336x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "All (3)",
+      "message": "Clickable element touch target too small (35x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Passes",
+      "message": "Clickable element touch target too small (39x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Crowdfunding",
+      "message": "Clickable element touch target too small (64x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Store & Merch",
+      "message": "Clickable element touch target too small (62x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Details",
+      "message": "Clickable element touch target too small (56x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Details",
+      "message": "Clickable element touch target too small (56x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "View Details",
+      "message": "Clickable element touch target too small (56x12px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (6x6px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Get Started as Creator",
+      "message": "Clickable element touch target too small (524x18px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Explore",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect",
+      "message": "Clickable element touch target too small (48x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "JA",
+      "message": "Clickable element touch target too small (19x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "EN",
+      "message": "Clickable element touch target too small (19x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "VIP Pass",
+      "message": "Clickable element touch target too small (39x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Community Pass",
+      "message": "Clickable element touch target too small (69x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "パスを確認する",
+      "message": "Clickable element touch target too small (203x17px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "閉じる",
+      "message": "Clickable element touch target too small (203x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "パスを確認する",
+      "message": "Clickable element touch target too small (203x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apple Walletに追加",
+      "message": "Clickable element touch target too small (163x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "閉じる",
+      "message": "Clickable element touch target too small (36x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (12x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "0x9a3e...821b",
+      "message": "Clickable element touch target too small (64x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Explorerで確認",
+      "message": "Clickable element touch target too small (68x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "完了して閉じる",
+      "message": "Clickable element touch target too small (58x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "特典ダッシュボードを開く",
+      "message": "Clickable element touch target too small (156x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Xでシェア",
+      "message": "Clickable element touch target too small (56x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "暗号資産ウォレット",
+      "message": "Clickable element touch target too small (73x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "クレジットカード",
+      "message": "Clickable element touch target too small (65x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (14x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "a",
+      "text": "ご不明な点がありますか？ サポートに問い合わせる",
+      "message": "Clickable element touch target too small (171x10px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "注文履歴を確認",
+      "message": "Clickable element touch target too small (105x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "パス一覧へ戻る",
+      "message": "Clickable element touch target too small (104x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "このパスをClaimする (次へ)",
+      "message": "Clickable element touch target too small (115x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "input",
+      "text": "",
+      "message": "Clickable element touch target too small (1x1px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "戻る",
+      "message": "Clickable element touch target too small (33x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "署名してClaimを実行する",
+      "message": "Clickable element touch target too small (96x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "マイパス一覧へ",
+      "message": "Clickable element touch target too small (231x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Apple Wallet に追加",
+      "message": "Clickable element touch target too small (114x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "X (Twitter) でシェア",
+      "message": "Clickable element touch target too small (114x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語▾",
+      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "LINE で続ける",
+      "message": "Clickable element touch target too small (147x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語▾",
+      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Verify Email",
+      "message": "Clickable element touch target too small (173x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "すでに Scalably アカウントをお持ちですか？",
+      "message": "Clickable element touch target too small (153x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語▾",
+      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Resend after: 01:59",
+      "message": "Clickable element touch target too small (173x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back to Edit Email",
+      "message": "Clickable element touch target too small (173x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語▾",
+      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Resend after: 01:59",
+      "message": "Clickable element touch target too small (173x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Back to Edit Email",
+      "message": "Clickable element touch target too small (173x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (11x11px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "日本語",
+      "message": "Clickable element touch target too small (36x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "0:10 / 0:24",
+      "message": "Clickable element touch target too small (51x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Chat",
+      "message": "Clickable element touch target too small (180x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+ Add",
+      "message": "Clickable element touch target too small (29x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+ Add",
+      "message": "Clickable element touch target too small (29x14px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Chat",
+      "message": "Clickable element touch target too small (184x16px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Cursor",
+      "message": "Clickable element touch target too small (73x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Pan",
+      "message": "Clickable element touch target too small (56x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+ Add SlotF",
+      "message": "Clickable element touch target too small (76x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Connect",
+      "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Zoom",
+      "message": "Clickable element touch target too small (67x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Rearrange",
+      "message": "Clickable element touch target too small (94x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "−",
+      "message": "Clickable element touch target too small (25x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "+",
+      "message": "Clickable element touch target too small (25x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "",
+      "message": "Clickable element touch target too small (21x21px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Compact740",
+      "message": "Clickable element touch target too small (125x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Standard844",
+      "message": "Clickable element touch target too small (125x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Long960",
+      "message": "Clickable element touch target too small (125x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Extended1100",
+      "message": "Clickable element touch target too small (125x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Mobile",
+      "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Tablet",
+      "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
+      "text": "Desktop",
+      "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "Y2",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MD",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "NFT",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "PASS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "HOURS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MINS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "SECS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "VISA",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MC",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "VIP MEMBER",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "H: 844px",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MAX SUPPLY",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ROYALTY",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "STATUS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ウォレット付与",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "初回ボーナス",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "専用チャンネル",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ZOZO",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "Y2",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MD",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "NFT",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "PASS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "HOURS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MINS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "SECS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "VISA",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MC",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "VIP MEMBER",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "H: 844px",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MAX SUPPLY",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ROYALTY",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "STATUS",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ウォレット付与",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "初回ボーナス",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "専用チャンネル",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "ZOZO",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    }
+  ],
+  "passed": true
+}

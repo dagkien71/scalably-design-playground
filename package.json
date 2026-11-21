@@ -9,7 +9,10 @@
     "watch:brief": "node scripts/watch-brief.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "check:ui-compliance": "node scripts/check-ui-compliance.mjs"
+    "check:ui-compliance": "node scripts/check-ui-compliance.mjs",
+    "check:design": "node scripts/check-design-rules.mjs",
+    "test:visual": "node scripts/visual-qa-audit.mjs",
+    "ci:design": "npm run check:design && npm run test:visual"
   },
   "dependencies": {
     "@scalably/ui": "^0.23.5",

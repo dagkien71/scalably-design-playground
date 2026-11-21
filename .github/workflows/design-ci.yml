@@ -1,0 +1,47 @@
+name: Scalably Design System & Visual QA CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  design-qa:
+    name: Design Compliance & Visual QA Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: npm install
+
+      - name: 🏗️ Verify TypeScript Build & HMR Parity
+        run: npm run build
+
+      - name: 🎨 Layer 1: Check Scalably Design Rules & Tokens
+        run: node scripts/check-design-rules.mjs
+
+      - name: 🚀 Start Vite Dev Server for Headless Testing
+        run: |
+          npm run dev &
+          npx wait-on http://localhost:5173 -t 30000
+
+      - name: 🧪 Layer 2 & 3: Run Headless Visual QA & Layout Audit
+        run: node scripts/visual-qa-audit.mjs
+
+      - name: 📸 Upload Visual QA Screenshots & Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-qa-artifacts
+          path: |
+            reports/
