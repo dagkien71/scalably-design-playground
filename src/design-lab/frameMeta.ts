@@ -2,6 +2,7 @@
 
 import { clearArtboardPin } from './boardLayout'
 import { clearFlowConnectorsForFrame } from './connectors'
+import staticDimensions from './frameDimensions.json'
 
 export interface FrameRename {
   title: string
@@ -40,16 +41,26 @@ function emptyStore(): FrameMetaStore {
 export function loadFrameMeta(): FrameMetaStore {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return emptyStore()
-    const parsed = JSON.parse(raw) as Partial<FrameMetaStore>
+    const parsed = (raw ? JSON.parse(raw) : {}) as Partial<FrameMetaStore>
+    const localDims = parsed.dimensions && typeof parsed.dimensions === 'object' ? parsed.dimensions : {}
+    // Merge: staticDimensions from Git disk are persistent defaults, local overrides on top
+    const mergedDims: Record<string, FrameDimensions> = {
+      ...(staticDimensions as Record<string, FrameDimensions>),
+      ...localDims
+    }
     return {
       renames: parsed.renames && typeof parsed.renames === 'object' ? parsed.renames : {},
       hidden: Array.isArray(parsed.hidden) ? parsed.hidden : [],
       duplicates: Array.isArray(parsed.duplicates) ? parsed.duplicates : [],
-      dimensions: parsed.dimensions && typeof parsed.dimensions === 'object' ? parsed.dimensions : {}
+      dimensions: mergedDims
     }
   } catch {
-    return emptyStore()
+    return {
+      renames: {},
+      hidden: [],
+      duplicates: [],
+      dimensions: (staticDimensions as Record<string, FrameDimensions>) || {}
+    }
   }
 }
 
@@ -71,6 +82,19 @@ export function setFrameDimensions(id: string, dims: Partial<FrameDimensions>) {
   if (!store.dimensions) store.dimensions = {}
   store.dimensions[id] = { ...store.dimensions[id], ...dims }
   saveFrameMeta(store)
+
+  // Persist to disk via POST /__save-dimensions so it stays in Git across pulls
+  try {
+    fetch('/__save-dimensions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frameId: id, dimensions: store.dimensions[id] })
+    }).catch(() => {
+      /* ignore when offline or reloading */
+    })
+  } catch {
+    /* ignore */
+  }
 }
 
 export function getFrameDimensions(id: string): FrameDimensions | undefined {
@@ -83,6 +107,18 @@ export function resetFrameDimensions(id: string) {
   if (store.dimensions && store.dimensions[id]) {
     delete store.dimensions[id]
     saveFrameMeta(store)
+  }
+
+  try {
+    fetch('/__save-dimensions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frameId: id, reset: true })
+    }).catch(() => {
+      /* ignore */
+    })
+  } catch {
+    /* ignore */
   }
 }
 

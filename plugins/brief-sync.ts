@@ -394,6 +394,184 @@ export function briefSyncPlugin(): Plugin {
         })
       })
 
+      server.middlewares.use('/__delete-frame', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as { frameId?: string }
+            const frameId = body.frameId?.trim()
+            if (!frameId) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Missing frameId' }))
+              return
+            }
+
+            if (frameId === 'welcome') {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Cannot delete default welcome frame' }))
+              return
+            }
+
+            const registryPath = path.resolve(root, 'src/design-lab/registry.ts')
+            if (!fs.existsSync(registryPath)) {
+              res.statusCode = 500
+              res.end(JSON.stringify({ ok: false, error: 'registry.ts not found' }))
+              return
+            }
+
+            let registryContent = fs.readFileSync(registryPath, 'utf8')
+
+            // Locate frame block in registry.ts
+            const blockRegex = new RegExp(`\\s*\\{[^\\}]*?id:\\s*['"]${frameId}['"][\\s\\S]*?\\},?`, 'm')
+            const blockMatch = registryContent.match(blockRegex)
+            let deletedFile: string | null = null
+
+            if (blockMatch) {
+              const frameBlock = blockMatch[0]
+              const compMatch = frameBlock.match(/Component:\s*([A-Za-z0-9_]+)/)
+              if (compMatch) {
+                const compName = compMatch[1]
+                const importRegex = new RegExp(`import\\s+${compName}\\s+from\\s+['"]([^'"]+)['"]\\s*\\n?`)
+                const importMatch = registryContent.match(importRegex)
+
+                if (importMatch) {
+                  const importRelPath = importMatch[1]
+                  let sourceFile = path.resolve(path.dirname(registryPath), importRelPath)
+                  if (!sourceFile.endsWith('.tsx') && !sourceFile.endsWith('.ts')) {
+                    if (fs.existsSync(`${sourceFile}.tsx`)) sourceFile = `${sourceFile}.tsx`
+                    else if (fs.existsSync(`${sourceFile}.ts`)) sourceFile = `${sourceFile}.ts`
+                  }
+
+                  // Remove import statement
+                  registryContent = registryContent.replace(importMatch[0], '')
+
+                  // Delete file if it's a generated or standalone frame
+                  if (
+                    sourceFile.includes('/frames/') &&
+                    !sourceFile.endsWith('WelcomeFrame.tsx') &&
+                    !sourceFile.endsWith('HtmlForkFrame.tsx') &&
+                    !sourceFile.endsWith('GeneratingSkeletonFrame.tsx')
+                  ) {
+                    if (fs.existsSync(sourceFile)) {
+                      fs.unlinkSync(sourceFile)
+                      deletedFile = path.basename(sourceFile)
+                    }
+                  }
+                }
+              }
+
+              // Remove frame block from registry.ts
+              registryContent = registryContent.replace(blockMatch[0], '')
+              fs.writeFileSync(registryPath, registryContent, 'utf8')
+            }
+
+            // Also clean up frameDimensions.json
+            const dimPath = path.resolve(root, 'src/design-lab/frameDimensions.json')
+            if (fs.existsSync(dimPath)) {
+              try {
+                const dims = JSON.parse(fs.readFileSync(dimPath, 'utf8'))
+                if (dims[frameId]) {
+                  delete dims[frameId]
+                  fs.writeFileSync(dimPath, JSON.stringify(dims, null, 2), 'utf8')
+                }
+              } catch {
+                /* ignore */
+              }
+            }
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, frameId, deletedFile }))
+          } catch (e) {
+            console.error('[__delete-frame] Error:', e)
+            res.statusCode = 500
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      server.middlewares.use('/__save-dimensions', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        const dimPath = path.resolve(root, 'src/design-lab/frameDimensions.json')
+
+        if (req.method === 'GET') {
+          try {
+            const data = fs.existsSync(dimPath) ? JSON.parse(fs.readFileSync(dimPath, 'utf8')) : {}
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify(data))
+          } catch (e) {
+            res.statusCode = 500
+            res.end(JSON.stringify({}))
+          }
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as {
+              frameId?: string
+              dimensions?: { width?: number; height?: number; radius?: number }
+              reset?: boolean
+            }
+            const { frameId, dimensions, reset } = body
+
+            if (!frameId) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Missing frameId' }))
+              return
+            }
+
+            let currentDims: Record<string, any> = {}
+            if (fs.existsSync(dimPath)) {
+              try {
+                currentDims = JSON.parse(fs.readFileSync(dimPath, 'utf8'))
+              } catch {
+                currentDims = {}
+              }
+            }
+
+            if (reset) {
+              delete currentDims[frameId]
+            } else if (dimensions) {
+              currentDims[frameId] = { ...(currentDims[frameId] || {}), ...dimensions }
+            }
+
+            fs.writeFileSync(dimPath, JSON.stringify(currentDims, null, 2), 'utf8')
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, frameId, dimensions: currentDims[frameId] }))
+          } catch (e) {
+            console.error('[__save-dimensions] Error:', e)
+            res.statusCode = 500
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
       server.middlewares.use('/__lab-status', (req, res, next) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 204

@@ -460,8 +460,17 @@ export function BoardCanvas({
     }
     const { id } = deleteTarget
     const remaining = labFrames.filter((f) => f.id !== id)
-    if (id.startsWith('fork-')) deleteFork(id)
-    else hideLabFrame(id)
+    if (id.startsWith('fork-')) {
+      deleteFork(id)
+    } else {
+      hideLabFrame(id)
+      // Call permanent delete endpoint to remove from registry.ts and delete file from disk
+      fetch('/__delete-frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frameId: id })
+      }).catch((e) => console.error('[BoardCanvas] delete error:', e))
+    }
     setDeleteTarget(null)
     if (id === selectedFrameId) {
       onSelectFrame(remaining[0]?.id || 'welcome')

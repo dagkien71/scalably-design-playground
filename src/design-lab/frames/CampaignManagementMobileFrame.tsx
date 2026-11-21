@@ -143,9 +143,8 @@ export default function CampaignManagementMobileFrame() {
         <div className={`w-full ${isMobile ? 'space-y-4' : 'max-w-6xl mx-auto space-y-6'}`}>
           {/* Top Header Bar */}
           <div
-            className={`flex pb-3.5 border-b border-[#E6E8EC] ${
-              isMobile ? 'flex-col gap-3' : 'flex-row items-center justify-between gap-3'
-            }`}
+            className={`flex pb-3.5 border-b border-[#E6E8EC] ${isMobile ? 'flex-col gap-3' : 'flex-row items-center justify-between gap-3'
+              }`}
           >
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
