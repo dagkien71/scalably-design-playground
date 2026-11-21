@@ -257,64 +257,64 @@ export default function CampaignManagementV2Frame() {
             </div>
           </div>
 
-          {/* Metric Overview Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+          {/* Unified Metric Bar — Cohesive Single Surface, No Box Fatigue */}
+          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3.5 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E6E8EC]">
+            <div className="py-1 px-3 first:pl-1">
+              <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '総インプレッション' : 'Total Reach'}
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-semibold text-[#232323]">430,700</span>
                 <span className="text-[11px] font-medium text-[#22BC4D]">+18.4%</span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-1 block">
+              <span className="text-[10px] text-[#777E90] mt-0.5 block">
                 {isJa ? '前月比 +67,200 リーチ' : 'vs last month (+67.2k)'}
               </span>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className="py-1 px-3">
+              <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'アクティブ中' : 'Active Campaigns'}
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-semibold text-[#36499B]">{campaigns.filter((c) => c.status === 'active').length}</span>
                 <span className="text-xs text-[#777E90]">/ {campaigns.length} Total</span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-1 block">
+              <span className="text-[10px] text-[#777E90] mt-0.5 block">
                 {isJa ? 'リアルタイム進行中' : 'Running right now'}
               </span>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className="py-1 px-3">
+              <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '累計予算執行' : 'Budget Spent'}
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-semibold text-[#232323]">¥2,130,000</span>
                 <span className="text-[11px] font-medium text-[#2772F0]">66.5%</span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-1 block">
+              <span className="text-[10px] text-[#777E90] mt-0.5 block">
                 {isJa ? '総予算: ¥3,200,000' : 'Allocated: ¥3,200,000'}
               </span>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className="py-1 px-3">
+              <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '平均エンゲージメント率' : 'Avg. Engagement'}
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-semibold text-[#22BC4D]">8.56%</span>
                 <span className="text-[11px] font-medium text-[#22BC4D]">+2.1%</span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-1 block">
+              <span className="text-[10px] text-[#777E90] mt-0.5 block">
                 {isJa ? '業界基準 (3.2%) を上回る' : 'Exceeds benchmark (3.2%)'}
               </span>
             </div>
           </div>
 
-          {/* Search & Filter Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
+          {/* Clean Flat Toolbar — No Artificial Enclosing Box */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+            <div className="flex items-center gap-2 flex-1 max-w-sm">
               <SearchInput
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -340,8 +340,8 @@ export default function CampaignManagementV2Frame() {
                     variant={isActive ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setStatusFilter(st)}
-                    className={`h-7 px-3 text-xs rounded-lg capitalize ${
-                      isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
+                    className={`h-7 px-3 text-xs rounded-md capitalize ${
+                      isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC] bg-white'
                     }`}
                   >
                     {label}
@@ -352,7 +352,7 @@ export default function CampaignManagementV2Frame() {
           </div>
 
           {/* Campaign Data Table */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>

@@ -266,72 +266,66 @@ export default function CampaignManagementMobileFrame() {
             </div>
           </div>
 
-          {/* Metric Overview Cards */}
-          <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-4 gap-3.5'}`}>
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl shadow-xs ${isMobile ? 'p-3' : 'p-4'}`}>
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+          {/* Unified Metric Bar — Clean Cohesive Panel */}
+          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#E6E8EC]">
+            <div className="p-2 first:pl-0">
+              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '総インプレッション' : 'Total Reach'}
               </span>
               <div className="flex items-baseline gap-1.5">
-                <span className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-[#232323]`}>430,700</span>
-                <span className="text-[11px] font-medium text-[#22BC4D]">+18.4%</span>
+                <span className="text-base font-semibold text-[#232323]">430,700</span>
+                <span className="text-[10px] font-medium text-[#22BC4D]">+18.4%</span>
               </div>
               <span className="text-[10px] text-[#777E90] mt-0.5 block">
-                {isJa ? '前月比 +67,200 リーチ' : 'vs last month (+67.2k)'}
+                {isJa ? '前月比 +67,200' : 'vs last month'}
               </span>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl shadow-xs ${isMobile ? 'p-3' : 'p-4'}`}>
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
-                {isJa ? 'アクティブ中' : 'Active Campaigns'}
+            <div className="p-2">
+              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+                {isJa ? 'アクティブ中' : 'Active'}
               </span>
               <div className="flex items-baseline gap-1.5">
-                <span className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-[#36499B]`}>
+                <span className="text-base font-semibold text-[#36499B]">
                   {campaigns.filter((c) => c.status === 'active').length}
                 </span>
-                <span className="text-xs text-[#777E90]">/ {campaigns.length} Total</span>
+                <span className="text-[11px] text-[#777E90]">/ {campaigns.length} Total</span>
               </div>
               <span className="text-[10px] text-[#777E90] mt-0.5 block">
-                {isJa ? 'リアルタイム進行中' : 'Running right now'}
+                {isJa ? 'リアルタイム進行中' : 'Running live'}
               </span>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl shadow-xs ${isMobile ? 'p-3' : 'p-4'}`}>
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className="p-2">
+              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '累計予算執行' : 'Budget Spent'}
               </span>
               <div className="flex items-baseline gap-1.5">
-                <span className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-[#232323]`}>¥2,130k</span>
-                <span className="text-[11px] font-medium text-[#2772F0]">66.5%</span>
+                <span className="text-base font-semibold text-[#232323]">¥2,130k</span>
+                <span className="text-[10px] font-medium text-[#2772F0]">66.5%</span>
               </div>
               <span className="text-[10px] text-[#777E90] mt-0.5 block truncate">
-                {isJa ? '総予算: ¥3,200,000' : 'Allocated: ¥3,200,000'}
+                {isJa ? '総予算: ¥3,200,000' : 'Cap: ¥3.2M'}
               </span>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl shadow-xs ${isMobile ? 'p-3' : 'p-4'}`}>
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
-                {isJa ? '平均エンゲージメント率' : 'Avg. Engagement'}
+            <div className="p-2">
+              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+                {isJa ? '平均エンゲージ率' : 'Avg. Engagement'}
               </span>
               <div className="flex items-baseline gap-1.5">
-                <span className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-[#22BC4D]`}>8.56%</span>
-                <span className="text-[11px] font-medium text-[#22BC4D]">+2.1%</span>
+                <span className="text-base font-semibold text-[#22BC4D]">8.56%</span>
+                <span className="text-[10px] font-medium text-[#22BC4D]">+2.1%</span>
               </div>
               <span className="text-[10px] text-[#777E90] mt-0.5 block truncate">
-                {isJa ? '業界基準を上回る' : 'Exceeds benchmark'}
+                {isJa ? '業界基準クリア' : 'Exceeds benchmark'}
               </span>
             </div>
           </div>
 
-          {/* Search & Filter Toolbar */}
-          <div
-            className={`bg-white border border-[#E6E8EC] rounded-xl p-3 flex shadow-xs ${
-              isMobile
-                ? 'flex-col gap-2.5 items-stretch'
-                : 'flex-row items-center justify-between gap-2.5'
-            }`}
-          >
-            <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : 'flex-1 max-w-md'}`}>
+          {/* Clean Flat Toolbar — No Enclosing Box */}
+          <div className={`flex gap-2 ${isMobile ? 'flex-col items-stretch' : 'flex-row items-center justify-between'}`}>
+            <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : 'flex-1 max-w-sm'}`}>
               <SearchInput
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -340,7 +334,7 @@ export default function CampaignManagementMobileFrame() {
               />
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none">
               {(['all', 'active', 'scheduled', 'completed'] as const).map((st) => {
                 const isActive = statusFilter === st
                 const label =
@@ -357,8 +351,9 @@ export default function CampaignManagementMobileFrame() {
                     variant={isActive ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setStatusFilter(st)}
-                    className={`h-7 px-3 text-xs rounded-lg capitalize shrink-0 ${isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
-                      }`}
+                    className={`h-7 px-2.5 text-xs rounded-md capitalize shrink-0 ${
+                      isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC] bg-white'
+                    }`}
                   >
                     {label}
                   </Button>
@@ -367,33 +362,31 @@ export default function CampaignManagementMobileFrame() {
             </div>
           </div>
 
-          {/* Campaign Data: Desktop Table vs Mobile Cards */}
+          {/* Campaign Data: Desktop Table vs Mobile Unified List */}
           {isMobile ? (
-            /* Mobile Card List View */
-            <div className="space-y-3">
+            /* Mobile Unified List: 1 Container with Divider Rows (No Card-in-Card Box Fatigue) */
+            <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC]">
               {filtered.length === 0 ? (
-                <div className="bg-white border border-[#E6E8EC] rounded-xl p-8 text-center text-xs text-[#777E90]">
+                <div className="p-8 text-center text-xs text-[#777E90]">
                   {isJa ? '該当するキャンペーンはありません' : 'No campaigns match the selected filters.'}
                 </div>
               ) : (
                 filtered.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-white border border-[#E6E8EC] rounded-xl p-3.5 space-y-3 shadow-xs"
-                  >
+                  <div key={item.id} className="p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${item.status === 'active'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : item.status === 'scheduled'
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-slate-100 text-slate-600 border border-slate-200'
-                            }`}
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium tracking-wide ${
+                            item.status === 'active'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : item.status === 'scheduled'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          }`}
                         >
                           {item.status}
                         </span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#F2F6FC] text-[#36499B] border border-[#E1EAF8]">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F2F6FC] text-[#36499B] border border-[#E1EAF8]">
                           {item.channel}
                         </span>
                       </div>
@@ -401,27 +394,27 @@ export default function CampaignManagementMobileFrame() {
                     </div>
 
                     <div>
-                      <h3 className="font-semibold text-[#232323] text-sm leading-snug">{item.name}</h3>
-                      <div className="flex items-center gap-2 mt-1 text-[11px] text-[#777E90]">
-                        <CalendarIcon className="w-3.5 h-3.5" />
+                      <h3 className="font-medium text-[#232323] text-[13px] leading-snug">{item.name}</h3>
+                      <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[#777E90]">
+                        <CalendarIcon className="w-3 h-3 text-[#777E90]" />
                         <span>{item.startDate} ~ {item.endDate}</span>
                       </div>
                     </div>
 
-                    {/* Micro Stats Grid */}
-                    <div className="grid grid-cols-3 gap-2 bg-[#F8FAFF] rounded-lg p-2.5 border border-[#E6E8EC]/60">
+                    {/* Clean Stats Row — No Nested Gray Box */}
+                    <div className="flex items-center justify-between text-xs pt-0.5 border-t border-[#F0F2F5]">
                       <div>
-                        <span className="text-[10px] text-[#777E90] block">{isJa ? '予算 / 消化' : 'Spend'}</span>
-                        <span className="text-xs font-semibold text-[#232323] block mt-0.5">{item.spend}</span>
-                        <span className="text-[10px] text-[#777E90] block">{item.budget}</span>
+                        <span className="text-[10px] text-[#777E90] block">{isJa ? '予算 / 消化' : 'Spend / Budget'}</span>
+                        <span className="font-semibold text-[#232323] text-xs">{item.spend}</span>
+                        <span className="text-[10px] text-[#777E90] ml-1">/ {item.budget}</span>
                       </div>
-                      <div>
+                      <div className="text-center">
                         <span className="text-[10px] text-[#777E90] block">{isJa ? 'リーチ' : 'Reach'}</span>
-                        <span className="text-xs font-semibold text-[#232323] block mt-0.5">{item.reach}</span>
+                        <span className="font-semibold text-[#232323] text-xs">{item.reach}</span>
                       </div>
-                      <div>
+                      <div className="text-right">
                         <span className="text-[10px] text-[#777E90] block">{isJa ? 'エンゲージ' : 'Engagement'}</span>
-                        <span className="text-xs font-semibold text-[#22BC4D] block mt-0.5">{item.engagement}</span>
+                        <span className="font-semibold text-[#22BC4D] text-xs">{item.engagement}</span>
                       </div>
                     </div>
 
@@ -429,11 +422,11 @@ export default function CampaignManagementMobileFrame() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="w-full h-8 text-xs flex items-center justify-center gap-1.5 text-[#36499B] border-[#36499B]/30 hover:bg-[#F2F6FC]"
+                        className="w-full h-7 text-xs rounded-md flex items-center justify-center gap-1 text-[#36499B] border-[#36499B]/30 hover:bg-[#F2F6FC]"
                         onClick={() => window.alert(`${item.name} details`)}
                       >
                         <span>{isJa ? '詳細を確認' : 'View Details'}</span>
-                        <ArrowRightIcon className="w-3.5 h-3.5" />
+                        <ArrowRightIcon className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>
@@ -442,7 +435,7 @@ export default function CampaignManagementMobileFrame() {
             </div>
           ) : (
             /* Desktop / Tablet Table View */
-            <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
