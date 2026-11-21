@@ -149,7 +149,7 @@ export function ScreenSearchPicker({
   let flatIndexCounter = 0
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-sm min-w-[200px]">
+    <div ref={containerRef} className="relative w-56 sm:w-64 md:w-72 lg:w-80 shrink-0">
       {/* Sleek Command Trigger / Input */}
       {!isOpen ? (
         <div
@@ -165,32 +165,29 @@ export function ScreenSearchPicker({
               setTimeout(() => inputRef.current?.focus(), 50)
             }
           }}
-          className="flex items-center gap-2 h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:border-[#36499B]/50 hover:bg-white dark:hover:bg-slate-900 cursor-pointer transition-all shadow-2xs select-none"
+          className="group flex items-center justify-between gap-2 h-7 px-2.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-900 hover:border-[#36499B]/40 hover:shadow-xs transition-all cursor-pointer select-none"
         >
-          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <div className="flex items-center gap-1.5 truncate flex-1 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#36499B] transition-colors shrink-0" />
             <span className="text-[11px] font-medium text-slate-800 dark:text-slate-100 truncate">
-              {currentFrame ? currentFrame.shortLabel : 'Select Screen'}
+              {currentFrame ? (currentFrame.shortLabel || currentFrame.title) : 'Search screens...'}
             </span>
             {currentFrame?.version && (
-              <span className="text-[9px] font-semibold text-[#36499B] dark:text-indigo-300 bg-[#E1EAF8] dark:bg-[#36499B]/30 px-1 py-0.2 rounded shrink-0">
+              <span className="text-[9px] font-mono font-semibold text-[#36499B] dark:text-indigo-300 bg-[#E1EAF8] dark:bg-[#36499B]/30 px-1.5 py-0.2 rounded shrink-0">
                 {currentFrame.version}
               </span>
             )}
-            <span className="text-[10px] text-slate-400 hidden xl:inline shrink-0">
-              · {frames.length} screens
-            </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 text-slate-400">
-            <kbd className="hidden lg:inline-flex items-center px-1 py-0.2 text-[9px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
+            <kbd className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-medium font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 group-hover:border-slate-300 transition-colors">
               ⌘K
             </kbd>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-colors" />
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2 h-7 px-2.5 rounded-lg border border-[#36499B] bg-white dark:bg-slate-900 shadow-sm ring-1 ring-[#36499B]/20">
+        <div className="flex items-center gap-2 h-7 px-2.5 rounded-lg border border-[#36499B] bg-white dark:bg-slate-900 shadow-xs ring-2 ring-[#36499B]/15 transition-all">
           <Search className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
           <input
             ref={inputRef}
@@ -198,7 +195,7 @@ export function ScreenSearchPicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search screens by name, flow or version..."
+            placeholder="Type screen name, flow or version..."
             className="w-full bg-transparent text-[11px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none"
             autoFocus
           />
@@ -209,18 +206,14 @@ export function ScreenSearchPicker({
                 setQuery('')
                 inputRef.current?.focus()
               }}
-              className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded shrink-0"
+              className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded shrink-0 cursor-pointer"
             >
               <X className="w-3 h-3" />
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
-            >
-              Esc
-            </button>
+            <kbd className="text-[9px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded border border-slate-200 dark:border-slate-700 shrink-0">
+              esc
+            </kbd>
           )}
         </div>
       )}
@@ -229,7 +222,7 @@ export function ScreenSearchPicker({
       {isOpen && (
         <div
           ref={listRef}
-          className="absolute left-0 top-full mt-1 z-50 w-[340px] sm:w-[380px] max-h-[380px] overflow-y-auto rounded-xl bg-white dark:bg-[#1A1F2C] border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 animate-in fade-in slide-in-from-top-1 duration-100"
+          className="absolute left-0 top-full mt-1.5 z-50 w-full sm:w-[380px] max-h-[400px] overflow-y-auto rounded-xl bg-white dark:bg-[#1A1F2C] border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 animate-in fade-in slide-in-from-top-1 duration-100"
         >
           {/* Header Stats */}
           <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">

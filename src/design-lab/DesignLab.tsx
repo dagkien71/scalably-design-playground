@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Crosshair, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Sparkles, Square, Sun } from 'lucide-react'
+import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
@@ -210,7 +210,7 @@ function DesignLabInner({
       <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-1.5 px-4 py-2 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]/95 backdrop-blur-md">
         {/* Row 1: Brand, Mode, ScreenSearchPicker, Tools */}
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1 max-w-2xl">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0">
               <Frame className="w-3.5 h-3.5 text-[#36499B]" />
               <span className="text-[11px] font-bold tracking-wider uppercase text-[#232323] dark:text-white">Studio</span>
@@ -219,7 +219,7 @@ function DesignLabInner({
             {/* 3 Main Mode Tabs: Web UI | Design | Component */}
             {onStudioModeChange && (
               <div
-                className="shrink-0 flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                className="shrink-0 flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shadow-2xs"
                 role="tablist"
                 aria-label="Studio mode"
               >
@@ -228,7 +228,7 @@ function DesignLabInner({
                   role="tab"
                   aria-selected={studioMode === 'reference'}
                   onClick={() => onStudioModeChange('reference')}
-                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
                     studioMode === 'reference'
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
@@ -243,7 +243,7 @@ function DesignLabInner({
                   role="tab"
                   aria-selected={studioMode === 'lab'}
                   onClick={() => onStudioModeChange('lab')}
-                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
                     studioMode === 'lab'
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
@@ -258,7 +258,7 @@ function DesignLabInner({
                   role="tab"
                   aria-selected={studioMode === 'ui'}
                   onClick={() => onStudioModeChange('ui')}
-                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
                     studioMode === 'ui'
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
@@ -275,7 +275,7 @@ function DesignLabInner({
 
             {/* View Mode Toggle: Board vs Focus */}
             <div
-              className="lab-chrome-seg shrink-0 flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800"
+              className="shrink-0 flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shadow-2xs"
               role="tablist"
               aria-label="Lab view mode"
             >
@@ -287,8 +287,10 @@ function DesignLabInner({
                   setViewMode('board')
                   setZoom((z) => (z > 75 ? 50 : z))
                 }}
-                className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition ${
-                  viewMode === 'board' ? 'is-active bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] font-semibold' : 'text-slate-600 dark:text-slate-400'
+                className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+                  viewMode === 'board'
+                    ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                 }`}
                 title="All frames on one canvas (Board view)"
               >
@@ -303,12 +305,14 @@ function DesignLabInner({
                   setViewMode('focus')
                   setZoom((z) => (z < 75 ? 100 : z))
                 }}
-                className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition ${
-                  viewMode === 'focus' ? 'is-active bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] font-semibold' : 'text-slate-600 dark:text-slate-400'
+                className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+                  viewMode === 'focus'
+                    ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                 }`}
                 title="Single frame with zoom/pan"
               >
-                <Square className="w-3.5 h-3.5" />
+                <Focus className="w-3.5 h-3.5" />
                 <span>Focus</span>
               </button>
             </div>
