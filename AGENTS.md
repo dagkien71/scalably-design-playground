@@ -36,7 +36,13 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 1. Follow whatever the Brief actually lists (Intent / Base / Items / Options). Skip missing sections — do not invent an Intent or ask about empty fields unless Base/Items are also empty.
 2. Prefer listed `@scalably/ui` (`ui \`Name\`` lines).
 3. Put new UI in **Lab** (`src/design-lab/frames` / Lab forks). Never edit frozen `src/cloned-pages`. For overlays in Lab frames use **`LabModal`** (`src/design-lab/labPortal.tsx`) — not bare `@scalably/ui` `Modal` (bare Modal portals to the whole Studio).
-4. **Base `ref \`pageId\`` / Lab frame:** fork into Lab first when redesigning Reference (Studio **Fork to Lab** / `createFork`), then redesign the fork — not the frozen clone. **Before redesigning, open/read the Reference clone** and inventory the screen.
+4. **Base `ref \`pageId\`` / Lab frame & Artboard Slots (Quy tắc giữ bản gốc khi dùng Slot):**
+   - **Mặc định khi KHÔNG có Slot**: Redesign thay thế in-place trên chính frame đó (na ná bản gốc).
+   - **KHI CÓ TARGET SLOT (người dùng tạo `+ Add Slot` trên Canvas hoặc Brief có Target Slot)**:
+     - **BẢN GỐC PHẢI GIỮ NGUYÊN 100%**: Tuyệt đối **KHÔNG ĐƯỢC PHÉP SỬA ĐÈ** lên file component cũ của Base screen. Base screen chỉ đóng vai trò làm bản mẫu/tham chiếu (pattern/inspiration).
+     - **BẮT BUỘC TẠO FILE COMPONENT MỚI ĐỘC LẬP**: Ví dụ `<Name>V3Frame.tsx` hoặc `<Name>MobileFrame.tsx`, đăng ký vào `src/design-lab/registry.ts` với id mới (ví dụ: `<baseId>-alt` hoặc `<baseId>-mobile`).
+     - **Ghi `LAB_STATUS.json` với `frameId` mới đó**: Studio sẽ tự động crossfade skeleton tại vị trí Slot thành frame mới này, trong khi bản gốc vẫn nằm nguyên vẹn 100% ở vị trí cũ song song trên Canvas.
+   - Khi redesign clone Reference (Studio **Fork to Lab** / `createFork`), fork vào Lab trước rồi redesign fork — không sửa clone đóng băng. **Trước khi redesign, mở/đọc clone Reference** và liệt kê thành phần màn hình.
 5. **`new-screen` / new flows (often 3–4 screens):** designer lists **Screens** in the Brief tray (not Reference). Studio spawns **one skeleton per Screen** when `LAB_STATUS=generating`. Create **one Lab frame per Screen**, shared tokens/components. **Base/Reference is optional** — pattern only. Never wait for clones that do not exist. Do not collapse N screens into one artboard. Register each frame in `registry.ts` with `group: 'flow:<flow-name>'` (so the Board automatically groups and isolates them into a dedicated Flow Lane/Section below standalone screens).
 6. **`ui-component` / isolated widgets & popups (e.g. popup claim thẻ pass, modal, toast, card):**
    - **TẬP TRUNG DUY NHẤT VÀO COMPONENT (Component-only)**: Tuyệt đối **KHÔNG code cả trang web**, **KHÔNG dựng mock dashboard, mock app header hay fake page content** xung quanh.

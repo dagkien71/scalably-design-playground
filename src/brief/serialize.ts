@@ -124,6 +124,18 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     lines.push('')
   }
 
+  if (brief.targetSlot) {
+    lines.push(
+      `## Target Slot: ${brief.targetSlot.title} (${brief.targetSlot.width}×${brief.targetSlot.height})`,
+      '- **QUY TẮC BẮT BUỘC KHI CÓ TARGET SLOT (PRESERVE BASE & GENERATE NEW FRAME)**:',
+      '  - Người dùng đã chỉ định Slot mục tiêu riêng trên Canvas để chứa phiên bản mới.',
+      '  - **BẢN GỐC PHẢI GIỮ NGUYÊN 100%**: Mọi màn hình Base trong Brief chỉ dùng làm bản mẫu/tham khảo. Tuyệt đối KHÔNG sửa đè lên file component cũ của Base.',
+      '  - **TẠO COMPONENT MỚI**: Tạo file frame mới độc lập (ví dụ: `<Name>V3Frame.tsx` hoặc `<Name>MobileFrame.tsx`), đăng ký vào `src/design-lab/registry.ts` với id mới.',
+      '  - Ghi `LAB_STATUS.json` với `frameId` là id mới tạo đó để Studio gắn kết quả vào đúng tọa độ của Slot.',
+      ''
+    )
+  }
+
   const multiBase = bases.length > 1
 
   if (bases.length) {

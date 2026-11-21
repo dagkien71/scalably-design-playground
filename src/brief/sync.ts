@@ -6,15 +6,30 @@ import {
 } from './types'
 import { serializeBriefMarkdown } from './serialize'
 import { emptyBrief } from './store'
+import { getActiveTargetSlot } from '../design-lab/slots'
 
 /** Push Brief to workspace file via Vite middleware so Cursor can read it. */
 export async function syncBriefToWorkspace(brief: DesignBrief): Promise<boolean> {
   try {
-    const markdown = serializeBriefMarkdown(brief)
+    const slot = getActiveTargetSlot()
+    const briefWithSlot: DesignBrief = slot
+      ? {
+          ...brief,
+          targetSlot: {
+            id: slot.id,
+            title: slot.title,
+            width: slot.width,
+            height: slot.height,
+            preset: slot.preset
+          }
+        }
+      : brief
+
+    const markdown = serializeBriefMarkdown(briefWithSlot)
     const res = await fetch('/__brief', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ brief, markdown })
+      body: JSON.stringify({ brief: briefWithSlot, markdown })
     })
     return res.ok
   } catch {

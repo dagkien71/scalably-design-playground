@@ -2,6 +2,7 @@ import type { DesignBrief, BriefFrameItem, BriefPageItem } from '../brief/types'
 import { getAllLabFrames } from './registry'
 import { getFrameGroupKey } from './boardLayout'
 import type { PromptHistoryEntry } from '../brief/promptHistory'
+import { getActiveTargetSlot } from './slots'
 
 export interface BriefTargetResult {
   isExistingRedesign: boolean
@@ -21,6 +22,20 @@ export function detectBriefTarget(
   brief: DesignBrief,
   latest?: PromptHistoryEntry | null
 ): BriefTargetResult {
+  // 0. If user has an active target slot, they want to generate into that slot as an independent screen!
+  // NEVER treat as an in-place redesign that replaces the base screen in-place.
+  const activeSlot = getActiveTargetSlot() || brief.targetSlot
+  if (activeSlot) {
+    return {
+      isExistingRedesign: false,
+      targetFrameId: undefined,
+      targetFrameIds: undefined,
+      titles: [activeSlot.title || 'Slot Design'],
+      group: 'slots',
+      isNewGroup: false
+    }
+  }
+
   const allLabFrames = getAllLabFrames({ includeRevealTargets: true })
 
   // 1. Look for explicit frame items in brief items (supports 1 or multiple screens!)

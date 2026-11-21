@@ -148,6 +148,14 @@ export interface DesignBrief {
    * Studio spawns one Lab skeleton per entry when generation starts.
    */
   screens?: string[]
+  /** Attached Artboard Slot on Canvas to receive the new screen (preserves base screens untouched). */
+  targetSlot?: {
+    id: string
+    title: string
+    width: number
+    height: number
+    preset?: string
+  }
   items: BriefItem[]
 }
 

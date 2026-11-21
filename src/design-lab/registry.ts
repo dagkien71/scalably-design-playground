@@ -36,6 +36,7 @@ import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
 import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
 import CampaignManagementV2Frame from './frames/CampaignManagementV2Frame'
+import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
 import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
 import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
@@ -269,6 +270,16 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-campaign-mgmt',
     notes: 'Complex root redesign: Multichannel campaigns, KPI metrics overview, status filters, and creation modal',
     Component: CampaignManagementV2Frame
+  },
+  {
+    id: 'campaign-mgmt-mobile',
+    title: 'Campaign Management (Mobile Variant)',
+    shortLabel: 'Campaigns Mobile',
+    version: 'mobile',
+    group: 'redesigns',
+    referencePageId: 'auth-campaign-mgmt',
+    notes: 'Mobile responsive variant with tight cards, micro stats, and @scalably/ui',
+    Component: CampaignManagementMobileFrame
   },
   {
     id: 'community-crowdfunding-v2',
