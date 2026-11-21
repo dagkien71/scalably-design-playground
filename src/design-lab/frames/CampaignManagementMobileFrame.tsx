@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import {
   ScalablyUIProvider,
   Button,
+  IconButton,
   Input,
   SearchInput,
   StatusBadge,
@@ -11,7 +12,10 @@ import {
   FlagJaIcon,
   CalendarIcon,
   UsersIcon,
-  ArrowRightIcon
+  ArrowRightIcon,
+  EditIcon,
+  CheckIcon,
+  CloseIcon
 } from '@scalably/ui'
 import { useLabLocale } from '../labLocale'
 import { LabModal } from '../labPortal'
@@ -94,6 +98,12 @@ export default function CampaignManagementMobileFrame() {
   const [newChannel, setNewChannel] = useState<'X / Twitter' | 'Discord' | 'Telegram' | 'LINE'>('X / Twitter')
   const [newBudget, setNewBudget] = useState('¥500,000')
 
+  // Editable Title State
+  const [customTitle, setCustomTitle] = useState<string | null>(null)
+  const [isEditingTitle, setIsEditingTitle] = useState(false)
+  const [tempTitle, setTempTitle] = useState('')
+  const activeTitle = customTitle ?? (isJa ? 'キャンペーン管理' : 'Campaign Management')
+
   const filtered = campaigns.filter((c) => {
     const matchesSearch =
       c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -126,9 +136,8 @@ export default function CampaignManagementMobileFrame() {
     <ScalablyUIProvider>
       <div
         ref={containerRef}
-        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans ${
-          isMobile ? 'p-3.5 space-y-4' : 'p-6 sm:p-8'
-        }`}
+        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans ${isMobile ? 'p-3.5 space-y-4' : 'p-6 sm:p-8'
+          }`}
       >
         {/* Main Container */}
         <div className={`w-full ${isMobile ? 'space-y-4' : 'max-w-6xl mx-auto space-y-6'}`}>
@@ -145,9 +154,62 @@ export default function CampaignManagementMobileFrame() {
                 </span>
                 <span className="text-[11px] text-[#777E90] whitespace-nowrap">/ Scalably Workspace</span>
               </div>
-              <h1 className={`${isMobile ? 'text-base' : 'text-xl'} font-semibold tracking-tight text-[#232323]`}>
-                {isJa ? 'キャンペーン統合管理' : 'Campaign Management'}
-              </h1>
+              {isEditingTitle ? (
+                <div className="flex items-center gap-1.5 my-1">
+                  <Input
+                    value={tempTitle}
+                    onChange={(e) => setTempTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        if (tempTitle.trim()) setCustomTitle(tempTitle.trim())
+                        setIsEditingTitle(false)
+                      } else if (e.key === 'Escape') {
+                        setIsEditingTitle(false)
+                      }
+                    }}
+                    autoFocus
+                    placeholder={activeTitle}
+                    className="text-sm font-semibold h-7 w-56"
+                  />
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (tempTitle.trim()) setCustomTitle(tempTitle.trim())
+                      setIsEditingTitle(false)
+                    }}
+                    aria-label="Save title"
+                    className="h-7 w-7 text-emerald-600 hover:bg-emerald-50"
+                  >
+                    <CheckIcon className="w-3.5 h-3.5" />
+                  </IconButton>
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditingTitle(false)}
+                    aria-label="Cancel editing"
+                    className="h-7 w-7 text-slate-500"
+                  >
+                    <CloseIcon className="w-3.5 h-3.5" />
+                  </IconButton>
+                </div>
+              ) : (
+                <div
+                  className="flex items-center gap-1.5 group cursor-pointer inline-flex"
+                  onClick={() => {
+                    setTempTitle(activeTitle)
+                    setIsEditingTitle(true)
+                  }}
+                  title={isJa ? 'クリックしてタイトルを編集' : 'Click to edit title'}
+                >
+                  <h1 className={`${isMobile ? 'text-base' : 'text-xl'} font-semibold tracking-tight text-[#232323] group-hover:text-[#36499B] transition-colors`}>
+                    {activeTitle}
+                  </h1>
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[#777E90] group-hover:text-[#36499B] p-0.5">
+                    <EditIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              )}
               <p className="text-xs text-[#777E90] mt-0.5">
                 {isJa
                   ? 'コミュニティ向けプロモーション、リーチ実績、予算執行状況をリアルタイムで追跡'
@@ -194,9 +256,8 @@ export default function CampaignManagementMobileFrame() {
               <Button
                 variant="default"
                 size="sm"
-                className={`h-8 text-xs flex items-center justify-center gap-1.5 bg-[#36499B] hover:bg-[#2E3E84] text-white ${
-                  isMobile ? 'flex-1' : ''
-                }`}
+                className={`h-8 text-xs flex items-center justify-center gap-1.5 bg-[#36499B] hover:bg-[#2E3E84] text-white ${isMobile ? 'flex-1' : ''
+                  }`}
                 onClick={() => setCreateModalOpen(true)}
               >
                 <PlusIcon className="w-3.5 h-3.5" />
@@ -296,9 +357,8 @@ export default function CampaignManagementMobileFrame() {
                     variant={isActive ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setStatusFilter(st)}
-                    className={`h-7 px-3 text-xs rounded-lg capitalize shrink-0 ${
-                      isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
-                    }`}
+                    className={`h-7 px-3 text-xs rounded-lg capitalize shrink-0 ${isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
+                      }`}
                   >
                     {label}
                   </Button>
@@ -324,13 +384,12 @@ export default function CampaignManagementMobileFrame() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                            item.status === 'active'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : item.status === 'scheduled'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-slate-100 text-slate-600 border border-slate-200'
-                          }`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${item.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : item.status === 'scheduled'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
                         >
                           {item.status}
                         </span>
@@ -426,13 +485,12 @@ export default function CampaignManagementMobileFrame() {
                           <td className="py-3.5 px-3 font-medium text-[#22BC4D]">{item.engagement}</td>
                           <td className="py-3.5 px-3">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                                item.status === 'active'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : item.status === 'scheduled'
-                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
-                              }`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${item.status === 'active'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : item.status === 'scheduled'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                }`}
                             >
                               {item.status}
                             </span>
@@ -489,9 +547,8 @@ export default function CampaignManagementMobileFrame() {
                     variant={newChannel === ch ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setNewChannel(ch)}
-                    className={`h-8 text-xs ${
-                      newChannel === ch ? 'bg-[#36499B] text-white' : 'text-[#232323]'
-                    }`}
+                    className={`h-8 text-xs ${newChannel === ch ? 'bg-[#36499B] text-white' : 'text-[#232323]'
+                      }`}
                   >
                     {ch}
                   </Button>

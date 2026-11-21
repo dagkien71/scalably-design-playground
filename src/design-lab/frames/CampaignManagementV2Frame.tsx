@@ -102,6 +102,12 @@ export default function CampaignManagementV2Frame() {
   const [newChannel, setNewChannel] = useState<'X / Twitter' | 'Discord' | 'Telegram' | 'LINE'>('X / Twitter')
   const [newBudget, setNewBudget] = useState('¥500,000')
 
+  // Editable Title State
+  const [customTitle, setCustomTitle] = useState<string | null>(null)
+  const [isEditingTitle, setIsEditingTitle] = useState(false)
+  const [tempTitle, setTempTitle] = useState('')
+  const activeTitle = customTitle ?? (isJa ? 'キャンペーン管理' : 'Campaign Management')
+
   const filtered = campaigns.filter((c) => {
     const matchesSearch =
       c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -143,9 +149,62 @@ export default function CampaignManagementV2Frame() {
                 </span>
                 <span className="text-xs text-[#777E90]">/ Scalably Workspace</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#232323]">
-                {isJa ? 'キャンペーン統合管理' : 'Campaign Management'}
-              </h1>
+              {isEditingTitle ? (
+                <div className="flex items-center gap-1.5 my-1">
+                  <Input
+                    value={tempTitle}
+                    onChange={(e) => setTempTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        if (tempTitle.trim()) setCustomTitle(tempTitle.trim())
+                        setIsEditingTitle(false)
+                      } else if (e.key === 'Escape') {
+                        setIsEditingTitle(false)
+                      }
+                    }}
+                    autoFocus
+                    placeholder={activeTitle}
+                    className="text-base font-semibold h-8 w-64"
+                  />
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (tempTitle.trim()) setCustomTitle(tempTitle.trim())
+                      setIsEditingTitle(false)
+                    }}
+                    aria-label="Save title"
+                    className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
+                  >
+                    <CheckIcon className="w-3.5 h-3.5" />
+                  </IconButton>
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditingTitle(false)}
+                    aria-label="Cancel editing"
+                    className="h-8 w-8 text-slate-500"
+                  >
+                    <CloseIcon className="w-3.5 h-3.5" />
+                  </IconButton>
+                </div>
+              ) : (
+                <div
+                  className="flex items-center gap-2 group cursor-pointer inline-flex"
+                  onClick={() => {
+                    setTempTitle(activeTitle)
+                    setIsEditingTitle(true)
+                  }}
+                  title={isJa ? 'クリックしてタイトルを編集' : 'Click to edit title'}
+                >
+                  <h1 className="text-xl font-semibold tracking-tight text-[#232323] group-hover:text-[#36499B] transition-colors">
+                    {activeTitle}
+                  </h1>
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[#777E90] group-hover:text-[#36499B] p-1">
+                    <EditIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              )}
               <p className="text-xs text-[#777E90] mt-0.5">
                 {isJa
                   ? 'コミュニティ向けプロモーション、リーチ実績、予算執行状況をリアルタイムで追跡'
