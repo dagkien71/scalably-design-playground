@@ -248,6 +248,152 @@ export function briefSyncPlugin(): Plugin {
         })
       })
 
+      server.middlewares.use('/__duplicate-frame', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as { sourceFrameId?: string }
+            const sourceFrameId = body.sourceFrameId?.trim()
+            if (!sourceFrameId) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Missing sourceFrameId' }))
+              return
+            }
+
+            const registryPath = path.resolve(root, 'src/design-lab/registry.ts')
+            if (!fs.existsSync(registryPath)) {
+              res.statusCode = 500
+              res.end(JSON.stringify({ ok: false, error: 'registry.ts not found' }))
+              return
+            }
+
+            let registryContent = fs.readFileSync(registryPath, 'utf8')
+
+            // 1. Locate the frame in registry.ts
+            const idRegex = new RegExp(`id:\\s*['"]${sourceFrameId}['"]([\\s\\S]*?)(?:\\n\\s*\\},|\\n\\s*\\})`, 'm')
+            const match = registryContent.match(idRegex)
+
+            if (!match) {
+              res.statusCode = 404
+              res.end(JSON.stringify({ ok: false, error: `Frame ${sourceFrameId} not found in registry.ts` }))
+              return
+            }
+
+            const frameBlock = match[0]
+
+            // Find Component name
+            const compMatch = frameBlock.match(/Component:\s*([A-Za-z0-9_]+)/)
+            if (!compMatch) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: `Component not found for frame ${sourceFrameId}` }))
+              return
+            }
+            const sourceCompName = compMatch[1]
+
+            // Find import statement for sourceCompName
+            const importRegex = new RegExp(`import\\s+${sourceCompName}\\s+from\\s+['"]([^'"]+)['"]`)
+            const importMatch = registryContent.match(importRegex)
+            if (!importMatch) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: `Import statement for ${sourceCompName} not found` }))
+              return
+            }
+            const importRelPath = importMatch[1] // e.g. "./frames/CampaignManagementV2Frame"
+            const sourceFileBasename = path.basename(importRelPath)
+            const sourceDirPath = path.resolve(root, 'src/design-lab', path.dirname(importRelPath))
+
+            let sourceFilePath = path.join(sourceDirPath, `${sourceFileBasename}.tsx`)
+            if (!fs.existsSync(sourceFilePath)) {
+              sourceFilePath = path.join(sourceDirPath, `${sourceFileBasename}.ts`)
+            }
+            if (!fs.existsSync(sourceFilePath)) {
+              res.statusCode = 404
+              res.end(JSON.stringify({ ok: false, error: `Source file ${sourceFilePath} not found` }))
+              return
+            }
+
+            // 2. Generate new component & file names
+            const timeTag = Date.now().toString(36).slice(-4)
+            const cleanSourceBase = sourceCompName.replace(/_Copy_[a-z0-9]+/gi, '')
+            const newCompName = `${cleanSourceBase}_Copy_${timeTag}`
+            const ext = path.extname(sourceFilePath) || '.tsx'
+            const newFileName = `${newCompName}${ext}`
+            const newFilePath = path.join(sourceDirPath, newFileName)
+            const newFrameId = `${sourceFrameId.replace(/-copy-[a-z0-9]+/gi, '')}-copy-${timeTag}`
+
+            // 3. Read source file and clone with new component name
+            let sourceCode = fs.readFileSync(sourceFilePath, 'utf8')
+            sourceCode = sourceCode.replace(
+              new RegExp(`export\\s+default\\s+function\\s+${sourceCompName}\\b`),
+              `export default function ${newCompName}`
+            )
+            sourceCode = sourceCode.replace(
+              new RegExp(`export\\s+default\\s+${sourceCompName}\\b`),
+              `export default ${newCompName}`
+            )
+            fs.writeFileSync(newFilePath, sourceCode, 'utf8')
+
+            // 4. Update registry.ts with new import and new frame entry
+            const newImportLine = `import ${newCompName} from '${path.dirname(importRelPath)}/${newCompName}'`
+            registryContent = registryContent.replace(importMatch[0], `${importMatch[0]}\n${newImportLine}`)
+
+            const titleMatch = frameBlock.match(/title:\s*['"]([^'"]+)['"]/)
+            const shortMatch = frameBlock.match(/shortLabel:\s*['"]([^'"]+)['"]/)
+            const groupMatch = frameBlock.match(/group:\s*['"]([^'"]+)['"]/)
+            const refMatch = frameBlock.match(/referencePageId:\s*['"]([^'"]+)['"]/)
+
+            const baseTitle = titleMatch ? titleMatch[1].replace(/\s*\(Copy.*?\)/g, '') : 'Frame'
+            const baseShort = shortMatch ? shortMatch[1].replace(/\s*copy/g, '') : 'Frame'
+            const newTitle = `${baseTitle} (Copy ${timeTag.toUpperCase()})`
+            const newShortLabel = `${baseShort} copy`
+
+            const newFrameBlock = `  {
+    id: '${newFrameId}',
+    title: '${newTitle}',
+    shortLabel: '${newShortLabel}',
+    version: 'copy',${groupMatch ? `\n    group: '${groupMatch[1]}',` : ''}${refMatch ? `\n    referencePageId: '${refMatch[1]}',` : ''}
+    notes: 'Independent component cloned from ${sourceFrameId}',
+    Component: ${newCompName}
+  },`
+
+            const fullBlockMatch = registryContent.match(new RegExp(`(\\s*\\{[^\\}]*?id:\\s*['"]${sourceFrameId}['"][\\s\\S]*?\\},)`))
+            if (fullBlockMatch) {
+              registryContent = registryContent.replace(fullBlockMatch[0], `${fullBlockMatch[0]}\n${newFrameBlock}`)
+            } else {
+              registryContent = registryContent.replace(/(\n\]\s*\n\s*\/\*\*)/, `\n${newFrameBlock}$1`)
+            }
+
+            fs.writeFileSync(registryPath, registryContent, 'utf8')
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({
+              ok: true,
+              newFrameId,
+              title: newTitle,
+              shortLabel: newShortLabel,
+              newFileName
+            }))
+          } catch (e) {
+            console.error('[__duplicate-frame] Error:', e)
+            res.statusCode = 500
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
       server.middlewares.use('/__lab-status', (req, res, next) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 204

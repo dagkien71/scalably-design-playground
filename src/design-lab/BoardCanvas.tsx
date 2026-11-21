@@ -410,7 +410,7 @@ export function BoardCanvas({
   }, [])
 
   const handleDuplicate = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (id.startsWith('fork-')) {
         const fork = duplicateFork(id)
         if (fork) onSelectFrame(fork.id)
@@ -418,6 +418,29 @@ export function BoardCanvas({
       }
       const source = labFrames.find((f) => f.id === id)
       if (!source) return
+
+      try {
+        const res = await fetch('/__duplicate-frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sourceFrameId: id })
+        })
+        const data = await res.json()
+        if (data.ok && data.newFrameId) {
+          const sourceLayout = layoutMap.get(id)
+          if (sourceLayout) {
+            const nextX = sourceLayout.x + sourceLayout.width + 48
+            const nextY = sourceLayout.y
+            pinArtboardPosition(data.newFrameId, nextX, nextY)
+          }
+          window.dispatchEvent(new Event('scalably-lab-frames-changed'))
+          onSelectFrame(data.newFrameId)
+          return
+        }
+      } catch (err) {
+        console.warn('Real file duplication failed, fallback to in-memory duplicate:', err)
+      }
+
       const dup = duplicateLabFrame({
         sourceFrameId: id,
         title: source.title,
@@ -426,7 +449,7 @@ export function BoardCanvas({
       })
       onSelectFrame(dup.id)
     },
-    [labFrames, onSelectFrame]
+    [labFrames, layoutMap, onSelectFrame]
   )
 
   const confirmDelete = useCallback(() => {

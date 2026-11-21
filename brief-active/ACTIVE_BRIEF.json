@@ -18,12 +18,5 @@
       "id": "frame_mwptki29_iqfai",
       "createdAt": "2026-11-21T02:59:24.657Z"
     }
-  ],
-  "targetSlot": {
-    "id": "slot-1795229952349",
-    "title": "Slot #2",
-    "width": 390,
-    "height": 844,
-    "preset": "mobile"
-  }
+  ]
 }

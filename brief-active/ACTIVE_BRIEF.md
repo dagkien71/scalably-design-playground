@@ -10,13 +10,6 @@ new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Bas
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
 - viewports: **mobile** (~390), **tablet** (~768) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
-## Target Slot: Slot #2 (390×844)
-- **QUY TẮC BẮT BUỘC KHI CÓ TARGET SLOT (PRESERVE BASE & GENERATE NEW FRAME)**:
-  - Người dùng đã chỉ định Slot mục tiêu riêng trên Canvas để chứa phiên bản mới.
-  - **BẢN GỐC PHẢI GIỮ NGUYÊN 100%**: Mọi màn hình Base trong Brief chỉ dùng làm bản mẫu/tham khảo. Tuyệt đối KHÔNG sửa đè lên file component cũ của Base.
-  - **TẠO COMPONENT MỚI**: Tạo file frame mới độc lập (ví dụ: `<Name>V3Frame.tsx` hoặc `<Name>MobileFrame.tsx`), đăng ký vào `src/design-lab/registry.ts` với id mới.
-  - Ghi `LAB_STATUS.json` với `frameId` là id mới tạo đó để Studio gắn kết quả vào đúng tọa độ của Slot.
-
 ## Base
 - lab `campaign-mgmt-v2` · Campaigns v2
 
