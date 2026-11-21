@@ -82,7 +82,7 @@ const INITIAL_CAMPAIGNS: Campaign[] = [
 ]
 
 export default function CampaignManagementMobileFrame() {
-  const { containerRef, isMobile, isTablet } = useArtboardDevice()
+  const { containerRef, isMobile, isTablet } = useArtboardDevice(390)
   const { locale, setLocale } = useLabLocale()
   const isJa = locale === 'ja'
 
