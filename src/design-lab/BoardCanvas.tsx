@@ -427,7 +427,7 @@ export function BoardCanvas({
         })
         const data = await res.json()
         if (data.ok && data.newFrameId) {
-          const sourceLayout = layoutMap.get(id)
+          const sourceLayout = layoutsById.get(id)
           if (sourceLayout) {
             const nextX = sourceLayout.x + sourceLayout.width + 48
             const nextY = sourceLayout.y
@@ -449,7 +449,7 @@ export function BoardCanvas({
       })
       onSelectFrame(dup.id)
     },
-    [labFrames, layoutMap, onSelectFrame]
+    [labFrames, layoutsById, onSelectFrame]
   )
 
   const confirmDelete = useCallback(() => {
