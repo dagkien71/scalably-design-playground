@@ -133,15 +133,19 @@ export default function CampaignManagementMobileFrame() {
         {/* Main Container */}
         <div className={`w-full ${isMobile ? 'space-y-4' : 'max-w-6xl mx-auto space-y-6'}`}>
           {/* Top Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E6E8EC]">
+          <div
+            className={`flex pb-3.5 border-b border-[#E6E8EC] ${
+              isMobile ? 'flex-col gap-3' : 'flex-row items-center justify-between gap-3'
+            }`}
+          >
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <span className="text-[10px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full whitespace-nowrap">
                   {isJa ? 'マーケティング管理' : 'Campaign Operations'}
                 </span>
-                <span className="text-[11px] text-[#777E90]">/ Scalably Workspace</span>
+                <span className="text-[11px] text-[#777E90] whitespace-nowrap">/ Scalably Workspace</span>
               </div>
-              <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-[#232323]">
+              <h1 className={`${isMobile ? 'text-base' : 'text-xl'} font-semibold tracking-tight text-[#232323]`}>
                 {isJa ? 'キャンペーン統合管理' : 'Campaign Management'}
               </h1>
               <p className="text-xs text-[#777E90] mt-0.5">
@@ -152,14 +156,14 @@ export default function CampaignManagementMobileFrame() {
             </div>
 
             {/* Action Buttons & Locale Switcher */}
-            <div className={`flex items-center gap-2 ${isMobile ? 'w-full pt-1' : 'shrink-0'}`}>
+            <div className={`flex items-center gap-2 ${isMobile ? 'w-full pt-0.5' : 'shrink-0'}`}>
               {/* Bilingual switcher */}
               <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5 shrink-0">
                 <Button
                   variant={!isJa ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setLocale('en')}
-                  className="text-xs h-7 px-2.5"
+                  className="text-xs h-7 px-2"
                 >
                   <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
                   EN
@@ -168,7 +172,7 @@ export default function CampaignManagementMobileFrame() {
                   variant={isJa ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setLocale('ja')}
-                  className="text-xs h-7 px-2.5"
+                  className="text-xs h-7 px-2"
                 >
                   <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
                   JA
@@ -202,7 +206,7 @@ export default function CampaignManagementMobileFrame() {
           </div>
 
           {/* Metric Overview Cards */}
-          <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 lg:grid-cols-4 gap-3.5'}`}>
+          <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-4 gap-3.5'}`}>
             <div className={`bg-white border border-[#E6E8EC] rounded-xl shadow-xs ${isMobile ? 'p-3' : 'p-4'}`}>
               <span className="text-[11px] font-medium text-[#777E90] block mb-1">
                 {isJa ? '総インプレッション' : 'Total Reach'}
@@ -259,8 +263,14 @@ export default function CampaignManagementMobileFrame() {
           </div>
 
           {/* Search & Filter Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shadow-xs">
-            <div className="flex items-center gap-2 flex-1 sm:max-w-md">
+          <div
+            className={`bg-white border border-[#E6E8EC] rounded-xl p-3 flex shadow-xs ${
+              isMobile
+                ? 'flex-col gap-2.5 items-stretch'
+                : 'flex-row items-center justify-between gap-2.5'
+            }`}
+          >
+            <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : 'flex-1 max-w-md'}`}>
               <SearchInput
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

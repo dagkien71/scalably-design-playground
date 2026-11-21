@@ -372,11 +372,10 @@ function StudioTopNav({
           <button
             type="button"
             onClick={() => onStudioModeChange('reference')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
-              studioMode === 'reference'
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'reference'
                 ? 'bg-white text-black font-semibold shadow-xs'
                 : 'text-white/60 hover:text-white'
-            }`}
+              }`}
           >
             <Globe className="w-3.5 h-3.5" />
             <span>Web UI</span>
@@ -384,11 +383,10 @@ function StudioTopNav({
           <button
             type="button"
             onClick={() => onStudioModeChange('lab')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
-              studioMode === 'lab'
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'lab'
                 ? 'bg-white text-black font-semibold shadow-xs'
                 : 'text-white/60 hover:text-white'
-            }`}
+              }`}
           >
             <Frame className="w-3.5 h-3.5 text-[#36499B]" />
             <span>Design</span>
@@ -396,11 +394,10 @@ function StudioTopNav({
           <button
             type="button"
             onClick={() => onStudioModeChange('ui')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${
-              studioMode === 'ui'
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'ui'
                 ? 'bg-white text-black font-semibold shadow-xs'
                 : 'text-white/60 hover:text-white'
-            }`}
+              }`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Component</span>
@@ -464,11 +461,10 @@ function StudioTopNav({
         <button
           type="button"
           onClick={toggleBriefOpen}
-          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition cursor-pointer border shadow-xs ${
-            isBriefOpen
+          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition cursor-pointer border shadow-xs ${isBriefOpen
               ? 'bg-[#36499B] text-white border-[#36499B]'
               : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
-          }`}
+            }`}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
           <span>Brief</span>
@@ -688,8 +684,8 @@ export function App() {
           } else {
             screenTitles = [
               latest?.intent ||
-                status.message ||
-                (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+              status.message ||
+              (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
             ]
           }
 
@@ -1126,97 +1122,97 @@ export function App() {
 
   return (
     <BriefProvider>
-    <PresenceProvider>
-    <LabBridgeProvider
-      value={{
-        isLoggedIn,
-        getCachedHtml: (id) => htmlCacheRef.current[id],
-        navigateInFork,
-        goBackInFork,
-        onLoginSuccess: () => setRole('admin'),
-        onLogout: () => setRole('guest')
-      }}
-    >
-      <PresenceViewSync
-        studioMode={studioMode}
-        activePage={activePage}
-        labFrameId={labFrameId}
-      />
-      <PresenceBar />
-      <PresenceCursors />
-      <div
-        className={
-          studioMode === 'lab'
-            ? 'relative h-screen max-h-screen overflow-hidden bg-[#07090E] text-white'
-            : studioMode === 'ui'
-              ? 'relative min-h-screen bg-[#F8FAFF] text-[#232323]'
-              : 'relative min-h-screen bg-[#07090E] text-white'
-        }
-      >
-        <main
-          className={
-            studioMode === 'lab'
-              ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
-              : 'min-h-screen text-[#232323] flex flex-col'
-          }
+      <PresenceProvider>
+        <LabBridgeProvider
+          value={{
+            isLoggedIn,
+            getCachedHtml: (id) => htmlCacheRef.current[id],
+            navigateInFork,
+            goBackInFork,
+            onLoginSuccess: () => setRole('admin'),
+            onLogout: () => setRole('guest')
+          }}
         >
-          {studioMode !== 'lab' && (
-            <StudioTopNav
-              studioMode={studioMode}
-              onStudioModeChange={handleStudioModeChange}
-              activePage={activePage}
-              onSelectPage={handleNavigate}
-              viewport={viewport}
-              onViewportChange={handleViewportChange}
-              onForkToLab={handleForkToLab}
-            />
-          )}
-
-          {studioMode === 'lab' ? (
-            <DesignLab
-              frameId={labFrameId}
-              onSelectFrame={goLabFrame}
-              viewport={viewport}
-              studioMode={studioMode}
-              onStudioModeChange={handleStudioModeChange}
-            />
-          ) : studioMode === 'ui' ? (
-            <Suspense
-              fallback={
-                <div className="min-h-screen flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
-                  Loading @scalably/ui catalog…
-                </div>
-              }
-            >
-              <ScalablyUiKit />
-            </Suspense>
-          ) : (
-            <div
+          <PresenceViewSync
+            studioMode={studioMode}
+            activePage={activePage}
+            labFrameId={labFrameId}
+          />
+          <PresenceBar />
+          <PresenceCursors />
+          <div
+            className={
+              studioMode === 'lab'
+                ? 'relative h-screen max-h-screen overflow-hidden bg-[#07090E] text-white'
+                : studioMode === 'ui'
+                  ? 'relative min-h-screen bg-[#F8FAFF] text-[#232323]'
+                  : 'relative min-h-screen bg-[#07090E] text-white'
+            }
+          >
+            <main
               className={
-                viewport === 'mobile'
-                  ? 'mobile-device-frame max-w-[420px] mx-auto min-h-screen shadow-2xl border-x border-white/10 bg-white overflow-x-hidden text-[#232323]'
-                  : 'desktop-layout-sim w-full min-w-[1280px] text-[#232323]'
+                studioMode === 'lab'
+                  ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
+                  : 'min-h-screen text-[#232323] flex flex-col'
               }
             >
-              {renderActivePageContent()}
-            </div>
-          )}
-        </main>
+              {studioMode !== 'lab' && (
+                <StudioTopNav
+                  studioMode={studioMode}
+                  onStudioModeChange={handleStudioModeChange}
+                  activePage={activePage}
+                  onSelectPage={handleNavigate}
+                  viewport={viewport}
+                  onViewportChange={handleViewportChange}
+                  onForkToLab={handleForkToLab}
+                />
+              )}
 
-        <BriefTray
-          studioMode={studioMode}
-          activePageId={activePage}
-          activePageTitle={PAGES_CATALOG.find((p) => p.id === activePage)?.title || activePage}
-          activePageRoute={PAGES_CATALOG.find((p) => p.id === activePage)?.route}
-          activeLabFrameId={labFrameId}
-          activeLabFrameLabel={
-            getAllLabFrames().find((f) => f.id === labFrameId)?.shortLabel || labFrameId
-          }
-          onPrepareLab={prepareLabForBrief}
-        />
-      </div>
-    </LabBridgeProvider>
-    </PresenceProvider>
+              {studioMode === 'lab' ? (
+                <DesignLab
+                  frameId={labFrameId}
+                  onSelectFrame={goLabFrame}
+                  viewport={viewport}
+                  studioMode={studioMode}
+                  onStudioModeChange={handleStudioModeChange}
+                />
+              ) : studioMode === 'ui' ? (
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+                      Loading @scalably/ui catalog…
+                    </div>
+                  }
+                >
+                  <ScalablyUiKit />
+                </Suspense>
+              ) : (
+                <div
+                  className={
+                    viewport === 'mobile'
+                      ? 'mobile-device-frame max-w-[420px] mx-auto min-h-screen shadow-2xl border-x border-white/10 bg-white overflow-x-hidden text-[#232323]'
+                      : 'desktop-layout-sim w-full min-w-[1280px] text-[#232323]'
+                  }
+                >
+                  {renderActivePageContent()}
+                </div>
+              )}
+            </main>
+
+            <BriefTray
+              studioMode={studioMode}
+              activePageId={activePage}
+              activePageTitle={PAGES_CATALOG.find((p) => p.id === activePage)?.title || activePage}
+              activePageRoute={PAGES_CATALOG.find((p) => p.id === activePage)?.route}
+              activeLabFrameId={labFrameId}
+              activeLabFrameLabel={
+                getAllLabFrames().find((f) => f.id === labFrameId)?.shortLabel || labFrameId
+              }
+              onPrepareLab={prepareLabForBrief}
+            />
+          </div>
+        </LabBridgeProvider>
+      </PresenceProvider>
     </BriefProvider>
   )
 }
