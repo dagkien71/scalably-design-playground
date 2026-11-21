@@ -547,15 +547,42 @@ export function App() {
   }
 
   const prepareLabForBrief = (frameId: string) => {
+    const brief = loadBrief()
+    const target = detectBriefTarget(brief)
+
+    let screenTitles: string[] = []
+    let targetFrameIds: string[] | undefined = undefined
+
+    if (target.targetFrameIds && target.targetFrameIds.length > 0) {
+      targetFrameIds = target.targetFrameIds
+      screenTitles = target.titles && target.titles.length > 0 ? target.titles : target.targetFrameIds
+    } else if (brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0) {
+      screenTitles = brief.screens!
+    } else {
+      screenTitles = [brief.intent.trim() || 'Brief design']
+    }
+
+    const pack = createGeneratingSessionsPack({
+      baseId: frameId,
+      intent: brief.intent || 'Brief design',
+      titles: screenTitles,
+      targetFrameId: target.targetFrameId,
+      targetFrameIds: targetFrameIds,
+      group: target.group,
+      isNewGroup: target.isNewGroup
+    })
+
     const activeSlot = getActiveTargetSlot()
-    if (activeSlot) {
-      pinArtboardPosition(frameId, activeSlot.x, activeSlot.y)
+    if (activeSlot && pack[0]) {
+      pinArtboardPosition(pack[0].id, activeSlot.x, activeSlot.y)
       if (activeSlot.width && activeSlot.height) {
-        setFrameDimensions(frameId, { width: activeSlot.width, height: activeSlot.height })
+        setFrameDimensions(pack[0].id, { width: activeSlot.width, height: activeSlot.height })
       }
     }
     bumpForks((n) => n + 1)
-    goLabFrame(frameId)
+    if (pack[0]) {
+      goLabFrame(pack[0].id)
+    }
   }
 
   // Skeleton only when LAB_STATUS=generating (AI started). Copy alone stays queued — no skeleton.
@@ -649,14 +676,23 @@ export function App() {
           lastGeneratingAt = key
           const brief = loadBrief()
           const target = detectBriefTarget(brief, latest)
-          const screenTitles =
-            brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
-              ? brief.screens!
-              : [
-                  latest?.intent ||
-                    status.message ||
-                    (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
-                ]
+
+          let screenTitles: string[] = []
+          let targetFrameIds: string[] | undefined = undefined
+
+          if (target.targetFrameIds && target.targetFrameIds.length > 0) {
+            targetFrameIds = target.targetFrameIds
+            screenTitles = target.titles && target.titles.length > 0 ? target.titles : target.targetFrameIds
+          } else if (brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0) {
+            screenTitles = brief.screens!
+          } else {
+            screenTitles = [
+              latest?.intent ||
+                status.message ||
+                (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+            ]
+          }
+
           const pack = createGeneratingSessionsPack({
             baseId:
               (status.frameId && String(status.frameId).startsWith('gen-')
@@ -665,6 +701,7 @@ export function App() {
             intent: latest?.intent || brief.intent || status.message || 'Brief design',
             titles: screenTitles,
             targetFrameId: target.targetFrameId,
+            targetFrameIds: targetFrameIds,
             group: target.group,
             isNewGroup: target.isNewGroup
           })

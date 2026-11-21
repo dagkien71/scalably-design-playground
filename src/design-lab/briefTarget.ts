@@ -6,6 +6,8 @@ import type { PromptHistoryEntry } from '../brief/promptHistory'
 export interface BriefTargetResult {
   isExistingRedesign: boolean
   targetFrameId?: string
+  targetFrameIds?: string[]
+  titles?: string[]
   group: string
   isNewGroup: boolean
 }
@@ -13,6 +15,7 @@ export interface BriefTargetResult {
 /**
  * Detect whether the incoming Brief redesigns an existing screen in Lab,
  * or requires a brand new deliverable (new screen flow, UI component, or non-Lab clone redesign).
+ * Supports single screen or multi-screen packs (all screens in brief will be targeted).
  */
 export function detectBriefTarget(
   brief: DesignBrief,
@@ -20,50 +23,66 @@ export function detectBriefTarget(
 ): BriefTargetResult {
   const allLabFrames = getAllLabFrames({ includeRevealTargets: true })
 
-  if (brief.flow === 'redesign-page') {
-    // 1. Look for explicit frame item in brief items
-    const frameItem = brief.items.find((i): i is BriefFrameItem => i.kind === 'frame')
-    if (frameItem) {
-      const match = allLabFrames.find((f) => f.id === frameItem.frameId)
-      if (match) {
-        return {
-          isExistingRedesign: true,
-          targetFrameId: match.id,
-          group: getFrameGroupKey(match),
-          isNewGroup: false
-        }
+  // 1. Look for explicit frame items in brief items (supports 1 or multiple screens!)
+  const frameItems = brief.items.filter((i): i is BriefFrameItem => i.kind === 'frame')
+  if (frameItems.length > 0) {
+    const validPairs = frameItems
+      .map((it) => {
+        const match = allLabFrames.find((f) => f.id === it.frameId)
+        return match ? { item: it, frame: match } : null
+      })
+      .filter((p): p is { item: BriefFrameItem; frame: (typeof allLabFrames)[0] } => Boolean(p))
+
+    if (validPairs.length > 0) {
+      return {
+        isExistingRedesign: true,
+        targetFrameId: validPairs[0].frame.id,
+        targetFrameIds: validPairs.map((p) => p.frame.id),
+        titles: validPairs.map((p) => p.item.title || p.frame.title || p.frame.shortLabel || p.frame.id),
+        group: getFrameGroupKey(validPairs[0].frame),
+        isNewGroup: false
       }
     }
+  }
 
-    // 2. Look for page item that matches an existing Lab frame
-    const pageItem = brief.items.find((i): i is BriefPageItem => i.kind === 'page')
-    if (pageItem) {
-      const match = allLabFrames.find(
-        (f) => f.id === pageItem.pageId || f.referencePageId === pageItem.pageId
-      )
-      if (match) {
-        return {
-          isExistingRedesign: true,
-          targetFrameId: match.id,
-          group: getFrameGroupKey(match),
-          isNewGroup: false
-        }
+  // 2. Look for page items that match existing Lab frames
+  const pageItems = brief.items.filter((i): i is BriefPageItem => i.kind === 'page')
+  if (pageItems.length > 0) {
+    const validPairs = pageItems
+      .map((it) => {
+        const match = allLabFrames.find(
+          (f) => f.id === it.pageId || f.referencePageId === it.pageId
+        )
+        return match ? { item: it, frame: match } : null
+      })
+      .filter((p): p is { item: BriefPageItem; frame: (typeof allLabFrames)[0] } => Boolean(p))
+
+    if (validPairs.length > 0) {
+      return {
+        isExistingRedesign: true,
+        targetFrameId: validPairs[0].frame.id,
+        targetFrameIds: validPairs.map((p) => p.frame.id),
+        titles: validPairs.map((p) => p.item.title || p.frame.title || p.frame.shortLabel || p.frame.id),
+        group: getFrameGroupKey(validPairs[0].frame),
+        isNewGroup: false
       }
     }
+  }
 
-    // 3. Look for referencePageId in latest prompt
-    const latestRefPage = (latest as any)?.referencePageId
-    if (latestRefPage) {
-      const match = allLabFrames.find(
-        (f) => f.id === latestRefPage || f.referencePageId === latestRefPage
-      )
-      if (match) {
-        return {
-          isExistingRedesign: true,
-          targetFrameId: match.id,
-          group: getFrameGroupKey(match),
-          isNewGroup: false
-        }
+  // 3. Look for referencePageId in latest prompt
+  const latestRefPage = (latest as any)?.referencePageId
+  if (latestRefPage) {
+    const match = allLabFrames.find(
+      (f) => f.id === latestRefPage || f.referencePageId === latestRefPage
+    )
+    if (match) {
+      return {
+        isExistingRedesign: true,
+        targetFrameId: match.id,
+        targetFrameIds: [match.id],
+        titles: [match.title || match.shortLabel || match.id],
+        group: getFrameGroupKey(match),
+        isNewGroup: false
       }
     }
   }

@@ -89,7 +89,7 @@ export function createGeneratingSession(input: {
   })[0]
 }
 
-/** One skeleton artboard per screen title (new-flow pack). */
+/** One skeleton artboard per screen title (new-flow pack or multi-screen redesign). */
 export function createGeneratingSessionsPack(input: {
   intent: string
   referencePageId?: string
@@ -99,30 +99,51 @@ export function createGeneratingSessionsPack(input: {
   baseId?: string
   /** If redesigning an existing Lab frame, take its exact board slot */
   targetFrameId?: string
+  /** If redesigning multiple Lab frames, take all their exact board slots */
+  targetFrameIds?: string[]
   /** Target lane group */
   group?: string
   /** Whether to place in a new group at the bottom */
   isNewGroup?: boolean
 }): GeneratingSession[] {
-  const titles = (input.titles.length ? input.titles : ['Brief design']).map(
-    (t) => t.trim() || 'Brief design'
-  )
+  const targetIds =
+    input.targetFrameIds && input.targetFrameIds.length > 0
+      ? input.targetFrameIds
+      : input.targetFrameId
+      ? [input.targetFrameId]
+      : []
+
+  const baseTitles = input.titles.length
+    ? input.titles
+    : targetIds.length
+    ? targetIds.map((tid) => `Screen ${tid}`)
+    : ['Brief design']
+
+  const titles = (
+    baseTitles.length < targetIds.length
+      ? [...baseTitles, ...targetIds.slice(baseTitles.length).map((tid) => `Screen ${tid}`)]
+      : baseTitles
+  ).map((t) => t.trim() || 'Brief design')
+
   const baseId = input.baseId || `gen-${Date.now().toString(36)}`
 
-  // If redesigning an existing Lab frame, copy its sticky pin so skeleton sits at the exact same location
-  if (input.targetFrameId) {
-    try {
-      const rawPins = localStorage.getItem('scalably-lab-artboard-pins-v3')
-      if (rawPins) {
-        const pinMap = JSON.parse(rawPins)
-        if (pinMap && pinMap[input.targetFrameId]) {
-          pinMap[baseId] = { ...pinMap[input.targetFrameId] }
-          localStorage.setItem('scalably-lab-artboard-pins-v3', JSON.stringify(pinMap))
-        }
+  // For every targetFrameId, copy its sticky pin so skeleton[i] sits at the exact same location as target[i]
+  try {
+    const rawPins = localStorage.getItem('scalably-lab-artboard-pins-v3')
+    if (rawPins) {
+      const pinMap = JSON.parse(rawPins)
+      if (pinMap) {
+        targetIds.forEach((targetId, i) => {
+          const sid = i === 0 ? baseId : `${baseId}-${i}`
+          if (pinMap[targetId]) {
+            pinMap[sid] = { ...pinMap[targetId] }
+          }
+        })
+        localStorage.setItem('scalably-lab-artboard-pins-v3', JSON.stringify(pinMap))
       }
-    } catch {
-      /* ignore */
     }
+  } catch {
+    /* ignore */
   }
 
   const existing = loadGeneratingSessions()
@@ -140,7 +161,7 @@ export function createGeneratingSessionsPack(input: {
       phase: 'generating' as const,
       revealFrameId: undefined,
       shortLabel: 'Generating…',
-      targetFrameId: i === 0 ? (input.targetFrameId || s.targetFrameId) : undefined,
+      targetFrameId: targetIds[i] || (i === 0 ? (input.targetFrameId || s.targetFrameId) : s.targetFrameId),
       group: input.group || s.group,
       isNewGroup: input.isNewGroup !== undefined ? input.isNewGroup : s.isNewGroup
     }))
@@ -162,7 +183,7 @@ export function createGeneratingSessionsPack(input: {
     shortLabel: 'Generating…',
     intent: input.intent.trim(),
     referencePageId: input.referencePageId,
-    targetFrameId: i === 0 ? input.targetFrameId : undefined,
+    targetFrameId: targetIds[i] || (i === 0 ? input.targetFrameId : undefined),
     group: input.group,
     isNewGroup: input.isNewGroup,
     createdAt: now,
