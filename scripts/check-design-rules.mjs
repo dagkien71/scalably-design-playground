@@ -133,7 +133,7 @@ export function runDesignLint(options = {}) {
   const reportByFile = {}
 
   for (const file of files) {
-    const filePath = path.isAbsolute(file) ? file : path.join(FRAMES_DIR, file)
+    const filePath = path.resolve(process.cwd(), file.startsWith(FRAMES_DIR) ? file : path.join(FRAMES_DIR, path.basename(file)))
     const violations = lintFile(filePath)
     if (violations.length > 0) {
       reportByFile[file] = violations

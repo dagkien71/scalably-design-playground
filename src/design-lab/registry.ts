@@ -37,6 +37,7 @@ import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
 import CampaignManagementV2Frame from './frames/CampaignManagementV2Frame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
+import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
 import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
 import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
@@ -280,6 +281,15 @@ export const LAB_FRAMES: LabFrame[] = [
     referencePageId: 'auth-campaign-mgmt',
     notes: 'Mobile responsive variant with tight cards, micro stats, and @scalably/ui',
     Component: CampaignManagementMobileFrame
+  },
+  {
+    id: 'rewards-hub',
+    title: 'Rewards & Referral Hub (リワード＆紹介センター)',
+    shortLabel: 'Rewards Hub',
+    version: 'v1',
+    group: 'redesigns',
+    notes: 'Bilingual rewards and referral center with flat metrics strip, tiered milestones, and claim modal',
+    Component: RewardsHubFrame
   },
   {
     id: 'community-crowdfunding-v2',
