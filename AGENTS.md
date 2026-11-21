@@ -97,6 +97,14 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 10. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
 11. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
 12. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.
+13. **Visual QA & Screenshot Evaluation (QUY TẮC CHỤP ẢNH & THẨM ĐỊNH LAYOUT BẮT BUỘC)**:
+    - **Bắt buộc chụp ảnh thực tế sau khi design**: Trước khi đánh dấu `ready` hoặc phản hồi xong, Agent **BẮT BUỘC 100%** phải chạy script chụp ảnh màn hình (Puppeteer) frame vừa tạo/sửa ở các kích thước chuẩn (Mobile 390px và Desktop 1280px), lưu ảnh vào thư mục screenshots.
+    - **Tự thẩm định trực quan (Visual Self-Audit Checklist)**:
+      1. *Tràn ngang (Horizontal Overflow)*: Đảm bảo không có thanh cuộn ngang ngoài ý muốn trên Mobile (`scrollWidth <= innerWidth`).
+      2. *Bẹp chữ / Co cụm layout*: Kiểm tra xem tiêu đề, badges, nút bấm có bị co bẹp hay gãy dòng vụn vặt do bẫy breakpoint CSS không.
+      3. *Chống lạm dụng Box (Zero Container Fatigue)*: Tuyệt đối không bọc thẻ hộp tràn lan, không card lồng trong card, không nhét thêm hộp xám con bên trong thẻ cha. Ưu tiên dải thống kê phẳng (Unified Metric Bar) và danh sách kẻ vạch (`divide-y`).
+      4. *Chống lạm dụng Bo góc (Anti Over-rounded)*: Giữ nghiêm ngặt bo góc 4px–8px (`rounded-md` cho nút/input, `rounded-lg` cho panel lớn). Tuyệt đối cấm `rounded-xl`, `rounded-2xl` hay bong bóng `rounded-full` bừa bãi.
+    - **Đối chiếu và gửi link ảnh**: Agent phải đọc lại ảnh chụp, đối chiếu với checklist trên và đính kèm link ảnh chụp màn hình trong câu trả lời cho designer.
 
 ## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
 
