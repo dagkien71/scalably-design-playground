@@ -429,12 +429,32 @@ export function briefSyncPlugin(): Plugin {
             // DO NOT write LAB_STATUS.json for scoped element edits (so no phantom screen skeletons are created on the board)!
             if (!isElementEdit) {
               fs.mkdirSync(outDir(), { recursive: true })
+              let genFrameIds = [reservedGenId]
+              try {
+                if (fs.existsSync(briefPath())) {
+                  const activeBrief = JSON.parse(fs.readFileSync(briefPath(), 'utf8'))
+                  const frameItems = activeBrief?.items?.filter((i: any) => i.kind === 'frame') || []
+                  if (frameItems.length > 1) {
+                    genFrameIds = frameItems.map((_: any, idx: number) =>
+                      idx === 0 ? reservedGenId : `${reservedGenId}-${idx}`
+                    )
+                  } else if (Array.isArray(activeBrief?.screens) && activeBrief.screens.length > 1) {
+                    genFrameIds = activeBrief.screens.map((_: any, idx: number) =>
+                      idx === 0 ? reservedGenId : `${reservedGenId}-${idx}`
+                    )
+                  }
+                }
+              } catch {
+                /* ignore */
+              }
+
               fs.writeFileSync(
                 statusPath(),
                 JSON.stringify(
                   {
                     status: 'generating',
                     frameId: reservedGenId,
+                    frameIds: genFrameIds,
                     message: 'AI agent is generating UI...',
                     updatedAt: new Date().toISOString()
                   },
