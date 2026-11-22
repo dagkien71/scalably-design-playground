@@ -302,12 +302,8 @@ export default function ProjectCreatePassV2Frame() {
               <div
                 className={`w-full bg-white rounded-xl sm:rounded-2xl ${
                   isMobile ? 'p-4' : 'p-6'
-                } text-[#232323] shadow-lg border-2 border-[#36499B]/20 relative overflow-hidden group hover:border-[#36499B]/50 transition-all`}
+                } text-[#232323] shadow-xs border border-[#36499B]/30 relative overflow-hidden group hover:border-[#36499B]/50 transition-all`}
               >
-                {/* Subtle Brand Ambient Sheen */}
-                <div className="absolute -top-24 -right-24 w-56 h-56 rounded-full bg-[#E1EAF8]/70 blur-2xl pointer-events-none" />
-                <div className="absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-[#2772F0]/10 blur-xl pointer-events-none" />
-
                 {/* Card Top Row */}
                 <div className="flex items-start justify-between relative z-10">
                   <div className="flex items-center gap-2">

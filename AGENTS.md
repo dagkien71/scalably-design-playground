@@ -89,6 +89,16 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
                   - Gaps & Khoảng cách dòng: Giảm `gap-6`/`space-y-6` xuống `gap-2.5`–`gap-3.5`, `space-y-3`–`space-y-4` trên Mobile để nội dung vừa vặn màn hình mà không phải cuộn quá dài.
               - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs cuộn ngang. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
               - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width hoặc Sticky Action Dock ở đáy màn hình, form inputs giãn 100% chiều rộng.
+              - **QUY TẮC CỐT TỬ: CHỐNG CONTENT OUTBOX & CHỐNG VỠ LAYOUT TRÊN MOBILE (ZERO OUTBOX & ZERO SQUISHED LAYOUT)**:
+                - *Khái niệm Content Outbox*: Là hiện tượng phần tử con (text dài, địa chỉ ví, mã ID, hình ảnh, cụm button, icon) bị chồi/văng vượt ra ngoài khung viền (`bounding box`) của Card/Panel hoặc văng ra ngoài mép màn hình Mobile, khiến giao diện bị rách nát hoặc mất thông tin.
+                - *Nguyên tắc chống Outbox*:
+                  1. Mọi thẻ cha dạng `flex` chứa text bắt buộc phải có `min-w-0` ở thẻ con để trình duyệt kích hoạt tính năng co giãn (`flex-shrink`). Thiếu `min-w-0` là nguyên nhân hàng đầu gây Content Outbox trong CSS Flexbox!
+                  2. Mọi đoạn text có nguy cơ tràn (tiêu đề, địa chỉ ví, email, ID, URL) BẮT BUỘC phải có `truncate` hoặc `break-all` / `break-words`.
+                  3. Không đặt `min-w-[...]` hay `w-[...]` cố định lớn hơn 300px trên Mobile.
+                  4. Các Card/Panel bọc nội dung phức tạp nên có `overflow-hidden` để kiểm soát chặt chẽ biên viền.
+                - *Nguyên tắc chống Vỡ Layout (Zero Squished Layout)*:
+                  1. Cấm xếp hàng ngang nhiều nút CTA dài trên Mobile mà không có `flex-wrap` hoặc chuyển sang `flex-col` / full-width.
+                  2. Bảng dữ liệu từ 3 cột trở lên BẮT BUỘC phải chuyển sang dạng thẻ dọc Mobile Card (`divide-y divide-[#E6E8EC]`), tuyệt đối không cố ép nguyên bảng `<table>` gây vỡ chữ thành 1-2 ký tự/dòng.
             - **Tablet (~768px, `isTablet === true`)**:
               - Bố cục 2 cột gọn gàng (sidebar thu hẹp 220px–260px, padding vừa phải `p-4` đến `p-5`).
             - **Desktop (~1280px, `isDesktop === true`)**:
@@ -101,9 +111,10 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
     - **Bắt buộc chụp ảnh thực tế sau khi design**: Trước khi đánh dấu `ready` hoặc phản hồi xong, Agent **BẮT BUỘC 100%** phải chạy script chụp ảnh màn hình (Puppeteer) frame vừa tạo/sửa ở các kích thước chuẩn (Mobile 390px và Desktop 1280px), lưu ảnh tạm để kiểm tra.
     - **Tự thẩm định trực quan (Visual Self-Audit Checklist)**:
       1. *Tràn ngang (Horizontal Overflow)*: Đảm bảo không có thanh cuộn ngang ngoài ý muốn trên Mobile (`scrollWidth <= innerWidth`).
-      2. *Bẹp chữ / Co cụm layout*: Kiểm tra xem tiêu đề, badges, nút bấm có bị co bẹp hay gãy dòng vụn vặt do bẫy breakpoint CSS không.
-      3. *Chống lạm dụng Box (Zero Container Fatigue)*: Tuyệt đối không bọc thẻ hộp tràn lan, không card lồng trong card, không nhét thêm hộp xám con bên trong thẻ cha. Ưu tiên dải thống kê phẳng (Unified Metric Bar) và danh sách kẻ vạch (`divide-y`).
-      4. *Chống lạm dụng Bo góc (Anti Over-rounded)*: Giữ nghiêm ngặt bo góc 4px–8px (`rounded-md` cho nút/input, `rounded-lg` cho panel lớn). Tuyệt đối cấm `rounded-xl`, `rounded-2xl` hay bong bóng `rounded-full` bừa bãi.
+      2. *Chống Content Outbox*: Tuyệt đối không có phần tử con, text dài, địa chỉ ví hay button chồi ra ngoài mép thẻ Card/Panel bao bọc (`child.right <= parent.right`).
+      3. *Chống Vỡ Layout (Zero Squished Layout)*: Tiêu đề, badges, nút bấm, metrics không bị đè chồng, không bị ép co rúm 1-2 từ trên dòng ngắn, các nhóm nút trên mobile phải xếp dọc hoặc wrap hợp lý.
+      4. *Chống lạm dụng Box (Zero Container Fatigue)*: Tuyệt đối không bọc thẻ hộp tràn lan, không card lồng trong card, không nhét thêm hộp xám con bên trong thẻ cha. Ưu tiên dải thống kê phẳng (Unified Metric Bar) và danh sách kẻ vạch (`divide-y`).
+      5. *Chống lạm dụng Bo góc (Anti Over-rounded)*: Giữ nghiêm ngặt bo góc 4px–8px (`rounded-md` cho nút/input, `rounded-lg` cho panel lớn). Tuyệt đối cấm `rounded-xl`, `rounded-2xl` hay bong bóng `rounded-full` bừa bãi.
     - **TỰ ĐỘNG XOÁ SẠCH MEDIA SAU KHI VERIFY XONG (CLEANUP RULE - BẮT BUỘC 100%)**:
       - Ảnh screenshot và video test CHỈ dùng phục vụ kiểm định trực quan tạm thời.
       - **Ngay sau khi thẩm định xong (Passed)**: Agent **BẮT BUỘC PHẢI TỰ ĐỘNG XOÁ SẠCH** toàn bộ các file ảnh (`.png`), video (`.mp4`, `.gif`) tạm, tuyệt đối **CẤM COMMIT HAY LƯU LẠI TRONG REPO** làm nặng source code. Chỉ báo kết quả bằng text/checklist sạch sẽ cho designer.
