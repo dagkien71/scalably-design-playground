@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
-import { ElementAiChatPopover } from './ElementAiChatPopover'
 import { fetchLabStatus } from './generating'
 import { fetchPromptLatest } from '../brief/promptHistory'
 import { computeElementSpecs, type ElementComputedSpecs } from './elementSpecs'
@@ -233,6 +232,24 @@ export function InspectOverlay({
     }
   }, [loadingTarget])
 
+  // Listen for AI runs initiated from the Inspector sidebar to trigger the in-place shimmer
+  useEffect(() => {
+    const handleRunAi = (e: Event) => {
+      const custom = e as CustomEvent<{ id?: string; selector?: string }>
+      if (activeElement && (!custom.detail?.selector || custom.detail.selector === activeElement.selector)) {
+        setLoadingTarget({
+          selector: activeElement.selector,
+          rect: activeElement.rect,
+          tag: activeElement.tag,
+          startedAt: Date.now(),
+          promptId: custom.detail?.id
+        })
+      }
+    }
+    window.addEventListener('scalably-element-run-ai', handleRunAi)
+    return () => window.removeEventListener('scalably-element-run-ai', handleRunAi)
+  }, [activeElement])
+
   const pickTarget = useCallback(
     (e: React.MouseEvent) => {
       const root = rootRef.current
@@ -387,23 +404,6 @@ export function InspectOverlay({
             )}
           </div>
         </div>
-      )}
-
-      {enabled && activeElement && (
-        <ElementAiChatPopover
-          target={activeElement}
-          screen={screen}
-          onClose={() => setActiveElement(null)}
-          onPromptSent={(_fullPrompt, promptId) => {
-            setLoadingTarget({
-              selector: activeElement.selector,
-              rect: activeElement.rect,
-              tag: activeElement.tag,
-              startedAt: Date.now(),
-              promptId
-            })
-          }}
-        />
       )}
     </div>
   )

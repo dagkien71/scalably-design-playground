@@ -197,6 +197,19 @@ function ElementInspectView({
         void navigator.clipboard.writeText(fullPrompt).catch(() => null)
       }
 
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('scalably-element-run-ai', {
+            detail: {
+              id: promptId,
+              selector: element.selector,
+              prompt: fullPrompt,
+              screen: frame.id
+            }
+          })
+        )
+      }
+
       await fetch('/__run-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
