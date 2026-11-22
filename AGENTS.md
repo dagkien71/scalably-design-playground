@@ -113,8 +113,16 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
       1. *Tràn ngang (Horizontal Overflow)*: Đảm bảo không có thanh cuộn ngang ngoài ý muốn trên Mobile (`scrollWidth <= innerWidth`).
       2. *Chống Content Outbox*: Tuyệt đối không có phần tử con, text dài, địa chỉ ví hay button chồi ra ngoài mép thẻ Card/Panel bao bọc (`child.right <= parent.right`).
       3. *Chống Vỡ Layout (Zero Squished Layout)*: Tiêu đề, badges, nút bấm, metrics không bị đè chồng, không bị ép co rúm 1-2 từ trên dòng ngắn, các nhóm nút trên mobile phải xếp dọc hoặc wrap hợp lý.
-      4. *Chống lạm dụng Box (Zero Container Fatigue)*: Tuyệt đối không bọc thẻ hộp tràn lan, không card lồng trong card, không nhét thêm hộp xám con bên trong thẻ cha. Ưu tiên dải thống kê phẳng (Unified Metric Bar) và danh sách kẻ vạch (`divide-y`).
-      5. *Chống lạm dụng Bo góc (Anti Over-rounded)*: Giữ nghiêm ngặt bo góc 4px–8px (`rounded-md` cho nút/input, `rounded-lg` cho panel lớn). Tuyệt đối cấm `rounded-xl`, `rounded-2xl` hay bong bóng `rounded-full` bừa bãi.
+      4. *Chống lạm dụng Box & Wrapper (Zero Container Fatigue / Single Unified Sheet)*:
+         - **CẤM CHIA CẮT MÀN HÌNH THÀNH 4-5 KHỐI HỘP TRÔI NỔI**: Trên Mobile (390px), tuyệt đối không bọc từng trường nhập/từng section nhỏ thành một thẻ Card riêng biệt (`bg-white border rounded-xl shadow`). Việc xếp chồng 4-5 khối hộp trôi nổi làm giao diện bị đứt gãy, ngột ngạt và lãng phí diện tích viền.
+         - **QUY TẮC BẢNG LIỀN MẠCH (SINGLE UNIFIED SHEET)**: Toàn bộ form và nội dung trên Mobile BẮT BUỘC gom chung vào một bề mặt duy nhất (`bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC]`), các phần phân tách bằng đường kẻ hairline thanh mảnh (`divide-y divide-[#E6E8EC]`).
+         - **CẤM TRIỆT ĐỂ CARD-IN-CARD**: Tuyệt đối không nhét thêm hộp xám con (`bg-[#F8FAFF] border rounded`) bên trong thẻ cha. Mọi thông tin sản phẩm, thumbnail, stepper đều đặt phẳng trực tiếp trên bề mặt.
+      5. *Chống lạm dụng Bo góc (Anti Over-rounded / No Bubble Pills)*:
+         - Bo góc phải dứt khoát, thanh lịch theo chuẩn Enterprise Nhật Bản:
+           - Khung container / Card lớn: `rounded-lg` (8px).
+           - Nút bấm, ô nhập input, thumbnail: `rounded-md` (6px).
+           - Badge trạng thái, tag đếm số: `rounded` (4px), không dùng `rounded-full` bong bóng.
+         - **CẤM HOÀN TOÀN `rounded-xl`, `rounded-2xl`** và cấm bo tròn bong bóng `rounded-full` bừa bãi trên Mobile.
     - **TỰ ĐỘNG XOÁ SẠCH MEDIA SAU KHI VERIFY XONG (CLEANUP RULE - BẮT BUỘC 100%)**:
       - Ảnh screenshot và video test CHỈ dùng phục vụ kiểm định trực quan tạm thời.
       - **Ngay sau khi thẩm định xong (Passed)**: Agent **BẮT BUỘC PHẢI TỰ ĐỘNG XOÁ SẠCH** toàn bộ các file ảnh (`.png`), video (`.mp4`, `.gif`) tạm, tuyệt đối **CẤM COMMIT HAY LƯU LẠI TRONG REPO** làm nặng source code. Chỉ báo kết quả bằng text/checklist sạch sẽ cho designer.

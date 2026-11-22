@@ -155,7 +155,7 @@ export default function CampaignManagementV2Frame() {
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] sm:text-[11px] font-medium tracking-wider uppercase text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded">
                   {isJa ? 'マーケティング管理' : 'Campaign Operations'}
                 </span>
                 <span className="text-xs text-[#777E90]">/ Scalably Workspace</span>
@@ -250,15 +250,15 @@ export default function CampaignManagementV2Frame() {
             </div>
           </div>
 
-          {/* Unified Metric Bar — Responsive Grid */}
+          {/* Unified Metric Bar — Clean flat surface, zero nested box */}
           <div
-            className={`bg-white border border-[#E6E8EC] rounded-lg p-3 ${
+            className={`bg-white border border-[#E6E8EC] rounded-lg ${
               isMobile
-                ? 'grid grid-cols-2 gap-2.5'
-                : 'grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E6E8EC]'
-            }`}
+                ? 'grid grid-cols-2 divide-x divide-y divide-[#E6E8EC]'
+                : 'grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E6E8EC] p-3'
+            } shadow-2xs`}
           >
-            <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : 'py-1 px-3 first:pl-1'}`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3 first:pl-1'}`}>
               <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '総インプレッション' : 'Total Reach'}
               </span>
@@ -271,7 +271,7 @@ export default function CampaignManagementV2Frame() {
               </span>
             </div>
 
-            <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : 'py-1 px-3'}`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'アクティブ中' : 'Active Campaigns'}
               </span>
@@ -286,7 +286,7 @@ export default function CampaignManagementV2Frame() {
               </span>
             </div>
 
-            <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : 'py-1 px-3'}`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '累計予算執行' : 'Budget Spent'}
               </span>
@@ -299,7 +299,7 @@ export default function CampaignManagementV2Frame() {
               </span>
             </div>
 
-            <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : 'py-1 px-3'}`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '平均エンゲージメント' : 'Avg. Engagement'}
               </span>
@@ -375,7 +375,7 @@ export default function CampaignManagementV2Frame() {
                         </div>
                       </div>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider shrink-0 ${
                           item.status === 'active'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : item.status === 'scheduled'
@@ -461,7 +461,7 @@ export default function CampaignManagementV2Frame() {
                           <td className="py-3.5 px-3 font-medium text-[#22BC4D]">{item.engagement}</td>
                           <td className="py-3.5 px-3">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider ${
                                 item.status === 'active'
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : item.status === 'scheduled'

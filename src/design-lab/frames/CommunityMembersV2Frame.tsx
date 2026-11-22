@@ -144,7 +144,7 @@ export default function CommunityMembersV2Frame() {
           <div className={`flex ${isMobile ? 'flex-col items-stretch gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-medium tracking-wider uppercase text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded">
                   {isJa ? 'コミュニティ管理' : 'Community Administration'}
                 </span>
                 <span className="text-xs text-[#777E90]">/ Lumaris (ID: 147)</span>
@@ -172,9 +172,15 @@ export default function CommunityMembersV2Frame() {
             </div>
           </div>
 
-          {/* Quick Metrics */}
-          <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 sm:grid-cols-4 gap-3.5'}`}>
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+          {/* Quick Metrics — Single Unified Metric Bar */}
+          <div
+            className={`bg-white border border-[#E6E8EC] rounded-lg shadow-2xs ${
+              isMobile
+                ? 'grid grid-cols-2 divide-x divide-y divide-[#E6E8EC]'
+                : 'grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E6E8EC] p-3'
+            }`}
+          >
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3 first:pl-1'}`}>
               <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '総メンバー数' : 'Total Members'}
               </span>
@@ -184,7 +190,7 @@ export default function CommunityMembersV2Frame() {
               </div>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'リーダー & 管理者' : 'Leaders & Admins'}
               </span>
@@ -194,7 +200,7 @@ export default function CommunityMembersV2Frame() {
               </div>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'VIP パス保有者' : 'VIP Pass Holders'}
               </span>
@@ -204,7 +210,7 @@ export default function CommunityMembersV2Frame() {
               </div>
             </div>
 
-            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+            <div className={`${isMobile ? 'p-2.5' : 'py-1 px-3'}`}>
               <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'アクティブ率' : 'Weekly Retention'}
               </span>
@@ -216,7 +222,7 @@ export default function CommunityMembersV2Frame() {
           </div>
 
           {/* Search & Role Filters Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shadow-xs">
+          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shadow-2xs">
             <div className="flex items-center gap-2 flex-1 w-full max-w-md">
               <SearchInput
                 value={search}
@@ -248,7 +254,7 @@ export default function CommunityMembersV2Frame() {
 
           {/* Members Display: Mobile Card View vs Desktop Table */}
           {isMobile ? (
-            <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs divide-y divide-[#E6E8EC]">
+            <div className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden shadow-2xs divide-y divide-[#E6E8EC]">
               {filtered.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[#777E90]">
                   {isJa ? '該当するメンバーはいません' : 'No members found matching the criteria.'}
@@ -270,7 +276,7 @@ export default function CommunityMembersV2Frame() {
                         </div>
                       </div>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider shrink-0 ${
                           m.role === 'Leader'
                             ? 'bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/30'
                             : m.role === 'Admin'
@@ -310,7 +316,7 @@ export default function CommunityMembersV2Frame() {
               )}
             </div>
           ) : (
-            <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
@@ -355,7 +361,7 @@ export default function CommunityMembersV2Frame() {
                           </td>
                           <td className="py-3 px-3">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider ${
                                 m.role === 'Leader'
                                   ? 'bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/30'
                                   : m.role === 'Admin'
@@ -401,7 +407,7 @@ export default function CommunityMembersV2Frame() {
         >
           {targetMember && (
             <div className="p-5 space-y-4 text-xs">
-              <div className="flex items-center gap-3 p-3 bg-[#F8FAFF] border border-[#E6E8EC] rounded-xl">
+              <div className="flex items-center gap-3 p-3 bg-[#F8FAFF] border border-[#E6E8EC] rounded-md">
                 <span
                   className="w-9 h-9 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0"
                   style={{ backgroundColor: targetMember.avatarColor }}
@@ -435,7 +441,7 @@ export default function CommunityMembersV2Frame() {
                 </div>
               </div>
 
-              <div className="p-3 bg-blue-50/60 border border-blue-200/60 rounded-xl space-y-1">
+              <div className="p-3 bg-blue-50/60 border border-blue-200/60 rounded-md space-y-1">
                 <span className="font-semibold text-[11px] text-blue-900 block">
                   {isJa ? 'ロールの権限について' : 'Role Permissions Notice'}
                 </span>

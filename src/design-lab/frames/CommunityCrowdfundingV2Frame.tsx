@@ -113,7 +113,7 @@ export default function CommunityCrowdfundingV2Frame() {
           {/* Breadcrumb Bar */}
           <div className="flex items-center pb-2.5 border-b border-[#E6E8EC]">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full shrink-0">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded shrink-0">
                 {isJa ? 'クラファン' : 'Crowdfunding'}
               </span>
               <span className="text-xs text-[#777E90] truncate">/ Lumaris Esports</span>
@@ -121,14 +121,14 @@ export default function CommunityCrowdfundingV2Frame() {
           </div>
 
           {/* Project Hero Header */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl sm:rounded-2xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden shadow-2xs">
             {/* Banner Cover */}
             <div
               className={`${
                 isMobile ? 'p-4 min-h-[140px]' : 'h-44 sm:h-52 p-6'
               } bg-gradient-to-r from-[#222E68] via-[#36499B] to-[#1E293B] relative flex flex-col justify-end text-white`}
             >
-              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 bg-black/40 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium border border-white/20">
+              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 bg-black/40 backdrop-blur-md px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-medium border border-white/20">
                 18 {isJa ? '日残り' : 'Days Left'}
               </div>
               <span className="text-[10px] sm:text-xs font-medium opacity-80 uppercase tracking-widest text-sky-200">
@@ -215,11 +215,11 @@ export default function CommunityCrowdfundingV2Frame() {
               {TIERS.map((tier) => (
                 <div
                   key={tier.id}
-                  className="bg-white border border-[#E6E8EC] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors"
+                  className="bg-white border border-[#E6E8EC] rounded-lg p-4 sm:p-5 shadow-2xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors"
                 >
                   <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#E1EAF8] px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded">
                         {tier.badge}
                       </span>
                       <span className="text-[11px] text-[#777E90]">{tier.backersCount} {isJa ? '人支援' : 'backers'}</span>
@@ -294,7 +294,7 @@ export default function CommunityCrowdfundingV2Frame() {
                 </div>
               ) : (
                 <>
-                  <div className="bg-[#F8FAFF] border border-[#E6E8EC] rounded-xl p-3.5 space-y-1">
+                  <div className="bg-[#F8FAFF] border border-[#E6E8EC] rounded-md p-3 space-y-1">
                     <span className="text-[11px] text-[#777E90] block">{isJa ? '選択プラン' : 'Selected Tier'}</span>
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-sm text-[#232323]">{selectedTier.title}</span>

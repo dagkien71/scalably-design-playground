@@ -47,7 +47,7 @@ export default function ProjectCreatePassV2Frame() {
           <div className={`flex ${isMobile ? 'flex-col items-stretch gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-medium tracking-wider uppercase text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded">
                   {isJa ? 'パス発行スタジオ' : 'Digital Pass Studio'}
                 </span>
                 <span className="text-xs text-[#777E90]">/ NFT Membership</span>
@@ -116,7 +116,7 @@ export default function ProjectCreatePassV2Frame() {
             <div
               className={`${
                 isMobile ? 'w-full p-3.5 space-y-4' : 'lg:col-span-7 p-5 sm:p-6 space-y-5'
-              } bg-white border border-[#E6E8EC] rounded-xl sm:rounded-2xl shadow-xs ${
+              } bg-white border border-[#E6E8EC] rounded-lg shadow-2xs ${
                 isMobile && mobileTab !== 'form' ? 'hidden' : 'block'
               }`}
             >
@@ -240,8 +240,8 @@ export default function ProjectCreatePassV2Frame() {
                 </div>
               </div>
 
-              {/* Included Benefits Overview */}
-              <div className="bg-[#F8FAFF] border border-[#E6E8EC] rounded-xl p-3 space-y-2">
+              {/* Included Benefits Overview — Clean flat section, no nested card */}
+              <div className="pt-3 border-t border-[#E6E8EC] space-y-2">
                 <span className="text-[11px] font-semibold text-[#232323] block">
                   {isJa ? 'スマートコントラクト標準仕様' : 'Smart Contract Guarantee'}:
                 </span>
