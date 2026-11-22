@@ -17,7 +17,8 @@ const FRAMES = [
   { id: 'community-crowdfunding-v2', name: 'CommunityCrowdfunding' },
   { id: 'community-members-v2', name: 'CommunityMembers' },
   { id: 'project-create-pass-v2', name: 'ProjectCreatePass' },
-  { id: 'project-pass-detail-v2', name: 'ProjectPassDetail' }
+  { id: 'project-pass-detail-v2', name: 'ProjectPassDetail' },
+  { id: 'checkout-v3', name: 'CheckoutV3' }
 ]
 
 const VIEWPORTS = [
