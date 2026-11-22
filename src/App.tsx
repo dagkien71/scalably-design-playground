@@ -541,7 +541,7 @@ export function App() {
       visible.some((f) => f.id === resolvedId) ||
       LAB_FRAMES.some((f) => f.id === resolvedId) ||
       sessions.some((s) => s.id === resolvedId) ||
-      isForkId(resolvedId)
+      String(resolvedId).startsWith('fork-')
 
     const nextId = isKnown ? resolvedId : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
     setLabFrameId(nextId)

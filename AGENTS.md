@@ -79,14 +79,23 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
             ```
          2. **Nguyên tắc bố cục chuẩn theo từng Device**:
             - **Mobile (~390px, `isMobile === true`)**:
-              - **TRÁNH SAI WRAPPER & PADDING 2 BÊN QUÁ NHIỀU (ANTI OVER-PADDING & WRAPPER SQUISHING)**:
-                - *Vấn đề cốt tử về diện tích màn hình*: Màn hình Mobile chỉ có chiều rộng hạn hẹp (~390px, hoặc 350px–375px trên thiết bị nhỏ). Nếu áp dụng padding lớn của Desktop (`px-6` = 48px, `px-8` = 64px) hay lồng nhiều lớp padding (`p-6`, `p-8` bên trong Card), diện tích thực tế của nội dung bị bóp nghẹt chỉ còn ~280px–320px, làm chữ bị gãy dòng liên tục, ô input bị teo tóp và giao diện bị ngột ngạt, méo mó.
-                - *Quy tắc Wrapper ngoài*: Ở Mobile, thẻ bọc nội dung LUÔN LUÔN dùng `w-full max-w-none` (hoặc `w-full`). Tuyệt đối KHÔNG giữ các class cố định như `max-w-6xl`, `max-w-4xl`, `w-[500px]` hay `min-w-[...]` làm hỏng tỷ lệ khung hình.
-                - *Quy tắc Padding 2 bên (Tight, Space-Efficient Padding)*:
-                  - Outer padding viền màn hình: Dùng `px-3` (12px) hoặc tối đa `px-4` (16px), hoặc `p-3` đến `p-3.5`. Tuyệt đối **CẤM DÙNG `px-6` hay `px-8`** trên Mobile.
-                  - Inner Card padding: Bên trong các Card/Panel ở Mobile chỉ dùng `p-3` hoặc `p-3.5` (12px–14px). Tuyệt đối **CẤM DÙNG `p-6` hay `p-8`** bên trong Card Mobile.
-                  - Tránh lồng Card nhiều tầng (No Nested Card Padding): Không đặt Card trong Card trên Mobile vì mỗi tầng lại gặm mất 12px–16px mỗi bên, bóp nghẹt diện tích lõi.
-                  - Gaps & Khoảng cách dòng: Giảm `gap-6`/`space-y-6` xuống `gap-2.5`–`gap-3.5`, `space-y-3`–`space-y-4` trên Mobile để nội dung vừa vặn màn hình mà không phải cuộn quá dài.
+              - **TRÁNH SAI WRAPPER & PADDING 2 BÊN QUÁ NHIỀU (CHỐNG HAO PHÍ PADDING 2 BÊN & BẪY DOUBLE-GUTTER TRÊN MOBILE)**:
+                - *Bẫy Double-Gutter (Hao hụt 50px–64px chiều ngang làm teo tóp UI)*:
+                  Màn hình Mobile chỉ có chiều rộng `360px–390px`. Nếu thẻ root bọc ngoài padding `px-3` hay `px-4` (24px–32px), rồi thẻ Card con bên trong lại padding `p-3.5` hoặc `p-4` (28px–32px), tổng khoảng cách 2 bên bị "gặm mất" lên tới `52px–64px`! Chiều rộng hữu dụng của nội dung bị bóp nghẹt chỉ còn ~310px–325px, làm tiêu đề gãy dòng liên tục, ô input bị teo nhỏ và giao diện bị ngột ngạt.
+                - *Quy tắc Single Gutter (Tổng lề 2 bên tối đa 16px–20px mỗi bên)*:
+                  1. **Root Wrapper trên Mobile (`isMobile === true`)**:
+                     - Dùng `px-2 py-2.5` (8px lề ngoài) hoặc tối đa `px-2.5 py-3` (10px lề ngoài). Tuyệt đối **CẤM DÙNG `px-4`, `px-6`, `px-8` hay `p-3`, `p-4`, `p-5` ở root thẻ Mobile**!
+                     - Thẻ bọc nội dung LUÔN LUÔN dùng `w-full max-w-none` (hoặc `w-full`). Tuyệt đối KHÔNG giữ các class cố định như `max-w-6xl`, `max-w-4xl`, `w-[500px]` hay `min-w-[...]` làm hỏng tỷ lệ khung hình.
+                  2. **Card / Panel trên Mobile**:
+                     - Padding ngang bên trong Card chỉ dùng `px-2.5` đến `px-3` (10px–12px), padding dọc `py-2.5` đến `py-3`.
+                     - Tuyệt đối **CẤM DÙNG `p-4`, `p-5`, `p-6` bên trong Card trên Mobile**!
+                  3. **Bảo tồn chiều rộng thực tế (Preserved Content Width >= 350px)**:
+                     - Root `px-2` (8px) + Card `px-2.5` (10px) = **18px mỗi bên** (tổng 2 bên chỉ mất 36px).
+                     - Đảm bảo màn hình Mobile (390px) luôn giữ được **350px–354px diện tích thực tế** cho nội dung thở thoải mái, inputs thoáng đãng, các cột metrics hiển thị tròn trịa không bị đè gãy chữ.
+                  4. **CẤM LỒNG CARD NHIỀU TẦNG (No Nested Card-in-Card)**:
+                     - Không đặt Card trong Card trên Mobile vì mỗi tầng lại gặm thêm 10px–14px mỗi bên, bóp nghẹt diện tích lõi.
+                  5. **Gaps & Khoảng cách dọc**:
+                     - Giảm `gap-6`/`space-y-6` xuống `gap-2.5`–`gap-3`, `space-y-2.5`–`space-y-3` trên Mobile để nội dung vừa vặn màn hình mà không phải cuộn quá dài.
               - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs cuộn ngang. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
               - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width hoặc Sticky Action Dock ở đáy màn hình, form inputs giãn 100% chiều rộng.
               - **QUY TẮC CỐT TỬ: CHỐNG CONTENT OUTBOX & CHỐNG VỠ LAYOUT TRÊN MOBILE (ZERO OUTBOX & ZERO SQUISHED LAYOUT)**:

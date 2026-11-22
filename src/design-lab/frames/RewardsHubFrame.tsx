@@ -164,22 +164,22 @@ export default function RewardsHubFrame() {
     >
       {/* Top Header */}
       <header className="border-b border-[#E6E8EC] bg-white sticky top-0 z-10 shadow-2xs">
-        <div className={`mx-auto w-full ${isMobile ? 'px-3 py-2.5' : isTablet ? 'px-5 py-3.5' : 'px-8 py-4 max-w-7xl'}`}>
-          <div className={`flex ${isMobile ? 'flex-col gap-2.5' : 'flex-row items-center justify-between gap-3'}`}>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
-                <WalletIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+        <div className={`mx-auto w-full ${isMobile ? 'px-2 py-2' : isTablet ? 'px-5 py-3.5' : 'px-8 py-4 max-w-7xl'}`}>
+          <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-center justify-between gap-3'}`}>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
+                <WalletIcon className="w-4 h-4 text-white" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-[15px] sm:text-[18px] font-semibold text-[#232323] leading-tight m-0 truncate">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h1 className="text-[14px] sm:text-[18px] font-semibold text-[#232323] leading-tight m-0 truncate">
                     リワード＆紹介センター
                   </h1>
                   <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B] whitespace-nowrap">
                     Tier 3 Gold
                   </span>
                 </div>
-                <p className="text-[11px] sm:text-[12px] font-normal text-[#777E90] m-0 mt-0.5 line-clamp-1">
+                <p className="text-[11px] font-normal text-[#777E90] m-0 mt-0.5 line-clamp-1">
                   招待した友達のアクティビティに応じてリワードを獲得できます
                 </p>
               </div>
@@ -189,7 +189,7 @@ export default function RewardsHubFrame() {
               variant="default"
               size="sm"
               onClick={() => handleClaim(rewardsList[0])}
-              className={`bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs h-8 ${
+              className={`bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs h-7.5 ${
                 isMobile ? 'w-full justify-center' : 'px-3.5 flex-shrink-0'
               }`}
             >
@@ -200,19 +200,19 @@ export default function RewardsHubFrame() {
       </header>
 
       {/* Main Container */}
-      <main className={`mx-auto w-full ${isMobile ? 'px-3 py-3 space-y-3' : isTablet ? 'px-5 py-4 space-y-4' : 'px-8 py-6 space-y-5 max-w-7xl'}`}>
+      <main className={`mx-auto w-full ${isMobile ? 'px-2 py-2.5 space-y-2.5' : isTablet ? 'px-5 py-4 space-y-4' : 'px-8 py-6 space-y-5 max-w-7xl'}`}>
         
         {/* Unified Flat Metric Bar */}
         <section className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs overflow-hidden">
           {isMobile ? (
             /* Mobile 2x2 Grid */
             <div className="grid grid-cols-2 divide-x divide-y divide-[#E6E8EC]">
-              <div className="p-3">
+              <div className="p-2.5">
                 <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
                   累計獲得リワード
                 </span>
                 <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-[17px] font-semibold text-[#232323] tracking-tight">
+                  <span className="text-[16px] font-semibold text-[#232323] tracking-tight">
                     ¥128,500
                   </span>
                   <span className="text-[10px] font-medium text-[#22BC4D]">
@@ -224,12 +224,12 @@ export default function RewardsHubFrame() {
                 </span>
               </div>
 
-              <div className="p-3">
+              <div className="p-2.5">
                 <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
                   未請求のリワード
                 </span>
                 <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-[17px] font-semibold text-[#2772F0] tracking-tight">
+                  <span className="text-[16px] font-semibold text-[#2772F0] tracking-tight">
                     ¥65,000
                   </span>
                   <span className="inline-flex items-center px-1 py-0.2 rounded text-[9px] font-medium bg-[#E1EAF8] text-[#36499B]">
@@ -241,12 +241,12 @@ export default function RewardsHubFrame() {
                 </span>
               </div>
 
-              <div className="p-3">
+              <div className="p-2.5">
                 <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
                   総招待人数
                 </span>
                 <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-[17px] font-semibold text-[#232323] tracking-tight">
+                  <span className="text-[16px] font-semibold text-[#232323] tracking-tight">
                     38 人
                   </span>
                   <span className="text-[10px] font-normal text-[#777E90]">
@@ -258,7 +258,7 @@ export default function RewardsHubFrame() {
                 </span>
               </div>
 
-              <div className="p-3">
+              <div className="p-2.5">
                 <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
                   現在のステータス
                 </span>
@@ -347,7 +347,7 @@ export default function RewardsHubFrame() {
         </section>
 
         {/* Share Referral Link Panel */}
-        <section className={`bg-white border border-[#E6E8EC] rounded-lg ${isMobile ? 'p-3.5' : 'p-5'} shadow-xs`}>
+        <section className={`bg-white border border-[#E6E8EC] rounded-lg ${isMobile ? 'p-2.5' : 'p-5'} shadow-xs`}>
           {isMobile ? (
             /* Mobile Referral Card */
             <div>
@@ -356,9 +356,9 @@ export default function RewardsHubFrame() {
                   <h2 className="text-[14px] font-semibold text-[#232323] m-0">
                     あなたの紹介リンク
                   </h2>
-                  <Badge variant="outline" className="text-[9px] font-medium text-[#2772F0] border-[#2772F0]/30 py-0 px-1">
+                  <span className="text-[9px] font-medium text-[#2772F0] border border-[#2772F0]/30 py-0 px-1 rounded">
                     有効
-                  </Badge>
+                  </span>
                 </div>
                 <p className="text-[11px] font-normal text-[#777E90] m-0 leading-normal">
                   友達がこのリンクから登録すると、取引手数料の25%が恒久的にあなたに還元されます
@@ -428,9 +428,9 @@ export default function RewardsHubFrame() {
                     <h2 className="text-[15px] font-semibold text-[#232323] m-0">
                       あなたの紹介リンク
                     </h2>
-                    <Badge variant="outline" className="text-[10px] font-medium text-[#2772F0] border-[#2772F0]/30 py-0 px-1.5">
+                    <span className="text-[10px] font-medium text-[#2772F0] border border-[#2772F0]/30 py-0 px-1.5 rounded">
                       有効
-                    </Badge>
+                    </span>
                   </div>
                   <p className="text-[12px] font-normal text-[#777E90] m-0">
                     友達がこのリンクから登録すると、取引手数料の25%が恒久的にあなたに還元されます
@@ -575,7 +575,7 @@ export default function RewardsHubFrame() {
                 <div
                   key={rw.id}
                   className={`bg-white border border-[#E6E8EC] rounded-lg ${
-                    isMobile ? 'p-3.5' : 'p-4.5'
+                    isMobile ? 'p-2.5' : 'p-4.5'
                   } shadow-xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors`}
                 >
                   <div>
@@ -584,9 +584,9 @@ export default function RewardsHubFrame() {
                         {rw.category}
                       </span>
                       {rw.claimed ? (
-                        <StatusBadge status="completed" label="請求済" className="text-[10px]" />
+                        <StatusBadge status="inactive" className="text-[10px]">請求済</StatusBadge>
                       ) : rw.progress === 100 ? (
-                        <StatusBadge status="active" label="受取可能" className="text-[10px]" />
+                        <StatusBadge status="success" className="text-[10px]">受取可能</StatusBadge>
                       ) : (
                         <span className="text-[10px] font-normal text-[#777E90]">
                           進捗 {rw.progress}%
@@ -693,10 +693,11 @@ export default function RewardsHubFrame() {
                         </span>
                         <div className="mt-0.5">
                           <StatusBadge
-                            status={refItem.status}
-                            label={refItem.status === 'active' ? '有効' : refItem.status === 'completed' ? '完了' : '承認待ち'}
+                            status={refItem.status === 'completed' ? 'success' : refItem.status === 'active' ? 'info' : 'warning'}
                             className="text-[9px]"
-                          />
+                          >
+                            {refItem.status === 'active' ? '有効' : refItem.status === 'completed' ? '完了' : '承認待ち'}
+                          </StatusBadge>
                         </div>
                       </div>
                     </div>
@@ -743,10 +744,11 @@ export default function RewardsHubFrame() {
                       </TableCell>
                       <TableCell className="py-3.5 px-3">
                         <StatusBadge
-                          status={refItem.status}
-                          label={refItem.status === 'active' ? 'アクティブ' : refItem.status === 'completed' ? '完了' : '承認待ち'}
+                          status={refItem.status === 'completed' ? 'success' : refItem.status === 'active' ? 'info' : 'warning'}
                           className="text-[10px]"
-                        />
+                        >
+                          {refItem.status === 'active' ? 'アクティブ' : refItem.status === 'completed' ? '完了' : '承認待ち'}
+                        </StatusBadge>
                       </TableCell>
                       <TableCell className="py-3.5 px-4 text-right">
                         <span className="text-[13px] font-semibold text-[#232323]">

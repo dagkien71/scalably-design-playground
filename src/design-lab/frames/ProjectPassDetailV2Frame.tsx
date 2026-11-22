@@ -152,10 +152,10 @@ export default function ProjectPassDetailV2Frame() {
     <div
       ref={containerRef}
       className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
-        isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-4 sm:p-6 lg:p-8'
+        isMobile ? 'px-2 py-2.5' : isTablet ? 'p-4 sm:p-5' : 'p-4 sm:p-6 lg:p-8'
       } font-sans`}
     >
-      <div className="w-full max-w-[1240px] mx-auto space-y-4 sm:space-y-6">
+      <div className="w-full max-w-[1240px] mx-auto space-y-3 sm:space-y-6">
         {/* Top Header & Breadcrumb Bar */}
         <div className={`flex ${isMobile ? 'flex-col items-stretch gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
           <div className="space-y-1 min-w-0 flex-1">
@@ -166,10 +166,10 @@ export default function ProjectPassDetailV2Frame() {
               <h1 className="text-lg sm:text-2xl font-medium tracking-tight text-[#232323] truncate">
                 {t.title}
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/20">
+              <span className="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-medium bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/20">
                 {t.passBadge}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#E8F8EE] text-[#22BC4D] border border-[#22BC4D]/30">
+              <span className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-medium bg-[#E8F8EE] text-[#22BC4D] border border-[#22BC4D]/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D]" />
                 {t.activeStatus}
               </span>
@@ -190,11 +190,11 @@ export default function ProjectPassDetailV2Frame() {
         </div>
 
         {/* Main Redesigned Layout Grid (60% Media Gallery & Guidelines / 40% Specs & Metrics) */}
-        <div className={`grid ${isMobile ? 'grid-cols-1 gap-4' : 'grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6'} items-start`}>
+        <div className={`grid ${isMobile ? 'grid-cols-1 gap-3' : 'grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6'} items-start`}>
           {/* Left Column: Visual Media Gallery & Benefits */}
-          <div className={`${isMobile ? 'w-full' : 'lg:col-span-7'} space-y-4 sm:space-y-6`}>
+          <div className={`${isMobile ? 'w-full' : 'lg:col-span-7'} space-y-3 sm:space-y-6`}>
             {/* Visual Media Gallery Card */}
-            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
+            <div className={`bg-white rounded-lg border border-[#E6E8EC] ${isMobile ? 'px-2.5 py-3 space-y-2.5' : 'p-5 space-y-4'} shadow-xs`}>
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-[14px] sm:text-base font-medium text-[#232323]">
@@ -301,25 +301,25 @@ export default function ProjectPassDetailV2Frame() {
             </div>
 
             {/* Pass Guidelines & Benefits Section */}
-            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-2.5' : 'p-5 space-y-3'} shadow-xs`}>
+            <div className={`bg-white rounded-lg border border-[#E6E8EC] ${isMobile ? 'px-2.5 py-3 space-y-2' : 'p-5 space-y-3'} shadow-xs`}>
               <h2 className="text-[14px] sm:text-[15px] font-medium text-[#232323]">
                 {t.descriptionTitle}
               </h2>
               <div className="space-y-2 text-[12px] sm:text-[13px] text-[#232323] leading-relaxed">
-                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
+                <div className="flex items-start gap-2 p-2 rounded-md bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     1
                   </span>
                   <p>{t.guideline1}</p>
                 </div>
-                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
+                <div className="flex items-start gap-2 p-2 rounded-md bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     2
                   </span>
                   <p>{t.guideline2}</p>
                 </div>
-                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
+                <div className="flex items-start gap-2 p-2 rounded-md bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     3
                   </span>
                   <p>{t.guideline3}</p>
@@ -329,9 +329,9 @@ export default function ProjectPassDetailV2Frame() {
           </div>
 
           {/* Right Column: Listing Details & Operations Dock */}
-          <div className={`${isMobile ? 'w-full' : 'lg:col-span-5'} space-y-4 sm:space-y-6`}>
+          <div className={`${isMobile ? 'w-full' : 'lg:col-span-5'} space-y-3 sm:space-y-6`}>
             {/* Listing Details Specs Card */}
-            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
+            <div className={`bg-white rounded-lg border border-[#E6E8EC] ${isMobile ? 'px-2.5 py-3 space-y-2.5' : 'p-5 space-y-4'} shadow-xs`}>
               <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E8EC]">
                 <div>
                   <h2 className="text-[14px] sm:text-base font-medium text-[#232323]">

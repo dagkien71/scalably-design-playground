@@ -143,7 +143,7 @@ export default function CampaignManagementV2Frame() {
       <div
         ref={containerRef}
         className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
-          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+          isMobile ? 'px-2 py-2.5' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
         } font-sans`}
       >
         {/* Top Header Bar */}
@@ -361,13 +361,13 @@ export default function CampaignManagementV2Frame() {
                 </div>
               ) : (
                 filtered.map((item) => (
-                  <div key={item.id} className="p-3.5 space-y-2.5 hover:bg-[#F8FAFF]/70 transition-colors">
+                  <div key={item.id} className="p-2.5 space-y-2 hover:bg-[#F8FAFF]/70 transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <span className="font-semibold text-[#232323] block text-[13px] leading-tight">
                           {item.name}
                         </span>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2 mt-0.5">
                           <span className="text-[10px] text-[#777E90] font-mono">{item.id}</span>
                           <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#F2F6FC] text-[#36499B] border border-[#E1EAF8]">
                             {item.channel}
@@ -387,18 +387,18 @@ export default function CampaignManagementV2Frame() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 bg-[#F8FAFF] p-2 rounded-md border border-[#E6E8EC]/60 text-center">
-                      <div>
+                    <div className="grid grid-cols-3 divide-x divide-[#E6E8EC] py-1.5 border-y border-[#E6E8EC]/60 text-center">
+                      <div className="px-1">
                         <span className="text-[9px] text-[#777E90] block uppercase">{isJa ? '予算' : 'Budget'}</span>
-                        <span className="text-[11px] font-semibold text-[#232323]">{item.budget}</span>
+                        <span className="text-[11px] font-semibold text-[#232323] truncate block">{item.budget}</span>
                       </div>
-                      <div>
+                      <div className="px-1">
                         <span className="text-[9px] text-[#777E90] block uppercase">{isJa ? 'リーチ' : 'Reach'}</span>
-                        <span className="text-[11px] font-semibold text-[#232323]">{item.reach}</span>
+                        <span className="text-[11px] font-semibold text-[#232323] truncate block">{item.reach}</span>
                       </div>
-                      <div>
+                      <div className="px-1">
                         <span className="text-[9px] text-[#777E90] block uppercase">{isJa ? 'エンゲージ' : 'Engage'}</span>
-                        <span className="text-[11px] font-semibold text-[#22BC4D]">{item.engagement}</span>
+                        <span className="text-[11px] font-semibold text-[#22BC4D] truncate block">{item.engagement}</span>
                       </div>
                     </div>
 

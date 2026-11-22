@@ -136,7 +136,7 @@ export default function CommunityMembersV2Frame() {
       <div
         ref={containerRef}
         className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
-          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+          isMobile ? 'px-2 py-2.5' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
         } font-sans`}
       >
         <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-6">
@@ -222,7 +222,7 @@ export default function CommunityMembersV2Frame() {
           </div>
 
           {/* Search & Role Filters Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shadow-2xs">
+          <div className={`bg-white border border-[#E6E8EC] rounded-lg ${isMobile ? 'p-2' : 'p-3'} flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-2xs`}>
             <div className="flex items-center gap-2 flex-1 w-full max-w-md">
               <SearchInput
                 value={search}
@@ -232,7 +232,7 @@ export default function CommunityMembersV2Frame() {
               />
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full">
               {(['All', 'Leader', 'Admin', 'VIP', 'Member'] as const).map((r) => {
                 const isActive = roleFilter === r
                 return (
@@ -241,7 +241,7 @@ export default function CommunityMembersV2Frame() {
                     variant={isActive ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setRoleFilter(r)}
-                    className={`h-7 px-2.5 text-xs rounded-lg shrink-0 ${
+                    className={`h-7 px-2.5 text-xs rounded-md shrink-0 ${
                       isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
                     }`}
                   >
@@ -261,7 +261,7 @@ export default function CommunityMembersV2Frame() {
                 </div>
               ) : (
                 filtered.map((m) => (
-                  <div key={m.id} className="p-3.5 space-y-2.5 hover:bg-[#F8FAFF]/70 transition-colors">
+                  <div key={m.id} className="p-2.5 space-y-2 hover:bg-[#F8FAFF]/70 transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span

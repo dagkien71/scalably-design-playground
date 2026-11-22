@@ -106,7 +106,7 @@ export default function CommunityCrowdfundingV2Frame() {
       <div
         ref={containerRef}
         className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
-          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+          isMobile ? 'px-2 py-2.5' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
         } font-sans`}
       >
         <div className="w-full max-w-5xl mx-auto space-y-4 sm:space-y-6">
@@ -145,34 +145,40 @@ export default function CommunityCrowdfundingV2Frame() {
             </div>
 
             {/* Live Progress Bar & Stats */}
-            <div className={`${isMobile ? 'p-3.5 space-y-3' : 'p-6 space-y-4'} bg-white`}>
-              <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 sm:grid-cols-4 gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
-                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+            <div className={`${isMobile ? 'px-2.5 py-3 space-y-2.5' : 'p-6 space-y-4'} bg-white`}>
+              <div
+                className={`${
+                  isMobile
+                    ? 'grid grid-cols-2 divide-x divide-y divide-[#E6E8EC] border-y border-[#E6E8EC]'
+                    : 'grid grid-cols-2 sm:grid-cols-4 gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]'
+                }`}
+              >
+                <div className={`${isMobile ? 'p-2' : ''}`}>
                   <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '集まった金額' : 'Total Raised'}
                   </span>
-                  <span className="text-lg sm:text-2xl font-bold text-[#36499B]">¥12.6M</span>
+                  <span className="text-base sm:text-2xl font-bold text-[#36499B]">¥12.6M</span>
                   <span className="text-[10px] sm:text-[11px] font-semibold text-[#22BC4D] mt-0.5 block">{percentage}% of goal</span>
                 </div>
-                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                <div className={`${isMobile ? 'p-2' : ''}`}>
                   <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '目標金額' : 'Funding Goal'}
                   </span>
-                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">¥15.0M</span>
+                  <span className="text-base sm:text-2xl font-semibold text-[#232323]">¥15.0M</span>
                   <span className="text-[10px] sm:text-[11px] text-[#777E90] mt-0.5 block">Flexible funding</span>
                 </div>
-                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                <div className={`${isMobile ? 'p-2' : ''}`}>
                   <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '支援者数' : 'Total Backers'}
                   </span>
-                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">342</span>
+                  <span className="text-base sm:text-2xl font-semibold text-[#232323]">342</span>
                   <span className="text-[10px] sm:text-[11px] text-[#2772F0] mt-0.5 block">+18 today</span>
                 </div>
-                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                <div className={`${isMobile ? 'p-2' : ''}`}>
                   <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '残り日数' : 'Days Remaining'}
                   </span>
-                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">18</span>
+                  <span className="text-base sm:text-2xl font-semibold text-[#232323]">18</span>
                   <span className="text-[10px] sm:text-[11px] text-[#EA3540] mt-0.5 block">Ends March 31</span>
                 </div>
               </div>
@@ -215,7 +221,9 @@ export default function CommunityCrowdfundingV2Frame() {
               {TIERS.map((tier) => (
                 <div
                   key={tier.id}
-                  className="bg-white border border-[#E6E8EC] rounded-lg p-4 sm:p-5 shadow-2xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors"
+                  className={`bg-white border border-[#E6E8EC] rounded-lg ${
+                    isMobile ? 'p-3' : 'p-4 sm:p-5'
+                  } shadow-2xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors`}
                 >
                   <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-center justify-between">

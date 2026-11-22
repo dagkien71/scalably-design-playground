@@ -116,7 +116,9 @@ export default function CheckoutV3Frame() {
     <ScalablyUIProvider>
       <div
         ref={containerRef}
-        className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] antialiased p-3 sm:p-5 md:p-6 lg:p-8"
+        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] antialiased ${
+          isMobile ? 'px-2 py-2.5' : isTablet ? 'p-5' : 'p-6 sm:p-8'
+        }`}
         style={{ fontFamily: "'Poppins', 'Noto Sans JP', sans-serif" }}
       >
         <div className="w-full max-w-5xl mx-auto space-y-3.5 sm:space-y-5">
@@ -183,7 +185,7 @@ export default function CheckoutV3Frame() {
                 } bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC] shadow-2xs overflow-hidden`}
               >
                 {/* 1. Review Product Section: NO nested card-in-card! Flat, direct item row */}
-                <div className="p-3.5 sm:p-5 space-y-3">
+                <div className={`${isMobile ? 'px-2.5 py-3 space-y-2.5' : 'p-5 space-y-3'}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-5 h-5 rounded-md bg-[#36499B] text-white text-[11px] font-medium flex items-center justify-center shrink-0">
@@ -291,7 +293,7 @@ export default function CheckoutV3Frame() {
                 </div>
 
                 {/* 2. Promotion Code Section: Flat row, no separate card */}
-                <div className="p-3.5 sm:p-5 space-y-2.5">
+                <div className={`${isMobile ? 'px-2.5 py-3 space-y-2' : 'p-5 space-y-2.5'}`}>
                   <div className="flex items-center gap-1.5">
                     <PercentIcon className="w-4 h-4 text-[#36499B]" />
                     <label htmlFor="promoCodeInput" className="text-xs sm:text-sm font-semibold text-[#232323]">
@@ -338,7 +340,7 @@ export default function CheckoutV3Frame() {
                 </div>
 
                 {/* 3. BlockEditor: Rich Order Notes Section: Flat row */}
-                <div className="p-3.5 sm:p-5 space-y-2">
+                <div className={`${isMobile ? 'px-2.5 py-3 space-y-2' : 'p-5 space-y-2'}`}>
                   <div className="flex items-center justify-between pb-1">
                     <div className="flex items-center gap-1.5">
                       <FileTextIcon className="w-4 h-4 text-[#36499B]" />
@@ -387,7 +389,7 @@ export default function CheckoutV3Frame() {
                 </div>
 
                 {/* 4. FileUpload (Optional Document) Section: Flat dropzone */}
-                <div className="p-3.5 sm:p-5 space-y-2.5">
+                <div className={`${isMobile ? 'px-2.5 py-3 space-y-2' : 'p-5 space-y-2.5'}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <FileUploadIcon className="w-4 h-4 text-[#36499B]" />
@@ -477,7 +479,7 @@ export default function CheckoutV3Frame() {
                 {/* ON MOBILE: Summary & CTA are seamlessly included at the bottom of the single unified sheet */}
                 {isMobile && (
                   <>
-                    <div className="p-3.5 space-y-3 bg-[#FCFDFF]">
+                    <div className="px-2.5 py-3 space-y-2.5 bg-[#FCFDFF]">
                       <h2 className="text-xs font-semibold text-[#232323]">
                         {isJa ? 'お支払いサマリー' : 'Order Summary'}
                       </h2>

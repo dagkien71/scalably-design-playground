@@ -39,7 +39,7 @@ export default function ProjectCreatePassV2Frame() {
       <div
         ref={containerRef}
         className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
-          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+          isMobile ? 'px-2 py-2.5' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
         } font-sans`}
       >
         <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-6">
@@ -115,7 +115,7 @@ export default function ProjectCreatePassV2Frame() {
             {/* Left Configuration Form */}
             <div
               className={`${
-                isMobile ? 'w-full p-3.5 space-y-4' : 'lg:col-span-7 p-5 sm:p-6 space-y-5'
+                isMobile ? 'w-full px-2.5 py-3 space-y-3' : 'lg:col-span-7 p-5 sm:p-6 space-y-5'
               } bg-white border border-[#E6E8EC] rounded-lg shadow-2xs ${
                 isMobile && mobileTab !== 'form' ? 'hidden' : 'block'
               }`}
@@ -145,14 +145,14 @@ export default function ProjectCreatePassV2Frame() {
                 <label className="block text-[11px] font-medium text-[#232323]">
                   {isJa ? '会員ランク・ティア' : 'Membership Tier'}
                 </label>
-                <div className={`grid ${isMobile ? 'grid-cols-3 gap-1.5' : 'grid-cols-3 gap-2'}`}>
+                <div className={`grid ${isMobile ? 'grid-cols-3 gap-1' : 'grid-cols-3 gap-2'}`}>
                   {(['VIP', 'Gold', 'Standard'] as const).map((t) => (
                     <Button
                       key={t}
                       variant={tier === t ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setTier(t)}
-                      className={`h-8 !px-1.5 text-xs font-semibold truncate ${
+                      className={`h-7.5 !px-1 text-[11px] font-medium rounded-md truncate ${
                         tier === t
                           ? t === 'VIP'
                             ? 'bg-[#36499B] text-white'

@@ -755,8 +755,8 @@ export function briefSyncPlugin(): Plugin {
               fs.mkdirSync(outDir(), { recursive: true })
               let genFrameIds = [reservedGenId]
               try {
-                if (fs.existsSync(briefPath())) {
-                  const activeBrief = JSON.parse(fs.readFileSync(briefPath(), 'utf8'))
+                if (fs.existsSync(jsonPath())) {
+                  const activeBrief = JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))
                   const frameItems = activeBrief?.items?.filter((i: any) => i.kind === 'frame') || []
                   if (frameItems.length > 1) {
                     genFrameIds = frameItems.map((_: any, idx: number) =>
