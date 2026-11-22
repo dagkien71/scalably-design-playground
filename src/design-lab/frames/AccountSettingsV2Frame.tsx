@@ -40,9 +40,10 @@ export default function AccountSettingsV2Frame() {
   const row = (
     label: string,
     value: React.ReactNode,
-    action?: React.ReactNode
+    action?: React.ReactNode,
+    key?: string
   ) => (
-    <div className="as-row">
+    <div className="as-row" key={key ?? label}>
       <div className="as-row-main">
         <p className="as-row-label">{label}</p>
         <div className="as-row-value">{value}</div>

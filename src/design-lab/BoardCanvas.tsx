@@ -176,10 +176,26 @@ export function BoardCanvas({
   const presence = usePresenceOptional()
   const [pan, setPan] = useState(() => boardCameraMemory.pan)
   const panRef = useRef(pan)
+  const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
   panRef.current = pan
-  zoomRef.current = zoom
+  zoomRef.current = localZoom
   boardCameraMemory.pan = pan
+
+  useEffect(() => {
+    setLocalZoom(zoom)
+    zoomRef.current = zoom
+  }, [zoom])
+
+  const zoomSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cameraSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+      if (cameraSaveTimeoutRef.current) clearTimeout(cameraSaveTimeoutRef.current)
+    }
+  }, [])
 
   const dragRef = useRef<{
     active: boolean
@@ -419,7 +435,7 @@ export function BoardCanvas({
     }
   }, [tool])
 
-  const scale = zoom / 100
+  const scale = localZoom / 100
   const [panSmooth, setPanSmooth] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
   /** Only auto-pan when selection changes — not on HMR or initial page reload when canvas position was saved. */
@@ -725,9 +741,22 @@ export function BoardCanvas({
       }
       panRef.current = nextPan
       zoomRef.current = clamped
-      saveBoardCameraPan(nextPan)
+
+      // Immediately update local pan and zoom in BoardCanvas for buttery 60-120 FPS scaling
       setPan(nextPan)
-      onZoomChange(Math.round(clamped))
+      setLocalZoom(clamped)
+
+      // Debounce saving camera pan to localStorage to avoid disk I/O thrashing
+      if (cameraSaveTimeoutRef.current) clearTimeout(cameraSaveTimeoutRef.current)
+      cameraSaveTimeoutRef.current = setTimeout(() => {
+        saveBoardCameraPan(panRef.current)
+      }, 150)
+
+      // Debounce syncing zoom to parent DesignLab to eliminate header and sidebar flickering
+      if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+      zoomSyncTimeoutRef.current = setTimeout(() => {
+        onZoomChange(Math.round(clamped))
+      }, 120)
     },
     [onZoomChange]
   )
@@ -1223,7 +1252,7 @@ export function BoardCanvas({
               artboard={artboard}
               width={width}
               height={height}
-              boardZoom={zoom}
+              boardZoom={localZoom}
               spaceHeld={spaceHeld}
               inspectMode={inspectMode}
               commentMode={commentMode}
@@ -1444,7 +1473,7 @@ export function BoardCanvas({
               const el = viewportRef.current
               if (!el) return
               const r = el.getBoundingClientRect()
-              zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoom - 10)
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom - 10)
             }}
           >
             −
@@ -1453,7 +1482,7 @@ export function BoardCanvas({
             className="min-w-[44px] text-center text-[11px] font-medium tabular-nums"
             style={{ color: 'var(--chrome-text)' }}
           >
-            {zoom}%
+            {Math.round(localZoom)}%
           </span>
           <button
             type="button"
@@ -1464,7 +1493,7 @@ export function BoardCanvas({
               const el = viewportRef.current
               if (!el) return
               const r = el.getBoundingClientRect()
-              zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoom + 10)
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom + 10)
             }}
           >
             +
@@ -1816,7 +1845,8 @@ const BoardArtboard = memo(
   if (prev.connectSource !== next.connectSource) return false
   if (prev.showTools !== next.showTools) return false
   if (prev.spaceHeld !== next.spaceHeld) return false
-  if (prev.boardZoom !== next.boardZoom) return false
+  // Only re-render artboards on zoom if comment overlay is actively rendered and selected
+  if (prev.commentMode && prev.selected && prev.boardZoom !== next.boardZoom) return false
   if (prev.width !== next.width || prev.height !== next.height) return false
   if (prev.layout.x !== next.layout.x || prev.layout.y !== next.layout.y) return false
   if (prev.layout.width !== next.layout.width || prev.layout.height !== next.layout.height) return false

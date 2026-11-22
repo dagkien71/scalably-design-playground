@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
 import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { layoutBoardArtboards } from './boardLayout'
@@ -145,17 +145,22 @@ function DesignLabInner({
     }
   }
 
-  const handleZoomChange = (z: number | ((prev: number) => number)) => {
+  const zoomSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleZoomChange = useCallback((z: number | ((prev: number) => number)) => {
     setZoom((prev) => {
       const next = typeof z === 'function' ? z(prev) : z
-      try {
-        localStorage.setItem(ZOOM_KEY, String(next))
-      } catch {
-        /* ignore */
-      }
+      if (zoomSaveTimeoutRef.current) clearTimeout(zoomSaveTimeoutRef.current)
+      zoomSaveTimeoutRef.current = setTimeout(() => {
+        try {
+          localStorage.setItem(ZOOM_KEY, String(next))
+        } catch {
+          /* ignore */
+        }
+      }, 150)
       return next
     })
-  }
+  }, [])
 
   const handleViewModeChange = (mode: LabViewMode) => {
     setViewMode(mode)
@@ -268,6 +273,23 @@ function DesignLabInner({
       return next
     })
   }
+
+  const handleClearSelectedElement = useCallback(() => {
+    setInspectedElement(null)
+  }, [])
+
+  const handleCloseInspector = useCallback(() => {
+    setInspectorOpen(false)
+    try {
+      localStorage.setItem('scalably-lab-inspector-open', '0')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  const handleToggleFocusMode = useCallback(() => {
+    setViewMode((v) => (v === 'board' ? 'focus' : 'board'))
+  }, [])
 
   const handleInspectElement = (specs: ElementComputedSpecs | null) => {
     setInspectedElement(specs)
@@ -741,16 +763,9 @@ function DesignLabInner({
             layout={selectedBoardLayout}
             connectors={connectors}
             selectedElement={inspectedElement}
-            onClearSelectedElement={() => setInspectedElement(null)}
-            onClose={() => {
-              setInspectorOpen(false)
-              try {
-                localStorage.setItem('scalably-lab-inspector-open', '0')
-              } catch {
-                /* ignore */
-              }
-            }}
-            onFocusMode={() => setViewMode(viewMode === 'board' ? 'focus' : 'board')}
+            onClearSelectedElement={handleClearSelectedElement}
+            onClose={handleCloseInspector}
+            onFocusMode={handleToggleFocusMode}
           />
         )}
 

@@ -100,10 +100,25 @@ export default function FocusCanvas({
   const [initialPanState] = useState(() => loadSavedFocusPan())
   const [pan, setPan] = useState(() => initialPanState.pan)
   const panRef = useRef(pan)
-  panRef.current = pan
-
+  const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
-  zoomRef.current = zoom
+  panRef.current = pan
+  zoomRef.current = localZoom
+
+  useEffect(() => {
+    setLocalZoom(zoom)
+    zoomRef.current = zoom
+  }, [zoom])
+
+  const zoomSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const panSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+      if (panSaveTimeoutRef.current) clearTimeout(panSaveTimeoutRef.current)
+    }
+  }, [])
 
   const [panning, setPanning] = useState(false)
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -147,8 +162,17 @@ export default function FocusCanvas({
       panRef.current = nextPan
       setPan(nextPan)
       zoomRef.current = clamped
-      saveFocusPan(nextPan)
-      onZoomChange(clamped)
+      setLocalZoom(clamped)
+
+      if (panSaveTimeoutRef.current) clearTimeout(panSaveTimeoutRef.current)
+      panSaveTimeoutRef.current = setTimeout(() => {
+        saveFocusPan(nextPan)
+      }, 150)
+
+      if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+      zoomSyncTimeoutRef.current = setTimeout(() => {
+        onZoomChange(clamped)
+      }, 120)
     },
     [onZoomChange]
   )
@@ -175,6 +199,8 @@ export default function FocusCanvas({
     setPan({ x: centeredX, y: centeredY })
     panRef.current = { x: centeredX, y: centeredY }
     saveFocusPan({ x: centeredX, y: centeredY })
+    setLocalZoom(bestZoom)
+    zoomRef.current = bestZoom
     onZoomChange(bestZoom)
   }, [artboardWidth, artboard.maxHeight, onZoomChange])
 
@@ -340,7 +366,7 @@ export default function FocusCanvas({
         backgroundColor: 'var(--chrome-bg, #0B0F19)',
         backgroundImage:
           'radial-gradient(circle, rgba(148, 163, 184, 0.15) 1px, transparent 1px)',
-        backgroundSize: `${Math.max(16, 24 * (zoom / 100))}px ${Math.max(16, 24 * (zoom / 100))}px`,
+        backgroundSize: `${Math.max(16, 24 * (localZoom / 100))}px ${Math.max(16, 24 * (localZoom / 100))}px`,
         backgroundPosition: `${pan.x}px ${pan.y}px`
       }}
       onPointerDown={onPointerDown}
@@ -353,7 +379,7 @@ export default function FocusCanvas({
       <div
         className="absolute transition-transform duration-75 will-change-transform"
         style={{
-          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom / 100})`,
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${localZoom / 100})`,
           transformOrigin: '0 0'
         }}
       >
@@ -456,7 +482,7 @@ export default function FocusCanvas({
             type="button"
             onClick={() => {
               const r = containerRef.current?.getBoundingClientRect()
-              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoom - 10)
+              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom - 10)
             }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Zoom Out (Ctrl -)"
@@ -466,18 +492,22 @@ export default function FocusCanvas({
 
           <button
             type="button"
-            onClick={() => onZoomChange(100)}
+            onClick={() => {
+              setLocalZoom(100)
+              zoomRef.current = 100
+              onZoomChange(100)
+            }}
             className="px-2 py-1 rounded-md text-xs font-mono font-medium hover:bg-white/15 transition-colors min-w-[50px] text-center"
             title="Click to reset to 100%"
           >
-            {zoom}%
+            {Math.round(localZoom)}%
           </button>
 
           <button
             type="button"
             onClick={() => {
               const r = containerRef.current?.getBoundingClientRect()
-              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoom + 10)
+              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom + 10)
             }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Zoom In (Ctrl +)"
@@ -501,7 +531,11 @@ export default function FocusCanvas({
           {/* 100% Reset Button */}
           <button
             type="button"
-            onClick={() => onZoomChange(100)}
+            onClick={() => {
+              setLocalZoom(100)
+              zoomRef.current = 100
+              onZoomChange(100)
+            }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Actual Size 100% (Ctrl 0)"
           >

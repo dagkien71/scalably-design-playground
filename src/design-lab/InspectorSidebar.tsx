@@ -1027,71 +1027,80 @@ function FrameInspectView({
   )
 }
 
-export function InspectorSidebar({
-  frame,
-  layout,
-  connectors = [],
-  selectedElement,
-  onClearSelectedElement,
-  onClose,
-  onDuplicate,
-  onFocusMode
-}: Props) {
-  return (
-    <aside
-      className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
-      style={{
-        borderColor: 'var(--chrome-border)',
-        backgroundColor: 'var(--chrome-panel, #ffffff)',
-        color: 'var(--chrome-text)'
-      }}
-    >
-      {/* Top Header */}
-      <div
-        className="h-10 px-3.5 border-b flex items-center justify-between shrink-0 font-medium"
-        style={{ borderColor: 'var(--chrome-border)' }}
+export const InspectorSidebar = React.memo(
+  function InspectorSidebar({
+    frame,
+    layout,
+    connectors = [],
+    selectedElement,
+    onClearSelectedElement,
+    onClose,
+    onDuplicate,
+    onFocusMode
+  }: Props) {
+    return (
+      <aside
+        className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
+        style={{
+          borderColor: 'var(--chrome-border)',
+          backgroundColor: 'var(--chrome-panel, #ffffff)',
+          color: 'var(--chrome-text)'
+        }}
       >
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B5CF6]" />
-          <span className="font-semibold text-[12px] tracking-tight">Inspector</span>
-          <span
-            className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border"
-            style={{
-              backgroundColor: 'var(--chrome-bg)',
-              borderColor: 'var(--chrome-border)',
-              color: 'var(--chrome-text-2)'
-            }}
+        {/* Top Header */}
+        <div
+          className="h-10 px-3.5 border-b flex items-center justify-between shrink-0 font-medium"
+          style={{ borderColor: 'var(--chrome-border)' }}
+        >
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <span className="font-semibold text-[12px] tracking-tight">Inspector</span>
+            <span
+              className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border"
+              style={{
+                backgroundColor: 'var(--chrome-bg)',
+                borderColor: 'var(--chrome-border)',
+                color: 'var(--chrome-text-2)'
+              }}
+            >
+              {selectedElement ? 'Element Specs' : 'Figma Props'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+            style={{ color: 'var(--chrome-text-2)' }}
+            title="Close sidebar"
           >
-            {selectedElement ? 'Element Specs' : 'Figma Props'}
-          </span>
+            <PanelRightClose className="w-4 h-4" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-          style={{ color: 'var(--chrome-text-2)' }}
-          title="Close sidebar"
-        >
-          <PanelRightClose className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="flex-1 p-3.5 overflow-y-auto">
-        {selectedElement ? (
-          <ElementInspectView
-            element={selectedElement}
-            frame={frame}
-            onClear={() => onClearSelectedElement?.()}
-          />
-        ) : (
-          <FrameInspectView
-            frame={frame}
-            layout={layout}
-            connectors={connectors}
-          />
-        )}
-      </div>
-    </aside>
-  )
-}
+        <div className="flex-1 p-3.5 overflow-y-auto">
+          {selectedElement ? (
+            <ElementInspectView
+              element={selectedElement}
+              frame={frame}
+              onClear={() => onClearSelectedElement?.()}
+            />
+          ) : (
+            <FrameInspectView
+              frame={frame}
+              layout={layout}
+              connectors={connectors}
+            />
+          )}
+        </div>
+      </aside>
+    )
+  },
+  (prev, next) => {
+    if (prev.frame.id !== next.frame.id) return false
+    if (prev.layout !== next.layout) return false
+    if (prev.connectors !== next.connectors) return false
+    if (prev.selectedElement !== next.selectedElement) return false
+    return true
+  }
+)
