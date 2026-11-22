@@ -82,6 +82,7 @@ export function setFrameDimensions(id: string, dims: Partial<FrameDimensions>) {
   if (!store.dimensions) store.dimensions = {}
   store.dimensions[id] = { ...store.dimensions[id], ...dims }
   saveFrameMeta(store)
+  notifyLabFramesChanged()
 
   // Persist to disk via POST /__save-dimensions so it stays in Git across pulls
   try {
@@ -107,6 +108,7 @@ export function resetFrameDimensions(id: string) {
   if (store.dimensions && store.dimensions[id]) {
     delete store.dimensions[id]
     saveFrameMeta(store)
+    notifyLabFramesChanged()
   }
 
   try {

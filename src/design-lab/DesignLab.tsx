@@ -15,6 +15,7 @@ import { loadProfile, saveProfile, type LabProfile } from './profile'
 import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
+import { setFrameDimensions } from './frameMeta'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
 import { useBrief } from '../brief'
@@ -412,6 +413,9 @@ function DesignLabInner({
                     onClick={() => {
                       setPresetId(p.id)
                       setCustomWidth('')
+                      if (frame.id && p.width) {
+                        setFrameDimensions(frame.id, { width: p.width, ...(p.minHeight ? { height: p.minHeight } : {}) })
+                      }
                     }}
                     className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${
                       active
@@ -433,7 +437,14 @@ function DesignLabInner({
                 max={1920}
                 placeholder="px"
                 value={customWidth}
-                onChange={(e) => setCustomWidth(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCustomWidth(val)
+                  const num = Number.parseInt(val, 10)
+                  if (frame.id && Number.isFinite(num) && num >= 280 && num <= 1920) {
+                    setFrameDimensions(frame.id, { width: num })
+                  }
+                }}
                 className="lab-chrome-input w-16 h-6 rounded-md px-1.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
               />
             </label>

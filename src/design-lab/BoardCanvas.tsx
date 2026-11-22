@@ -166,11 +166,11 @@ export function BoardCanvas({
 
   const width = artboard.width || 1280
   const height = artboard.maxHeight ?? artboard.minHeight
-  const { frames: labFrames } = useLabFrames(selectedFrameId)
+  const { frames: labFrames, rev: labRev } = useLabFrames(selectedFrameId)
   const [pinRev, setPinRev] = useState(0)
   const layouts = useMemo(
     () => layoutBoardArtboards(labFrames, width, height),
-    [labFrames, width, height, pinRev]
+    [labFrames, width, height, pinRev, labRev]
   )
   const [frameMove, setFrameMove] = useState<FrameMoveDrag | null>(null)
   const frameMoveRef = useRef<FrameMoveDrag | null>(null)
