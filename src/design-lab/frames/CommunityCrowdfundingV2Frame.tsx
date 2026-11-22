@@ -17,6 +17,7 @@ import {
 } from '@scalably/ui'
 import { useLabLocale } from '../labLocale'
 import { LabModal } from '../labPortal'
+import { useArtboardDevice } from '../useArtboardDevice'
 
 interface RewardTier {
   id: string
@@ -81,6 +82,7 @@ const TIERS: RewardTier[] = [
 ]
 
 export default function CommunityCrowdfundingV2Frame() {
+  const { containerRef, isMobile, isTablet } = useArtboardDevice()
   const { locale, setLocale } = useLabLocale()
   const isJa = locale === 'ja'
 
@@ -101,18 +103,23 @@ export default function CommunityCrowdfundingV2Frame() {
 
   return (
     <ScalablyUIProvider>
-      <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] p-6 sm:p-8 font-sans">
-        <div className="max-w-5xl mx-auto space-y-6">
+      <div
+        ref={containerRef}
+        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
+          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+        } font-sans`}
+      >
+        <div className="w-full max-w-5xl mx-auto space-y-4 sm:space-y-6">
           {/* Top Bar with Language Toggle */}
-          <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
-                {isJa ? 'クラウドファンディング' : 'Crowdfunding Project'}
+          <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC] gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full shrink-0">
+                {isJa ? 'クラファン' : 'Crowdfunding'}
               </span>
-              <span className="text-xs text-[#777E90]">/ Lumaris Esports</span>
+              <span className="text-xs text-[#777E90] truncate">/ Lumaris Esports</span>
             </div>
 
-            <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
+            <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5 shrink-0">
               <Button
                 variant={!isJa ? 'default' : 'outline'}
                 size="sm"
@@ -135,19 +142,23 @@ export default function CommunityCrowdfundingV2Frame() {
           </div>
 
           {/* Project Hero Header */}
-          <div className="bg-white border border-[#E6E8EC] rounded-2xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-[#E6E8EC] rounded-xl sm:rounded-2xl overflow-hidden shadow-xs">
             {/* Banner Cover */}
-            <div className="h-44 sm:h-52 bg-gradient-to-r from-[#222E68] via-[#36499B] to-[#1E293B] relative p-6 flex flex-col justify-end text-white">
-              <div className="absolute top-4 right-4 bg-black/40 backdrop-blur-md px-3 py-1 rounded-full text-xs font-medium border border-white/20">
-                18 {isJa ? '日残り' : 'Days Remaining'}
+            <div
+              className={`${
+                isMobile ? 'p-4 min-h-[140px]' : 'h-44 sm:h-52 p-6'
+              } bg-gradient-to-r from-[#222E68] via-[#36499B] to-[#1E293B] relative flex flex-col justify-end text-white`}
+            >
+              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 bg-black/40 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium border border-white/20">
+                18 {isJa ? '日残り' : 'Days Left'}
               </div>
-              <span className="text-xs font-medium opacity-80 uppercase tracking-widest text-sky-200">
+              <span className="text-[10px] sm:text-xs font-medium opacity-80 uppercase tracking-widest text-sky-200">
                 Official Arena Project 2026
               </span>
-              <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-white mt-1">
-                Lumaris Genesis Arena Esports Finals
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-semibold tracking-tight text-white mt-0.5 sm:mt-1">
+                Lumaris Genesis Arena Finals
               </h1>
-              <p className="text-xs sm:text-sm text-slate-200 max-w-2xl mt-1 leading-relaxed">
+              <p className="text-[11px] sm:text-sm text-slate-200 max-w-2xl mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
                 {isJa
                   ? '国境を超えた挑戦とドラマを日本の地で。最高峰のアリーナ大会をコミュニティと共に実現します。'
                   : 'Empowering community-driven arena championships with global players and transparent on-chain milestone funding.'}
@@ -155,57 +166,57 @@ export default function CommunityCrowdfundingV2Frame() {
             </div>
 
             {/* Live Progress Bar & Stats */}
-            <div className="p-6 bg-white space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-[#E6E8EC]">
-                <div>
-                  <span className="text-[11px] font-medium text-[#777E90] block">
+            <div className={`${isMobile ? 'p-3.5 space-y-3' : 'p-6 space-y-4'} bg-white`}>
+              <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 sm:grid-cols-4 gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
+                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                  <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '集まった金額' : 'Total Raised'}
                   </span>
-                  <span className="text-xl sm:text-2xl font-bold text-[#36499B]">¥12,600,000</span>
-                  <span className="text-[11px] font-semibold text-[#22BC4D] mt-0.5 block">{percentage}% of goal</span>
+                  <span className="text-lg sm:text-2xl font-bold text-[#36499B]">¥12.6M</span>
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-[#22BC4D] mt-0.5 block">{percentage}% of goal</span>
                 </div>
-                <div>
-                  <span className="text-[11px] font-medium text-[#777E90] block">
+                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                  <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '目標金額' : 'Funding Goal'}
                   </span>
-                  <span className="text-xl sm:text-2xl font-semibold text-[#232323]">¥15,000,000</span>
-                  <span className="text-[11px] text-[#777E90] mt-0.5 block">Flexible funding</span>
+                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">¥15.0M</span>
+                  <span className="text-[10px] sm:text-[11px] text-[#777E90] mt-0.5 block">Flexible funding</span>
                 </div>
-                <div>
-                  <span className="text-[11px] font-medium text-[#777E90] block">
+                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                  <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '支援者数' : 'Total Backers'}
                   </span>
-                  <span className="text-xl sm:text-2xl font-semibold text-[#232323]">342</span>
-                  <span className="text-[11px] text-[#2772F0] mt-0.5 block">+18 today</span>
+                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">342</span>
+                  <span className="text-[10px] sm:text-[11px] text-[#2772F0] mt-0.5 block">+18 today</span>
                 </div>
-                <div>
-                  <span className="text-[11px] font-medium text-[#777E90] block">
+                <div className={`${isMobile ? 'p-2 bg-[#F8FAFF] rounded-md border border-[#E6E8EC]/60' : ''}`}>
+                  <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block">
                     {isJa ? '残り日数' : 'Days Remaining'}
                   </span>
-                  <span className="text-xl sm:text-2xl font-semibold text-[#232323]">18</span>
-                  <span className="text-[11px] text-[#EA3540] mt-0.5 block">Ends March 31</span>
+                  <span className="text-lg sm:text-2xl font-semibold text-[#232323]">18</span>
+                  <span className="text-[10px] sm:text-[11px] text-[#EA3540] mt-0.5 block">Ends March 31</span>
                 </div>
               </div>
 
               {/* Progress Bar Container */}
               <div className="space-y-1.5">
-                <div className="w-full h-3 rounded-full bg-[#E6E8EC] overflow-hidden">
+                <div className="w-full h-2.5 sm:h-3 rounded-full bg-[#E6E8EC] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#36499B] to-[#2772F0] transition-all duration-500"
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[11px] text-[#777E90]">
-                  <span>{isJa ? '¥5,000,000: 会場契約' : '¥5M: Venue Secured'}</span>
-                  <span>{isJa ? '¥10,000,000: 放送機材' : '¥10M: 4K Broadcast'}</span>
-                  <span className="font-semibold text-[#36499B]">{isJa ? '¥15,000,000: 海外招待' : '¥15M: Global Invites'}</span>
+                <div className="flex justify-between text-[10px] sm:text-[11px] text-[#777E90] flex-wrap gap-1">
+                  <span>{isJa ? '¥5M: 会場契約' : '¥5M: Venue'}</span>
+                  <span>{isJa ? '¥10M: 放送機材' : '¥10M: Broadcast'}</span>
+                  <span className="font-semibold text-[#36499B]">{isJa ? '¥15M: 海外招待' : '¥15M: Invites'}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Reward Tiers Section */}
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             <div>
               <h2 className="text-base sm:text-lg font-semibold tracking-tight text-[#232323]">
                 {isJa ? 'リターン一覧・支援プラン' : 'Reward Tiers & Backing Packages'}
@@ -217,13 +228,17 @@ export default function CommunityCrowdfundingV2Frame() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div
+              className={`grid ${
+                isMobile ? 'grid-cols-1 gap-3.5' : isTablet ? 'grid-cols-2 gap-4' : 'grid-cols-1 md:grid-cols-3 gap-4'
+              }`}
+            >
               {TIERS.map((tier) => (
                 <div
                   key={tier.id}
-                  className="bg-white border border-[#E6E8EC] rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors"
+                  className="bg-white border border-[#E6E8EC] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#E1EAF8] px-2 py-0.5 rounded-full">
                         {tier.badge}
@@ -232,8 +247,8 @@ export default function CommunityCrowdfundingV2Frame() {
                     </div>
 
                     <div>
-                      <h3 className="font-semibold text-base text-[#232323]">{tier.title}</h3>
-                      <div className="text-2xl font-bold text-[#36499B] mt-1">{tier.amountFormatted}</div>
+                      <h3 className="font-semibold text-sm sm:text-base text-[#232323]">{tier.title}</h3>
+                      <div className="text-xl sm:text-2xl font-bold text-[#36499B] mt-0.5 sm:mt-1">{tier.amountFormatted}</div>
                     </div>
 
                     <p className="text-xs text-[#777E90] leading-relaxed">{tier.description}</p>
@@ -251,7 +266,7 @@ export default function CommunityCrowdfundingV2Frame() {
                     </div>
                   </div>
 
-                  <div className="pt-5 mt-4 border-t border-[#E6E8EC]">
+                  <div className="pt-4 mt-3 sm:pt-5 sm:mt-4 border-t border-[#E6E8EC]">
                     <Button
                       variant="default"
                       size="sm"

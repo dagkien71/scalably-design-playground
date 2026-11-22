@@ -20,6 +20,7 @@ import {
 } from '@scalably/ui'
 import { useLabLocale } from '../labLocale'
 import { LabModal } from '../labPortal'
+import { useArtboardDevice } from '../useArtboardDevice'
 
 interface Member {
   id: string
@@ -96,6 +97,7 @@ const MEMBERS: Member[] = [
 ]
 
 export default function CommunityMembersV2Frame() {
+  const { containerRef, isMobile, isTablet } = useArtboardDevice()
   const { locale, setLocale } = useLabLocale()
   const isJa = locale === 'ja'
 
@@ -131,28 +133,33 @@ export default function CommunityMembersV2Frame() {
 
   return (
     <ScalablyUIProvider>
-      <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] p-6 sm:p-8 font-sans">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <div
+        ref={containerRef}
+        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
+          isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-6 sm:p-8'
+        } font-sans`}
+      >
+        <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E6E8EC]">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
                   {isJa ? 'コミュニティ管理' : 'Community Administration'}
                 </span>
-                <span className="text-xs text-[#777E90]">/ Lumaris Community (ID: 147)</span>
+                <span className="text-xs text-[#777E90]">/ Lumaris (ID: 147)</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#232323]">
+              <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-[#232323] truncate">
                 {isJa ? 'メンバー一覧・権限設定' : 'Member Directory & Roles'}
               </h1>
-              <p className="text-xs text-[#777E90] mt-0.5">
+              <p className="text-xs text-[#777E90] mt-0.5 line-clamp-2">
                 {isJa
                   ? '総参加者 1,420 名 (オンライン 128 名)。リーダー任命やロールの付与が可能です。'
                   : 'Total 1,420 members (128 active online). Manage leadership roles, permissions, and activity scores.'}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
               {/* Bilingual switcher */}
               <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
                 <Button
@@ -188,60 +195,60 @@ export default function CommunityMembersV2Frame() {
           </div>
 
           {/* Quick Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+          <div className={`grid ${isMobile ? 'grid-cols-2 gap-2.5' : 'grid-cols-2 sm:grid-cols-4 gap-3.5'}`}>
+            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? '総メンバー数' : 'Total Members'}
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-[#232323]">1,420</span>
-                <span className="text-[11px] font-medium text-[#22BC4D]">+42 this week</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-lg sm:text-xl font-semibold text-[#232323]">1,420</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-[#22BC4D]">+42 wk</span>
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'リーダー & 管理者' : 'Leaders & Admins'}
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-[#36499B]">32</span>
-                <span className="text-xs text-[#777E90]">8 Leaders · 24 Admins</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-lg sm:text-xl font-semibold text-[#36499B]">32</span>
+                <span className="text-[10px] sm:text-xs text-[#777E90]">8 L · 24 A</span>
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'VIP パス保有者' : 'VIP Pass Holders'}
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-[#8B5CF6]">310</span>
-                <span className="text-[11px] font-medium text-[#2772F0]">21.8%</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-lg sm:text-xl font-semibold text-[#8B5CF6]">310</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-[#2772F0]">21.8%</span>
               </div>
             </div>
 
-            <div className="bg-white border border-[#E6E8EC] rounded-xl p-4 shadow-xs">
-              <span className="text-[11px] font-medium text-[#777E90] block mb-1">
+            <div className={`bg-white border border-[#E6E8EC] rounded-xl ${isMobile ? 'p-2.5' : 'p-4'} shadow-xs`}>
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-0.5">
                 {isJa ? 'アクティブ率' : 'Weekly Retention'}
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-[#22BC4D]">74.2%</span>
-                <span className="text-[11px] font-medium text-[#22BC4D]">High activity</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-lg sm:text-xl font-semibold text-[#22BC4D]">74.2%</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-[#22BC4D]">High</span>
               </div>
             </div>
           </div>
 
           {/* Search & Role Filters Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
+          <div className="bg-white border border-[#E6E8EC] rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shadow-xs">
+            <div className="flex items-center gap-2 flex-1 w-full max-w-md">
               <SearchInput
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isJa ? '名前、ユーザー名、ウォレットで検索…' : 'Search members by name, handle, or wallet…'}
+                placeholder={isJa ? '名前、ウォレットで検索…' : 'Search members…'}
                 className="w-full text-xs"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
               {(['All', 'Leader', 'Admin', 'VIP', 'Member'] as const).map((r) => {
                 const isActive = roleFilter === r
                 return (
@@ -250,7 +257,7 @@ export default function CommunityMembersV2Frame() {
                     variant={isActive ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setRoleFilter(r)}
-                    className={`h-7 px-3 text-xs rounded-lg ${
+                    className={`h-7 px-2.5 text-xs rounded-lg shrink-0 ${
                       isActive ? 'bg-[#36499B] text-white' : 'text-[#777E90] border-[#E6E8EC]'
                     }`}
                   >
@@ -261,87 +268,151 @@ export default function CommunityMembersV2Frame() {
             </div>
           </div>
 
-          {/* Members Table */}
-          <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFF] border-b border-[#E6E8EC] text-[#777E90] font-medium">
-                    <th className="py-3 px-4">{isJa ? 'メンバー' : 'Member'}</th>
-                    <th className="py-3 px-3">{isJa ? 'ウォレット' : 'Wallet Address'}</th>
-                    <th className="py-3 px-3">{isJa ? 'ロール' : 'Role'}</th>
-                    <th className="py-3 px-3">{isJa ? '参加時期' : 'Joined'}</th>
-                    <th className="py-3 px-3">{isJa ? '活動ポイント' : 'Points'}</th>
-                    <th className="py-3 px-4 text-right">{isJa ? '権限操作' : 'Actions'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E6E8EC]">
-                  {filtered.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-8 text-center text-xs text-[#777E90]">
-                        {isJa ? '該当するメンバーはいません' : 'No members found matching the criteria.'}
-                      </td>
+          {/* Members Display: Mobile Card View vs Desktop Table */}
+          {isMobile ? (
+            <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs divide-y divide-[#E6E8EC]">
+              {filtered.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[#777E90]">
+                  {isJa ? '該当するメンバーはいません' : 'No members found matching the criteria.'}
+                </div>
+              ) : (
+                filtered.map((m) => (
+                  <div key={m.id} className="p-3.5 space-y-2.5 hover:bg-[#F8FAFF]/70 transition-colors">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0 shadow-2xs"
+                          style={{ backgroundColor: m.avatarColor }}
+                        >
+                          {m.name.slice(0, 2).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[#232323] block text-[13px] truncate">{m.name}</span>
+                          <span className="text-[11px] text-[#777E90] block truncate">{m.handle}</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                          m.role === 'Leader'
+                            ? 'bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/30'
+                            : m.role === 'Admin'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : m.role === 'VIP'
+                                ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {m.role}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="inline-flex items-center gap-1 font-mono text-[10px] text-[#777E90] bg-[#F8FAFF] px-2 py-0.5 rounded-md border border-[#E6E8EC]">
+                        <span>{m.wallet}</span>
+                        <CopyIcon className="w-3 h-3 cursor-pointer hover:text-[#36499B]" />
+                      </div>
+                      <div className="text-[11px] text-[#777E90]">
+                        <span className="font-semibold text-[#232323]">{m.points.toLocaleString()}</span> pts
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-[#E6E8EC]/60">
+                      <span className="text-[10px] text-[#777E90]">{isJa ? '参加' : 'Joined'}: {m.joinedDate}</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 px-2.5 text-[11px]"
+                        onClick={() => handleOpenAssign(m)}
+                      >
+                        {isJa ? 'ロール変更' : 'Assign Role'}
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="bg-white border border-[#E6E8EC] rounded-xl overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8FAFF] border-b border-[#E6E8EC] text-[#777E90] font-medium">
+                      <th className="py-3 px-4">{isJa ? 'メンバー' : 'Member'}</th>
+                      <th className="py-3 px-3">{isJa ? 'ウォレット' : 'Wallet Address'}</th>
+                      <th className="py-3 px-3">{isJa ? 'ロール' : 'Role'}</th>
+                      <th className="py-3 px-3">{isJa ? '参加時期' : 'Joined'}</th>
+                      <th className="py-3 px-3">{isJa ? '活動ポイント' : 'Points'}</th>
+                      <th className="py-3 px-4 text-right">{isJa ? '権限操作' : 'Actions'}</th>
                     </tr>
-                  ) : (
-                    filtered.map((m) => (
-                      <tr key={m.id} className="hover:bg-[#F8FAFF]/70 transition-colors">
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0 shadow-2xs"
-                              style={{ backgroundColor: m.avatarColor }}
-                            >
-                              {m.name.slice(0, 2).toUpperCase()}
-                            </span>
-                            <div>
-                              <span className="font-semibold text-[#232323] block text-[13px]">{m.name}</span>
-                              <span className="text-[11px] text-[#777E90]">{m.handle}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <div className="inline-flex items-center gap-1 font-mono text-[11px] text-[#777E90] bg-[#F8FAFF] px-2 py-0.5 rounded-md border border-[#E6E8EC]">
-                            <span>{m.wallet}</span>
-                            <CopyIcon className="w-3 h-3 cursor-pointer hover:text-[#36499B]" />
-                          </div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                              m.role === 'Leader'
-                                ? 'bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/30'
-                                : m.role === 'Admin'
-                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                  : m.role === 'VIP'
-                                    ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
-                            }`}
-                          >
-                            {m.role}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-[#777E90] font-medium">{m.joinedDate}</td>
-                        <td className="py-3 px-3">
-                          <span className="font-semibold text-[#232323]">{m.points.toLocaleString()}</span>
-                          <span className="text-[10px] text-[#777E90] ml-1">pts</span>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 px-2.5 text-[11px]"
-                            onClick={() => handleOpenAssign(m)}
-                          >
-                            {isJa ? 'ロール変更' : 'Assign Role'}
-                          </Button>
+                  </thead>
+                  <tbody className="divide-y divide-[#E6E8EC]">
+                    {filtered.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-xs text-[#777E90]">
+                          {isJa ? '該当するメンバーはいません' : 'No members found matching the criteria.'}
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      filtered.map((m) => (
+                        <tr key={m.id} className="hover:bg-[#F8FAFF]/70 transition-colors">
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs shrink-0 shadow-2xs"
+                                style={{ backgroundColor: m.avatarColor }}
+                              >
+                                {m.name.slice(0, 2).toUpperCase()}
+                              </span>
+                              <div>
+                                <span className="font-semibold text-[#232323] block text-[13px]">{m.name}</span>
+                                <span className="text-[11px] text-[#777E90]">{m.handle}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="inline-flex items-center gap-1 font-mono text-[11px] text-[#777E90] bg-[#F8FAFF] px-2 py-0.5 rounded-md border border-[#E6E8EC]">
+                              <span>{m.wallet}</span>
+                              <CopyIcon className="w-3 h-3 cursor-pointer hover:text-[#36499B]" />
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                                m.role === 'Leader'
+                                  ? 'bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/30'
+                                  : m.role === 'Admin'
+                                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                    : m.role === 'VIP'
+                                      ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                              }`}
+                            >
+                              {m.role}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-[#777E90] font-medium">{m.joinedDate}</td>
+                          <td className="py-3 px-3">
+                            <span className="font-semibold text-[#232323]">{m.points.toLocaleString()}</span>
+                            <span className="text-[10px] text-[#777E90] ml-1">pts</span>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 px-2.5 text-[11px]"
+                              onClick={() => handleOpenAssign(m)}
+                            >
+                              {isJa ? 'ロール変更' : 'Assign Role'}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Assign Role Modal */}

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-22T11:25:58.545Z",
+  "updatedAt": "2026-11-22T11:56:54.878Z",
   "flow": "redesign-page",
-  "intent": "UI mobile chưa ổn ",
+  "intent": "responsive mobile, tablet các UI này\n",
   "interactive": true,
   "viewports": [
     "mobile",
@@ -12,11 +12,43 @@
   "items": [
     {
       "kind": "frame",
-      "frameId": "rewards-hub",
-      "title": "Rewards Hub",
+      "frameId": "campaign-mgmt-v2",
+      "title": "Campaigns v2",
       "detail": "Base screen from Lab",
-      "id": "frame_mwrr3ish_q78me",
-      "createdAt": "2026-11-22T11:25:45.569Z"
+      "id": "frame_mwrs6zjn_12hmu",
+      "createdAt": "2026-11-22T11:56:26.867Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "community-crowdfunding-v2",
+      "title": "Crowdfunding v2",
+      "detail": "Base screen from Lab",
+      "id": "frame_mwrs72e7_opcd4",
+      "createdAt": "2026-11-22T11:56:30.559Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "community-members-v2",
+      "title": "Members v2",
+      "detail": "Base screen from Lab",
+      "id": "frame_mwrs75hp_rzhbj",
+      "createdAt": "2026-11-22T11:56:34.573Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "project-create-pass-v2",
+      "title": "Create Pass v2",
+      "detail": "Base screen from Lab",
+      "id": "frame_mwrs781y_tmx33",
+      "createdAt": "2026-11-22T11:56:37.894Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "project-pass-detail-v2",
+      "title": "Pass Detail v2",
+      "detail": "Base screen from Lab",
+      "id": "frame_mwrs79lr_7kjws",
+      "createdAt": "2026-11-22T11:56:39.903Z"
     }
   ]
 }

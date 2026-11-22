@@ -13,6 +13,7 @@ import {
   ArrowRightIcon
 } from '@scalably/ui'
 import { LabModal } from '../labPortal'
+import { useArtboardDevice } from '../useArtboardDevice'
 
 interface PassImage {
   id: string
@@ -46,6 +47,7 @@ const PASS_IMAGES: PassImage[] = [
 ]
 
 export default function ProjectPassDetailV2Frame() {
+  const { containerRef, isMobile, isTablet } = useArtboardDevice()
   const [lang, setLang] = useState<'en' | 'ja'>('en')
   const [activeImageId, setActiveImageId] = useState<string>('img-cover')
   const [modalOpen, setModalOpen] = useState(false)
@@ -145,22 +147,27 @@ export default function ProjectPassDetailV2Frame() {
   }[lang]
 
   return (
-    <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] p-4 sm:p-6 lg:p-8 font-sans">
-      <div className="max-w-[1240px] mx-auto space-y-6">
+    <div
+      ref={containerRef}
+      className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] ${
+        isMobile ? 'p-3' : isTablet ? 'p-4 sm:p-5' : 'p-4 sm:p-6 lg:p-8'
+      } font-sans`}
+    >
+      <div className="w-full max-w-[1240px] mx-auto space-y-4 sm:space-y-6">
         {/* Top Header & Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E6E8EC]">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[12px] text-[#777E90]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]">
+          <div className="space-y-1 min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-[11px] sm:text-[12px] text-[#777E90] truncate">
               <span>{t.breadcrumbs}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#232323]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg sm:text-2xl font-medium tracking-tight text-[#232323] truncate">
                 {t.title}
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/20">
+              <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/20">
                 {t.passBadge}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#E8F8EE] text-[#22BC4D] border border-[#22BC4D]/30">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-[#E8F8EE] text-[#22BC4D] border border-[#22BC4D]/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D]" />
                 {t.activeStatus}
               </span>
@@ -168,7 +175,7 @@ export default function ProjectPassDetailV2Frame() {
           </div>
 
           {/* Bilingual Toggle & Back button */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
             <div className="inline-flex items-center rounded-lg border border-[#E6E8EC] bg-white p-0.5">
               <Button
                 variant={lang === 'en' ? 'default' : 'secondary'}
@@ -201,28 +208,28 @@ export default function ProjectPassDetailV2Frame() {
             <Button
               variant="outline"
               size="sm"
-              className="text-[12px] border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B]"
+              className="text-[12px] border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B] h-8"
             >
               <ArrowLeftIcon className="w-3.5 h-3.5 mr-1" />
-              {t.back}
+              <span>{t.back}</span>
             </Button>
           </div>
         </div>
 
         {/* Main Redesigned Layout Grid (60% Media Gallery & Guidelines / 40% Specs & Metrics) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
           {/* Left Column: Visual Media Gallery & Benefits (7 Cols) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
             {/* Visual Media Gallery Card */}
-            <div className="bg-white rounded-xl border border-[#E6E8EC] p-5 shadow-xs space-y-4">
+            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-[15px] sm:text-base font-medium text-[#232323]">
+                  <h2 className="text-[14px] sm:text-base font-medium text-[#232323]">
                     {t.galleryTitle}
                   </h2>
-                  <p className="text-[12px] text-[#777E90] mt-0.5">{t.gallerySubtitle}</p>
+                  <p className="text-[11px] sm:text-[12px] text-[#777E90] mt-0.5">{t.gallerySubtitle}</p>
                 </div>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F2F6FC] text-[#36499B] border border-[#36499B]/15">
+                <span className="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F2F6FC] text-[#36499B] border border-[#36499B]/15 shrink-0">
                   {PASS_IMAGES.length} Assets
                 </span>
               </div>
@@ -235,19 +242,19 @@ export default function ProjectPassDetailV2Frame() {
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
                 />
                 {/* Floating pill badge */}
-                <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 flex items-center gap-1.5">
                   {activeImage.isCover ? (
-                    <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#36499B] text-white shadow-xs">
+                    <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-medium bg-[#36499B] text-white shadow-xs">
                       {t.coverBadge}
                     </span>
                   ) : (
-                    <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/60 text-white backdrop-blur-xs">
+                    <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-medium bg-black/60 text-white backdrop-blur-xs">
                       {t.cardBadge}
                     </span>
                   )}
                 </div>
 
-                <div className="absolute bottom-3 right-3">
+                <div className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -270,9 +277,9 @@ export default function ProjectPassDetailV2Frame() {
               </div>
 
               {/* Thumbnails Row */}
-              <div className="space-y-2">
-                <p className="text-[12px] font-medium text-[#777E90]">Other Pass Images ({PASS_IMAGES.length})</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <p className="text-[11px] sm:text-[12px] font-medium text-[#777E90]">Other Pass Images ({PASS_IMAGES.length})</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   {PASS_IMAGES.map((img) => {
                     const isSelected = img.id === activeImageId
                     return (
@@ -287,13 +294,13 @@ export default function ProjectPassDetailV2Frame() {
                             setActiveImageId(img.id)
                           }
                         }}
-                        className={`text-left p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2.5 ${
+                        className={`text-left p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2 ${
                           isSelected
                             ? 'border-[#36499B] bg-[#E1EAF8]/20 ring-1 ring-[#36499B]'
                             : 'border-[#E6E8EC] bg-white hover:border-[#36499B]/40 hover:bg-[#F8FAFF]'
                         }`}
                       >
-                        <div className="w-12 h-12 rounded-md overflow-hidden bg-slate-100 shrink-0 border border-[#E6E8EC]">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-md overflow-hidden bg-slate-100 shrink-0 border border-[#E6E8EC]">
                           <img
                             src={img.url}
                             alt=""
@@ -301,10 +308,10 @@ export default function ProjectPassDetailV2Frame() {
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[12px] font-medium text-[#232323] truncate">
+                          <p className="text-[11px] sm:text-[12px] font-medium text-[#232323] truncate">
                             {lang === 'ja' ? img.titleJa : img.titleEn}
                           </p>
-                          <p className="text-[11px] text-[#777E90]">
+                          <p className="text-[10px] text-[#777E90]">
                             {img.isCover ? t.coverBadge : t.cardBadge}
                           </p>
                         </div>
@@ -314,32 +321,32 @@ export default function ProjectPassDetailV2Frame() {
                 </div>
               </div>
 
-              <div className="pt-2 text-[11px] text-[#777E90] flex items-center gap-2 border-t border-[#E6E8EC]">
+              <div className="pt-2 text-[10px] sm:text-[11px] text-[#777E90] flex items-center gap-2 border-t border-[#E6E8EC]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#2772F0]" />
-                <span>{t.aspectRatio}</span>
+                <span className="truncate">{t.aspectRatio}</span>
               </div>
             </div>
 
             {/* Pass Guidelines & Benefits Section */}
-            <div className="bg-white rounded-xl border border-[#E6E8EC] p-5 shadow-xs space-y-3">
-              <h2 className="text-[15px] font-medium text-[#232323]">
+            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-2.5' : 'p-5 space-y-3'} shadow-xs`}>
+              <h2 className="text-[14px] sm:text-[15px] font-medium text-[#232323]">
                 {t.descriptionTitle}
               </h2>
-              <div className="space-y-2.5 text-[13px] text-[#232323] leading-relaxed">
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[11px] font-medium shrink-0 mt-0.5">
+              <div className="space-y-2 text-[12px] sm:text-[13px] text-[#232323] leading-relaxed">
+                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     1
                   </span>
                   <p>{t.guideline1}</p>
                 </div>
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[11px] font-medium shrink-0 mt-0.5">
+                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     2
                   </span>
                   <p>{t.guideline2}</p>
                 </div>
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[11px] font-medium shrink-0 mt-0.5">
+                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="w-5 h-5 rounded-full bg-[#E1EAF8] text-[#36499B] flex items-center justify-center text-[10px] sm:text-[11px] font-medium shrink-0 mt-0.5">
                     3
                   </span>
                   <p>{t.guideline3}</p>
@@ -349,56 +356,56 @@ export default function ProjectPassDetailV2Frame() {
           </div>
 
           {/* Right Column: Listing Details & Operations Dock (5 Cols) */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-4 sm:space-y-6">
             {/* Listing Details Specs Card */}
-            <div className="bg-white rounded-xl border border-[#E6E8EC] p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC]">
+            <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E8EC]">
                 <div>
-                  <h2 className="text-[15px] sm:text-base font-medium text-[#232323]">
+                  <h2 className="text-[14px] sm:text-base font-medium text-[#232323]">
                     {t.listingTitle}
                   </h2>
-                  <p className="text-[12px] text-[#777E90] mt-0.5">{t.listingSubtitle}</p>
+                  <p className="text-[11px] sm:text-[12px] text-[#777E90] mt-0.5">{t.listingSubtitle}</p>
                 </div>
                 <span className="w-2 h-2 rounded-full bg-[#22BC4D]" title="Status OK" />
               </div>
 
               {/* 2x2 Clean Parameters Grid */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="text-[11px] text-[#777E90] font-medium block">{t.priceLabel}</span>
-                  <span className="text-[14px] font-medium text-[#36499B] mt-0.5 block">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="text-[10px] sm:text-[11px] text-[#777E90] font-medium block">{t.priceLabel}</span>
+                  <span className="text-[13px] sm:text-[14px] font-medium text-[#36499B] mt-0.5 block truncate">
                     {t.priceValue}
                   </span>
                 </div>
-                <div className="p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="text-[11px] text-[#777E90] font-medium block">{t.taxLabel}</span>
-                  <span className="text-[14px] font-medium text-[#232323] mt-0.5 block">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="text-[10px] sm:text-[11px] text-[#777E90] font-medium block">{t.taxLabel}</span>
+                  <span className="text-[13px] sm:text-[14px] font-medium text-[#232323] mt-0.5 block truncate">
                     {t.taxValue}
                   </span>
                 </div>
-                <div className="p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="text-[11px] text-[#777E90] font-medium block">{t.supplyLabel}</span>
-                  <span className="text-[14px] font-medium text-[#232323] mt-0.5 block">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="text-[10px] sm:text-[11px] text-[#777E90] font-medium block">{t.supplyLabel}</span>
+                  <span className="text-[13px] sm:text-[14px] font-medium text-[#232323] mt-0.5 block truncate">
                     {t.supplyValue}
                   </span>
                 </div>
-                <div className="p-3 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
-                  <span className="text-[11px] text-[#777E90] font-medium block">{t.storeLabel}</span>
-                  <span className="text-[14px] font-medium text-[#22BC4D] mt-0.5 block">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC]">
+                  <span className="text-[10px] sm:text-[11px] text-[#777E90] font-medium block">{t.storeLabel}</span>
+                  <span className="text-[13px] sm:text-[14px] font-medium text-[#22BC4D] mt-0.5 block truncate">
                     {t.storeValue}
                   </span>
                 </div>
               </div>
 
               {/* Distribution & Activity Rows */}
-              <div className="space-y-2 pt-2">
-                <p className="text-[12px] font-medium text-[#777E90]">{t.metricsTitle}</p>
+              <div className="space-y-2 pt-1.5">
+                <p className="text-[11px] sm:text-[12px] font-medium text-[#777E90]">{t.metricsTitle}</p>
                 <div className="space-y-2">
                   {/* Row: Issued */}
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
+                  <div className="flex items-center justify-between p-2 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] text-[#232323] font-medium">{t.issuedLabel}</span>
-                      <span className="text-[12px] font-medium px-2 py-0.5 rounded-md bg-[#F2F6FC] text-[#36499B]">
+                      <span className="text-[12px] sm:text-[13px] text-[#232323] font-medium">{t.issuedLabel}</span>
+                      <span className="text-[11px] font-medium px-1.5 py-0.2 rounded-md bg-[#F2F6FC] text-[#36499B]">
                         0
                       </span>
                     </div>
@@ -406,17 +413,17 @@ export default function ProjectPassDetailV2Frame() {
                       variant="outline"
                       size="sm"
                       onClick={() => openHistoryModal(t.historyBtn)}
-                      className="text-[11px] h-7 px-2.5 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
+                      className="text-[11px] h-6 px-2 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
                     >
                       {t.historyBtn}
                     </Button>
                   </div>
 
                   {/* Row: Gifted */}
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
+                  <div className="flex items-center justify-between p-2 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] text-[#232323] font-medium">{t.giftedLabel}</span>
-                      <span className="text-[12px] font-medium px-2 py-0.5 rounded-md bg-[#F2F6FC] text-[#36499B]">
+                      <span className="text-[12px] sm:text-[13px] text-[#232323] font-medium">{t.giftedLabel}</span>
+                      <span className="text-[11px] font-medium px-1.5 py-0.2 rounded-md bg-[#F2F6FC] text-[#36499B]">
                         0
                       </span>
                     </div>
@@ -424,17 +431,17 @@ export default function ProjectPassDetailV2Frame() {
                       variant="outline"
                       size="sm"
                       onClick={() => openHistoryModal(t.giftHistoryBtn)}
-                      className="text-[11px] h-7 px-2.5 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
+                      className="text-[11px] h-6 px-2 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
                     >
                       {t.giftHistoryBtn}
                     </Button>
                   </div>
 
                   {/* Row: Linked Crowdfunding */}
-                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
+                  <div className="flex items-center justify-between p-2 rounded-lg border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] transition-colors">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] text-[#232323] font-medium">{t.crowdfundLabel}</span>
-                      <span className="text-[12px] font-medium px-2 py-0.5 rounded-md bg-[#F2F6FC] text-[#36499B]">
+                      <span className="text-[12px] sm:text-[13px] text-[#232323] font-medium">{t.crowdfundLabel}</span>
+                      <span className="text-[11px] font-medium px-1.5 py-0.2 rounded-md bg-[#F2F6FC] text-[#36499B]">
                         0
                       </span>
                     </div>
@@ -442,7 +449,7 @@ export default function ProjectPassDetailV2Frame() {
                       variant="outline"
                       size="sm"
                       onClick={() => openHistoryModal(t.detailsBtn)}
-                      className="text-[11px] h-7 px-2.5 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
+                      className="text-[11px] h-6 px-2 border-[#E6E8EC] text-[#36499B] hover:bg-[#E1EAF8]/50"
                     >
                       {t.detailsBtn}
                     </Button>
@@ -451,17 +458,17 @@ export default function ProjectPassDetailV2Frame() {
               </div>
 
               {/* Action Buttons Dock */}
-              <div className="pt-3 border-t border-[#E6E8EC] space-y-2">
+              <div className="pt-2.5 border-t border-[#E6E8EC] space-y-2">
                 <Button
                   variant="default"
-                  className="w-full justify-center bg-[#36499B] hover:bg-[#2E3E84] text-white text-[13px] font-medium h-9 rounded-lg"
+                  className="w-full justify-center bg-[#36499B] hover:bg-[#2E3E84] text-white text-[12px] sm:text-[13px] font-medium h-9 rounded-lg"
                   onClick={() => openHistoryModal(t.actionGift)}
                 >
                   {t.actionGift}
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-center border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B] text-[13px] font-medium h-9 rounded-lg"
+                  className="w-full justify-center border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B] text-[12px] sm:text-[13px] font-medium h-9 rounded-lg"
                   onClick={() => openHistoryModal(t.actionEdit)}
                 >
                   {t.actionEdit}
