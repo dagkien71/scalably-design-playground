@@ -44,7 +44,7 @@ export default function ProjectCreatePassV2Frame() {
       >
         <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-6">
           {/* Top Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]">
+          <div className={`flex ${isMobile ? 'flex-col items-stretch gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
@@ -132,12 +132,14 @@ export default function ProjectCreatePassV2Frame() {
           )}
 
           {/* 2-Column Studio Layout: Form on Left, Live Card on Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-            {/* Left Configuration Form (7 cols) */}
+          <div className={`grid ${isMobile ? 'grid-cols-1 gap-4' : 'grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6'} items-start`}>
+            {/* Left Configuration Form */}
             <div
-              className={`lg:col-span-7 bg-white border border-[#E6E8EC] rounded-xl sm:rounded-2xl ${
-                isMobile ? 'p-3.5 space-y-4' : 'p-5 sm:p-6 space-y-5'
-              } shadow-xs ${isMobile && mobileTab !== 'form' ? 'hidden' : 'block'}`}
+              className={`${
+                isMobile ? 'w-full p-3.5 space-y-4' : 'lg:col-span-7 p-5 sm:p-6 space-y-5'
+              } bg-white border border-[#E6E8EC] rounded-xl sm:rounded-2xl shadow-xs ${
+                isMobile && mobileTab !== 'form' ? 'hidden' : 'block'
+              }`}
             >
               <div className="flex items-center gap-2 pb-2.5 border-b border-[#E6E8EC]">
                 <DigitalCardIcon className="w-4 h-4 text-[#36499B]" />
@@ -164,14 +166,14 @@ export default function ProjectCreatePassV2Frame() {
                 <label className="block text-[11px] font-medium text-[#232323]">
                   {isJa ? '会員ランク・ティア' : 'Membership Tier'}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className={`grid ${isMobile ? 'grid-cols-3 gap-1.5' : 'grid-cols-3 gap-2'}`}>
                   {(['VIP', 'Gold', 'Standard'] as const).map((t) => (
                     <Button
                       key={t}
                       variant={tier === t ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setTier(t)}
-                      className={`h-8 text-xs font-semibold ${
+                      className={`h-8 !px-1.5 text-xs font-semibold truncate ${
                         tier === t
                           ? t === 'VIP'
                             ? 'bg-[#36499B] text-white'
@@ -188,7 +190,7 @@ export default function ProjectCreatePassV2Frame() {
               </div>
 
               {/* Supply Cap & Price Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-3 gap-3'}`}>
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-medium text-[#232323]">
                     {isJa ? '発行上限 (枚)' : 'Max Supply (Qty)'}
@@ -225,7 +227,7 @@ export default function ProjectCreatePassV2Frame() {
               </div>
 
               {/* Royalties & Transferability */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E6E8EC]">
+              <div className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-2 gap-3'} pt-2 border-t border-[#E6E8EC]`}>
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-medium text-[#232323]">
                     {isJa ? '二次流通ロイヤリティ (%)' : 'Secondary Royalty (%)'}
@@ -285,9 +287,11 @@ export default function ProjectCreatePassV2Frame() {
               </div>
             </div>
 
-            {/* Right Live Holographic Card Preview (5 cols) */}
+            {/* Right Live Holographic Card Preview */}
             <div
-              className={`lg:col-span-5 space-y-3 sm:space-y-4 ${
+              className={`${
+                isMobile ? 'w-full' : 'lg:col-span-5'
+              } space-y-3 sm:space-y-4 ${
                 isMobile && mobileTab !== 'preview' ? 'hidden' : 'block'
               }`}
             >

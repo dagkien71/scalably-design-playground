@@ -155,7 +155,7 @@ export default function ProjectPassDetailV2Frame() {
     >
       <div className="w-full max-w-[1240px] mx-auto space-y-4 sm:space-y-6">
         {/* Top Header & Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]">
+        <div className={`flex ${isMobile ? 'flex-col items-stretch gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4'} pb-3 sm:pb-4 border-b border-[#E6E8EC]`}>
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] sm:text-[12px] text-[#777E90] truncate">
               <span>{t.breadcrumbs}</span>
@@ -217,9 +217,9 @@ export default function ProjectPassDetailV2Frame() {
         </div>
 
         {/* Main Redesigned Layout Grid (60% Media Gallery & Guidelines / 40% Specs & Metrics) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-          {/* Left Column: Visual Media Gallery & Benefits (7 Cols) */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+        <div className={`grid ${isMobile ? 'grid-cols-1 gap-4' : 'grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6'} items-start`}>
+          {/* Left Column: Visual Media Gallery & Benefits */}
+          <div className={`${isMobile ? 'w-full' : 'lg:col-span-7'} space-y-4 sm:space-y-6`}>
             {/* Visual Media Gallery Card */}
             <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
               <div className="flex items-center justify-between">
@@ -355,8 +355,8 @@ export default function ProjectPassDetailV2Frame() {
             </div>
           </div>
 
-          {/* Right Column: Listing Details & Operations Dock (5 Cols) */}
-          <div className="lg:col-span-5 space-y-4 sm:space-y-6">
+          {/* Right Column: Listing Details & Operations Dock */}
+          <div className={`${isMobile ? 'w-full' : 'lg:col-span-5'} space-y-4 sm:space-y-6`}>
             {/* Listing Details Specs Card */}
             <div className={`bg-white rounded-xl border border-[#E6E8EC] ${isMobile ? 'p-3.5 space-y-3' : 'p-5 space-y-4'} shadow-xs`}>
               <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E8EC]">

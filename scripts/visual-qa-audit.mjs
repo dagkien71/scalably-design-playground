@@ -75,17 +75,53 @@ async function runVisualAudit() {
         }
 
         // Check artboard frames inside Studio
-        const artboards = document.querySelectorAll('[data-artboard-id], [class*="artboard"]')
+        const artboards = document.querySelectorAll('[data-board-artboard="1"], [data-artboard-id], [class*="artboard"]')
         artboards.forEach((artboard, index) => {
-          const id = artboard.getAttribute('data-artboard-id') || `artboard-${index}`
-          if (artboard.scrollWidth > artboard.clientWidth + 4) {
+          const id = artboard.getAttribute('data-frame-id') || artboard.getAttribute('data-artboard-id') || `artboard-${index}`
+          const designRoot = artboard.querySelector('.design-lab-root') || artboard
+          const rootRect = designRoot.getBoundingClientRect()
+
+          // Check container overflow
+          if (designRoot.scrollWidth > designRoot.clientWidth + 4) {
             issues.push({
               type: 'ARTBOARD_OVERFLOW',
               artboardId: id,
               severity: 'error',
-              message: `Artboard ${id} has horizontal overflow: scrollWidth (${artboard.scrollWidth}px) > clientWidth (${artboard.clientWidth}px)`
+              message: `Artboard ${id} has horizontal overflow: scrollWidth (${designRoot.scrollWidth}px) > clientWidth (${designRoot.clientWidth}px)`
             })
           }
+
+          // Check Content Outbox: element spilling out of artboard container boundary
+          const children = designRoot.querySelectorAll('*')
+          children.forEach((child) => {
+            const rect = child.getBoundingClientRect()
+            if (rect.width === 0 || rect.height === 0) return
+            const style = window.getComputedStyle(child)
+            const isScrollable = style.overflowX === 'auto' || style.overflowX === 'scroll'
+
+            if (!isScrollable && rect.right > rootRect.right + 2) {
+              const text = (child.textContent || '').trim().slice(0, 25)
+              issues.push({
+                type: 'CONTENT_OUTBOX',
+                artboardId: id,
+                severity: 'error',
+                message: `Element <${child.tagName.toLowerCase()}> ("${text}") spills outside artboard right edge by ${Math.round(rect.right - rootRect.right)}px (Content Outbox!)`
+              })
+            }
+
+            // Check Squished Text Layout
+            if (['p', 'span', 'h1', 'h2', 'h3'].includes(child.tagName.toLowerCase())) {
+              const text = (child.textContent || '').trim()
+              if (text.length > 25 && rect.width < 45 && !child.closest('button')) {
+                issues.push({
+                  type: 'SQUISHED_LAYOUT',
+                  artboardId: id,
+                  severity: 'error',
+                  message: `Text <${child.tagName.toLowerCase()}> ("${text.slice(0, 20)}...") is severely squished to width ${Math.round(rect.width)}px on mobile.`
+                })
+              }
+            }
+          })
         })
 
         // 2. Audit Accessibility (Touch targets & text size)
@@ -127,10 +163,9 @@ async function runVisualAudit() {
         return issues
       }, vp.isMobile)
 
-      // Take screenshot
+      // Take screenshot for visual inspection
       const shotPath = path.join(SCREENSHOTS_DIR, `qa_${vp.name.toLowerCase()}_${vp.width}.png`)
       await page.screenshot({ path: shotPath, fullPage: false })
-      console.log(`  📸 Đã chụp ảnh lưu tại: ${shotPath}`)
 
       if (layoutAudit.length > 0) {
         layoutAudit.forEach(issue => {
@@ -140,7 +175,12 @@ async function runVisualAudit() {
           if (issue.severity === 'error') results.passed = false
         })
       } else {
-        console.log(`  \x1b[32m✔ Không phát hiện lỗi tràn layout trên ${vp.name}!\x1b[0m`)
+        console.log(`  \x1b[32m✔ Không phát hiện lỗi tràn layout hay Content Outbox trên ${vp.name}!\x1b[0m`)
+      }
+
+      // Cleanup temporary screenshot immediately (Rule 13)
+      if (fs.existsSync(shotPath)) {
+        fs.unlinkSync(shotPath)
       }
     }
 

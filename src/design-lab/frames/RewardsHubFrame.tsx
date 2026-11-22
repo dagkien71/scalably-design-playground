@@ -163,45 +163,39 @@ export default function RewardsHubFrame() {
       style={{ boxSizing: 'border-box' }}
     >
       {/* Top Header */}
-      <header className="border-b border-[#E6E8EC] bg-white sticky top-0 z-10">
+      <header className="border-b border-[#E6E8EC] bg-white sticky top-0 z-10 shadow-2xs">
         <div className={`mx-auto w-full ${isMobile ? 'px-3 py-2.5' : isTablet ? 'px-5 py-3.5' : 'px-8 py-4 max-w-7xl'}`}>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
-                <WalletIcon className="w-5 h-5 text-white" />
+          <div className={`flex ${isMobile ? 'flex-col gap-2.5' : 'flex-row items-center justify-between gap-3'}`}>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
+                <WalletIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-[16px] sm:text-[18px] font-semibold text-[#232323] leading-tight m-0">
+                  <h1 className="text-[15px] sm:text-[18px] font-semibold text-[#232323] leading-tight m-0 truncate">
                     リワード＆紹介センター
                   </h1>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B] whitespace-nowrap">
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B] whitespace-nowrap">
                     Tier 3 Gold
                   </span>
                 </div>
-                {!isMobile && (
-                  <p className="text-[12px] font-normal text-[#777E90] m-0 mt-0.5">
-                    招待した友達のアクティビティに応じてリワードを獲得できます
-                  </p>
-                )}
+                <p className="text-[11px] sm:text-[12px] font-normal text-[#777E90] m-0 mt-0.5 line-clamp-1">
+                  招待した友達のアクティビティに応じてリワードを獲得できます
+                </p>
               </div>
             </div>
 
             <Button
               variant="default"
-              size={isMobile ? 'sm' : 'md'}
+              size="sm"
               onClick={() => handleClaim(rewardsList[0])}
-              className="bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs flex-shrink-0 h-8.5 px-3.5"
+              className={`bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs h-8 ${
+                isMobile ? 'w-full justify-center' : 'px-3.5 flex-shrink-0'
+              }`}
             >
               今すぐリワード受取
             </Button>
           </div>
-
-          {isMobile && (
-            <p className="text-[11px] font-normal text-[#777E90] m-0 mt-1.5 leading-snug">
-              招待した友達のアクティビティに応じてリワードを獲得できます
-            </p>
-          )}
         </div>
       </header>
 

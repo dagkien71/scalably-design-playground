@@ -206,10 +206,10 @@ export default function CommunityCrowdfundingV2Frame() {
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] sm:text-[11px] text-[#777E90] flex-wrap gap-1">
-                  <span>{isJa ? '¥5M: 会場契約' : '¥5M: Venue'}</span>
-                  <span>{isJa ? '¥10M: 放送機材' : '¥10M: Broadcast'}</span>
-                  <span className="font-semibold text-[#36499B]">{isJa ? '¥15M: 海外招待' : '¥15M: Invites'}</span>
+                <div className={`flex justify-between items-center text-[10px] sm:text-[11px] text-[#777E90] ${isMobile ? 'pt-0.5' : ''}`}>
+                  <span className="truncate">{isJa ? '¥5M: 会場' : '¥5M: Venue'}</span>
+                  <span className="truncate text-center">{isJa ? '¥10M: 機材' : '¥10M: Broadcast'}</span>
+                  <span className="font-semibold text-[#36499B] truncate text-right">{isJa ? '¥15M: 招待' : '¥15M: Invites'}</span>
                 </div>
               </div>
             </div>

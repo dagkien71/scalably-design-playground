@@ -13,6 +13,7 @@ if (!fs.existsSync(ARTIFACTS_SCREENSHOTS)) {
 
 const FRAMES = [
   { id: 'campaign-mgmt-v2', name: 'CampaignManagement' },
+  { id: 'rewards-hub', name: 'RewardsHub' },
   { id: 'community-crowdfunding-v2', name: 'CommunityCrowdfunding' },
   { id: 'community-members-v2', name: 'CommunityMembers' },
   { id: 'project-create-pass-v2', name: 'ProjectCreatePass' },

@@ -1,10 +1,17 @@
 {
-  "timestamp": "2026-11-22T11:30:50.404Z",
+  "timestamp": "2026-11-22T12:42:26.896Z",
   "viewportsTested": [
     "Mobile",
     "Desktop"
   ],
   "issues": [
+    {
+      "viewport": "Mobile",
+      "type": "CONTENT_OUTBOX",
+      "artboardId": "claim-pass-reward",
+      "severity": "error",
+      "message": "Element <span> (\"デザイン案 3: チケット引換券型＆アクションバー\") spills outside artboard right edge by 37px (Content Outbox!)"
+    },
     {
       "viewport": "Mobile",
       "type": "TOUCH_TARGET_TOO_SMALL",
@@ -26,7 +33,7 @@
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "Brief1",
+      "text": "Brief5",
       "message": "Clickable element touch target too small (83x25px). Minimum recommended is 32px."
     },
     {
@@ -106,8 +113,8 @@
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "DMDaiki Morgan",
-      "message": "Clickable element touch target too small (124x25px). Minimum recommended is 32px."
+      "text": "ARAria Rivera",
+      "message": "Clickable element touch target too small (111x25px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2275,15 +2282,15 @@
       "severity": "warn",
       "element": "button",
       "text": "エクスポート",
-      "message": "Clickable element touch target too small (61x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (18x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "新規キャンペーン",
-      "message": "Clickable element touch target too small (74x14px). Minimum recommended is 32px."
+      "text": "新規作成",
+      "message": "Clickable element touch target too small (47x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2474,8 +2481,8 @@
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "リワード受取",
-      "message": "Clickable element touch target too small (52x14px). Minimum recommended is 32px."
+      "text": "今すぐリワード受取",
+      "message": "Clickable element touch target too small (72x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2483,7 +2490,7 @@
       "severity": "warn",
       "element": "button",
       "text": "リンクをコピー",
-      "message": "Clickable element touch target too small (66x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (170x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2491,7 +2498,7 @@
       "severity": "warn",
       "element": "button",
       "text": "X",
-      "message": "Clickable element touch target too small (531x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (41x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2499,7 +2506,7 @@
       "severity": "warn",
       "element": "button",
       "text": "TG",
-      "message": "Clickable element touch target too small (531x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (41x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2507,7 +2514,7 @@
       "severity": "warn",
       "element": "button",
       "text": "Discord",
-      "message": "Clickable element touch target too small (531x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (41x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2515,23 +2522,23 @@
       "severity": "warn",
       "element": "button",
       "text": "LINE",
-      "message": "Clickable element touch target too small (531x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (41x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "利用可能なリワード (3)",
-      "message": "Clickable element touch target too small (75x14px). Minimum recommended is 32px."
+      "text": "リワード一覧 (3)",
+      "message": "Clickable element touch target too small (89x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "紹介履歴 (4名)",
-      "message": "Clickable element touch target too small (52x14px). Minimum recommended is 32px."
+      "text": "紹介履歴 (4)",
+      "message": "Clickable element touch target too small (89x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2595,7 +2602,7 @@
       "severity": "warn",
       "element": "button",
       "text": "¥5,000 で支援する",
-      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (433x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2603,7 +2610,7 @@
       "severity": "warn",
       "element": "button",
       "text": "¥25,000 で支援する",
-      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (433x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2611,7 +2618,7 @@
       "severity": "warn",
       "element": "button",
       "text": "¥100,000 で支援する",
-      "message": "Clickable element touch target too small (430x14px). Minimum recommended is 32px."
+      "message": "Clickable element touch target too small (433x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -2778,16 +2785,16 @@
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "下書き保存",
-      "message": "Clickable element touch target too small (46x14px). Minimum recommended is 32px."
+      "text": "下書き",
+      "message": "Clickable element touch target too small (32x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
-      "text": "パスを発行・デプロイ",
-      "message": "Clickable element touch target too small (88x14px). Minimum recommended is 32px."
+      "text": "デプロイ",
+      "message": "Clickable element touch target too small (47x14px). Minimum recommended is 32px."
     },
     {
       "viewport": "Mobile",
@@ -3986,6 +3993,14 @@
       "type": "TOUCH_TARGET_TOO_SMALL",
       "severity": "warn",
       "element": "button",
+      "text": "Reset",
+      "message": "Clickable element touch target too small (40x20px). Minimum recommended is 32px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "TOUCH_TARGET_TOO_SMALL",
+      "severity": "warn",
+      "element": "button",
       "text": "Compact740",
       "message": "Clickable element touch target too small (125x25px). Minimum recommended is 32px."
     },
@@ -4042,7 +4057,7 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "MD",
+      "text": "Y2",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4050,7 +4065,7 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "Y2",
+      "text": "MD",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4122,6 +4137,102 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Mobile",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
       "text": "2件",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
@@ -4138,7 +4249,7 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "報酬額",
+      "text": "H: 844px",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4146,7 +4257,7 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "報酬額",
+      "text": "SCALABLY PASSPORT",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4154,40 +4265,32 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "報酬額",
+      "text": "TOKEN SPECIFICATION · GENESIS",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
       "viewport": "Mobile",
       "type": "MICRO_TEXT",
       "severity": "warn",
-      "fontSize": "9px",
-      "text": "H: 960px",
-      "message": "Text font size is too small (9px). Minimum recommended is 11px."
-    },
-    {
-      "viewport": "Mobile",
-      "type": "MICRO_TEXT",
-      "severity": "warn",
-      "fontSize": "9px",
+      "fontSize": "8px",
       "text": "MAX SUPPLY",
-      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+      "message": "Text font size is too small (8px). Minimum recommended is 11px."
     },
     {
       "viewport": "Mobile",
       "type": "MICRO_TEXT",
       "severity": "warn",
-      "fontSize": "9px",
+      "fontSize": "8px",
       "text": "ROYALTY",
-      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+      "message": "Text font size is too small (8px). Minimum recommended is 11px."
     },
     {
       "viewport": "Mobile",
       "type": "MICRO_TEXT",
       "severity": "warn",
-      "fontSize": "9px",
+      "fontSize": "8px",
       "text": "STATUS",
-      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+      "message": "Text font size is too small (8px). Minimum recommended is 11px."
     },
     {
       "viewport": "Mobile",
@@ -4223,11 +4326,38 @@
     },
     {
       "viewport": "Desktop",
-      "type": "MICRO_TEXT",
-      "severity": "warn",
-      "fontSize": "9px",
-      "text": "MD",
-      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+      "type": "ARTBOARD_OVERFLOW",
+      "artboardId": "campaign-mgmt-v2",
+      "severity": "error",
+      "message": "Artboard campaign-mgmt-v2 has horizontal overflow: scrollWidth (397px) > clientWidth (358px)"
+    },
+    {
+      "viewport": "Desktop",
+      "type": "CONTENT_OUTBOX",
+      "artboardId": "campaign-mgmt-v2",
+      "severity": "error",
+      "message": "Element <button> (\"新規作成\") spills outside artboard right edge by 19px (Content Outbox!)"
+    },
+    {
+      "viewport": "Desktop",
+      "type": "CONTENT_OUTBOX",
+      "artboardId": "campaign-mgmt-v2",
+      "severity": "error",
+      "message": "Element <span> (\"新規作成\") spills outside artboard right edge by 13px (Content Outbox!)"
+    },
+    {
+      "viewport": "Desktop",
+      "type": "CONTENT_OUTBOX",
+      "artboardId": "claim-pass-minimal",
+      "severity": "error",
+      "message": "Element <span> (\"デザイン案 2: 横型スプリット＆オンチェーン検証\") spills outside artboard right edge by 2px (Content Outbox!)"
+    },
+    {
+      "viewport": "Desktop",
+      "type": "CONTENT_OUTBOX",
+      "artboardId": "claim-pass-reward",
+      "severity": "error",
+      "message": "Element <span> (\"デザイン案 3: チケット引換券型＆アクションバー\") spills outside artboard right edge by 41px (Content Outbox!)"
     },
     {
       "viewport": "Desktop",
@@ -4235,6 +4365,14 @@
       "severity": "warn",
       "fontSize": "9px",
       "text": "Y2",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "MD",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4306,6 +4444,102 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "予算",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "リーチ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "エンゲージ",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
       "text": "2件",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
@@ -4322,7 +4556,23 @@
       "type": "MICRO_TEXT",
       "severity": "warn",
       "fontSize": "9px",
-      "text": "H: 960px",
+      "text": "H: 844px",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "SCALABLY PASSPORT",
+      "message": "Text font size is too small (9px). Minimum recommended is 11px."
+    },
+    {
+      "viewport": "Desktop",
+      "type": "MICRO_TEXT",
+      "severity": "warn",
+      "fontSize": "9px",
+      "text": "TOKEN SPECIFICATION · GENESIS",
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     },
     {
@@ -4382,5 +4632,5 @@
       "message": "Text font size is too small (9px). Minimum recommended is 11px."
     }
   ],
-  "passed": true
+  "passed": false
 }

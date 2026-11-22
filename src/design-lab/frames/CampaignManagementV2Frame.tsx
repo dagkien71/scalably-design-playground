@@ -148,10 +148,14 @@ export default function CampaignManagementV2Frame() {
       >
         {/* Top Header Bar */}
         <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#E6E8EC]">
+          <div
+            className={`flex ${
+              isMobile ? 'flex-col items-stretch gap-3' : 'flex-row items-center justify-between gap-4'
+            } pb-3.5 border-b border-[#E6E8EC]`}
+          >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full">
                   {isJa ? 'マーケティング管理' : 'Campaign Operations'}
                 </span>
                 <span className="text-xs text-[#777E90]">/ Scalably Workspace</span>
@@ -197,17 +201,17 @@ export default function CampaignManagementV2Frame() {
                 </div>
               ) : (
                 <div
-                  className="flex items-center gap-2 group cursor-pointer inline-flex"
+                  className="flex items-center gap-2 group cursor-pointer inline-flex max-w-full"
                   onClick={() => {
                     setTempTitle(activeTitle)
                     setIsEditingTitle(true)
                   }}
                   title={isJa ? 'クリックしてタイトルを編集' : 'Click to edit title'}
                 >
-                  <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#232323] group-hover:text-[#36499B] transition-colors truncate">
+                  <h1 className="text-base sm:text-xl font-semibold tracking-tight text-[#232323] group-hover:text-[#36499B] transition-colors truncate">
                     {activeTitle}
                   </h1>
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[#777E90] group-hover:text-[#36499B] p-1">
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[#777E90] group-hover:text-[#36499B] p-1 shrink-0">
                     <EditIcon className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -219,9 +223,13 @@ export default function CampaignManagementV2Frame() {
               </p>
             </div>
 
-            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
+            <div
+              className={`flex items-center gap-2 ${
+                isMobile ? 'w-full justify-between pt-2 border-t border-[#E6E8EC]/70' : 'shrink-0'
+              }`}
+            >
               {/* Bilingual switcher */}
-              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
+              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5 shrink-0">
                 <Button
                   variant={!isJa ? 'default' : 'outline'}
                   size="sm"
@@ -242,25 +250,27 @@ export default function CampaignManagementV2Frame() {
                 </Button>
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs flex items-center gap-1.5"
-                onClick={() => window.alert(isJa ? 'CSVエクスポート完了' : 'CSV exported')}
-              >
-                <DownloadIcon className="w-3.5 h-3.5" />
-                <span className={isMobile ? 'hidden sm:inline' : ''}>{isJa ? 'エクスポート' : 'Export CSV'}</span>
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs flex items-center gap-1 px-2.5"
+                  onClick={() => window.alert(isJa ? 'CSVエクスポート完了' : 'CSV exported')}
+                >
+                  <DownloadIcon className="w-3.5 h-3.5" />
+                  <span className={isMobile ? 'hidden' : 'inline'}>{isJa ? 'エクスポート' : 'Export CSV'}</span>
+                </Button>
 
-              <Button
-                variant="default"
-                size="sm"
-                className="h-8 text-xs flex items-center gap-1.5 bg-[#36499B] hover:bg-[#2E3E84] text-white"
-                onClick={() => setCreateModalOpen(true)}
-              >
-                <PlusIcon className="w-3.5 h-3.5" />
-                <span>{isJa ? '新規作成' : 'Create'}</span>
-              </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="h-7 text-xs flex items-center gap-1 px-3 bg-[#36499B] hover:bg-[#2E3E84] text-white shrink-0"
+                  onClick={() => setCreateModalOpen(true)}
+                >
+                  <PlusIcon className="w-3.5 h-3.5" />
+                  <span>{isJa ? '新規作成' : 'Create'}</span>
+                </Button>
+              </div>
             </div>
           </div>
 
