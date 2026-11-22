@@ -172,6 +172,58 @@ All Lab designs must strictly conform to Scalably's visual system:
    - NO marketing landing heroes on product/settings/admin screens.
    - NO decorative emoji or floating sticker badges.
 
+## Design Consistency Standards (Quy tắc Tính Đồng Nhất Toàn Diện trong Thiết Kế)
+
+Là một Senior Mobile/Product Designer, **Tính đồng nhất (Consistency - Heuristic #4 của Jakob Nielsen)** là linh hồn quyết định ứng dụng có đạt đẳng cấp chuyên nghiệp hay chỉ là tập hợp chắp vá của các màn hình rời rạc. Khi đặt 5–10 màn hình cạnh nhau trên Canvas, người dùng phải cảm nhận được **ngay lập tức đây là cùng MỘT sản phẩm**.
+
+Mọi thiết kế Lab bắt buộc phải tuân thủ 4 trụ cột đồng nhất sau:
+
+### 1. Visual Consistency (Đồng nhất Thị giác)
+- **Hệ thống Bo góc (Unified Radius)**:
+  - Nút bấm, Ô input, Badges, Search bar: Đồng nhất `rounded-md` hoặc `rounded-lg` (6px–8px).
+  - Thẻ Card, Panel, Modal Dialog: Đồng nhất `rounded-xl` (12px–16px).
+  - Tuyệt đối cấm tình trạng màn hình này nút bo vuông chét `rounded-xs`, màn kia lại bo tròn bong bóng `rounded-full` (trừ avatar tròn hoặc status dot).
+- **Hệ thống Typography Scale & Line-height**:
+  - Tiêu đề trang (H1): Đồng nhất `text-lg` đến `text-xl` (18px–20px), `font-medium` hoặc `font-semibold`.
+  - Tiêu đề Card / Section (H2): Đồng nhất `text-[14px]` đến `text-base` (15px–16px), `font-medium`.
+  - Body text & Form input: Đồng nhất `text-xs` đến `text-sm` (13px–14px), line-height 150%.
+  - Caption / Subtitle / Helper: Đồng nhất `text-[11px]` đến `text-xs` (11px–12px), màu `#777E90`.
+  - Tuyệt đối không để mỗi màn hình tự phát minh ra kích thước chữ riêng lẻ.
+- **Thang đo khoảng cách (8pt Spacing Grid)**:
+  - Luôn sử dụng bước nhảy không gian chuẩn: 4px (`gap-1`), 8px (`gap-2`), 12px (`gap-3` / `p-3`), 16px (`gap-4` / `p-4`), 24px (`gap-6`).
+
+### 2. Structural & Layout Consistency (Đồng nhất Cấu trúc & Bố cục)
+- **Cấu trúc Header Trang chuẩn mực (Standard Page Header Blueprint)**:
+  - Mọi màn hình chính đều phải có cấu trúc Header 4 tầng đồng nhất:
+    1. *Tag phân hệ / Breadcrumbs*: `[CATEGORY BADGE]` in hoa + `/ Section Name` màu `#777E90`.
+    2. *Tiêu đề H1*: Tên màn hình rõ ràng kèm Status Badge (nếu có).
+    3. *Mô tả phụ (Subtitle)*: 1-2 dòng tóm tắt mục đích trang (`line-clamp-2`, text `#777E90`).
+    4. *Cụm công cụ (Action Cluster)*: Luôn nằm bên phải (Desktop) hoặc xếp ngang full-width (Mobile), gồm: Cụm Toggle Song ngữ `EN | 日本語` -> Nút Secondary/Export -> Nút Primary Action.
+- **Cấu trúc Dải Thống kê (Unified Metric / Stats Bar)**:
+  - Khi hiển thị chỉ số, luôn tuân thủ phân cấp: Nhãn nhỏ phía trên (`text-[10px]–text-[11px]` font-medium `#777E90`) -> Con số lớn trung tâm (`text-lg`–`text-2xl` font-semibold/bold) -> Dấu hiệu xu hướng/delta ở chân (`text-[10px]` xanh/đỏ/thứ cấp).
+- **Quy chuẩn chuyển đổi Bảng biểu sang Mobile Card**:
+  - Khi xem trên Desktop: Dạng bảng `<table>` với header phẳng `#F8FAFF`.
+  - Khi chuyển sang Mobile: 100% đồng nhất chuyển sang dạng danh sách phẳng kẻ vạch (`divide-y divide-[#E6E8EC]`) bên trong khung bo góc, tuyệt đối không màn thì làm thẻ rời lơ lửng, màn thì làm cuộn ngang gây rách trang.
+
+### 3. Functional & Interaction Consistency (Đồng nhất Hành vi & Tương tác)
+- **Hệ thống phân cấp nút bấm (Action Hierarchy)**:
+  - *Primary Button* (`#36499B` solid): Mỗi màn hình/khung nhìn CHỈ CÓ TỐI ĐA 1 nút hành động chính (Deploy, Create, Back Tier, Claim).
+  - *Secondary / Outline Button*: Dùng cho hành động bổ trợ (Export CSV, Draft, Edit, Filter, Back).
+  - *Destructive Button* (`#EA3540`): Dùng riêng cho hành động huỷ, xoá, từ chối quyền.
+- **Vị trí Controls có tính phản xạ (Predictable Control Placements)**:
+  - Nút quay lại (`← Back`): Luôn nằm ở đầu trang hoặc góc trái thanh điều hướng.
+  - Nút đóng Dialog (`CloseIcon`): Luôn nằm góc trên cùng bên phải của modal.
+  - Vùng chạm ngón cái trên Mobile (Thumb Zone): Các nút CTA dài hoặc hành động quan trọng phải trải full-width hoặc đặt ở Action Dock chân màn hình để dễ chạm một tay.
+
+### 4. Cognitive & Semantic Consistency (Đồng nhất Nhận thức & Ngữ nghĩa)
+- **Tính nhất quán của Biểu tượng (Semantic Icons)**:
+  - Cùng một icon phải mang cùng một ý nghĩa trên toàn hệ thống: `CopyIcon` luôn là chép mã/ví, `WalletIcon` luôn là tài chính/ví Web3, `CheckIcon` màu xanh `#22BC4D` luôn là trạng thái hoàn thành/bảo đảm.
+- **Phong thái Song ngữ (Bilingual Tone & Voice)**:
+  - Tiếng Anh: Dùng Title Case ngắn gọn, dứt khoát cho CTA (`Create Pass`, `Export CSV`, `Assign Role`).
+  - Tiếng Nhật: Tự nhiên, chuẩn mực UI của Nhật, tránh dịch máy thô cứng (`デプロイ`, `エクスポート`, `下書き`, `ロール変更`).
+
+---
+
 ## Product UI parity (critical)
 
 Scalably features are **already complete**. Redesign / reskin changes **presentation**, not product scope.
