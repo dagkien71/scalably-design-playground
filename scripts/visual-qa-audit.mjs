@@ -53,13 +53,11 @@ async function runVisualAudit() {
       console.log(`\x1b[34m▶ Đang kiểm thử Viewport: ${vp.name} (${vp.width}x${vp.height})\x1b[0m`)
       await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 2 })
 
-      await page.goto('http://localhost:5173/#lab/campaign-mgmt-mobile', {
-        waitUntil: 'networkidle2',
-        timeout: 30000
+      await page.goto('http://localhost:5173/#lab/rewards-hub', {
+        waitUntil: 'domcontentloaded',
+        timeout: 15000
       })
-
-      // Allow animations and render to stabilize
-      await new Promise(r => setTimeout(r, 1200))
+      await new Promise(r => setTimeout(r, 1500))
 
       // 1. Audit Horizontal Overflow & Layout
       const layoutAudit = await page.evaluate((isMobile) => {

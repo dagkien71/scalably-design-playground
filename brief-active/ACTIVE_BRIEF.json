@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-21T02:59:46.407Z",
-  "flow": "new-screen",
-  "intent": "thiết kế lại mobile cho UI này",
+  "updatedAt": "2026-11-22T11:25:58.545Z",
+  "flow": "redesign-page",
+  "intent": "UI mobile chưa ổn ",
   "interactive": true,
   "viewports": [
     "mobile",
@@ -12,11 +12,11 @@
   "items": [
     {
       "kind": "frame",
-      "frameId": "campaign-mgmt-v2",
-      "title": "Campaigns v2",
+      "frameId": "rewards-hub",
+      "title": "Rewards Hub",
       "detail": "Base screen from Lab",
-      "id": "frame_mwptki29_iqfai",
-      "createdAt": "2026-11-21T02:59:24.657Z"
+      "id": "frame_mwrr3ish_q78me",
+      "createdAt": "2026-11-22T11:25:45.569Z"
     }
   ]
 }

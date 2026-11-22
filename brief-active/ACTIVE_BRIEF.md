@@ -1,17 +1,17 @@
 # Design Brief
 
 ## Intent
-thiết kế lại mobile cho UI này
+UI mobile chưa ổn
 
 ## Flow
-new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Base is optional (pattern only). If Intent lists N screens/steps, create N Lab frames with shared visual language — do not require Reference clones that do not exist yet.
+redesign-page: Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.
 
 ## Options
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
 - viewports: **mobile** (~390), **tablet** (~768) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
 ## Base
-- lab `campaign-mgmt-v2` · Campaigns v2
+- lab `rewards-hub` · Rewards Hub
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
 - **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.
@@ -26,14 +26,14 @@ new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Bas
 - Prefer listed `@scalably/ui` when Items name them.
 - Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.
 - No Reference base → new Lab frame; still anchor to related Scalably UI patterns.
-- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).
+- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
 - Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
 - Viewports mobile + tablet: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-3 to px-4, card p-3 to p-3.5) to avoid squishing content.
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
 ## Done
-- Lab frame(s) for Screens / Intent; UI matches Intent + Base; shared visual language across the flow.
+- UI visible in Lab; matches Intent + Base; patterns anchored to Scalably UI.
 - Checked at listed viewports (mobile, tablet), not desktop-only.
 - Key controls demoable in Lab (not static-only chrome).
 - Do not clear Brief unless asked.
