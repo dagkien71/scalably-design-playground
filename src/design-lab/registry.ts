@@ -563,7 +563,7 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
   )
   const suppressReveal =
     !opts?.includeRevealTargets && revealingInto.size > 0
-      ? (id: string) => revealingInto.has(id)
+      ? (id: string) => revealingInto.has(id) && !redesignTargets.has(id)
       : () => false
 
   const staticVisible = LAB_FRAMES.filter(
@@ -620,10 +620,19 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
 export function getLabFrame(id: string | null | undefined): LabFrame {
   // Resolve reveal targets even while hidden from the board list
   const all = getAllLabFrames({ includeRevealTargets: true })
-  return all.find((f) => f.id === id) || getAllLabFrames()[0] || LAB_FRAMES[0]
+  return (
+    all.find((f) => f.id === id) ||
+    LAB_FRAMES.find((f) => f.id === id) ||
+    all[0] ||
+    LAB_FRAMES[0]
+  )
 }
 
 export function isLabFrameId(id: string | null | undefined): boolean {
   if (!id) return false
-  return getAllLabFrames().some((f) => f.id === id)
+  return (
+    getAllLabFrames({ includeRevealTargets: true }).some((f) => f.id === id) ||
+    LAB_FRAMES.some((f) => f.id === id) ||
+    loadGeneratingSessions().some((s) => s.id === id || s.revealFrameId === id)
+  )
 }

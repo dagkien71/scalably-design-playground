@@ -532,8 +532,18 @@ export function App() {
 
   const goLabFrame = (id: string) => {
     // Prefer visible frames only — deleted/hidden ids fall back to first board frame
-    const visible = getAllLabFrames()
-    const nextId = visible.some((f) => f.id === id) ? id : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+    const visible = getAllLabFrames({ includeRevealTargets: true })
+    const sessions = loadGeneratingSessions()
+    const activeGen = sessions.find((s) => s.id === id)
+    const resolvedId = activeGen?.revealFrameId || id
+
+    const isKnown =
+      visible.some((f) => f.id === resolvedId) ||
+      LAB_FRAMES.some((f) => f.id === resolvedId) ||
+      sessions.some((s) => s.id === resolvedId) ||
+      isForkId(resolvedId)
+
+    const nextId = isKnown ? resolvedId : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
     setLabFrameId(nextId)
     setStudioMode('lab')
     const next = `#lab/${nextId}`
@@ -781,7 +791,7 @@ export function App() {
 
         const revealed = beginGeneratingRevealPack(packIds)
         bumpForks((n) => n + 1)
-        if (revealed[0]?.id) goLabFrame(revealed[0].id)
+        goLabFrame(readyFrameId)
         const readyConnectors = status.connectors
 
         if (revealTimer != null) window.clearTimeout(revealTimer)

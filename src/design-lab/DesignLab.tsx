@@ -16,6 +16,7 @@ import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
 import { setFrameDimensions } from './frameMeta'
+import { loadGeneratingSessions } from './generating'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
 import { useBrief } from '../brief'
@@ -66,7 +67,22 @@ function DesignLabInner({
     if (!labFrames.length || !frameId) return
     if (labFrames.some((f) => f.id === frameId)) return
     if (LAB_FRAMES.some((f) => f.id === frameId)) return
+
+    // If frameId is a generating session, check if it revealed into a target frame
+    const sessions = loadGeneratingSessions()
+    const gen = sessions.find((s) => s.id === frameId)
+    if (gen?.revealFrameId) {
+      onSelectFrame(gen.revealFrameId)
+      return
+    }
+
     const timer = setTimeout(() => {
+      const currentSessions = loadGeneratingSessions()
+      const currentGen = currentSessions.find((s) => s.id === frameId)
+      if (currentGen?.revealFrameId) {
+        onSelectFrame(currentGen.revealFrameId)
+        return
+      }
       if (!labFrames.some((f) => f.id === frameId) && !LAB_FRAMES.some((f) => f.id === frameId)) {
         onSelectFrame(labFrames[0].id)
       }
