@@ -6,10 +6,9 @@ import { fileURLToPath } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const ARTIFACTS_SCREENSHOTS = '/Users/dagkien/.gemini/antigravity/brain/c5c55b4e-8ddf-42da-a042-871c63620b5b/screenshots'
-const REPORT_SCREENSHOTS = path.resolve(__dirname, '../reports/screenshots')
 
-for (const dir of [ARTIFACTS_SCREENSHOTS, REPORT_SCREENSHOTS]) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+if (!fs.existsSync(ARTIFACTS_SCREENSHOTS)) {
+  fs.mkdirSync(ARTIFACTS_SCREENSHOTS, { recursive: true })
 }
 
 const FRAMES = [
@@ -52,10 +51,8 @@ async function run() {
 
       const filename = `${frame.id}_${vp.name}.png`
       const artPath = path.join(ARTIFACTS_SCREENSHOTS, filename)
-      const repPath = path.join(REPORT_SCREENSHOTS, filename)
 
       await page.screenshot({ path: artPath, fullPage: false })
-      fs.copyFileSync(artPath, repPath)
 
       console.log(`✅ [${frame.id}] ${vp.name.toUpperCase()} (${vp.width}px): scrollWidth=${overflow.scrollWidth}, clientWidth=${overflow.clientWidth}, overflow=${overflow.hasOverflow ? 'FAIL ❌' : 'PASS ✔'}`)
     }

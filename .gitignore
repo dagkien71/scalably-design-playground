@@ -31,6 +31,12 @@ brief-active/PROMPT_LATEST.json
 brief-active/LAB_STATUS.json
 brief-active/AI_DISPATCH_ACK.json
 
+# QA Test artifacts & temporary media
+reports/screenshots/
+reports/videos/
+*.mp4
+*.gif
+
 # OS
 Thumbs.db
 Desktop.ini
