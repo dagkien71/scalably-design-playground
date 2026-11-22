@@ -165,22 +165,22 @@ export default function RewardsHubFrame() {
       {/* Top Header */}
       <header className="border-b border-[#E6E8EC] bg-white sticky top-0 z-10">
         <div className={`mx-auto w-full ${isMobile ? 'px-3 py-2.5' : isTablet ? 'px-5 py-3.5' : 'px-8 py-4 max-w-7xl'}`}>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
-                <WalletIcon className="w-4.5 h-4.5 text-white" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-md bg-[#36499B] text-white flex-shrink-0 flex items-center justify-center font-medium text-sm shadow-xs">
+                <WalletIcon className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h1 className="text-[15px] sm:text-[17px] font-semibold text-[#232323] leading-tight m-0 truncate">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-[16px] sm:text-[18px] font-semibold text-[#232323] leading-tight m-0">
                     リワード＆紹介センター
                   </h1>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B] whitespace-nowrap">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B] whitespace-nowrap">
                     Tier 3 Gold
                   </span>
                 </div>
                 {!isMobile && (
-                  <p className="text-[12px] font-normal text-[#777E90] m-0 mt-0.5 truncate">
+                  <p className="text-[12px] font-normal text-[#777E90] m-0 mt-0.5">
                     招待した友達のアクティビティに応じてリワードを獲得できます
                   </p>
                 )}
@@ -189,11 +189,11 @@ export default function RewardsHubFrame() {
 
             <Button
               variant="default"
-              size="sm"
+              size={isMobile ? 'sm' : 'md'}
               onClick={() => handleClaim(rewardsList[0])}
-              className="bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs flex-shrink-0 h-8 px-3"
+              className="bg-[#36499B] text-white font-medium hover:bg-[#2E3E84] rounded-md transition-colors text-xs flex-shrink-0 h-8.5 px-3.5"
             >
-              リワード受取
+              今すぐリワード受取
             </Button>
           </div>
 
@@ -208,158 +208,302 @@ export default function RewardsHubFrame() {
       {/* Main Container */}
       <main className={`mx-auto w-full ${isMobile ? 'px-3 py-3 space-y-3' : isTablet ? 'px-5 py-4 space-y-4' : 'px-8 py-6 space-y-5 max-w-7xl'}`}>
         
-        {/* Unified Flat Metric Bar (Zero Container Fatigue - divide-x) */}
+        {/* Unified Flat Metric Bar */}
         <section className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs overflow-hidden">
-          <div className={`grid ${isMobile ? 'grid-cols-2 divide-x divide-y' : 'grid-cols-4 divide-x'} divide-[#E6E8EC]`}>
-            {/* Metric 1 */}
-            <div className={isMobile ? 'p-3' : 'p-4'}>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
-                累計獲得リワード
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-[17px] sm:text-[20px] font-semibold text-[#232323] tracking-tight">
-                  ¥128,500
+          {isMobile ? (
+            /* Mobile 2x2 Grid */
+            <div className="grid grid-cols-2 divide-x divide-y divide-[#E6E8EC]">
+              <div className="p-3">
+                <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  累計獲得リワード
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-[#22BC4D]">
-                  +14.2%
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-[17px] font-semibold text-[#232323] tracking-tight">
+                    ¥128,500
+                  </span>
+                  <span className="text-[10px] font-medium text-[#22BC4D]">
+                    +14.2%
+                  </span>
+                </div>
+                <span className="text-[10px] font-normal text-[#777E90] mt-0.5 block truncate">
+                  先月比: +¥16,200
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-normal text-[#777E90] mt-0.5 block truncate">
-                先月比: +¥16,200
-              </span>
-            </div>
 
-            {/* Metric 2 */}
-            <div className={isMobile ? 'p-3' : 'p-4'}>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
-                未請求のリワード
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-[17px] sm:text-[20px] font-semibold text-[#2772F0] tracking-tight">
-                  ¥65,000
+              <div className="p-3">
+                <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  未請求のリワード
                 </span>
-                <span className="inline-flex items-center px-1 py-0.2 rounded text-[9px] font-medium bg-[#E1EAF8] text-[#36499B]">
-                  2件
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-[17px] font-semibold text-[#2772F0] tracking-tight">
+                    ¥65,000
+                  </span>
+                  <span className="inline-flex items-center px-1 py-0.2 rounded text-[9px] font-medium bg-[#E1EAF8] text-[#36499B]">
+                    2件
+                  </span>
+                </div>
+                <span className="text-[10px] font-normal text-[#777E90] mt-0.5 block truncate">
+                  支払予定: 03/25
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-normal text-[#777E90] mt-0.5 block truncate">
-                支払予定: 03/25
-              </span>
-            </div>
 
-            {/* Metric 3 */}
-            <div className={isMobile ? 'p-3' : 'p-4'}>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
-                総招待人数
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-[17px] sm:text-[20px] font-semibold text-[#232323] tracking-tight">
-                  38 人
+              <div className="p-3">
+                <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  総招待人数
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-normal text-[#777E90]">
-                  (有効32)
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-[17px] font-semibold text-[#232323] tracking-tight">
+                    38 人
+                  </span>
+                  <span className="text-[10px] font-normal text-[#777E90]">
+                    (有効32)
+                  </span>
+                </div>
+                <span className="text-[10px] font-normal text-[#777E90] mt-0.5 block truncate">
+                  成約率: 84.2%
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-normal text-[#777E90] mt-0.5 block truncate">
-                成約率: 84.2%
-              </span>
-            </div>
 
-            {/* Metric 4 */}
-            <div className={isMobile ? 'p-3' : 'p-4'}>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
-                現在のステータス
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-[14px] sm:text-[17px] font-semibold text-[#36499B] tracking-tight truncate">
-                  Gold Partner
+              <div className="p-3">
+                <span className="text-[10px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  現在のステータス
+                </span>
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-[14px] font-semibold text-[#36499B] tracking-tight truncate">
+                    Gold Partner
+                  </span>
+                </div>
+                <span className="text-[10px] font-normal text-[#777E90] mt-0.5 block truncate">
+                  還元率: 25% (あと12人)
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-normal text-[#777E90] mt-0.5 block truncate">
-                還元率: 25% (あと12人)
-              </span>
             </div>
-          </div>
+          ) : (
+            /* Desktop / Tablet 4-column Divide-X */
+            <div className="grid grid-cols-4 divide-x divide-[#E6E8EC]">
+              <div className="p-4 sm:p-5">
+                <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  累計獲得リワード
+                </span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-[20px] font-semibold text-[#232323] tracking-tight">
+                    ¥128,500
+                  </span>
+                  <span className="text-[11px] font-medium text-[#22BC4D] flex items-center">
+                    +14.2%
+                  </span>
+                </div>
+                <span className="text-[11px] font-normal text-[#777E90] mt-0.5 block">
+                  先月比: +¥16,200
+                </span>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  未請求のリワード
+                </span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-[20px] font-semibold text-[#2772F0] tracking-tight">
+                    ¥65,000
+                  </span>
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#E1EAF8] text-[#36499B]">
+                    2件受取可能
+                  </span>
+                </div>
+                <span className="text-[11px] font-normal text-[#777E90] mt-0.5 block">
+                  次回支払日: 2026/03/25
+                </span>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  総招待人数
+                </span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-[20px] font-semibold text-[#232323] tracking-tight">
+                    38 人
+                  </span>
+                  <span className="text-[11px] font-normal text-[#777E90]">
+                    (アクティブ 32人)
+                  </span>
+                </div>
+                <span className="text-[11px] font-normal text-[#777E90] mt-0.5 block">
+                  成約率: 84.2%
+                </span>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <span className="text-[11px] font-medium text-[#777E90] uppercase tracking-wider block">
+                  現在のステータス
+                </span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="text-[17px] font-semibold text-[#36499B] tracking-tight">
+                    Gold Partner
+                  </span>
+                  <span className="text-[11px] font-medium text-[#777E90]">
+                    (25%還元)
+                  </span>
+                </div>
+                <span className="text-[11px] font-normal text-[#777E90] mt-0.5 block">
+                  次Tierまであと 12 人
+                </span>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Share Referral Link Panel */}
-        <section className={`bg-white border border-[#E6E8EC] rounded-lg ${isMobile ? 'p-3.5' : 'p-4.5'} shadow-xs`}>
-          <div className="space-y-1 mb-2.5">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-[14px] sm:text-[15px] font-semibold text-[#232323] m-0">
-                あなたの紹介リンク
-              </h2>
-              <Badge variant="outline" className="text-[9px] font-medium text-[#2772F0] border-[#2772F0]/30 py-0 px-1">
-                有効
-              </Badge>
-            </div>
-            <p className="text-[11px] sm:text-[12px] font-normal text-[#777E90] m-0 leading-normal">
-              友達がこのリンクから登録すると、取引手数料の25%が恒久的にあなたに還元されます
-            </p>
-          </div>
+        <section className={`bg-white border border-[#E6E8EC] rounded-lg ${isMobile ? 'p-3.5' : 'p-5'} shadow-xs`}>
+          {isMobile ? (
+            /* Mobile Referral Card */
+            <div>
+              <div className="space-y-1 mb-2.5">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-[14px] font-semibold text-[#232323] m-0">
+                    あなたの紹介リンク
+                  </h2>
+                  <Badge variant="outline" className="text-[9px] font-medium text-[#2772F0] border-[#2772F0]/30 py-0 px-1">
+                    有効
+                  </Badge>
+                </div>
+                <p className="text-[11px] font-normal text-[#777E90] m-0 leading-normal">
+                  友達がこのリンクから登録すると、取引手数料の25%が恒久的にあなたに還元されます
+                </p>
+              </div>
 
-          {/* Link Box & Copy CTA */}
-          <div className={`flex ${isMobile ? 'flex-col gap-2' : 'items-center gap-2'}`}>
-            <div className="relative flex-1">
-              <Input
-                readOnly
-                value={referralCode}
-                className="text-xs bg-[#F8FAFF] border-[#E6E8EC] text-[#232323] font-mono select-all rounded-md w-full h-8.5"
-              />
-            </div>
-            <Button
-              variant={copied ? 'secondary' : 'default'}
-              size="sm"
-              onClick={handleCopy}
-              className={`font-medium text-xs rounded-md whitespace-nowrap transition-all h-8.5 ${
-                isMobile ? 'w-full justify-center' : 'px-4'
-              } ${
-                copied
-                  ? 'bg-[#22BC4D] text-white hover:bg-[#1fa844]'
-                  : 'bg-[#36499B] text-white hover:bg-[#2E3E84]'
-              }`}
-            >
-              {copied ? (
-                <>
-                  <CheckIcon className="w-3.5 h-3.5 mr-1" />
-                  コピー完了!
-                </>
-              ) : (
-                <>
-                  <CopyIcon className="w-3.5 h-3.5 mr-1" />
-                  リンクをコピー
-                </>
-              )}
-            </Button>
-          </div>
+              <div className="flex flex-col gap-2">
+                <Input
+                  readOnly
+                  value={referralCode}
+                  className="text-xs bg-[#F8FAFF] border-[#E6E8EC] text-[#232323] font-mono select-all rounded-md w-full h-8.5"
+                />
+                <Button
+                  variant={copied ? 'secondary' : 'default'}
+                  size="sm"
+                  onClick={handleCopy}
+                  className={`font-medium text-xs rounded-md w-full justify-center h-8.5 ${
+                    copied
+                      ? 'bg-[#22BC4D] text-white hover:bg-[#1fa844]'
+                      : 'bg-[#36499B] text-white hover:bg-[#2E3E84]'
+                  }`}
+                >
+                  {copied ? (
+                    <>
+                      <CheckIcon className="w-3.5 h-3.5 mr-1" />
+                      コピー完了!
+                    </>
+                  ) : (
+                    <>
+                      <CopyIcon className="w-3.5 h-3.5 mr-1" />
+                      リンクをコピー
+                    </>
+                  )}
+                </Button>
+              </div>
 
-          {/* Quick Share Buttons */}
-          <div className="mt-3 pt-2.5 border-t border-[#E6E8EC]">
-            <span className="text-[10px] sm:text-[11px] font-medium text-[#777E90] block mb-1.5">
-              クイックシェア:
-            </span>
-            <div className={`grid ${isMobile ? 'grid-cols-4 gap-1.5' : 'flex items-center gap-2'}`}>
-              <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#232323] rounded-md border-[#E6E8EC] justify-center">
-                <XIcon className="w-3 h-3 mr-1 text-black flex-shrink-0" />
-                <span>X</span>
-              </Button>
-              <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#2772F0] rounded-md border-[#E6E8EC] justify-center">
-                <TelegramIcon className="w-3 h-3 mr-1 text-[#2772F0] flex-shrink-0" />
-                <span>TG</span>
-              </Button>
-              <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#5865F2] rounded-md border-[#E6E8EC] justify-center">
-                <DiscordIcon className="w-3 h-3 mr-1 text-[#5865F2] flex-shrink-0" />
-                <span>Discord</span>
-              </Button>
-              <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#06C755] rounded-md border-[#E6E8EC] justify-center">
-                <LineIcon className="w-3 h-3 mr-1 text-[#06C755] flex-shrink-0" />
-                <span>LINE</span>
-              </Button>
+              <div className="mt-3 pt-2.5 border-t border-[#E6E8EC]">
+                <span className="text-[10px] font-medium text-[#777E90] block mb-1.5">
+                  クイックシェア:
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#232323] rounded-md border-[#E6E8EC] justify-center">
+                    <XIcon className="w-3 h-3 mr-1 text-black flex-shrink-0" />
+                    <span>X</span>
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#2772F0] rounded-md border-[#E6E8EC] justify-center">
+                    <TelegramIcon className="w-3 h-3 mr-1 text-[#2772F0] flex-shrink-0" />
+                    <span>TG</span>
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#5865F2] rounded-md border-[#E6E8EC] justify-center">
+                    <DiscordIcon className="w-3 h-3 mr-1 text-[#5865F2] flex-shrink-0" />
+                    <span>Discord</span>
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-2 text-[11px] text-[#777E90] hover:text-[#06C755] rounded-md border-[#E6E8EC] justify-center">
+                    <LineIcon className="w-3 h-3 mr-1 text-[#06C755] flex-shrink-0" />
+                    <span>LINE</span>
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Desktop / Tablet Referral Card */
+            <div>
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[15px] font-semibold text-[#232323] m-0">
+                      あなたの紹介リンク
+                    </h2>
+                    <Badge variant="outline" className="text-[10px] font-medium text-[#2772F0] border-[#2772F0]/30 py-0 px-1.5">
+                      有効
+                    </Badge>
+                  </div>
+                  <p className="text-[12px] font-normal text-[#777E90] m-0">
+                    友達がこのリンクから登録すると、取引手数料の25%が恒久的にあなたに還元されます
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="w-80">
+                    <Input
+                      readOnly
+                      value={referralCode}
+                      className="text-xs bg-[#F8FAFF] border-[#E6E8EC] text-[#232323] font-mono select-all rounded-md h-9"
+                    />
+                  </div>
+                  <Button
+                    variant={copied ? 'secondary' : 'default'}
+                    size="md"
+                    onClick={handleCopy}
+                    className={`font-medium text-xs rounded-md whitespace-nowrap transition-all h-9 px-4 ${
+                      copied
+                        ? 'bg-[#22BC4D] text-white hover:bg-[#1fa844]'
+                        : 'bg-[#36499B] text-white hover:bg-[#2E3E84]'
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <CheckIcon className="w-3.5 h-3.5 mr-1" />
+                        コピー完了!
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="w-3.5 h-3.5 mr-1" />
+                        リンクをコピー
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-[#E6E8EC] flex items-center justify-between">
+                <span className="text-[11px] font-medium text-[#777E90]">
+                  クイックシェア:
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-7.5 px-3 text-xs text-[#777E90] hover:text-[#232323] rounded-md border-[#E6E8EC]">
+                    <XIcon className="w-3.5 h-3.5 mr-1 text-black" />
+                    X (Twitter)
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-3 text-xs text-[#777E90] hover:text-[#2772F0] rounded-md border-[#E6E8EC]">
+                    <TelegramIcon className="w-3.5 h-3.5 mr-1 text-[#2772F0]" />
+                    Telegram
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-3 text-xs text-[#777E90] hover:text-[#5865F2] rounded-md border-[#E6E8EC]">
+                    <DiscordIcon className="w-3.5 h-3.5 mr-1 text-[#5865F2]" />
+                    Discord
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-7.5 px-3 text-xs text-[#777E90] hover:text-[#06C755] rounded-md border-[#E6E8EC]">
+                    <LineIcon className="w-3.5 h-3.5 mr-1 text-[#06C755]" />
+                    LINE
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* Navigation Tabs - Responsive Segmented Switch */}
+        {/* Navigation Tabs */}
         {isMobile ? (
           <div className="grid grid-cols-2 gap-1 p-1 bg-[#F2F6FC] rounded-lg">
             <Button
@@ -389,14 +533,14 @@ export default function RewardsHubFrame() {
           </div>
         ) : (
           <div className="border-b border-[#E6E8EC] flex items-center justify-between">
-            <div className="flex gap-4">
+            <div className="flex gap-6">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setActiveTab('rewards')}
-                className={`h-9 px-3 text-[13px] font-medium border-b-2 rounded-none transition-colors ${
+                className={`h-9 px-1 text-[13px] font-medium border-b-2 rounded-none transition-colors ${
                   activeTab === 'rewards'
-                    ? 'border-b-[#36499B] text-[#36499B]'
+                    ? 'border-[#36499B] text-[#36499B]'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
                 }`}
               >
@@ -406,9 +550,9 @@ export default function RewardsHubFrame() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActiveTab('referrals')}
-                className={`h-9 px-3 text-[13px] font-medium border-b-2 rounded-none transition-colors ${
+                className={`h-9 px-1 text-[13px] font-medium border-b-2 rounded-none transition-colors ${
                   activeTab === 'referrals'
-                    ? 'border-b-[#36499B] text-[#36499B]'
+                    ? 'border-[#36499B] text-[#36499B]'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
                 }`}
               >
@@ -437,7 +581,7 @@ export default function RewardsHubFrame() {
                 <div
                   key={rw.id}
                   className={`bg-white border border-[#E6E8EC] rounded-lg ${
-                    isMobile ? 'p-3.5' : 'p-4'
+                    isMobile ? 'p-3.5' : 'p-4.5'
                   } shadow-xs flex flex-col justify-between hover:border-[#36499B]/40 transition-colors`}
                 >
                   <div>
@@ -456,10 +600,10 @@ export default function RewardsHubFrame() {
                       )}
                     </div>
 
-                    <h3 className="text-[13px] sm:text-[14px] font-semibold text-[#232323] m-0 mb-1 leading-snug">
+                    <h3 className="text-[14px] font-semibold text-[#232323] m-0 mb-1 leading-snug">
                       {rw.titleJa}
                     </h3>
-                    <p className="text-[11px] font-normal text-[#777E90] m-0 mb-2.5 leading-relaxed">
+                    <p className="text-[11px] font-normal text-[#777E90] m-0 mb-3 leading-relaxed">
                       {rw.condition}
                     </p>
 
@@ -471,14 +615,14 @@ export default function RewardsHubFrame() {
                     </div>
                   </div>
 
-                  <div className={`pt-2.5 border-t border-[#E6E8EC] flex items-center justify-between ${
+                  <div className={`pt-3 border-t border-[#E6E8EC] flex items-center justify-between ${
                     isMobile ? 'gap-2' : ''
                   }`}>
                     <div>
-                      <span className="text-[9px] sm:text-[10px] font-normal text-[#777E90] block">
+                      <span className="text-[10px] font-normal text-[#777E90] block">
                         報酬額
                       </span>
-                      <span className="text-[16px] sm:text-[17px] font-semibold text-[#36499B]">
+                      <span className="text-[17px] font-semibold text-[#36499B]">
                         {rw.amount}
                       </span>
                     </div>
@@ -488,7 +632,7 @@ export default function RewardsHubFrame() {
                       size="sm"
                       disabled={rw.claimed || rw.progress < 100}
                       onClick={() => handleClaim(rw)}
-                      className={`text-xs font-medium rounded-md h-8 px-3 ${
+                      className={`text-xs font-medium rounded-md h-8.5 px-3.5 ${
                         rw.claimed
                           ? 'border-[#E6E8EC] text-[#777E90] cursor-not-allowed'
                           : rw.progress === 100
@@ -505,7 +649,7 @@ export default function RewardsHubFrame() {
           </div>
         )}
 
-        {/* TAB 2: Referral History (Responsive: Clean Mobile Rows vs Desktop Table) */}
+        {/* TAB 2: Referral History */}
         {activeTab === 'referrals' && (
           <div className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs overflow-hidden">
             {/* Search Input on Mobile */}
@@ -521,7 +665,7 @@ export default function RewardsHubFrame() {
             )}
 
             {isMobile ? (
-              /* Mobile List Rows (Divide-y - Zero Squishing) */
+              /* Mobile List Rows */
               <div className="divide-y divide-[#E6E8EC]">
                 {filteredReferrals.length === 0 ? (
                   <div className="p-6 text-center text-[#777E90] text-xs">
@@ -570,19 +714,19 @@ export default function RewardsHubFrame() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-[#F8FAFF] border-b border-[#E6E8EC]">
-                    <TableHead className="text-[11px] font-medium text-[#777E90] py-2.5 px-4">友達 / ユーザー</TableHead>
-                    <TableHead className="text-[11px] font-medium text-[#777E90] py-2.5 px-3">登録日</TableHead>
-                    <TableHead className="text-[11px] font-medium text-[#777E90] py-2.5 px-3">会員Tier</TableHead>
-                    <TableHead className="text-[11px] font-medium text-[#777E90] py-2.5 px-3">状態</TableHead>
-                    <TableHead className="text-[11px] font-medium text-[#777E90] py-2.5 px-4 text-right">獲得リワード</TableHead>
+                    <TableHead className="text-[11px] font-medium text-[#777E90] py-3 px-4">友達 / ユーザー</TableHead>
+                    <TableHead className="text-[11px] font-medium text-[#777E90] py-3 px-3">登録日</TableHead>
+                    <TableHead className="text-[11px] font-medium text-[#777E90] py-3 px-3">会員Tier</TableHead>
+                    <TableHead className="text-[11px] font-medium text-[#777E90] py-3 px-3">状態</TableHead>
+                    <TableHead className="text-[11px] font-medium text-[#777E90] py-3 px-4 text-right">獲得リワード</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-[#E6E8EC]">
                   {filteredReferrals.map((refItem) => (
                     <TableRow key={refItem.id} className="hover:bg-[#F8FAFF] transition-colors">
-                      <TableCell className="py-3 px-4">
+                      <TableCell className="py-3.5 px-4">
                         <div className="flex items-center gap-2.5">
-                          <Avatar className="w-7 h-7 rounded-full bg-[#E1EAF8] text-[#36499B] font-medium text-xs flex items-center justify-center">
+                          <Avatar className="w-8 h-8 rounded-full bg-[#E1EAF8] text-[#36499B] font-medium text-xs flex items-center justify-center">
                             {refItem.avatar}
                           </Avatar>
                           <div>
@@ -595,22 +739,22 @@ export default function RewardsHubFrame() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="py-3 px-3 text-[12px] font-normal text-[#777E90]">
+                      <TableCell className="py-3.5 px-3 text-[12px] font-normal text-[#777E90]">
                         {refItem.date}
                       </TableCell>
-                      <TableCell className="py-3 px-3">
+                      <TableCell className="py-3.5 px-3">
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#F2F6FC] text-[#2772F0]">
                           {refItem.tier}
                         </span>
                       </TableCell>
-                      <TableCell className="py-3 px-3">
+                      <TableCell className="py-3.5 px-3">
                         <StatusBadge
                           status={refItem.status}
                           label={refItem.status === 'active' ? 'アクティブ' : refItem.status === 'completed' ? '完了' : '承認待ち'}
                           className="text-[10px]"
                         />
                       </TableCell>
-                      <TableCell className="py-3 px-4 text-right">
+                      <TableCell className="py-3.5 px-4 text-right">
                         <span className="text-[13px] font-semibold text-[#232323]">
                           {refItem.reward}
                         </span>
