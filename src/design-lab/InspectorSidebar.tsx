@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import {
   PanelRightClose,
   SlidersHorizontal,
@@ -18,7 +18,8 @@ import {
   Code,
   Send,
   Loader2,
-  X
+  X,
+  Image as ImageIcon
 } from 'lucide-react'
 import type { LabFrame } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
@@ -145,6 +146,363 @@ function BoxModelDiagram({
   )
 }
 
+interface AttachedImage {
+  id: string
+  name: string
+  dataUrl: string
+  size: number
+}
+
+/**
+ * Shared AI Prompt & Reference Chat Box (Supports Image Upload, Paste & Drag-and-drop)
+ */
+function AiPromptSection({
+  scope,
+  frame,
+  element,
+  title,
+  placeholder
+}: {
+  scope: 'element' | 'screen'
+  frame: LabFrame
+  element?: ElementComputedSpecs
+  title?: string
+  placeholder?: string
+}) {
+  const [prompt, setPrompt] = useState('')
+  const [images, setImages] = useState<AttachedImage[]>([])
+  const [isSending, setIsSending] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+    let hasImage = false
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]
+      if (item.type.startsWith('image/')) {
+        hasImage = true
+        const file = item.getAsFile()
+        if (file) {
+          const reader = new FileReader()
+          reader.onload = () => {
+            const dataUrl = reader.result as string
+            if (dataUrl) {
+              setImages((prev) => [
+                ...prev,
+                {
+                  id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  name: file.name || `pasted-image-${Date.now()}.png`,
+                  dataUrl,
+                  size: file.size
+                }
+              ])
+            }
+          }
+          reader.readAsDataURL(file)
+        }
+      }
+    }
+    if (hasImage && !e.clipboardData.getData('text/plain')) {
+      e.preventDefault()
+    }
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const dataUrl = reader.result as string
+          if (dataUrl) {
+            setImages((prev) => [
+              ...prev,
+              {
+                id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name,
+                dataUrl,
+                size: file.size
+              }
+            ])
+          }
+        }
+        reader.readAsDataURL(file)
+      }
+    }
+    e.target.value = ''
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const files = e.dataTransfer.files
+    if (!files || files.length === 0) return
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const dataUrl = reader.result as string
+          if (dataUrl) {
+            setImages((prev) => [
+              ...prev,
+              {
+                id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: file.name,
+                dataUrl,
+                size: file.size
+              }
+            ])
+          }
+        }
+        reader.readAsDataURL(file)
+      }
+    }
+  }
+
+  const removeImage = (id: string) => {
+    setImages((prev) => prev.filter((img) => img.id !== id))
+  }
+
+  const handleSend = async () => {
+    const userText = prompt.trim()
+    if ((!userText && images.length === 0) || isSending) return
+    setIsSending(true)
+
+    try {
+      const promptId = `prompt-${Date.now()}`
+      let fullPrompt = ''
+      let intent = ''
+
+      if (scope === 'element' && element) {
+        intent = `Inspect: <${element.tag}> ${userText ? userText.slice(0, 40) : 'Refine element'}`
+        fullPrompt = [
+          '# Element Redesign Request (Direct from Inspector)',
+          `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
+          `- **Target Element**: \`${element.selector}\``,
+          `- **HTML Tag**: \`<${element.tag}>\``,
+          element.className ? `- **CSS Classes**: \`${element.className}\`` : '',
+          element.text ? `- **Current Text**: "${element.text.slice(0, 100)}"` : '',
+          images.length > 0
+            ? `- **Attached Reference Images**: ${images.length} image(s) attached (saved to \`brief-active/images/\`):\n` +
+              images.map((img) => `  - \`${img.name}\``).join('\n')
+            : '',
+          '',
+          '## Designer Instruction:',
+          userText || 'Please refine and restyle this element following the attached image reference and Scalably tokens.',
+          '',
+          'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
+        ]
+          .filter(Boolean)
+          .join('\n')
+
+        // Dispatch shimmer event on canvas element
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('scalably-element-run-ai', {
+              detail: {
+                id: promptId,
+                selector: element.selector,
+                prompt: fullPrompt,
+                screen: frame.id
+              }
+            })
+          )
+        }
+      } else {
+        // Screen / Page Scope
+        intent = `Screen: ${frame.shortLabel} - ${userText ? userText.slice(0, 40) : 'Redesign page'}`
+        fullPrompt = [
+          '# Screen Redesign / Update Request (Direct from Inspector)',
+          `- **Target Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
+          `- **Screen Group**: \`${frame.group || 'default'}\``,
+          images.length > 0
+            ? `- **Attached Reference Images**: ${images.length} image(s) attached (saved to \`brief-active/images/\`):\n` +
+              images.map((img) => `  - \`${img.name}\``).join('\n')
+            : '',
+          '',
+          '## Designer Instruction:',
+          userText || 'Please redesign/update this screen following the attached reference image(s) and Scalably tokens.',
+          '',
+          'Please update this screen component directly in `src/design-lab/frames/` following Scalably design habits, mobile-first responsiveness, and tokens.'
+        ]
+          .filter(Boolean)
+          .join('\n')
+      }
+
+      // Copy prompt to clipboard
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(fullPrompt).catch(() => null)
+      }
+
+      await fetch('/__run-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: promptId,
+          prompt: fullPrompt,
+          intent,
+          scope,
+          generatingFrameId: frame.id,
+          images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl }))
+        })
+      })
+
+      setSuccess(true)
+      setPrompt('')
+      setImages([])
+      window.setTimeout(() => setSuccess(false), 3000)
+    } catch {
+      /* ignore */
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  const defaultTitle = scope === 'element' && element ? `Edit <${element.tag}> with AI` : `Edit Screen with AI`
+  const defaultPlaceholder =
+    scope === 'element'
+      ? 'e.g. Change color to primary #36499B, full width on mobile, rounded-lg, paste screenshot...'
+      : 'e.g. Redesign layout, improve mobile responsive, restyle cards, paste mockup...'
+
+  return (
+    <div
+      className={`space-y-2 pt-2.5 border-t border-[var(--chrome-border)] rounded-md transition-colors ${
+        isDragging ? 'bg-purple-500/10 ring-2 ring-purple-500/50' : ''
+      }`}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setIsDragging(true)
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8B5CF6]">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{title || defaultTitle}</span>
+        </div>
+        <span
+          className="text-[9px] font-mono px-1.5 py-0.5 rounded border"
+          style={{
+            backgroundColor: 'var(--chrome-bg)',
+            borderColor: 'var(--chrome-border)',
+            color: 'var(--chrome-text-2)'
+          }}
+        >
+          {scope === 'element' ? 'Element' : 'Page'}
+        </span>
+      </div>
+
+      {/* Attached Images Chips Preview */}
+      {images.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+          {images.map((img, idx) => (
+            <div
+              key={img.id}
+              className="relative group shrink-0 w-11 h-11 rounded-md border border-[var(--chrome-border)] overflow-hidden bg-black/5 dark:bg-white/5 shadow-2xs"
+            >
+              <img src={img.dataUrl} alt={img.name} className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removeImage(img.id)}
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/75 hover:bg-red-600 text-white flex items-center justify-center transition cursor-pointer shadow-xs"
+                title={`Remove ${img.name}`}
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+              <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[7px] font-mono px-0.5 truncate text-center">
+                #{idx + 1}
+              </span>
+            </div>
+          ))}
+          <span className="text-[10px] text-slate-400 font-mono shrink-0 pl-1">
+            {images.length} {images.length === 1 ? 'img' : 'imgs'}
+          </span>
+        </div>
+      )}
+
+      {/* Textarea */}
+      <div className="relative">
+        <textarea
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          onPaste={handlePaste}
+          placeholder={placeholder || defaultPlaceholder}
+          rows={images.length > 0 ? 2 : 3}
+          className="w-full p-2 text-xs rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-slate-800 dark:text-slate-100 outline-none focus:border-[#8B5CF6] resize-none"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault()
+              void handleSend()
+            }
+          }}
+        />
+
+        {/* Toolbar below textarea: Upload Image button + Send Button */}
+        <div className="mt-1 flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1">
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept="image/*"
+              multiple
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="h-6 px-2 rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] hover:bg-black/5 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300 text-[10px] font-medium flex items-center gap-1 transition cursor-pointer"
+              title="Upload reference images or paste with Cmd+V"
+            >
+              <ImageIcon className="w-3 h-3 text-[#8B5CF6]" />
+              <span>Image</span>
+            </button>
+            <span className="text-[9px] text-slate-400 font-mono ml-0.5">
+              Paste / ⌘↵
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={(!prompt.trim() && images.length === 0) || isSending}
+            onClick={() => void handleSend()}
+            className={`h-7 px-3 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              success
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white disabled:opacity-50 disabled:cursor-not-allowed'
+            }`}
+          >
+            {isSending ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Running…</span>
+              </>
+            ) : success ? (
+              <>
+                <Check className="w-3 h-3" />
+                <span>Dispatched!</span>
+              </>
+            ) : (
+              <>
+                <Send className="w-3 h-3" />
+                <span>Run AI Update</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /**
  * Figma Dev Mode Inspector for a single Selected Element
  */
@@ -159,9 +517,6 @@ function ElementInspectView({
 }) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'css' | 'tailwind'>('css')
-  const [aiPrompt, setAiPrompt] = useState('')
-  const [isSendingPrompt, setIsSendingPrompt] = useState(false)
-  const [promptSuccess, setPromptSuccess] = useState(false)
 
   const copyVal = (key: string, val: string) => {
     if (navigator.clipboard?.writeText) {
@@ -169,66 +524,6 @@ function ElementInspectView({
     }
     setCopiedKey(key)
     window.setTimeout(() => setCopiedKey(null), 1400)
-  }
-
-  const handleSendAiPrompt = async () => {
-    const trimmed = aiPrompt.trim()
-    if (!trimmed || isSendingPrompt) return
-    setIsSendingPrompt(true)
-    try {
-      const promptId = `prompt-${Date.now()}`
-      const fullPrompt = [
-        '# Element Redesign Request (Direct from Inspector)',
-        `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
-        `- **Target Element**: \`${element.selector}\``,
-        `- **HTML Tag**: \`<${element.tag}>\``,
-        element.className ? `- **CSS Classes**: \`${element.className}\`` : '',
-        element.text ? `- **Current Text**: "${element.text.slice(0, 100)}"` : '',
-        '',
-        '## Designer Instruction:',
-        trimmed,
-        '',
-        'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
-      ]
-        .filter(Boolean)
-        .join('\n')
-
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(fullPrompt).catch(() => null)
-      }
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('scalably-element-run-ai', {
-            detail: {
-              id: promptId,
-              selector: element.selector,
-              prompt: fullPrompt,
-              screen: frame.id
-            }
-          })
-        )
-      }
-
-      await fetch('/__run-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: promptId,
-          prompt: fullPrompt,
-          intent: `Inspect: <${element.tag}> ${trimmed.slice(0, 40)}`,
-          scope: 'element'
-        })
-      })
-
-      setPromptSuccess(true)
-      setAiPrompt('')
-      window.setTimeout(() => setPromptSuccess(false), 3000)
-    } catch {
-      /* ignore */
-    } finally {
-      setIsSendingPrompt(false)
-    }
   }
 
   return (
@@ -509,22 +804,20 @@ function ElementInspectView({
             <button
               type="button"
               onClick={() => setActiveTab('css')}
-              className={`px-2 py-0.5 rounded transition ${
-                activeTab === 'css'
-                  ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              className={`px-2 py-0.5 rounded transition ${activeTab === 'css'
+                ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
+                : 'text-slate-500 hover:text-slate-800'
+                }`}
             >
               CSS
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('tailwind')}
-              className={`px-2 py-0.5 rounded transition ${
-                activeTab === 'tailwind'
-                  ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              className={`px-2 py-0.5 rounded transition ${activeTab === 'tailwind'
+                ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
+                : 'text-slate-500 hover:text-slate-800'
+                }`}
             >
               Tailwind ({element.tailwindClasses.length})
             </button>
@@ -578,55 +871,7 @@ function ElementInspectView({
       </div>
 
       {/* Edit with AI Prompt Box */}
-      <div className="space-y-2 pt-2 border-t border-[var(--chrome-border)]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8B5CF6]">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Edit &lt;{element.tag}&gt; with AI</span>
-        </div>
-
-        <div className="relative">
-          <textarea
-            value={aiPrompt}
-            onChange={(e) => setAiPrompt(e.target.value)}
-            placeholder={`e.g. Change color to primary #36499B, full width on mobile, rounded-lg...`}
-            rows={2}
-            className="w-full p-2 text-xs rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-slate-800 dark:text-slate-100 outline-none focus:border-[#8B5CF6] resize-none"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault()
-                void handleSendAiPrompt()
-              }
-            }}
-          />
-          <button
-            type="button"
-            disabled={!aiPrompt.trim() || isSendingPrompt}
-            onClick={() => void handleSendAiPrompt()}
-            className={`mt-1.5 w-full h-7 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              promptSuccess
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white disabled:opacity-50 disabled:cursor-not-allowed'
-            }`}
-          >
-            {isSendingPrompt ? (
-              <>
-                <Loader2 className="w-3 h-3 animate-spin" />
-                <span>Dispatching…</span>
-              </>
-            ) : promptSuccess ? (
-              <>
-                <Check className="w-3 h-3" />
-                <span>Sent to Antigravity AI!</span>
-              </>
-            ) : (
-              <>
-                <Send className="w-3 h-3" />
-                <span>Run AI Update</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+      <AiPromptSection scope="element" frame={frame} element={element} />
     </div>
   )
 }
@@ -853,11 +1098,10 @@ function FrameInspectView({
                     setFrameDimensions(frame.id, { height: p.h })
                     setHeightInput(String(p.h))
                   }}
-                  className={`h-7 px-2 rounded-md text-[11px] font-medium border flex items-center justify-between transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
-                      : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
+                  className={`h-7 px-2 rounded-md text-[11px] font-medium border flex items-center justify-between transition-colors cursor-pointer ${isActive
+                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
+                    : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
                 >
                   <span>{p.label}</span>
                   <span className="text-[10px] font-mono opacity-60">{p.h}</span>
@@ -892,11 +1136,10 @@ function FrameInspectView({
                     setFrameDimensions(frame.id, { width: v.w })
                     setWidthInput(String(v.w))
                   }}
-                  className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
-                      : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
+                  className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${isActive
+                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
+                    : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
                 >
                   <Icon className="w-3 h-3" />
                   <span>{v.label}</span>
@@ -1023,6 +1266,9 @@ function FrameInspectView({
           </div>
         )}
       </div>
+
+      {/* Edit Screen with AI Prompt Box */}
+      <AiPromptSection scope="screen" frame={frame} />
     </div>
   )
 }

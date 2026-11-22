@@ -359,9 +359,8 @@ export default function FocusCanvas({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none outline-none ${
-        isInteractivePanning ? 'cursor-grab' : 'cursor-default'
-      } ${panning ? 'cursor-grabbing' : ''}`}
+      className={`relative w-full h-full overflow-hidden select-none outline-none ${isInteractivePanning ? 'cursor-grab' : 'cursor-default'
+        } ${panning ? 'cursor-grabbing' : ''}`}
       style={{
         backgroundColor: 'var(--chrome-bg, #0B0F19)',
         backgroundImage:
@@ -457,9 +456,8 @@ export default function FocusCanvas({
           <button
             type="button"
             onClick={() => setPanToolActive(false)}
-            className={`p-1.5 rounded-lg transition-colors ${
-              !panToolActive ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`p-1.5 rounded-lg transition-colors ${!panToolActive ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
+              }`}
             title="Select / Interact Mode"
           >
             <MousePointer className="w-3.5 h-3.5" />
@@ -467,9 +465,8 @@ export default function FocusCanvas({
           <button
             type="button"
             onClick={() => setPanToolActive(true)}
-            className={`p-1.5 rounded-lg transition-colors ${
-              panToolActive ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`p-1.5 rounded-lg transition-colors ${panToolActive ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
+              }`}
             title="Pan Canvas Mode (Hold Space to pan anytime)"
           >
             <Hand className="w-3.5 h-3.5" />
@@ -549,9 +546,8 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(390, 'Mobile')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-                artboardWidth === 390 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-              }`}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 390 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+                }`}
               title="Mobile ~390px"
             >
               <Smartphone className="w-3 h-3" />
@@ -560,9 +556,8 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(768, 'Tablet')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-                artboardWidth === 768 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-              }`}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 768 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+                }`}
               title="Tablet ~768px"
             >
               <Tablet className="w-3 h-3" />
@@ -571,9 +566,8 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(1280, 'Desktop')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-                artboardWidth === 1280 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-              }`}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 1280 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+                }`}
               title="Desktop ~1280px"
             >
               <Monitor className="w-3 h-3" />

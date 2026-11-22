@@ -740,7 +740,10 @@ export function briefSyncPlugin(): Plugin {
                 if (img.dataUrl && img.dataUrl.includes(',')) {
                   try {
                     const base64Data = img.dataUrl.split(',')[1]
-                    const filename = `inspect-${Date.now()}-${idx + 1}.png`
+                    const safeName = img.name ? img.name.replace(/[^a-zA-Z0-9._-]/g, '_') : 'image.png'
+                    const filename = safeName.startsWith('inspect-') || safeName.startsWith('img-')
+                      ? safeName
+                      : `inspect-${Date.now()}-${idx + 1}-${safeName}`
                     fs.writeFileSync(path.join(imgDir, filename), Buffer.from(base64Data, 'base64'))
                   } catch (err) {
                     console.error('[brief-sync] Failed to save image:', err)
@@ -779,7 +782,7 @@ export function briefSyncPlugin(): Plugin {
                     status: 'generating',
                     frameId: reservedGenId,
                     frameIds: genFrameIds,
-                    message: 'AI agent is generating UI...',
+                    message: `AI agent is updating ${body.scope === 'screen' ? 'screen' : 'UI'}...`,
                     updatedAt: new Date().toISOString()
                   },
                   null,
@@ -794,7 +797,7 @@ export function briefSyncPlugin(): Plugin {
             const entry: HistoryEntry = {
               id: promptId,
               at: new Date().toISOString(),
-              source: isElementEdit ? 'inspect-element' : 'brief-run-btn',
+              source: isElementEdit ? 'inspect-element' : (body.scope === 'screen' ? 'inspect-screen' : 'brief-run-btn'),
               signal: 'active',
               generatingFrameId: isElementEdit ? undefined : reservedGenId,
               intent: body.intent || '',
