@@ -1,22 +1,119 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-22T15:34:06.570Z",
+  "updatedAt": "2026-11-17T18:58:10.283Z",
   "flow": "redesign-page",
-  "intent": "responsive mobile ",
+  "intent": "",
   "interactive": true,
   "viewports": [
-    "tablet",
+    "desktop",
     "mobile"
   ],
   "screens": [],
   "items": [
     {
-      "kind": "frame",
-      "frameId": "checkout-v3",
-      "title": "Checkout v3",
-      "detail": "Base screen from Lab",
-      "id": "frame_mwrzyp16_e25g5",
-      "createdAt": "2026-11-22T15:33:56.922Z"
+      "kind": "color",
+      "title": "Brand primary",
+      "hex": "#36499B",
+      "role": "primary",
+      "id": "color_mwknpies_kgjzd",
+      "createdAt": "2026-11-17T12:16:29.812Z"
+    },
+    {
+      "kind": "color",
+      "title": "Info / link blue",
+      "hex": "#2772F0",
+      "role": "info",
+      "id": "color_mwknpnfp_ilohz",
+      "createdAt": "2026-11-17T12:16:36.325Z"
+    },
+    {
+      "kind": "color",
+      "title": "White",
+      "hex": "#FFFFFF",
+      "role": "surface",
+      "id": "color_mwknpqmc_c84w3",
+      "createdAt": "2026-11-17T12:16:40.452Z"
+    },
+    {
+      "kind": "color",
+      "title": "Zinc mono",
+      "hex": "#18181B",
+      "role": "primary",
+      "id": "color_mwknpv1z_sufwe",
+      "createdAt": "2026-11-17T12:16:46.199Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Button",
+      "title": "Button",
+      "id": "component_mwknpy98_uefhh",
+      "createdAt": "2026-11-17T12:16:50.348Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Tabs",
+      "title": "Tabs",
+      "id": "component_mwknqivo_j1i0w",
+      "createdAt": "2026-11-17T12:17:17.076Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "TabItem",
+      "title": "TabItem",
+      "id": "component_mwknqjh9_1o7en",
+      "createdAt": "2026-11-17T12:17:17.853Z"
+    },
+    {
+      "kind": "color",
+      "title": "FinTech Emerald",
+      "hex": "#059669",
+      "role": "primary",
+      "id": "color_mwko69pg_cmmi7",
+      "createdAt": "2026-11-17T12:29:31.684Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Card",
+      "title": "Card",
+      "id": "component_mwko6fbg_k5x35",
+      "createdAt": "2026-11-17T12:29:38.956Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "AvatarGroup",
+      "title": "AvatarGroup",
+      "id": "component_mwko6mac_lg72v",
+      "createdAt": "2026-11-17T12:29:47.988Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "LoadingSpinner",
+      "title": "LoadingSpinner",
+      "id": "component_mwko6noc_7gzg6",
+      "createdAt": "2026-11-17T12:29:49.788Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Modal",
+      "title": "Modal",
+      "id": "component_mwkoo8qm_w02c7",
+      "createdAt": "2026-11-17T12:43:30.238Z"
+    },
+    {
+      "kind": "page",
+      "pageId": "auth-settings",
+      "title": "Account Settings",
+      "route": "/en/profile/camtu187?tab=settings",
+      "detail": "Base screen from Reference",
+      "id": "page_mwkuhl5z_7qu6s",
+      "createdAt": "2026-11-17T15:26:17.447Z"
     }
   ]
 }

@@ -5,26 +5,39 @@ import {
   RotateCcw,
   Layers,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
   Smartphone,
   Monitor,
-  Tablet
+  Tablet,
+  Copy,
+  Check,
+  Type,
+  Box,
+  Palette,
+  Code,
+  Send,
+  Loader2,
+  X
 } from 'lucide-react'
-import type { LabFrame, LabFrameId } from './types'
+import type { LabFrame } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
 import type { FlowConnector } from './connectors'
-import { clearFlowConnectorsForFrame, clearAllFlowConnectors } from './connectors'
+import { clearFlowConnectorsForFrame } from './connectors'
 import {
   getFrameDimensions,
   setFrameDimensions,
   resetFrameDimensions,
   renameLabFrame
 } from './frameMeta'
+import type { ElementComputedSpecs, ElementBoxModel } from './elementSpecs'
 
 interface Props {
   frame: LabFrame
   layout?: BoardArtboardLayout
   connectors?: FlowConnector[]
+  selectedElement?: ElementComputedSpecs | null
+  onClearSelectedElement?: () => void
   onClose: () => void
   onDuplicate?: (id: string) => void
   onFocusMode?: () => void
@@ -43,14 +56,580 @@ const PRESET_VIEWPORTS = [
   { label: 'Desktop', w: 1280, icon: Monitor }
 ]
 
-export function InspectorSidebar({
+/**
+ * Visual Box Model Diagram (Figma Dev Mode style)
+ */
+function BoxModelDiagram({
+  margin,
+  border,
+  padding,
+  contentW,
+  contentH
+}: {
+  margin: ElementBoxModel
+  border: ElementBoxModel
+  padding: ElementBoxModel
+  contentW: number
+  contentH: number
+}) {
+  const fmt = (v: number) => (v === 0 ? '-' : `${v}`)
+
+  return (
+    <div className="space-y-1.5 select-none">
+      <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+        <span>BOX MODEL</span>
+        <span>px</span>
+      </div>
+
+      {/* MARGIN LAYER (Outer - Amber) */}
+      <div className="relative p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 font-mono text-[10px]">
+        <span className="absolute top-1 left-2 text-[8px] font-sans font-bold tracking-wider opacity-60 text-amber-900 dark:text-amber-200">
+          MARGIN
+        </span>
+        <div className="text-center font-medium">{fmt(margin.top)}</div>
+
+        <div className="flex items-center justify-between gap-1 my-1">
+          <span className="w-6 text-center font-medium shrink-0">{fmt(margin.left)}</span>
+
+          {/* BORDER LAYER (Middle - Slate) */}
+          <div className="flex-1 relative p-2 rounded-md border border-slate-400/40 bg-slate-200/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
+            <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-50">
+              BORDER
+            </span>
+            <div className="text-center text-[9px] font-medium">{fmt(border.top)}</div>
+
+            <div className="flex items-center justify-between gap-1 my-0.5">
+              <span className="w-5 text-center text-[9px] font-medium shrink-0">
+                {fmt(border.left)}
+              </span>
+
+              {/* PADDING LAYER (Inner - Emerald) */}
+              <div className="flex-1 relative p-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+                <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-60 text-emerald-900 dark:text-emerald-200">
+                  PADDING
+                </span>
+                <div className="text-center text-[9px] font-medium">{fmt(padding.top)}</div>
+
+                <div className="flex items-center justify-between gap-1 my-1">
+                  <span className="w-5 text-center text-[9px] font-medium shrink-0">
+                    {fmt(padding.left)}
+                  </span>
+
+                  {/* CONTENT LAYER (Core - Blue) */}
+                  <div className="flex-1 py-1.5 px-2 rounded border border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold text-[10px] text-center shadow-2xs whitespace-nowrap">
+                    {contentW} × {contentH}
+                  </div>
+
+                  <span className="w-5 text-center text-[9px] font-medium shrink-0">
+                    {fmt(padding.right)}
+                  </span>
+                </div>
+
+                <div className="text-center text-[9px] font-medium">{fmt(padding.bottom)}</div>
+              </div>
+
+              <span className="w-5 text-center text-[9px] font-medium shrink-0">
+                {fmt(border.right)}
+              </span>
+            </div>
+
+            <div className="text-center text-[9px] font-medium">{fmt(border.bottom)}</div>
+          </div>
+
+          <span className="w-6 text-center font-medium shrink-0">{fmt(margin.right)}</span>
+        </div>
+
+        <div className="text-center font-medium">{fmt(margin.bottom)}</div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Figma Dev Mode Inspector for a single Selected Element
+ */
+function ElementInspectView({
+  element,
+  frame,
+  onClear
+}: {
+  element: ElementComputedSpecs
+  frame: LabFrame
+  onClear: () => void
+}) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'css' | 'tailwind'>('css')
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [isSendingPrompt, setIsSendingPrompt] = useState(false)
+  const [promptSuccess, setPromptSuccess] = useState(false)
+
+  const copyVal = (key: string, val: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(val).catch(() => null)
+    }
+    setCopiedKey(key)
+    window.setTimeout(() => setCopiedKey(null), 1400)
+  }
+
+  const handleSendAiPrompt = async () => {
+    const trimmed = aiPrompt.trim()
+    if (!trimmed || isSendingPrompt) return
+    setIsSendingPrompt(true)
+    try {
+      const promptId = `prompt-${Date.now()}`
+      const fullPrompt = [
+        '# Element Redesign Request (Direct from Inspector)',
+        `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
+        `- **Target Element**: \`${element.selector}\``,
+        `- **HTML Tag**: \`<${element.tag}>\``,
+        element.className ? `- **CSS Classes**: \`${element.className}\`` : '',
+        element.text ? `- **Current Text**: "${element.text.slice(0, 100)}"` : '',
+        '',
+        '## Designer Instruction:',
+        trimmed,
+        '',
+        'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(fullPrompt).catch(() => null)
+      }
+
+      await fetch('/__run-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: promptId,
+          prompt: fullPrompt,
+          intent: `Inspect: <${element.tag}> ${trimmed.slice(0, 40)}`,
+          scope: 'element'
+        })
+      })
+
+      setPromptSuccess(true)
+      setAiPrompt('')
+      window.setTimeout(() => setPromptSuccess(false), 3000)
+    } catch {
+      /* ignore */
+    } finally {
+      setIsSendingPrompt(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Navigation Breadcrumb & Deselect */}
+      <div className="flex items-center justify-between pb-2 border-b border-[var(--chrome-border)]">
+        <button
+          type="button"
+          onClick={onClear}
+          className="flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#36499B] dark:hover:text-blue-400 transition-colors cursor-pointer"
+          title="Back to Screen Settings (Esc)"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span className="truncate max-w-[170px]">{frame.shortLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onClear}
+          className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
+          title="Deselect element"
+        >
+          Esc
+        </button>
+      </div>
+
+      {/* Target Tag Header & Selector */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono font-semibold text-xs">
+              &lt;{element.tag}&gt;
+            </span>
+            {element.id && (
+              <span className="px-1.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300 font-mono text-[10px] truncate max-w-[120px]">
+                #{element.id}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => copyVal('selector', element.selector)}
+            className="flex items-center gap-1 text-[10px] font-mono text-slate-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+            title="Copy selector"
+          >
+            {copiedKey === 'selector' ? (
+              <Check className="w-3 h-3 text-emerald-500" />
+            ) : (
+              <Copy className="w-3 h-3" />
+            )}
+            <span>Copy</span>
+          </button>
+        </div>
+
+        <div
+          className="text-[10px] font-mono p-1.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)] text-slate-600 dark:text-slate-300 truncate"
+          title={element.copyText}
+        >
+          {element.selector}
+        </div>
+      </div>
+
+      {/* Geometry Dimensions & Position Grid */}
+      <div className="space-y-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          Position & Dimensions
+        </span>
+        <div className="grid grid-cols-4 gap-1.5">
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
+            <span className="block text-[9px] font-semibold text-slate-400">W</span>
+            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
+              {Math.round(element.rect.width)}
+            </span>
+          </div>
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
+            <span className="block text-[9px] font-semibold text-slate-400">H</span>
+            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
+              {Math.round(element.rect.height)}
+            </span>
+          </div>
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
+            <span className="block text-[9px] font-semibold text-slate-400">X</span>
+            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
+              {element.rect.x}
+            </span>
+          </div>
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
+            <span className="block text-[9px] font-semibold text-slate-400">Y</span>
+            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
+              {element.rect.y}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Visual Box Model Diagram */}
+      <BoxModelDiagram
+        margin={element.margin}
+        border={element.borderWidth}
+        padding={element.padding}
+        contentW={element.contentWidth}
+        contentH={element.contentHeight}
+      />
+
+      {/* Typography Section */}
+      <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <Type className="w-3.5 h-3.5 text-[#36499B]" />
+          <span>Typography</span>
+        </div>
+
+        <div className="space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Font Family</span>
+            <span className="font-mono font-medium truncate max-w-[150px] text-slate-800 dark:text-slate-200">
+              {element.fontFamily}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Size & Weight</span>
+            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+              {element.fontSize} · {element.fontWeightLabel} ({element.fontWeight})
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Line Height</span>
+            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+              {element.lineHeight}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Text Color</span>
+            <button
+              type="button"
+              onClick={() => copyVal('color', element.colorHex)}
+              className="flex items-center gap-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5 transition"
+              title="Click to copy HEX color"
+            >
+              <span
+                className="w-3 h-3 rounded-xs border border-black/20 shadow-2xs shrink-0"
+                style={{ backgroundColor: element.colorHex }}
+              />
+              <span>{element.colorHex}</span>
+              {copiedKey === 'color' ? (
+                <Check className="w-2.5 h-2.5 text-emerald-500" />
+              ) : (
+                <Copy className="w-2.5 h-2.5 text-slate-400" />
+              )}
+            </button>
+          </div>
+
+          {element.text && (
+            <div className="p-1.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)] text-[10px] text-slate-600 dark:text-slate-400 italic line-clamp-2">
+              &ldquo;{element.text}&rdquo;
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Layout & Alignment */}
+      <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <Box className="w-3.5 h-3.5 text-[#8B5CF6]" />
+          <span>Layout & Flexbox</span>
+        </div>
+
+        <div className="space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Display</span>
+            <span className="font-mono font-medium px-1.5 py-0.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)]">
+              {element.display}
+            </span>
+          </div>
+
+          {element.display.includes('flex') && (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Direction</span>
+                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+                  {element.flexDirection}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Align Items</span>
+                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+                  {element.alignItems}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Justify Content</span>
+                <span className="font-mono font-medium text-slate-800 dark:text-slate-200 truncate max-w-[140px]">
+                  {element.justifyContent}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Gap</span>
+                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+                  {element.gap}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Appearance & Styles */}
+      <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <Palette className="w-3.5 h-3.5 text-emerald-500" />
+          <span>Appearance & Styles</span>
+        </div>
+
+        <div className="space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Fill (Background)</span>
+            <button
+              type="button"
+              onClick={() => copyVal('bg', element.backgroundColorHex)}
+              className="flex items-center gap-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5 transition"
+              title="Click to copy HEX"
+            >
+              <span
+                className="w-3 h-3 rounded-xs border border-black/20 shadow-2xs shrink-0"
+                style={{ backgroundColor: element.backgroundColorHex }}
+              />
+              <span>{element.backgroundColorHex}</span>
+              {copiedKey === 'bg' ? (
+                <Check className="w-2.5 h-2.5 text-emerald-500" />
+              ) : (
+                <Copy className="w-2.5 h-2.5 text-slate-400" />
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Border / Stroke</span>
+            <span className="font-mono text-[10px] text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
+              {element.border}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Border Radius</span>
+            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+              {element.borderRadius}
+            </span>
+          </div>
+
+          {element.boxShadow !== 'none' && (
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Shadow</span>
+              <span className="font-mono text-[10px] text-slate-800 dark:text-slate-200 truncate max-w-[150px]">
+                {element.boxShadow}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Opacity</span>
+            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
+              {element.opacity}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Code Export Tabs (CSS / Tailwind) */}
+      <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1 p-0.5 rounded-md bg-[var(--chrome-bg)] border border-[var(--chrome-border)] text-[10px] font-medium">
+            <button
+              type="button"
+              onClick={() => setActiveTab('css')}
+              className={`px-2 py-0.5 rounded transition ${
+                activeTab === 'css'
+                  ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              CSS
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('tailwind')}
+              className={`px-2 py-0.5 rounded transition ${
+                activeTab === 'tailwind'
+                  ? 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-white shadow-2xs font-semibold'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Tailwind ({element.tailwindClasses.length})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (activeTab === 'css') {
+                copyVal('code-css', element.cssSnippet)
+              } else {
+                copyVal('code-tw', element.className)
+              }
+            }}
+            className="flex items-center gap-1 text-[10px] font-medium text-[#36499B] dark:text-blue-400 hover:underline cursor-pointer"
+          >
+            {copiedKey?.startsWith('code-') ? (
+              <>
+                <Check className="w-3 h-3 text-emerald-500" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3 h-3" />
+                <span>Copy {activeTab === 'css' ? 'CSS' : 'Classes'}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {activeTab === 'css' ? (
+          <pre className="p-2 rounded-md bg-[var(--chrome-bg)] border border-[var(--chrome-border)] font-mono text-[10px] text-slate-700 dark:text-slate-300 overflow-x-auto max-h-40 whitespace-pre leading-relaxed">
+            {element.cssSnippet || '/* No custom styles */'}
+          </pre>
+        ) : (
+          <div className="p-2 rounded-md bg-[var(--chrome-bg)] border border-[var(--chrome-border)] max-h-40 overflow-y-auto flex flex-wrap gap-1">
+            {element.tailwindClasses.length > 0 ? (
+              element.tailwindClasses.map((cls, i) => (
+                <span
+                  key={i}
+                  className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-white dark:bg-slate-800 border border-[var(--chrome-border)] text-slate-700 dark:text-slate-300"
+                >
+                  {cls}
+                </span>
+              ))
+            ) : (
+              <span className="text-[10px] text-slate-400 italic">No classes</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Edit with AI Prompt Box */}
+      <div className="space-y-2 pt-2 border-t border-[var(--chrome-border)]">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8B5CF6]">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Edit &lt;{element.tag}&gt; with AI</span>
+        </div>
+
+        <div className="relative">
+          <textarea
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            placeholder={`e.g. Change color to primary #36499B, full width on mobile, rounded-lg...`}
+            rows={2}
+            className="w-full p-2 text-xs rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-slate-800 dark:text-slate-100 outline-none focus:border-[#8B5CF6] resize-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                void handleSendAiPrompt()
+              }
+            }}
+          />
+          <button
+            type="button"
+            disabled={!aiPrompt.trim() || isSendingPrompt}
+            onClick={() => void handleSendAiPrompt()}
+            className={`mt-1.5 w-full h-7 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              promptSuccess
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white disabled:opacity-50 disabled:cursor-not-allowed'
+            }`}
+          >
+            {isSendingPrompt ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Dispatching…</span>
+              </>
+            ) : promptSuccess ? (
+              <>
+                <Check className="w-3 h-3" />
+                <span>Sent to Antigravity AI!</span>
+              </>
+            ) : (
+              <>
+                <Send className="w-3 h-3" />
+                <span>Run AI Update</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Screen / Frame Settings Inspector (Default view when no element is selected)
+ */
+function FrameInspectView({
   frame,
   layout,
-  connectors = [],
-  onClose,
-  onDuplicate,
-  onFocusMode
-}: Props) {
+  connectors = []
+}: {
+  frame: LabFrame
+  layout?: BoardArtboardLayout
+  connectors: FlowConnector[]
+}) {
   const currentDims = getFrameDimensions(frame.id)
   const isMobile = frame.group === 'flow:register'
   const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
@@ -66,7 +645,6 @@ export function InspectorSidebar({
   const [radiusInput, setRadiusInput] = useState<string>(String(currentR))
   const [titleDraft, setTitleDraft] = useState<string>(frame.shortLabel)
 
-  // Keep inputs synced when frame or dimensions change
   useEffect(() => {
     setWidthInput(String(currentW))
     setHeightInput(String(currentH))
@@ -113,13 +691,342 @@ export function InspectorSidebar({
     }
   }
 
-  // Count incoming & outgoing connectors for this frame
   const outgoing = connectors.filter((c) => c.from.frameId === frame.id)
   const incoming = connectors.filter((c) => c.to.frameId === frame.id)
 
   return (
+    <div className="space-y-5">
+      {/* Frame Identity & Name */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: 'var(--chrome-text-3)' }}
+          >
+            Screen Title
+          </span>
+          <span
+            className="text-[10px] font-mono px-1.5 py-0.2 rounded-xs"
+            style={{
+              backgroundColor: 'var(--chrome-bg)',
+              color: 'var(--chrome-text-2)'
+            }}
+          >
+            ID: {frame.id}
+          </span>
+        </div>
+
+        <input
+          type="text"
+          value={titleDraft}
+          onChange={(e) => setTitleDraft(e.target.value)}
+          onBlur={handleTitleCommit}
+          onKeyDown={(e) => e.key === 'Enter' && handleTitleCommit()}
+          className="w-full h-8 px-2.5 rounded-md text-xs font-medium outline-none border transition-colors"
+          style={{
+            backgroundColor: 'var(--chrome-bg)',
+            borderColor: 'var(--chrome-border)',
+            color: 'var(--chrome-text)'
+          }}
+          placeholder="Screen title..."
+        />
+
+        {frame.group && (
+          <div className="flex items-center gap-1.5 pt-0.5">
+            <Layers className="w-3 h-3 text-[#36499B]" />
+            <span
+              className="text-[10px] font-medium"
+              style={{ color: 'var(--chrome-text-2)' }}
+            >
+              Lane: <strong className="font-semibold text-[#36499B]">{frame.group}</strong>
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
+
+      {/* Dimensions & Transform (Width, Height, Radius) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <span
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: 'var(--chrome-text-3)' }}
+          >
+            Dimensions
+          </span>
+          {currentDims && (
+            <button
+              type="button"
+              onClick={() => resetFrameDimensions(frame.id)}
+              className="text-[10px] text-[#8B5CF6] hover:underline flex items-center gap-1 cursor-pointer"
+              title="Reset to default dimensions"
+            >
+              <RotateCcw className="w-2.5 h-2.5" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+
+        {/* Width & Height Number Inputs */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label
+              className="block text-[10px] font-semibold mb-1"
+              style={{ color: 'var(--chrome-text-2)' }}
+            >
+              Width (W)
+            </label>
+            <div className="relative flex items-center">
+              <input
+                type="number"
+                value={widthInput}
+                onChange={(e) => setWidthInput(e.target.value)}
+                onBlur={(e) => commitWidth(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && commitWidth(widthInput)}
+                className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border"
+                style={{
+                  backgroundColor: 'var(--chrome-bg)',
+                  borderColor: 'var(--chrome-border)',
+                  color: 'var(--chrome-text)'
+                }}
+              />
+              <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
+            </div>
+          </div>
+
+          <div>
+            <label
+              className="block text-[10px] font-semibold mb-1"
+              style={{ color: 'var(--chrome-text-2)' }}
+            >
+              Height (H)
+            </label>
+            <div className="relative flex items-center">
+              <input
+                type="number"
+                value={heightInput}
+                onChange={(e) => setHeightInput(e.target.value)}
+                onBlur={(e) => commitHeight(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && commitHeight(heightInput)}
+                className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border focus:border-[#8B5CF6]"
+                style={{
+                  backgroundColor: 'var(--chrome-bg)',
+                  borderColor: 'var(--chrome-border)',
+                  color: 'var(--chrome-text)'
+                }}
+              />
+              <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Height Preset Buttons */}
+        <div>
+          <span
+            className="block text-[10px] font-medium mb-1.5"
+            style={{ color: 'var(--chrome-text-3)' }}
+          >
+            Height Presets:
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {PRESET_HEIGHTS.map((p) => {
+              const isActive = currentH === p.h
+              return (
+                <button
+                  key={p.h}
+                  type="button"
+                  onClick={() => {
+                    setFrameDimensions(frame.id, { height: p.h })
+                    setHeightInput(String(p.h))
+                  }}
+                  className={`h-7 px-2 rounded-md text-[11px] font-medium border flex items-center justify-between transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
+                      : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <span>{p.label}</span>
+                  <span className="text-[10px] font-mono opacity-60">{p.h}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Quick Viewport Width Presets */}
+        <div>
+          <span
+            className="block text-[10px] font-medium mb-1.5"
+            style={{ color: 'var(--chrome-text-3)' }}
+          >
+            Viewport Width:
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {PRESET_VIEWPORTS.map((v) => {
+              const Icon = v.icon
+              const isActive =
+                v.w === 390
+                  ? currentW <= 520
+                  : v.w === 768
+                    ? currentW > 520 && currentW < 1024
+                    : currentW >= 1024
+              return (
+                <button
+                  key={v.w}
+                  type="button"
+                  onClick={() => {
+                    setFrameDimensions(frame.id, { width: v.w })
+                    setWidthInput(String(v.w))
+                  }}
+                  className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
+                      : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{v.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Corner Radius & Canvas Coordinates */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label
+              className="block text-[10px] font-semibold mb-1"
+              style={{ color: 'var(--chrome-text-2)' }}
+            >
+              Corner Radius
+            </label>
+            <div className="relative flex items-center">
+              <input
+                type="number"
+                value={radiusInput}
+                onChange={(e) => setRadiusInput(e.target.value)}
+                onBlur={(e) => commitRadius(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && commitRadius(radiusInput)}
+                className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border"
+                style={{
+                  backgroundColor: 'var(--chrome-bg)',
+                  borderColor: 'var(--chrome-border)',
+                  color: 'var(--chrome-text)'
+                }}
+              />
+              <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
+            </div>
+          </div>
+
+          <div>
+            <label
+              className="block text-[10px] font-semibold mb-1"
+              style={{ color: 'var(--chrome-text-2)' }}
+            >
+              Canvas Position
+            </label>
+            <div
+              className="w-full h-8 px-2 rounded-md text-[11px] font-mono flex items-center border"
+              style={{
+                backgroundColor: 'var(--chrome-bg)',
+                borderColor: 'var(--chrome-border)',
+                color: 'var(--chrome-text-2)'
+              }}
+            >
+              X:{Math.round(layout?.x ?? 0)} Y:{Math.round(layout?.y ?? 0)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
+
+      {/* Flow Connectors Information */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: 'var(--chrome-text-3)' }}
+          >
+            Flow Connectors ({outgoing.length + incoming.length})
+          </span>
+          {(outgoing.length > 0 || incoming.length > 0) && (
+            <button
+              type="button"
+              onClick={() => clearFlowConnectorsForFrame(frame.id)}
+              className="text-[10px] text-red-500 hover:underline cursor-pointer"
+              title="Remove arrows connected to this screen"
+            >
+              Clear Arrows
+            </button>
+          )}
+        </div>
+
+        {outgoing.length === 0 && incoming.length === 0 ? (
+          <p className="text-[11px]" style={{ color: 'var(--chrome-text-3)' }}>
+            No flow arrows connected to this screen. Use the <strong>Connect</strong> tool in the bottom toolbar to link screens.
+          </p>
+        ) : (
+          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+            {outgoing.map((c) => (
+              <div
+                key={c.id}
+                className="p-1.5 rounded-md border text-[11px] flex items-center justify-between"
+                style={{
+                  backgroundColor: 'var(--chrome-bg)',
+                  borderColor: 'var(--chrome-border)'
+                }}
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <ArrowRight className="w-3 h-3 text-[#36499B]" shrink-0 />
+                  <span className="truncate">{c.label || 'Next Step'}</span>
+                </div>
+                <span className="text-[9px] font-mono text-gray-400 shrink-0">
+                  → {c.to.frameId}
+                </span>
+              </div>
+            ))}
+            {incoming.map((c) => (
+              <div
+                key={c.id}
+                className="p-1.5 rounded-md border text-[11px] flex items-center justify-between opacity-80"
+                style={{
+                  backgroundColor: 'var(--chrome-bg)',
+                  borderColor: 'var(--chrome-border)'
+                }}
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="text-[9px] font-mono text-gray-400 shrink-0">
+                    from {c.from.frameId}
+                  </span>
+                </div>
+                <span className="text-[10px] text-[#36499B] font-medium truncate">
+                  {c.label || 'Link'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function InspectorSidebar({
+  frame,
+  layout,
+  connectors = [],
+  selectedElement,
+  onClearSelectedElement,
+  onClose,
+  onDuplicate,
+  onFocusMode
+}: Props) {
+  return (
     <aside
-      className="w-[280px] sm:w-[300px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
+      className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
       style={{
         borderColor: 'var(--chrome-border)',
         backgroundColor: 'var(--chrome-panel, #ffffff)',
@@ -142,14 +1049,14 @@ export function InspectorSidebar({
               color: 'var(--chrome-text-2)'
             }}
           >
-            Figma Props
+            {selectedElement ? 'Element Specs' : 'Figma Props'}
           </span>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
           style={{ color: 'var(--chrome-text-2)' }}
           title="Close sidebar"
         >
@@ -157,321 +1064,20 @@ export function InspectorSidebar({
         </button>
       </div>
 
-      <div className="flex-1 p-3.5 space-y-5 overflow-y-auto">
-        {/* Frame Identity & Name */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span
-              className="text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--chrome-text-3)' }}
-            >
-              Screen Title
-            </span>
-            <span
-              className="text-[10px] font-mono px-1.5 py-0.2 rounded-xs"
-              style={{
-                backgroundColor: 'var(--chrome-bg)',
-                color: 'var(--chrome-text-2)'
-              }}
-            >
-              ID: {frame.id}
-            </span>
-          </div>
-
-          <input
-            type="text"
-            value={titleDraft}
-            onChange={(e) => setTitleDraft(e.target.value)}
-            onBlur={handleTitleCommit}
-            onKeyDown={(e) => e.key === 'Enter' && handleTitleCommit()}
-            className="w-full h-8 px-2.5 rounded-md text-xs font-medium outline-none border transition-colors"
-            style={{
-              backgroundColor: 'var(--chrome-bg)',
-              borderColor: 'var(--chrome-border)',
-              color: 'var(--chrome-text)'
-            }}
-            placeholder="Screen title..."
+      <div className="flex-1 p-3.5 overflow-y-auto">
+        {selectedElement ? (
+          <ElementInspectView
+            element={selectedElement}
+            frame={frame}
+            onClear={() => onClearSelectedElement?.()}
           />
-
-          {frame.group && (
-            <div className="flex items-center gap-1.5 pt-0.5">
-              <Layers className="w-3 h-3 text-[#36499B]" />
-              <span
-                className="text-[10px] font-medium"
-                style={{ color: 'var(--chrome-text-2)' }}
-              >
-                Lane: <strong className="font-semibold text-[#36499B]">{frame.group}</strong>
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
-
-        {/* Dimensions & Transform (Width, Height, Radius) */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span
-              className="text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--chrome-text-3)' }}
-            >
-              Dimensions
-            </span>
-            {currentDims && (
-              <button
-                type="button"
-                onClick={() => resetFrameDimensions(frame.id)}
-                className="text-[10px] text-[#8B5CF6] hover:underline flex items-center gap-1 cursor-pointer"
-                title="Reset to default dimensions"
-              >
-                <RotateCcw className="w-2.5 h-2.5" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
-
-          {/* Width & Height Number Inputs */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label
-                className="block text-[10px] font-semibold mb-1"
-                style={{ color: 'var(--chrome-text-2)' }}
-              >
-                Width (W)
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="number"
-                  value={widthInput}
-                  onChange={(e) => setWidthInput(e.target.value)}
-                  onBlur={(e) => commitWidth(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && commitWidth(widthInput)}
-                  className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border"
-                  style={{
-                    backgroundColor: 'var(--chrome-bg)',
-                    borderColor: 'var(--chrome-border)',
-                    color: 'var(--chrome-text)'
-                  }}
-                />
-                <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                className="block text-[10px] font-semibold mb-1"
-                style={{ color: 'var(--chrome-text-2)' }}
-              >
-                Height (H)
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="number"
-                  value={heightInput}
-                  onChange={(e) => setHeightInput(e.target.value)}
-                  onBlur={(e) => commitHeight(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && commitHeight(heightInput)}
-                  className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border focus:border-[#8B5CF6]"
-                  style={{
-                    backgroundColor: 'var(--chrome-bg)',
-                    borderColor: 'var(--chrome-border)',
-                    color: 'var(--chrome-text)'
-                  }}
-                />
-                <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Height Preset Buttons */}
-          <div>
-            <span
-              className="block text-[10px] font-medium mb-1.5"
-              style={{ color: 'var(--chrome-text-3)' }}
-            >
-              Height Presets:
-            </span>
-            <div className="grid grid-cols-2 gap-1.5">
-              {PRESET_HEIGHTS.map((p) => {
-                const isActive = currentH === p.h
-                return (
-                  <button
-                    key={p.h}
-                    type="button"
-                    onClick={() => {
-                      setFrameDimensions(frame.id, { height: p.h })
-                      setHeightInput(String(p.h))
-                    }}
-                    className={`h-7 px-2 rounded-md text-[11px] font-medium border flex items-center justify-between transition-colors cursor-pointer ${
-                      isActive
-                        ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
-                        : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <span>{p.label}</span>
-                    <span className="text-[10px] font-mono opacity-60">{p.h}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Quick Viewport Width Presets */}
-          <div>
-            <span
-              className="block text-[10px] font-medium mb-1.5"
-              style={{ color: 'var(--chrome-text-3)' }}
-            >
-              Viewport Width:
-            </span>
-            <div className="grid grid-cols-3 gap-1">
-              {PRESET_VIEWPORTS.map((v) => {
-                const Icon = v.icon
-                const isActive =
-                  v.w === 390
-                    ? currentW <= 520
-                    : v.w === 768
-                      ? currentW > 520 && currentW < 1024
-                      : currentW >= 1024
-                return (
-                  <button
-                    key={v.w}
-                    type="button"
-                    onClick={() => {
-                      setFrameDimensions(frame.id, { width: v.w })
-                      setWidthInput(String(v.w))
-                    }}
-                    className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${
-                      isActive
-                        ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
-                        : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{v.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Corner Radius & Canvas Coordinates */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <div>
-              <label
-                className="block text-[10px] font-semibold mb-1"
-                style={{ color: 'var(--chrome-text-2)' }}
-              >
-                Corner Radius
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="number"
-                  value={radiusInput}
-                  onChange={(e) => setRadiusInput(e.target.value)}
-                  onBlur={(e) => commitRadius(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && commitRadius(radiusInput)}
-                  className="w-full h-8 pl-2.5 pr-6 rounded-md text-xs font-mono font-medium outline-none border"
-                  style={{
-                    backgroundColor: 'var(--chrome-bg)',
-                    borderColor: 'var(--chrome-border)',
-                    color: 'var(--chrome-text)'
-                  }}
-                />
-                <span className="absolute right-2 text-[10px] text-gray-400 font-mono">px</span>
-              </div>
-            </div>
-
-            <div>
-              <label
-                className="block text-[10px] font-semibold mb-1"
-                style={{ color: 'var(--chrome-text-2)' }}
-              >
-                Canvas Position
-              </label>
-              <div
-                className="w-full h-8 px-2 rounded-md text-[11px] font-mono flex items-center border"
-                style={{
-                  backgroundColor: 'var(--chrome-bg)',
-                  borderColor: 'var(--chrome-border)',
-                  color: 'var(--chrome-text-2)'
-                }}
-              >
-                X:{Math.round(layout?.x ?? 0)} Y:{Math.round(layout?.y ?? 0)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
-
-        {/* Flow Connectors Information */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span
-              className="text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--chrome-text-3)' }}
-            >
-              Flow Connectors ({outgoing.length + incoming.length})
-            </span>
-            {(outgoing.length > 0 || incoming.length > 0) && (
-              <button
-                type="button"
-                onClick={() => clearFlowConnectorsForFrame(frame.id)}
-                className="text-[10px] text-red-500 hover:underline cursor-pointer"
-                title="Remove arrows connected to this screen"
-              >
-                Clear Arrows
-              </button>
-            )}
-          </div>
-
-          {outgoing.length === 0 && incoming.length === 0 ? (
-            <p className="text-[11px]" style={{ color: 'var(--chrome-text-3)' }}>
-              No flow arrows connected to this screen. Use the <strong>Connect</strong> tool in the bottom toolbar to link screens.
-            </p>
-          ) : (
-            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-              {outgoing.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-1.5 rounded-md border text-[11px] flex items-center justify-between"
-                  style={{
-                    backgroundColor: 'var(--chrome-bg)',
-                    borderColor: 'var(--chrome-border)'
-                  }}
-                >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <ArrowRight className="w-3 h-3 text-[#36499B] shrink-0" />
-                    <span className="truncate">{c.label || 'Next Step'}</span>
-                  </div>
-                  <span className="text-[9px] font-mono text-gray-400 shrink-0">
-                    → {c.to.frameId}
-                  </span>
-                </div>
-              ))}
-              {incoming.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-1.5 rounded-md border text-[11px] flex items-center justify-between opacity-80"
-                  style={{
-                    backgroundColor: 'var(--chrome-bg)',
-                    borderColor: 'var(--chrome-border)'
-                  }}
-                >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-[9px] font-mono text-gray-400 shrink-0">
-                      from {c.from.frameId}
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-[#36499B] font-medium truncate">
-                    {c.label || 'Link'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        ) : (
+          <FrameInspectView
+            frame={frame}
+            layout={layout}
+            connectors={connectors}
+          />
+        )}
       </div>
     </aside>
   )

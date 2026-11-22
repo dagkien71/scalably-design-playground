@@ -23,6 +23,7 @@ import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import type { LabFrameId } from './types'
+import type { ElementComputedSpecs } from './elementSpecs'
 import './tokens.css'
 
 type LabViewMode = 'board' | 'focus'
@@ -228,6 +229,7 @@ function DesignLabInner({
     return () => clearTimeout(timer)
   }, [labFrames, frameId, onSelectFrame])
   const [inspectMode, setInspectMode] = useState(false)
+  const [inspectedElement, setInspectedElement] = useState<ElementComputedSpecs | null>(null)
   const [commentMode, setCommentMode] = useState(false)
   const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
@@ -245,6 +247,16 @@ function DesignLabInner({
     return () => window.removeEventListener(LAB_CONNECTORS_CHANGED, sync)
   }, [])
 
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setInspectedElement(null)
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKeyDown)
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
+  }, [])
+
   const toggleInspector = () => {
     setInspectorOpen((cur) => {
       const next = !cur
@@ -257,7 +269,22 @@ function DesignLabInner({
     })
   }
 
+  const handleInspectElement = (specs: ElementComputedSpecs | null) => {
+    setInspectedElement(specs)
+    if (specs && !inspectorOpen) {
+      setInspectorOpen(true)
+      try {
+        localStorage.setItem('scalably-lab-inspector-open', '1')
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   const handleSelectFrame = (id: LabFrameId) => {
+    if (id !== frameId) {
+      setInspectedElement(null)
+    }
     onSelectFrame(id)
     if (!inspectorOpen) {
       setInspectorOpen(true)
@@ -657,6 +684,8 @@ function DesignLabInner({
               profile={profile}
               comments={comments}
               activeId={activeId}
+              selectedElement={inspectedElement}
+              onSelectElement={handleInspectElement}
               onSelectComment={setActiveId}
               onAddComment={addComment}
               onDeleteComment={removeComment}
@@ -687,6 +716,8 @@ function DesignLabInner({
               profile={profile}
               comments={comments}
               activeId={activeId}
+              selectedElement={inspectedElement}
+              onSelectElement={handleInspectElement}
               onSelectComment={setActiveId}
               onAddComment={addComment}
               onDeleteComment={removeComment}
@@ -709,6 +740,8 @@ function DesignLabInner({
             frame={frame}
             layout={selectedBoardLayout}
             connectors={connectors}
+            selectedElement={inspectedElement}
+            onClearSelectedElement={() => setInspectedElement(null)}
             onClose={() => {
               setInspectorOpen(false)
               try {

@@ -57,7 +57,7 @@ export default function ClaimPassMinimalFrame() {
       <div className="relative min-h-[720px] bg-[#F8FAFF] flex flex-col font-sans select-none overflow-hidden items-center justify-center p-6">
         {/* Component Header Tag */}
         <div className="absolute top-4 inset-x-6 flex items-center justify-between pointer-events-auto">
-          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold gap-1.5">
+          <Badge variant="standard" className="px-3 py-1 text-xs font-semibold gap-1.5">
             <ShieldIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
             {t.tag}
           </Badge>
@@ -94,7 +94,7 @@ export default function ClaimPassMinimalFrame() {
               <div className="w-14 h-14 rounded-xl bg-white shadow-xs border border-emerald-100 flex items-center justify-center text-[#22BC4D] mb-3">
                 <ShieldIcon className="w-8 h-8 text-[#22BC4D]" />
               </div>
-              <Badge variant="secondary" className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 mb-2">
+              <Badge variant="standard" className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 mb-2">
                 {t.badge}
               </Badge>
               <div className="text-xs font-mono font-medium text-slate-800">

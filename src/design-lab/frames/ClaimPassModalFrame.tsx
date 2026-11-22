@@ -101,7 +101,7 @@ export function ClaimPassModalFrame() {
         {/* Interactive Controls Bar */}
         <div className="absolute top-4 inset-x-6 flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="px-2.5 py-1 text-xs font-medium gap-1.5">
+            <Badge variant="standard" className="px-2.5 py-1 text-xs font-medium gap-1.5">
               <DigitalCardIcon className="w-3.5 h-3.5" />
               UI Component
             </Badge>
@@ -218,7 +218,7 @@ export function ClaimPassModalFrame() {
                       </div>
                     </div>
                   </div>
-                  <Badge variant="secondary" className="text-[10px]">
+                  <Badge variant="standard" className="text-[10px]">
                     {passInfo.badge}
                   </Badge>
                 </div>

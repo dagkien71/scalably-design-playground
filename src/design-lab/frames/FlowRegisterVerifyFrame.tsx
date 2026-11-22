@@ -86,26 +86,7 @@ export function FlowRegisterVerifyFrame() {
                 <OtpInput
                   value={otp}
                   onChange={setOtp}
-                  numInputs={6}
-                  isInputNum
-                  containerStyle="flex gap-2 justify-center"
-                  inputStyle={{
-                    width: '42px',
-                    height: '46px',
-                    fontSize: '16px',
-                    fontWeight: 500,
-                    borderRadius: '6px',
-                    border: '1px solid #D1D5DB',
-                    backgroundColor: '#FFFFFF',
-                    color: '#232323',
-                    textAlign: 'center',
-                    outline: 'none',
-                    transition: 'all 0.15s ease'
-                  }}
-                  focusStyle={{
-                    borderColor: '#36499B',
-                    boxShadow: '0 0 0 1px #36499B'
-                  }}
+                  length={6}
                 />
               </div>
             </div>

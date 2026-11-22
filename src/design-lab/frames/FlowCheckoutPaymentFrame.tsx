@@ -309,7 +309,7 @@ export default function FlowCheckoutPaymentFrame() {
                     <div className="pt-1">
                       <CheckBox
                         checked={saveCard}
-                        onChange={setSaveCard}
+                        onChange={(e) => setSaveCard(e.target.checked)}
                         label="Save card securely for 1-click checkout"
                       />
                     </div>

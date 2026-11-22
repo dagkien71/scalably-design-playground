@@ -86,27 +86,8 @@ export function FlowRegisterErrorFrame() {
                 <OtpInput
                   value={otp}
                   onChange={setOtp}
-                  numInputs={6}
-                  isInputNum
-                  hasErrored
-                  containerStyle="flex gap-2 justify-center"
-                  inputStyle={{
-                    width: '42px',
-                    height: '46px',
-                    fontSize: '16px',
-                    fontWeight: 600,
-                    borderRadius: '6px',
-                    border: '1px solid #EA3540',
-                    backgroundColor: '#FFFFFF',
-                    color: '#232323',
-                    textAlign: 'center',
-                    outline: 'none',
-                    transition: 'all 0.15s ease'
-                  }}
-                  focusStyle={{
-                    borderColor: '#EA3540',
-                    boxShadow: '0 0 0 1px #EA3540'
-                  }}
+                  status="error"
+                  length={6}
                 />
               </div>
             </div>

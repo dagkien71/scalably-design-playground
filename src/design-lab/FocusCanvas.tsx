@@ -14,6 +14,7 @@ import type { LabFrame } from './types'
 import { LabPortalProvider } from './labPortal'
 import { InspectOverlay } from './ElementInspector'
 import { CommentOverlay } from './CommentLayer'
+import type { ElementComputedSpecs } from './elementSpecs'
 import type { LabComment, CommentAnchor, CommentAuthor } from './comments'
 import type { LabProfile } from './profile'
 
@@ -36,6 +37,8 @@ interface Props {
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
+  selectedElement?: ElementComputedSpecs | null
+  onSelectElement?: (specs: ElementComputedSpecs | null) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
@@ -83,6 +86,8 @@ export default function FocusCanvas({
   profile,
   comments,
   activeId,
+  selectedElement,
+  onSelectElement,
   onSelectComment,
   onAddComment,
   onDeleteComment,
@@ -281,6 +286,9 @@ export default function FocusCanvas({
   const onPointerDown = (e: ReactPointerEvent) => {
     const t = e.target as HTMLElement | null
     const onFrame = !!t?.closest?.('.design-lab-root')
+    if (!onFrame && e.button === 0) {
+      onSelectElement?.(null)
+    }
     const shouldPan =
       e.button === 1 ||
       (e.button === 0 && (spaceHeld || panToolActive || !onFrame))
@@ -384,11 +392,14 @@ export default function FocusCanvas({
         >
           <LabPortalProvider container={portalEl}>
             <InspectOverlay
-              enabled={inspectMode}
+              enabled={inspectMode || !panToolActive}
+              mode={inspectMode ? 'inspect' : 'select'}
               screen={{
                 id: frame.id,
                 label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
               }}
+              selectedElement={selectedElement}
+              onSelectElement={onSelectElement}
               onCopied={onCopied}
             >
               <CommentOverlay

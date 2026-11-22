@@ -38,6 +38,7 @@ import {
 } from './connectors'
 import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
+import type { ElementComputedSpecs } from './elementSpecs'
 import {
   boardContentSize,
   clearAllArtboardPins,
@@ -145,6 +146,8 @@ interface Props {
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
+  selectedElement?: ElementComputedSpecs | null
+  onSelectElement?: (specs: ElementComputedSpecs | null) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
@@ -162,6 +165,8 @@ export function BoardCanvas({
   profile,
   comments,
   activeId,
+  selectedElement,
+  onSelectElement,
   onSelectComment,
   onAddComment,
   onDeleteComment,
@@ -869,6 +874,10 @@ export function BoardCanvas({
       return
     }
 
+    if (!onFrame && !onSlot && e.button === 0) {
+      onSelectElement?.(null)
+    }
+
     // Pan tool: drag anywhere. Select: only empty canvas (Space/Alt still pan).
     const leftPan =
       e.button === 0 &&
@@ -1195,7 +1204,7 @@ export function BoardCanvas({
           const layout = displayLayouts.find((l) => l.id === frame.id)!
           const selected = frame.id === selectedFrameId
           const FrameComponent = frame.Component
-          const showTools = selected && (inspectMode || commentMode)
+          const showTools = inspectMode || commentMode || tool === 'select'
           const moving = frameMove?.id === frame.id && frameMove.moved
           const connectSource = connectFrom?.frameId === frame.id
 
@@ -1208,6 +1217,7 @@ export function BoardCanvas({
               selected={selected}
               showTools={!!showTools}
               moving={!!moving}
+              tool={tool}
               connectMode={tool === 'connect'}
               connectSource={connectSource}
               artboard={artboard}
@@ -1217,6 +1227,8 @@ export function BoardCanvas({
               spaceHeld={spaceHeld}
               inspectMode={inspectMode}
               commentMode={commentMode}
+              selectedElement={selected ? selectedElement : null}
+              onSelectElement={onSelectElement}
               profile={profile}
               comments={comments}
               activeId={activeId}
@@ -1595,6 +1607,7 @@ interface BoardArtboardProps {
   selected: boolean
   showTools: boolean
   moving: boolean
+  tool: BoardTool
   connectMode: boolean
   connectSource: boolean
   artboard: ArtboardMetrics
@@ -1604,6 +1617,8 @@ interface BoardArtboardProps {
   spaceHeld: boolean
   inspectMode: boolean
   commentMode: boolean
+  selectedElement?: ElementComputedSpecs | null
+  onSelectElement?: (specs: ElementComputedSpecs | null) => void
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
@@ -1628,6 +1643,7 @@ const BoardArtboard = memo(
     selected,
     showTools,
     moving,
+    tool,
     connectMode,
     connectSource,
     artboard,
@@ -1637,6 +1653,8 @@ const BoardArtboard = memo(
     spaceHeld,
     inspectMode,
     commentMode,
+    selectedElement,
+    onSelectElement,
     profile,
     comments,
     activeId,
@@ -1714,10 +1732,18 @@ const BoardArtboard = memo(
           <LabPortalProvider container={portalEl}>
             {showTools ? (
               <InspectOverlay
-                enabled={inspectMode && selected}
+                enabled={inspectMode || tool === 'select'}
+                mode={inspectMode ? 'inspect' : 'select'}
                 screen={{
                   id: frame.id,
                   label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
+                }}
+                selectedElement={selected ? selectedElement : null}
+                onSelectElement={(specs) => {
+                  if (specs) {
+                    onSelectFrame(frame.id)
+                  }
+                  onSelectElement?.(specs)
                 }}
                 onCopied={onCopied}
               >
@@ -1744,7 +1770,7 @@ const BoardArtboard = memo(
         </ConnectPickLayer>
 
         {/* When NOT selected and not in connect mode: click anywhere on the artboard selects it! */}
-        {!selected && !connectMode && (
+        {!selected && !connectMode && tool !== 'select' && !inspectMode && (
           <div
             className="absolute inset-0 z-30 cursor-pointer bg-transparent"
             title="Click to select this screen"
@@ -1798,6 +1824,8 @@ const BoardArtboard = memo(
   if (prev.comments !== next.comments) return false
   if (prev.activeId !== next.activeId) return false
   if (prev.inspectMode !== next.inspectMode || prev.commentMode !== next.commentMode) return false
+  if (prev.selectedElement !== next.selectedElement) return false
+  if (prev.tool !== next.tool) return false
   return true
 }
 )

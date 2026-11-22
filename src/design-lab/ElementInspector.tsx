@@ -3,6 +3,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { ElementAiChatPopover } from './ElementAiChatPopover'
 import { fetchLabStatus } from './generating'
 import { fetchPromptLatest } from '../brief/promptHistory'
+import { computeElementSpecs, type ElementComputedSpecs } from './elementSpecs'
 
 export interface InspectedElement {
   tag: string
@@ -29,9 +30,12 @@ export interface InspectScreen {
 
 interface OverlayProps {
   enabled: boolean
+  mode?: 'inspect' | 'select'
   children: React.ReactNode
   /** Current artboard / page context — scoped into clipboard */
   screen?: InspectScreen
+  selectedElement?: ElementComputedSpecs | null
+  onSelectElement?: (specs: ElementComputedSpecs | null) => void
   /** Fires after a successful click-copy */
   onCopied?: (payload: string) => void
 }
@@ -125,7 +129,15 @@ interface LoadingElement {
 }
 
 /** Crosshair overlay — click copies screen-scoped selector. */
-export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayProps) {
+export function InspectOverlay({
+  enabled,
+  mode = 'inspect',
+  children,
+  screen,
+  selectedElement,
+  onSelectElement,
+  onCopied
+}: OverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<InspectedElement | null>(null)
   const [flash, setFlash] = useState<InspectedElement | null>(null)
@@ -139,6 +151,23 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
       setActiveElement(null)
     }
   }, [enabled])
+
+  useEffect(() => {
+    if (selectedElement === null) {
+      setActiveElement(null)
+    }
+  }, [selectedElement])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveElement(null)
+        onSelectElement?.(null)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onSelectElement])
 
   // Listen strictly for Agent completion (PROMPT_LATEST status=done or LAB_STATUS status=ready)
   useEffect(() => {
@@ -222,7 +251,7 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
   return (
     <div
       ref={rootRef}
-      className={`inspect-root relative min-h-full ${enabled ? 'cursor-crosshair' : ''}`}
+      className={`inspect-root relative min-h-full ${enabled && mode === 'inspect' ? 'cursor-crosshair' : ''}`}
       onMouseMove={(e) => {
         if (!enabled) return
         if ((e.target as HTMLElement)?.closest('[data-inspect-ui]')) return
@@ -238,10 +267,18 @@ export function InspectOverlay({ enabled, children, screen, onCopied }: OverlayP
         }
         e.preventDefault()
         e.stopPropagation()
-        const d = pickTarget(e)
-        if (!d) return
+        const root = rootRef.current
+        if (!root) return
+
+        let el: Element | null = e.target as Element | null
+        while (el && el !== root && !(el instanceof HTMLElement)) el = el.parentElement
+        if (!el || el === root || !root.contains(el) || !(el instanceof HTMLElement)) return
+
+        const d = describe(el, root, screen)
+        const specs = computeElementSpecs(el, root, screen)
         setActiveElement(d)
         setFlash(d)
+        onSelectElement?.(specs)
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText(d.copyText).catch(() => null)
         }

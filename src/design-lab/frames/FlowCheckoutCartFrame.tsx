@@ -364,7 +364,7 @@ export default function FlowCheckoutCartFrame() {
                 <div className="pt-1">
                   <CheckBox
                     checked={termsAgreed}
-                    onChange={(checked: boolean) => setTermsAgreed(checked)}
+                    onChange={(e) => setTermsAgreed(e.target.checked)}
                     label={
                       <span className="text-[11px] sm:text-xs text-slate-600 leading-tight">
                         I agree to the <span className="text-[#2772F0] underline">Terms of Service</span> and{' '}

@@ -68,7 +68,7 @@ export default function ClaimPassCelebrationFrame() {
       <div className="relative min-h-[720px] bg-[#F8FAFF] flex flex-col font-sans select-none overflow-hidden items-center justify-center p-6">
         {/* Component Header Tag */}
         <div className="absolute top-4 inset-x-6 flex items-center justify-between pointer-events-auto">
-          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold gap-1.5">
+          <Badge variant="standard" className="px-3 py-1 text-xs font-semibold gap-1.5">
             <DigitalCardIcon className="w-3.5 h-3.5" />
             {t.tag}
           </Badge>
@@ -132,7 +132,7 @@ export default function ClaimPassCelebrationFrame() {
                       {t.passName}
                     </div>
                   </div>
-                  <Badge variant="secondary" className="text-[10px] bg-white/10 text-white border-white/20">
+                  <Badge variant="standard" className="text-[10px] bg-white/10 text-white border-white/20">
                     VIP TIER
                   </Badge>
                 </div>

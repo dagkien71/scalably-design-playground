@@ -207,7 +207,7 @@ export function CancelPassOrderModalFrame() {
                     <span className="text-xs text-[#777E90] line-through block">
                       {t.priceOriginal}
                     </span>
-                    <Badge variant="secondary" className="px-2 py-0.5 text-[11px]">
+                    <Badge variant="standard" className="px-2 py-0.5 text-[11px]">
                       {t.refundFull}
                     </Badge>
                   </div>

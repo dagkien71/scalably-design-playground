@@ -57,7 +57,7 @@ export default function ClaimPassRewardFrame() {
       <div className="relative min-h-[720px] bg-[#F8FAFF] flex flex-col font-sans select-none overflow-hidden items-center justify-center p-6">
         {/* Component Header Tag */}
         <div className="absolute top-4 inset-x-6 flex items-center justify-between pointer-events-auto">
-          <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold gap-1.5">
+          <Badge variant="standard" className="px-3 py-1 text-xs font-semibold gap-1.5">
             <DigitalCardIcon className="w-3.5 h-3.5" />
             {t.tag}
           </Badge>

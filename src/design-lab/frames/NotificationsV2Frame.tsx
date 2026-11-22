@@ -220,7 +220,7 @@ export default function NotificationsV2Frame() {
                   {lang === 'en' ? 'Notifications' : '通知一覧'}
                 </h1>
                 {unreadCount > 0 ? (
-                  <Badge variant="primary">
+                  <Badge variant="standard">
                     {unreadCount} {lang === 'en' ? 'unread' : '件未読'}
                   </Badge>
                 ) : (

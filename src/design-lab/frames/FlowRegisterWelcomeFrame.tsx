@@ -147,7 +147,7 @@ export function FlowRegisterWelcomeFrame() {
                     {t.accountName}
                   </h2>
                   <div className="flex items-center gap-2 mt-1">
-                    <Badge variant="outline" className="text-[10px] h-5 px-1.5 py-0 font-normal text-[#6B7280] border-[#D1D5DB] bg-[#F9FAFB]">
+                    <Badge variant="standard" className="text-[10px] h-5 px-1.5 py-0 font-normal text-[#6B7280] border-[#D1D5DB] bg-[#F9FAFB]">
                       {t.unverified}
                     </Badge>
                     <span className="text-[11px] text-[#6B7280]">
