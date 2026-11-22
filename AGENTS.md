@@ -118,6 +118,14 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
     - **TỰ ĐỘNG XOÁ SẠCH MEDIA SAU KHI VERIFY XONG (CLEANUP RULE - BẮT BUỘC 100%)**:
       - Ảnh screenshot và video test CHỈ dùng phục vụ kiểm định trực quan tạm thời.
       - **Ngay sau khi thẩm định xong (Passed)**: Agent **BẮT BUỘC PHẢI TỰ ĐỘNG XOÁ SẠCH** toàn bộ các file ảnh (`.png`), video (`.mp4`, `.gif`) tạm, tuyệt đối **CẤM COMMIT HAY LƯU LẠI TRONG REPO** làm nặng source code. Chỉ báo kết quả bằng text/checklist sạch sẽ cho designer.
+14. **Quy tắc Giữ Loading & Đồng bộ Thời điểm Dừng của AI (Strict Synchronous Loading & Reveal Lifecycle)**:
+    - **Vấn đề cốt tử**: Designer trên Studio Canvas cần biết chính xác khi nào AI đang chạy và khi nào AI đã dừng hẳn. Nếu tắt loading sớm (khi agent mới chạy được 20s–30s và vẫn đang tiếp tục audit/chạy lệnh), designer sẽ nhìn thấy giao diện dở dang hoặc tưởng nhầm AI đã xong.
+    - **Quy tắc sinh tử cho Agent**:
+      1. Trong suốt toàn bộ quá trình Agent đang làm việc (đọc brief, viết code, sửa component, chạy script test responsive, chụp ảnh thẩm định layout, dọn dẹp file tạm, git commit): **SKELETON LOADING TRÊN CANVAS BẮT BUỘC PHẢI TIẾP TỤC CHẠY**.
+      2. **TUYỆT ĐỐI CẤM** Agent ghi `status: "ready"` vào `LAB_STATUS.json` hay `status: "done"` vào `PROMPT_LATEST.json` ở giữa chừng turn!
+      3. **CHỈ GHI READY Ở BƯỚC CUỐI CÙNG**: Chỉ khi nào Agent đã hoàn thành 100% mọi công việc, đã verify layout đạt 0 lỗi, đã tự động dọn sạch media tạm và chuẩn bị trả lời người dùng:
+         - Agent mới chạy lệnh cập nhật `brief-active/LAB_STATUS.json` (`status: "ready"`, `frameId: "<id>"`) và `brief-active/PROMPT_LATEST.json` (`status: "done"`).
+      4. Ngay thời điểm này, Studio Canvas mới nhận được tín hiệu `ready` và thực hiện crossfade skeleton mượt mà sang UI mới hoàn thiện, đồng bộ chính xác 100% với thời điểm Agent dừng chạy.
 
 ## Scalably Style Rules (Universal for ALL Flows: Redesign, New Screen, UI Component)
 

@@ -647,20 +647,20 @@ export function App() {
           // Keep designer directly on their active screen — in-place element overlay handles feedback!
           return
         }
-        // Watchdog: auto-recover from stuck generation if AI doesn't respond within 45s
+        // Watchdog: auto-recover only after 5 minutes (300s) to give AI Agent ample time to code and verify
         const genStartedAt = status.updatedAt ? new Date(status.updatedAt).getTime() : 0
         const now = Date.now()
-        if (genStartedAt > 0 && now - genStartedAt > 45000) {
-          console.warn('[Studio Watchdog] Generation timed out after 45s. Clearing stuck skeleton.')
+        if (genStartedAt > 0 && now - genStartedAt > 300000) {
+          console.warn('[Studio Watchdog] Generation timed out after 5 minutes. Clearing stuck skeleton.')
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
           void writeLabStatus({
             status: 'idle',
-            message: 'Timeout: AI Agent did not respond after 45s. Please click Run AI again.'
+            message: 'Timeout: AI Agent did not respond after 5 minutes. Please click Run AI again.'
           })
           if (latest?.id && latest.status === 'active') {
             void patchPromptHistoryStatus(latest.id, 'queued', {
-              message: 'Timeout: AI Agent did not respond in 45s.'
+              message: 'Timeout: AI Agent did not respond in 5 minutes.'
             })
           }
           return

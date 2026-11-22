@@ -30,18 +30,18 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
     return () => window.removeEventListener('scalably-lab-generating-changed', sync)
   }, [sessionId])
 
-  // Soft climb toward ~90% while waiting on the agent
+  // Soft climb toward ~95% while waiting on the agent (smooth curve up to 3 minutes)
   useEffect(() => {
     if (!session || session.phase === 'revealing') return
     const started = Date.now()
     const base = session.progress || 8
     const id = window.setInterval(() => {
       const elapsed = Date.now() - started
-      // Ease toward 92% over ~35s
-      const t = 1 - Math.exp(-elapsed / 18000)
-      const next = base + (92 - base) * t
+      // Ease toward 95% over ~90s so progress never stalls abruptly
+      const t = 1 - Math.exp(-elapsed / 45000)
+      const next = base + (95 - base) * t
       setGeneratingProgress(next)
-    }, 350)
+    }, 400)
     return () => window.clearInterval(id)
   }, [session?.id, session?.phase])
 
@@ -56,8 +56,8 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
   const currentStage = useMemo(() => {
     if (revealing) {
       return {
-        step: 4,
-        total: 4,
+        step: 5,
+        total: 5,
         text: '✨ Final Reveal · Assembling Screen',
         shortText: '✨ Assembling Screen'
       }
@@ -65,32 +65,40 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
     if (progress < 25) {
       return {
         step: 1,
-        total: 4,
+        total: 5,
         text: '📐 Analyzing Design Brief & Requirements',
         shortText: '📐 Analyzing Brief'
       }
     }
-    if (progress < 55) {
+    if (progress < 50) {
       return {
         step: 2,
-        total: 4,
+        total: 5,
         text: '🎨 Anchoring Scalably Design Tokens & Palette',
         shortText: '🎨 Anchoring Tokens'
       }
     }
-    if (progress < 80) {
+    if (progress < 75) {
       return {
         step: 3,
-        total: 4,
+        total: 5,
         text: '🧩 Composing @scalably/ui Wireframe Structure',
         shortText: '🧩 Composing Wireframe'
       }
     }
+    if (progress < 90) {
+      return {
+        step: 4,
+        total: 5,
+        text: '⚡ Wiring Interactive Controls & States',
+        shortText: '⚡ Wiring Controls'
+      }
+    }
     return {
-      step: 4,
-      total: 4,
-      text: '⚡ Wiring Interactive Controls & States',
-      shortText: '⚡ Wiring Controls'
+      step: 5,
+      total: 5,
+      text: '🧪 Verifying Layout & Visual QA Checklist',
+      shortText: '🧪 Verifying Layout'
     }
   }, [progress, revealing])
 
