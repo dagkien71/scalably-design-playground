@@ -11,11 +11,23 @@
     "height": 844
   },
   "campaign-mgmt-v2": {
+    "width": 390,
+    "height": 844
+  },
+  "project-create-pass-v2": {
+    "width": 430,
+    "height": 932
+  },
+  "welcome": {
+    "width": 390,
+    "height": 844
+  },
+  "community-review-v2": {
     "width": 360,
     "height": 800
   },
-  "project-create-pass-v2": {
-    "width": 1440,
-    "height": 900
+  "item-detail-v2": {
+    "width": 390,
+    "height": 844
   }
 }

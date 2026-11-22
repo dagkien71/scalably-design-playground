@@ -42,6 +42,36 @@ interface Props {
   onCopied: (payload: string) => void
 }
 
+const FOCUS_PAN_KEY = 'scalably-lab-focus-pan'
+
+function loadSavedFocusPan(): { pan: { x: number; y: number }; hasSaved: boolean } {
+  try {
+    const raw = localStorage.getItem(FOCUS_PAN_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (
+        typeof parsed?.x === 'number' &&
+        typeof parsed?.y === 'number' &&
+        Number.isFinite(parsed.x) &&
+        Number.isFinite(parsed.y)
+      ) {
+        return { pan: { x: parsed.x, y: parsed.y }, hasSaved: true }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { pan: { x: 0, y: 40 }, hasSaved: false }
+}
+
+function saveFocusPan(p: { x: number; y: number }) {
+  try {
+    localStorage.setItem(FOCUS_PAN_KEY, JSON.stringify(p))
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function FocusCanvas({
   frame,
   artboard,
@@ -62,7 +92,8 @@ export default function FocusCanvas({
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
   const FrameComponent = frame.Component
 
-  const [pan, setPan] = useState({ x: 0, y: 40 })
+  const [initialPanState] = useState(() => loadSavedFocusPan())
+  const [pan, setPan] = useState(() => initialPanState.pan)
   const panRef = useRef(pan)
   panRef.current = pan
 
@@ -111,6 +142,7 @@ export default function FocusCanvas({
       panRef.current = nextPan
       setPan(nextPan)
       zoomRef.current = clamped
+      saveFocusPan(nextPan)
       onZoomChange(clamped)
     },
     [onZoomChange]
@@ -137,24 +169,41 @@ export default function FocusCanvas({
 
     setPan({ x: centeredX, y: centeredY })
     panRef.current = { x: centeredX, y: centeredY }
+    saveFocusPan({ x: centeredX, y: centeredY })
     onZoomChange(bestZoom)
   }, [artboardWidth, artboard.maxHeight, onZoomChange])
 
-  // Center on mount if initial
+  // Center on mount only if there was no saved pan
   useEffect(() => {
+    if (initialPanState.hasSaved) return
     const container = containerRef.current
     if (!container) return
     const rect = container.getBoundingClientRect()
     const scaledW = (artboardWidth * zoom) / 100
     const centeredX = Math.round((rect.width - scaledW) / 2)
+    const nextPan = { x: centeredX, y: panRef.current.y }
     setPan((prev) => ({ ...prev, x: centeredX }))
-    panRef.current = { x: centeredX, y: panRef.current.y }
+    panRef.current = nextPan
+    saveFocusPan(nextPan)
   }, [artboardWidth])
+
+  // Persist focus pan on unload / unmount
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      saveFocusPan(panRef.current)
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      saveFocusPan(panRef.current)
+    }
+  }, [])
 
   // Wheel zoom (Ctrl / Cmd + wheel, or Trackpad pinch) & natural pan
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
+    let wheelSaveTimeout: ReturnType<typeof setTimeout> | null = null
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
@@ -174,10 +223,18 @@ export default function FocusCanvas({
       }
       panRef.current = nextPan
       setPan(nextPan)
+
+      if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
+      wheelSaveTimeout = setTimeout(() => {
+        saveFocusPan(panRef.current)
+      }, 150)
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+    return () => {
+      if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
+      el.removeEventListener('wheel', onWheel)
+    }
   }, [zoomAt, panToolActive])
 
   // Spacebar pan listener
@@ -255,6 +312,7 @@ export default function FocusCanvas({
     if (!dragRef.current.active) return
     dragRef.current.active = false
     setPanning(false)
+    saveFocusPan(panRef.current)
     try {
       containerRef.current?.releasePointerCapture(e.pointerId)
     } catch {

@@ -15,7 +15,7 @@ import { loadProfile, saveProfile, type LabProfile } from './profile'
 import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
-import { setFrameDimensions } from './frameMeta'
+import { getFrameDimensions, setFrameDimensions } from './frameMeta'
 import { loadGeneratingSessions } from './generating'
 import { LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
@@ -26,6 +26,11 @@ import type { LabFrameId } from './types'
 import './tokens.css'
 
 type LabViewMode = 'board' | 'focus'
+
+const PRESET_KEY = 'scalably-lab-selected-preset'
+const CUSTOM_WIDTH_KEY = 'scalably-lab-custom-width'
+const ZOOM_KEY = 'scalably-lab-zoom'
+const VIEW_MODE_KEY = 'scalably-lab-view-mode'
 
 interface Props {
   frameId: LabFrameId
@@ -48,12 +53,145 @@ function DesignLabInner({
   const FrameComponent = frame.Component
   const [focusPortalEl, setFocusPortalEl] = useState<HTMLElement | null>(null)
 
-  const [viewMode, setViewMode] = useState<LabViewMode>('board')
-  const [presetId, setPresetId] = useState<LabPresetId>(() =>
-    viewport === 'mobile' ? 'mobile-390' : 'desktop-1280'
-  )
-  const [customWidth, setCustomWidth] = useState<string>('')
-  const [zoom, setZoom] = useState(50)
+  const [viewMode, setViewMode] = useState<LabViewMode>(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_MODE_KEY)
+      if (saved === 'board' || saved === 'focus') return saved
+    } catch {
+      /* ignore */
+    }
+    return 'board'
+  })
+
+  const [presetId, setPresetId] = useState<LabPresetId>(() => {
+    try {
+      // 1. If the current frame has explicit dimensions saved, check for matching preset
+      const frameDim = getFrameDimensions(frameId)
+      if (frameDim?.width) {
+        const match = LAB_PRESETS.find((p) => p.width === frameDim.width)
+        if (match) return match.id
+      }
+      // 2. Check globally saved preset preference
+      const saved = localStorage.getItem(PRESET_KEY) as LabPresetId | null
+      if (saved && LAB_PRESETS.some((p) => p.id === saved)) {
+        return saved
+      }
+    } catch {
+      /* ignore */
+    }
+    return viewport === 'mobile' ? 'mobile-390' : 'desktop-1280'
+  })
+
+  const [customWidth, setCustomWidth] = useState<string>(() => {
+    try {
+      // 1. If current frame has custom non-preset width, use that
+      const frameDim = getFrameDimensions(frameId)
+      if (frameDim?.width) {
+        const match = LAB_PRESETS.find((p) => p.width === frameDim.width)
+        if (!match) return String(frameDim.width)
+      }
+      // 2. Check globally saved custom width
+      const saved = localStorage.getItem(CUSTOM_WIDTH_KEY)
+      if (saved) return saved
+    } catch {
+      /* ignore */
+    }
+    return ''
+  })
+
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ZOOM_KEY)
+      if (saved) {
+        const num = Number(saved)
+        if (Number.isFinite(num) && num >= 5 && num <= 300) return num
+      }
+    } catch {
+      /* ignore */
+    }
+    return 50
+  })
+
+  const selectPreset = (id: LabPresetId) => {
+    setPresetId(id)
+    setCustomWidth('')
+    try {
+      localStorage.setItem(PRESET_KEY, id)
+      localStorage.removeItem(CUSTOM_WIDTH_KEY)
+    } catch {
+      /* ignore */
+    }
+    const p = getLabPreset(id)
+    if (frame.id && p.width) {
+      setFrameDimensions(frame.id, { width: p.width, ...(p.minHeight ? { height: p.minHeight } : {}) })
+    }
+  }
+
+  const handleCustomWidthChange = (val: string) => {
+    setCustomWidth(val)
+    try {
+      if (val) {
+        localStorage.setItem(CUSTOM_WIDTH_KEY, val)
+      } else {
+        localStorage.removeItem(CUSTOM_WIDTH_KEY)
+      }
+    } catch {
+      /* ignore */
+    }
+    const num = Number.parseInt(val, 10)
+    if (frame.id && Number.isFinite(num) && num >= 280 && num <= 1920) {
+      setFrameDimensions(frame.id, { width: num })
+    }
+  }
+
+  const handleZoomChange = (z: number | ((prev: number) => number)) => {
+    setZoom((prev) => {
+      const next = typeof z === 'function' ? z(prev) : z
+      try {
+        localStorage.setItem(ZOOM_KEY, String(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const handleViewModeChange = (mode: LabViewMode) => {
+    setViewMode(mode)
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, mode)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // Keep preset / custom width in sync when switching between frames
+  useEffect(() => {
+    if (!frame.id) return
+    const frameDim = getFrameDimensions(frame.id)
+    if (frameDim?.width) {
+      const match = LAB_PRESETS.find((p) => p.width === frameDim.width)
+      if (match) {
+        setPresetId(match.id)
+        setCustomWidth('')
+        try {
+          localStorage.setItem(PRESET_KEY, match.id)
+          localStorage.removeItem(CUSTOM_WIDTH_KEY)
+        } catch {
+          /* ignore */
+        }
+      } else {
+        setPresetId('fluid')
+        setCustomWidth(String(frameDim.width))
+        try {
+          localStorage.setItem(PRESET_KEY, 'fluid')
+          localStorage.setItem(CUSTOM_WIDTH_KEY, String(frameDim.width))
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }, [frame.id])
 
   // Forks stay on Board; bump preset to desktop width so full-page clones fit
   useEffect(() => {
@@ -301,8 +439,8 @@ function DesignLabInner({
                 role="tab"
                 aria-selected={viewMode === 'board'}
                 onClick={() => {
-                  setViewMode('board')
-                  setZoom((z) => (z > 75 ? 50 : z))
+                  handleViewModeChange('board')
+                  handleZoomChange((z) => (z > 75 ? 50 : z))
                 }}
                 className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
                   viewMode === 'board'
@@ -319,8 +457,8 @@ function DesignLabInner({
                 role="tab"
                 aria-selected={viewMode === 'focus'}
                 onClick={() => {
-                  setViewMode('focus')
-                  setZoom((z) => (z < 75 ? 100 : z))
+                  handleViewModeChange('focus')
+                  handleZoomChange((z) => (z < 75 ? 100 : z))
                 }}
                 className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
                   viewMode === 'focus'
@@ -426,13 +564,7 @@ function DesignLabInner({
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => {
-                      setPresetId(p.id)
-                      setCustomWidth('')
-                      if (frame.id && p.width) {
-                        setFrameDimensions(frame.id, { width: p.width, ...(p.minHeight ? { height: p.minHeight } : {}) })
-                      }
-                    }}
+                    onClick={() => selectPreset(p.id)}
                     className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${
                       active
                         ? 'is-active border-[#36499B] bg-[#36499B]/10 text-[#36499B] font-semibold dark:border-[#8B5CF6] dark:bg-[#8B5CF6]/15 dark:text-[#a78bfa]'
@@ -453,14 +585,7 @@ function DesignLabInner({
                 max={1920}
                 placeholder="px"
                 value={customWidth}
-                onChange={(e) => {
-                  const val = e.target.value
-                  setCustomWidth(val)
-                  const num = Number.parseInt(val, 10)
-                  if (frame.id && Number.isFinite(num) && num >= 280 && num <= 1920) {
-                    setFrameDimensions(frame.id, { width: num })
-                  }
-                }}
+                onChange={(e) => handleCustomWidthChange(e.target.value)}
                 className="lab-chrome-input w-16 h-6 rounded-md px-1.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
               />
             </label>
@@ -468,7 +593,7 @@ function DesignLabInner({
               <span>Zoom</span>
               <select
                 value={zoom}
-                onChange={(e) => setZoom(Number(e.target.value))}
+                onChange={(e) => handleZoomChange(Number(e.target.value))}
                 className="lab-chrome-input h-6 rounded-md px-1 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
               >
                 {[5, 10, 15, 25, 50, 75, 90, 100, 125, 150, 200].map((z) => (
@@ -526,7 +651,7 @@ function DesignLabInner({
                 label: artboard.label
               }}
               zoom={zoom}
-              onZoomChange={setZoom}
+              onZoomChange={handleZoomChange}
               inspectMode={inspectMode}
               commentMode={commentMode}
               profile={profile}
@@ -551,12 +676,11 @@ function DesignLabInner({
                 label: artboard.label
               }}
               zoom={zoom}
-              onZoomChange={setZoom}
+              onZoomChange={handleZoomChange}
               onPresetChange={(w) => {
-                setCustomWidth('')
-                if (w === 390) setPresetId('mobile-390')
-                else if (w === 768) setPresetId('tablet-768')
-                else setPresetId('desktop-1280')
+                if (w === 390) selectPreset('mobile-390')
+                else if (w === 768) selectPreset('tablet-768')
+                else selectPreset('desktop-1280')
               }}
               inspectMode={inspectMode}
               commentMode={commentMode}

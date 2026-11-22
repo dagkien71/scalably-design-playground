@@ -79,13 +79,48 @@ interface ArtboardMetrics {
   label: string
 }
 
-/** Survive Fast Refresh remounts so HMR while coding does not yank the camera. */
+/** Survive Fast Refresh remounts & page reloads so canvas view position is preserved. */
+const CAMERA_PAN_KEY = 'scalably-lab-board-pan'
+
+function loadSavedBoardCamera(): { pan: { x: number; y: number }; hasSaved: boolean } {
+  try {
+    const raw = localStorage.getItem(CAMERA_PAN_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (
+        typeof parsed?.x === 'number' &&
+        typeof parsed?.y === 'number' &&
+        Number.isFinite(parsed.x) &&
+        Number.isFinite(parsed.y)
+      ) {
+        return { pan: { x: parsed.x, y: parsed.y }, hasSaved: true }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { pan: { x: 40, y: 40 }, hasSaved: false }
+}
+
+const savedInitialCamera = loadSavedBoardCamera()
+
 const boardCameraMemory: {
   pan: { x: number; y: number }
   lastPannedTo: string | null
+  hasSavedPan: boolean
 } = {
-  pan: { x: 40, y: 40 },
-  lastPannedTo: null
+  pan: savedInitialCamera.pan,
+  lastPannedTo: null,
+  hasSavedPan: savedInitialCamera.hasSaved
+}
+
+function saveBoardCameraPan(pan: { x: number; y: number }) {
+  boardCameraMemory.pan = pan
+  try {
+    localStorage.setItem(CAMERA_PAN_KEY, JSON.stringify(pan))
+  } catch {
+    /* ignore */
+  }
 }
 
 type FrameMoveDrag = {
@@ -382,8 +417,10 @@ export function BoardCanvas({
   const scale = zoom / 100
   const [panSmooth, setPanSmooth] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
-  /** Only auto-pan when selection changes — not on HMR / layout refresh. */
-  const lastPannedToRef = useRef<string | null>(boardCameraMemory.lastPannedTo)
+  /** Only auto-pan when selection changes — not on HMR or initial page reload when canvas position was saved. */
+  const lastPannedToRef = useRef<string | null>(
+    boardCameraMemory.lastPannedTo || (boardCameraMemory.hasSavedPan ? selectedFrameId : null)
+  )
 
   // Gen artboard → ready frame: keep the same screen position (no jump)
   useEffect(() => {
@@ -396,6 +433,7 @@ export function BoardCanvas({
       setPan((p) => {
         const next = { x: p.x + delta, y: p.y }
         panRef.current = next
+        saveBoardCameraPan(next)
         return next
       })
       window.setTimeout(() => setPanSmooth(false), 320)
@@ -491,9 +529,10 @@ export function BoardCanvas({
       const targetY = rect.height / 2 - (target.y + Math.min(target.height, 800) / 2) * currentScale
 
       setPanSmooth(true)
-      setPan({ x: targetX, y: targetY })
-      panRef.current = { x: targetX, y: targetY }
-      boardCameraMemory.pan = { x: targetX, y: targetY }
+      const nextPan = { x: targetX, y: targetY }
+      setPan(nextPan)
+      panRef.current = nextPan
+      saveBoardCameraPan(nextPan)
       window.setTimeout(() => setPanSmooth(false), 380)
     },
     [layouts]
@@ -681,6 +720,7 @@ export function BoardCanvas({
       }
       panRef.current = nextPan
       zoomRef.current = clamped
+      saveBoardCameraPan(nextPan)
       setPan(nextPan)
       onZoomChange(Math.round(clamped))
     },
@@ -888,6 +928,7 @@ export function BoardCanvas({
       rafPanRef.current = 0
     }
     setPan(panRef.current)
+    saveBoardCameraPan(panRef.current)
     try {
       viewportRef.current?.releasePointerCapture(e.pointerId)
     } catch {
@@ -895,9 +936,23 @@ export function BoardCanvas({
     }
   }
 
+  // Persist camera pan on unload or component unmount
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      saveBoardCameraPan(panRef.current)
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      saveBoardCameraPan(panRef.current)
+    }
+  }, [])
+
   useEffect(() => {
     const el = viewportRef.current
     if (!el) return
+    let wheelSaveTimeout: ReturnType<typeof setTimeout> | null = null
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const step =
@@ -917,6 +972,11 @@ export function BoardCanvas({
         y: panRef.current.y - e.deltaY
       }
       panRef.current = nextPan
+      if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
+      wheelSaveTimeout = setTimeout(() => {
+        saveBoardCameraPan(panRef.current)
+      }, 150)
+
       if (!rafPanRef.current) {
         rafPanRef.current = requestAnimationFrame(() => {
           rafPanRef.current = 0
@@ -925,7 +985,10 @@ export function BoardCanvas({
       }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+    return () => {
+      if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
+      el.removeEventListener('wheel', onWheel)
+    }
   }, [zoomAt])
 
   return (
