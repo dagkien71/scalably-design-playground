@@ -225,52 +225,28 @@ export default function CampaignManagementV2Frame() {
 
             <div
               className={`flex items-center gap-2 ${
-                isMobile ? 'w-full justify-between pt-2 border-t border-[#E6E8EC]/70' : 'shrink-0'
+                isMobile ? 'w-full justify-end pt-2 border-t border-[#E6E8EC]/70' : 'shrink-0'
               }`}
             >
-              {/* Bilingual switcher */}
-              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5 shrink-0">
-                <Button
-                  variant={!isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('en')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
-                  EN
-                </Button>
-                <Button
-                  variant={isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('ja')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
-                  JA
-                </Button>
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs flex items-center gap-1.5 px-3"
+                onClick={() => window.alert(isJa ? 'CSVエクスポート完了' : 'CSV exported')}
+              >
+                <DownloadIcon className="w-3.5 h-3.5" />
+                <span>{isJa ? 'エクスポート' : 'Export CSV'}</span>
+              </Button>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs flex items-center gap-1 px-2.5"
-                  onClick={() => window.alert(isJa ? 'CSVエクスポート完了' : 'CSV exported')}
-                >
-                  <DownloadIcon className="w-3.5 h-3.5" />
-                  <span className={isMobile ? 'hidden' : 'inline'}>{isJa ? 'エクスポート' : 'Export CSV'}</span>
-                </Button>
-
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="h-7 text-xs flex items-center gap-1 px-3 bg-[#36499B] hover:bg-[#2E3E84] text-white shrink-0"
-                  onClick={() => setCreateModalOpen(true)}
-                >
-                  <PlusIcon className="w-3.5 h-3.5" />
-                  <span>{isJa ? '新規作成' : 'Create'}</span>
-                </Button>
-              </div>
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 text-xs flex items-center gap-1.5 px-3 bg-[#36499B] hover:bg-[#2E3E84] text-white shrink-0"
+                onClick={() => setCreateModalOpen(true)}
+              >
+                <PlusIcon className="w-3.5 h-3.5" />
+                <span>{isJa ? '新規キャンペーン' : 'Create Campaign'}</span>
+              </Button>
             </div>
           </div>
 

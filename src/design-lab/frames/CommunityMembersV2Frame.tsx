@@ -159,33 +159,11 @@ export default function CommunityMembersV2Frame() {
               </p>
             </div>
 
-            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
-              {/* Bilingual switcher */}
-              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
-                <Button
-                  variant={!isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('en')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
-                  EN
-                </Button>
-                <Button
-                  variant={isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('ja')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
-                  JA
-                </Button>
-              </div>
-
+            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-end pt-1' : ''}`}>
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs flex items-center gap-1.5"
+                className="h-8 text-xs flex items-center gap-1.5 px-3"
                 onClick={() => window.alert(isJa ? 'メンバーリストをダウンロードしました' : 'Exported members CSV')}
               >
                 <DownloadIcon className="w-3.5 h-3.5" />

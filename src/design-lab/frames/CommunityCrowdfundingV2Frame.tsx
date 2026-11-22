@@ -110,34 +110,13 @@ export default function CommunityCrowdfundingV2Frame() {
         } font-sans`}
       >
         <div className="w-full max-w-5xl mx-auto space-y-4 sm:space-y-6">
-          {/* Top Bar with Language Toggle */}
-          <div className="flex items-center justify-between pb-3 border-b border-[#E6E8EC] gap-2">
+          {/* Breadcrumb Bar */}
+          <div className="flex items-center pb-2.5 border-b border-[#E6E8EC]">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#36499B] bg-[#36499B]/10 px-2 py-0.5 rounded-full shrink-0">
                 {isJa ? 'クラファン' : 'Crowdfunding'}
               </span>
               <span className="text-xs text-[#777E90] truncate">/ Lumaris Esports</span>
-            </div>
-
-            <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5 shrink-0">
-              <Button
-                variant={!isJa ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setLocale('en')}
-                className="text-xs h-7 px-2.5"
-              >
-                <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
-                EN
-              </Button>
-              <Button
-                variant={isJa ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setLocale('ja')}
-                className="text-xs h-7 px-2.5"
-              >
-                <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
-                JA
-              </Button>
             </div>
           </div>
 

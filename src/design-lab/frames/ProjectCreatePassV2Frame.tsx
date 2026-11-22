@@ -62,32 +62,11 @@ export default function ProjectCreatePassV2Frame() {
               </p>
             </div>
 
-            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
-              <div className="flex items-center bg-white border border-[#E6E8EC] rounded-lg p-0.5">
-                <Button
-                  variant={!isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('en')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
-                  EN
-                </Button>
-                <Button
-                  variant={isJa ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setLocale('ja')}
-                  className="text-xs h-7 px-2.5"
-                >
-                  <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
-                  JA
-                </Button>
-              </div>
-
+            <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-end pt-1' : ''}`}>
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs"
+                className="h-8 text-xs px-3"
                 onClick={() => window.alert(isJa ? '下書きを保存しました' : 'Draft saved')}
               >
                 {isJa ? '下書き' : 'Draft'}
@@ -96,7 +75,7 @@ export default function ProjectCreatePassV2Frame() {
               <Button
                 variant="default"
                 size="sm"
-                className="h-8 text-xs bg-[#36499B] hover:bg-[#2E3E84] text-white flex items-center gap-1.5"
+                className="h-8 text-xs px-3 bg-[#36499B] hover:bg-[#2E3E84] text-white flex items-center gap-1.5"
                 onClick={() => setSuccessModalOpen(true)}
               >
                 <SparklesIcon className="w-3.5 h-3.5" />

@@ -161,12 +161,15 @@ All Lab designs must strictly conform to Scalably's visual system:
    - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
    - **Trước khi code bất kỳ frame nào**, BẮT BUỘC đọc file [`src/design-lab/SCALABLY_UI_CATALOG.md`](src/design-lab/SCALABLY_UI_CATALOG.md) để lấy đúng tên component và icon.
    - **Kiểm tra tuân thủ**: Chạy `npm run check:ui-compliance` để đảm bảo không sót thẻ HTML thô nào.
-5. **Multilingual (EN & JA / Bilingual UI)**:
+5. **Multilingual (EN & JA / Bilingual UI) & Global Placement Rule**:
    - Scalably serves both Japanese and global English communities.
-   - All Lab screens and components should support bilingual copy (English and Japanese):
+   - All Lab screens and components should support bilingual copy (English and Japanese) based on global locale (`useLabLocale()`):
      - English: `Poppins` font, concise Title Case for action buttons, clear product tone.
      - Japanese: `Noto Sans JP` font, natural phrasing (`です/ます` or concise UI nouns).
-     - When designing UI components or flow steps, support an `EN | 日本語` toggle or bilingual dictionary so designers can inspect both language variants.
+   - **QUY TẮC VỊ TRÍ CÀI ĐẶT NGÔN NGỮ (GLOBAL PROFILE ONLY - ZERO HEADER CLUTTER)**:
+     - Ngôn ngữ (Language Switcher) là một thiết lập toàn cục của người dùng (Global User Preference), **CHỈ ĐẶT TRONG PROFILE / SETTINGS HOẶC GLOBAL NAVBAR**.
+     - **TUYỆT ĐỐI CẤM đưa cụm nút toggle `[EN | JA]` vào Header của từng màn hình con lẻ**. Việc lặp lại nút đổi ngôn ngữ trên mọi màn hình vừa làm rác header, vừa chiếm dụng diện tích quý giá trên Mobile, vừa phản trực giác với quy chuẩn sản phẩm thực tế.
+     - Header của từng màn hình chỉ dành riêng cho các hành động ngữ cảnh của trang đó (Back, Export CSV, Primary Action). Toàn bộ nội dung trang tự động phản hồi theo locale toàn cục.
 6. **Forbidden (Common AI Drift)**:
    - NO generic purple/indigo AI gradients or terracotta themes. Tuyệt đối không dùng các màu lạ ngoài bảng màu hệ thống trừ khi Brief chỉ định rõ.
    - NO marketing landing heroes on product/settings/admin screens.
@@ -198,7 +201,7 @@ Mọi thiết kế Lab bắt buộc phải tuân thủ 4 trụ cột đồng nh�
     1. *Tag phân hệ / Breadcrumbs*: `[CATEGORY BADGE]` in hoa + `/ Section Name` màu `#777E90`.
     2. *Tiêu đề H1*: Tên màn hình rõ ràng kèm Status Badge (nếu có).
     3. *Mô tả phụ (Subtitle)*: 1-2 dòng tóm tắt mục đích trang (`line-clamp-2`, text `#777E90`).
-    4. *Cụm công cụ (Action Cluster)*: Luôn nằm bên phải (Desktop) hoặc xếp ngang full-width (Mobile), gồm: Cụm Toggle Song ngữ `EN | 日本語` -> Nút Secondary/Export -> Nút Primary Action.
+    4. *Cụm công cụ (Action Cluster)*: Luôn nằm bên phải (Desktop) hoặc xếp ngang/full-width (Mobile), gồm các hành động ngữ cảnh của trang: Nút Secondary/Export $\rightarrow$ Nút Primary Action (tuyệt đối không đưa nút đổi ngôn ngữ vào đây vì ngôn ngữ thuộc phạm vi cài đặt toàn cục trong Profile).
 - **Cấu trúc Dải Thống kê (Unified Metric / Stats Bar)**:
   - Khi hiển thị chỉ số, luôn tuân thủ phân cấp: Nhãn nhỏ phía trên (`text-[10px]–text-[11px]` font-medium `#777E90`) -> Con số lớn trung tâm (`text-lg`–`text-2xl` font-semibold/bold) -> Dấu hiệu xu hướng/delta ở chân (`text-[10px]` xanh/đỏ/thứ cấp).
 - **Quy chuẩn chuyển đổi Bảng biểu sang Mobile Card**:

@@ -13,5 +13,9 @@
   "campaign-mgmt-v2": {
     "width": 360,
     "height": 800
+  },
+  "project-create-pass-v2": {
+    "width": 1440,
+    "height": 900
   }
 }

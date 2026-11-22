@@ -14,6 +14,7 @@ import {
 } from '@scalably/ui'
 import { LabModal } from '../labPortal'
 import { useArtboardDevice } from '../useArtboardDevice'
+import { useLabLocale } from '../labLocale'
 
 interface PassImage {
   id: string
@@ -48,7 +49,8 @@ const PASS_IMAGES: PassImage[] = [
 
 export default function ProjectPassDetailV2Frame() {
   const { containerRef, isMobile, isTablet } = useArtboardDevice()
-  const [lang, setLang] = useState<'en' | 'ja'>('en')
+  const { locale } = useLabLocale()
+  const lang = locale === 'ja' ? 'ja' : 'en'
   const [activeImageId, setActiveImageId] = useState<string>('img-cover')
   const [modalOpen, setModalOpen] = useState(false)
   const [modalTitle, setModalTitle] = useState('')
@@ -174,41 +176,12 @@ export default function ProjectPassDetailV2Frame() {
             </div>
           </div>
 
-          {/* Bilingual Toggle & Back button */}
-          <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-between pt-1' : ''}`}>
-            <div className="inline-flex items-center rounded-lg border border-[#E6E8EC] bg-white p-0.5">
-              <Button
-                variant={lang === 'en' ? 'default' : 'secondary'}
-                size="sm"
-                onClick={() => setLang('en')}
-                className={`!h-7 !px-2.5 !py-0 !text-[12px] !font-medium ${
-                  lang === 'en'
-                    ? '!bg-[#36499B] !text-white'
-                    : '!bg-transparent !text-[#777E90] hover:!text-[#232323]'
-                }`}
-              >
-                <FlagEnIcon className="w-3.5 h-3.5 mr-1" />
-                <span>EN</span>
-              </Button>
-              <Button
-                variant={lang === 'ja' ? 'default' : 'secondary'}
-                size="sm"
-                onClick={() => setLang('ja')}
-                className={`!h-7 !px-2.5 !py-0 !text-[12px] !font-medium ${
-                  lang === 'ja'
-                    ? '!bg-[#36499B] !text-white'
-                    : '!bg-transparent !text-[#777E90] hover:!text-[#232323]'
-                }`}
-              >
-                <FlagJaIcon className="w-3.5 h-3.5 mr-1" />
-                <span>日本語</span>
-              </Button>
-            </div>
-
+          {/* Back button */}
+          <div className={`flex items-center gap-2 shrink-0 ${isMobile ? 'w-full justify-end pt-1' : ''}`}>
             <Button
               variant="outline"
               size="sm"
-              className="text-[12px] border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B] h-8"
+              className="text-[12px] border-[#E6E8EC] text-[#232323] hover:border-[#36499B] hover:text-[#36499B] h-8 px-3"
             >
               <ArrowLeftIcon className="w-3.5 h-3.5 mr-1" />
               <span>{t.back}</span>
