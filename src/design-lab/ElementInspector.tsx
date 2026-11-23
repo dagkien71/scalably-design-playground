@@ -527,17 +527,6 @@ export function InspectOverlay({
           <span className="absolute -top-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
           <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
           <span className="absolute -bottom-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
-
-          {/* Selected Tag Badge */}
-          <span
-            data-inspect-ui="1"
-            className="absolute -top-5.5 left-0 text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-600 text-white shadow-sm whitespace-nowrap max-w-[min(420px,70vw)] truncate flex items-center gap-1"
-            title={activeElement.copyText}
-          >
-            <span>&lt;{activeElement.tag}&gt;</span>
-            <span className="opacity-60">·</span>
-            <span className="tabular-nums opacity-90">{Math.round(activeElement.rect.width)}×{Math.round(activeElement.rect.height)}px</span>
-          </span>
         </div>
       )}
 
@@ -552,14 +541,7 @@ export function InspectOverlay({
             width: Math.max(hover.rect.width, 2),
             height: Math.max(hover.rect.height, 2)
           }}
-        >
-          <span
-            data-inspect-ui="1"
-            className="absolute -top-5 left-0 text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/90 text-white whitespace-nowrap max-w-[min(360px,60vw)] truncate"
-          >
-            &lt;{hover.tag}&gt; {Math.round(hover.rect.width)}×{Math.round(hover.rect.height)}
-          </span>
-        </div>
+        />
       )}
 
       {/* 3. In-place Item Loading State (AI is updating this selected element) */}
