@@ -22,6 +22,8 @@ import { LabLocaleProvider, useLabLocale } from './labLocale'
 import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
+import { FigmaExportMenu } from './FigmaExportMenu'
+import { findLabFrameRootElement } from './exportToFigma'
 import type { LabFrameId } from './types'
 import type { ElementComputedSpecs } from './elementSpecs'
 import './tokens.css'
@@ -575,6 +577,12 @@ function DesignLabInner({
             </button>
 
             <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0">|</span>
+
+            {/* Export to Figma Menu */}
+            <FigmaExportMenu
+              targetName={`${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`}
+              getTargetElement={() => findLabFrameRootElement(frame.id)}
+            />
 
             {/* Brief Tray Button */}
             <button

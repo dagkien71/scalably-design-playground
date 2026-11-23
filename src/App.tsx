@@ -5,6 +5,7 @@ import CrowdfundingPage from './components/pages/CrowdfundingPage'
 import ClonedHtmlView from './components/ClonedHtmlView'
 import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
+import { FigmaExportMenu } from './design-lab/FigmaExportMenu'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
 import { getAllLabFrames, isLabFrameId, LAB_FRAMES } from './design-lab/registry'
@@ -452,6 +453,15 @@ function StudioTopNav({
                 <span>Fork to Lab</span>
               </button>
             )}
+
+            {/* Export Reference Web UI to Figma */}
+            <FigmaExportMenu
+              variant="dark-nav"
+              targetName={PAGES_CATALOG.find((p) => p.id === activePage)?.shortLabel || activePage}
+              getTargetElement={() =>
+                document.querySelector('[data-export-reference-root="1"]') as HTMLElement | null
+              }
+            />
           </>
         )}
       </div>
@@ -1198,6 +1208,7 @@ export function App() {
                 </Suspense>
               ) : (
                 <div
+                  data-export-reference-root="1"
                   className={
                     viewport === 'mobile'
                       ? 'mobile-device-frame max-w-[420px] mx-auto min-h-screen shadow-2xl border-x border-white/10 bg-white overflow-x-hidden text-[#232323]'

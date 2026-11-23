@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Copy, GripVertical, Trash2 } from 'lucide-react'
+import { Copy, Download, GripVertical, Loader2, Trash2 } from 'lucide-react'
 import type { LabFrame } from './types'
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   onSelect?: (id: string) => void
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
+  onExportSvg?: (id: string) => Promise<void> | void
   onRequestDelete: (id: string) => void
   /** Board: press + drag label to free-place the artboard */
   onMovePointerDown?: (e: React.PointerEvent) => void
@@ -21,10 +22,12 @@ export function ArtboardLabelBar({
   onSelect,
   onRename,
   onDuplicate,
+  onExportSvg,
   onRequestDelete,
   onMovePointerDown
 }: Props) {
   const [editing, setEditing] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [draft, setDraft] = useState(frame.shortLabel)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -125,6 +128,32 @@ export function ArtboardLabelBar({
             selected ? 'opacity-100' : 'opacity-0 group-hover/artlabel:opacity-100'
           }`}
         >
+          {onExportSvg && (
+            <button
+              type="button"
+              disabled={exporting}
+              className="w-6 h-6 rounded-md inline-flex items-center justify-center hover:bg-[#36499B]/15 hover:text-[#36499B] disabled:opacity-50"
+              style={{ color: 'var(--chrome-text-2)' }}
+              title="Export frame to Figma (.svg)"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={async (e) => {
+                e.stopPropagation()
+                if (exporting) return
+                setExporting(true)
+                try {
+                  await onExportSvg(frame.id)
+                } finally {
+                  setExporting(false)
+                }
+              }}
+            >
+              {exporting ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Download className="w-3 h-3" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             className="w-6 h-6 rounded-md inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10"

@@ -406,6 +406,7 @@ export default function FocusCanvas({
         {/* Real Artboard Container */}
         <div
           ref={setPortalEl}
+          data-export-frame-id={frame.id}
           className="design-lab-root shadow-2xl rounded-xl border border-white/15 bg-white overflow-hidden pointer-events-auto transition-shadow"
           style={{
             width: artboardWidth,

@@ -65,6 +65,8 @@ import { useLabFrames } from './useLabFrames'
 import type { CommentAnchor, CommentAuthor, LabComment } from './comments'
 import type { LabProfile } from './profile'
 import type { LabFrame, LabFrameId } from './types'
+import { downloadFigmaSvg, findLabFrameRootElement } from './exportToFigma'
+import { showPlaygroundToast } from '../utils/toast'
 
 type BoardTool = 'select' | 'pan' | 'zoom' | 'connect' | 'slot'
 
@@ -1731,6 +1733,24 @@ const BoardArtboard = memo(
         onSelect={onSelectFrame}
         onRename={onRename}
         onDuplicate={onDuplicate}
+        onExportSvg={async (id) => {
+          const el = findLabFrameRootElement(id)
+          if (!el) {
+            showPlaygroundToast('Không tìm thấy frame để export.', 'warning')
+            return
+          }
+          try {
+            const label = `${frame.shortLabel}${frame.version ? `-${frame.version}` : ''}`
+            const res = await downloadFigmaSvg(el, { name: label, fullHeight: true })
+            showPlaygroundToast(
+              `Đã xuất ${res.filename} (${res.stats.layers} layers · ${res.stats.texts} text) — kéo thả vào Figma!`,
+              'success'
+            )
+          } catch (err) {
+            console.error('[BoardArtboard] Export failed:', err)
+            showPlaygroundToast('Export thất bại. Vui lòng thử lại.', 'warning')
+          }
+        }}
         onRequestDelete={onRequestDelete}
         onMovePointerDown={onMovePointerDown}
       />
@@ -1738,6 +1758,7 @@ const BoardArtboard = memo(
       <div
         ref={setPortalEl}
         data-lang={locale}
+        data-export-frame-id={frame.id}
         className={`design-lab-root relative overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
           connectSource
             ? 'outline outline-2 outline-[var(--chrome-brand,#36499B)] outline-offset-2 border border-[var(--chrome-brand,#36499B)]/50'
@@ -1801,6 +1822,7 @@ const BoardArtboard = memo(
         {/* When NOT selected and not in connect mode: click anywhere on the artboard selects it! */}
         {!selected && !connectMode && tool !== 'select' && !inspectMode && (
           <div
+            data-export-ignore="1"
             className="absolute inset-0 z-30 cursor-pointer bg-transparent"
             title="Click to select this screen"
             onPointerDown={(e) => {
@@ -1815,6 +1837,7 @@ const BoardArtboard = memo(
         {/* Figma-style Bottom Resize Handle */}
         {selected && !connectMode && (
           <div
+            data-export-ignore="1"
             className="absolute -bottom-3 left-0 right-0 h-6 flex items-center justify-center cursor-ns-resize group/resizer z-30 select-none"
             title="Drag handle to adjust screen height"
             onPointerDown={(e) => {
