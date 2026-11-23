@@ -8,7 +8,8 @@ import {
   Tablet,
   Monitor,
   Hand,
-  MousePointer
+  MousePointer,
+  Play
 } from 'lucide-react'
 import type { LabFrame } from './types'
 import { LabPortalProvider } from './labPortal'
@@ -123,6 +124,7 @@ export default function FocusCanvas({
   const [panning, setPanning] = useState(false)
   const [spaceHeld, setSpaceHeld] = useState(false)
   const [panToolActive, setPanToolActive] = useState(false)
+  const [interactMode, setInteractMode] = useState(false)
 
   const dragRef = useRef<{
     active: boolean
@@ -134,7 +136,10 @@ export default function FocusCanvas({
 
   const artboardWidth = artboard.width ?? 1280
   const artboardMinHeight = artboard.minHeight ?? 820
-  const isFork = String(frame.id).startsWith('fork-')
+  /** Measured content height — Focus artboard grows with UI (no fixed maxHeight clip). */
+  const [contentHeight, setContentHeight] = useState(artboardMinHeight)
+  const contentHeightRef = useRef(artboardMinHeight)
+  contentHeightRef.current = contentHeight
 
   // Clamp zoom safely between 20% and 250%
   const clampZoom = (z: number) => Math.max(20, Math.min(250, Math.round(z)))
@@ -177,21 +182,52 @@ export default function FocusCanvas({
     [onZoomChange]
   )
 
-  // Auto-fit to screen
+  // Measure frame content so the Focus artboard height always fits the UI
+  useEffect(() => {
+    const el = portalEl
+    if (!el) return
+
+    const measure = () => {
+      const h = Math.max(
+        Math.ceil(el.scrollHeight),
+        Math.ceil(el.offsetHeight),
+        artboardMinHeight
+      )
+      if (Math.abs(h - contentHeightRef.current) > 1) {
+        setContentHeight(h)
+      }
+    }
+
+    measure()
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(el)
+    // Also watch first child (frame root) — scrollHeight can change without shell resize
+    const child = el.firstElementChild
+    if (child) ro.observe(child)
+
+    const id = window.setInterval(measure, 800)
+    return () => {
+      ro.disconnect()
+      window.clearInterval(id)
+    }
+  }, [portalEl, frame.id, artboardMinHeight, artboardWidth])
+
+  // Auto-fit to screen (uses live content height)
   const fitToScreen = useCallback(() => {
     const container = containerRef.current
     if (!container) return
     const rect = container.getBoundingClientRect()
     const availableW = Math.max(rect.width - 80, 320)
     const availableH = Math.max(rect.height - 120, 320)
+    const fitH = Math.max(contentHeightRef.current, artboardMinHeight)
 
     const scaleW = availableW / artboardWidth
-    const scaleH = availableH / (artboard.maxHeight || 900)
+    const scaleH = availableH / fitH
     const bestScale = Math.min(scaleW, scaleH, 1)
     const bestZoom = clampZoom(bestScale * 100)
 
     const targetW = (artboardWidth * bestZoom) / 100
-    const targetH = (((artboard.maxHeight || 900)) * bestZoom) / 100
+    const targetH = (fitH * bestZoom) / 100
 
     const centeredX = Math.round((rect.width - targetW) / 2)
     const centeredY = Math.max(30, Math.round((rect.height - targetH) / 2))
@@ -202,7 +238,7 @@ export default function FocusCanvas({
     setLocalZoom(bestZoom)
     zoomRef.current = bestZoom
     onZoomChange(bestZoom)
-  }, [artboardWidth, artboard.maxHeight, onZoomChange])
+  }, [artboardWidth, artboardMinHeight, onZoomChange])
 
   // Center on mount only if there was no saved pan
   useEffect(() => {
@@ -399,26 +435,27 @@ export default function FocusCanvas({
             )}
           </div>
           <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-white/10 text-white/70 border border-white/10">
-            {artboard.label} · {artboardWidth}px
+            {artboard.label} · {artboardWidth}×{contentHeight}
           </span>
         </div>
 
-        {/* Real Artboard Container */}
+        {/* Real Artboard Container — height fits content (no maxHeight clip in Focus) */}
         <div
           ref={setPortalEl}
           data-export-frame-id={frame.id}
           className="design-lab-root shadow-2xl rounded-xl border border-white/15 bg-white overflow-hidden pointer-events-auto transition-shadow"
           style={{
             width: artboardWidth,
-            minHeight: isFork ? Math.max(artboardMinHeight, 900) : artboardMinHeight,
-            maxHeight: isFork ? undefined : artboard.maxHeight,
+            minHeight: artboardMinHeight,
+            height: 'fit-content',
+            maxHeight: 'none',
             boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255,255,255,0.08)'
           }}
           onClick={(e) => e.stopPropagation()}
         >
           <LabPortalProvider container={portalEl}>
             <InspectOverlay
-              enabled={inspectMode || !panToolActive}
+              enabled={!commentMode && !interactMode && (inspectMode || !panToolActive)}
               mode={inspectMode ? 'inspect' : 'select'}
               screen={{
                 id: frame.id,
@@ -452,16 +489,32 @@ export default function FocusCanvas({
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        {/* Pan / Pointer Tool Toggle */}
+        {/* Pan / Pointer / Interact Tool Toggle */}
         <div className="flex items-center p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl">
           <button
             type="button"
-            onClick={() => setPanToolActive(false)}
-            className={`p-1.5 rounded-lg transition-colors ${!panToolActive ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
+            onClick={() => {
+              setInteractMode(false)
+              setPanToolActive(false)
+            }}
+            className={`p-1.5 rounded-lg transition-colors ${!panToolActive && !interactMode ? 'bg-white/20 text-white font-medium' : 'text-slate-400 hover:text-white'
               }`}
-            title="Select / Interact Mode"
+            title="Inspect / Edit element (V)"
           >
             <MousePointer className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setInteractMode(true)
+              setPanToolActive(false)
+              onSelectElement?.(null)
+            }}
+            className={`p-1.5 rounded-lg transition-colors ${interactMode ? 'bg-emerald-600 text-white font-medium shadow-xs' : 'text-slate-400 hover:text-white'
+              }`}
+            title="Interact Mode — click buttons & test page normally (I)"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
           </button>
           <button
             type="button"

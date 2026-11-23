@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Copy, Download, GripVertical, Loader2, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, GripVertical, Loader2, Save, Trash2 } from 'lucide-react'
 import type { LabFrame } from './types'
+import { commitScreenOverridesToSource, getScreenOverridesCount } from './elementOverrides'
+import { showPlaygroundToast } from '../utils/toast'
 
 interface Props {
   frame: LabFrame
@@ -29,7 +31,48 @@ export function ArtboardLabelBar({
   const [editing, setEditing] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [draft, setDraft] = useState(frame.shortLabel)
+  const [overridesCount, setOverridesCount] = useState(() => getScreenOverridesCount(frame.id))
+  const [savingSource, setSavingSource] = useState(false)
+  const [saveSuccess, setSaveSuccess] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const syncCount = () => setOverridesCount(getScreenOverridesCount(frame.id))
+    syncCount()
+    window.addEventListener('scalably-overrides-changed', syncCount)
+    window.addEventListener('scalably-history-undo', syncCount)
+    window.addEventListener('scalably-history-redo', syncCount)
+    window.addEventListener('storage', syncCount)
+    const timer = setInterval(syncCount, 1500)
+    return () => {
+      window.removeEventListener('scalably-overrides-changed', syncCount)
+      window.removeEventListener('scalably-history-undo', syncCount)
+      window.removeEventListener('scalably-history-redo', syncCount)
+      window.removeEventListener('storage', syncCount)
+      clearInterval(timer)
+    }
+  }, [frame.id])
+
+  const handleSaveOverrides = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (savingSource || overridesCount <= 0) return
+    setSavingSource(true)
+    try {
+      const result = await commitScreenOverridesToSource(frame.id)
+      setSavingSource(false)
+      if (!result.ok) {
+        showPlaygroundToast(`Save failed: ${result.error || 'could not write source'}`, 'warning')
+        return
+      }
+      setOverridesCount(0)
+      setSaveSuccess(true)
+      showPlaygroundToast(`Saved ${result.count} edit(s) to source`, 'success')
+      setTimeout(() => setSaveSuccess(false), 2000)
+    } catch {
+      setSavingSource(false)
+      showPlaygroundToast('Save failed — is the Studio server running?', 'warning')
+    }
+  }
 
   useEffect(() => {
     if (!editing) setDraft(frame.shortLabel)
@@ -122,12 +165,46 @@ export function ArtboardLabelBar({
           </span>
         )}
 
+        {overridesCount > 0 && (
+          <span
+            data-no-artboard-drag="1"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-medium bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 shrink-0"
+            title={`${overridesCount} unsaved visual edit(s) stored locally on this screen`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+            <span>Edited ({overridesCount})</span>
+          </span>
+        )}
+
         <div
           data-no-artboard-drag="1"
           className={`flex items-center gap-0.5 shrink-0 transition ${
-            selected ? 'opacity-100' : 'opacity-0 group-hover/artlabel:opacity-100'
+            selected || overridesCount > 0 ? 'opacity-100' : 'opacity-0 group-hover/artlabel:opacity-100'
           }`}
         >
+          {overridesCount > 0 && (
+            <button
+              type="button"
+              disabled={savingSource}
+              className={`h-5.5 px-2 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 shadow-2xs transition cursor-pointer active:scale-95 ${
+                saveSuccess
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white'
+              }`}
+              title="Save edits into source (frameOverrides.json — Git-tracked)"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={handleSaveOverrides}
+            >
+              {savingSource ? (
+                <Loader2 className="w-2.5 h-2.5 animate-spin" />
+              ) : saveSuccess ? (
+                <Check className="w-2.5 h-2.5" />
+              ) : (
+                <Save className="w-2.5 h-2.5" />
+              )}
+              <span>{savingSource ? 'Saving...' : saveSuccess ? 'Saved' : 'Save'}</span>
+            </button>
+          )}
           {onExportSvg && (
             <button
               type="button"

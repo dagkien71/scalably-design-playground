@@ -19,12 +19,29 @@ import {
   Send,
   Loader2,
   X,
-  Image as ImageIcon
+  Image as ImageIcon,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Trash2,
+  Undo2,
+  Redo2,
+  Save
 } from 'lucide-react'
 import type { LabFrame } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
 import type { FlowConnector } from './connectors'
 import { clearFlowConnectorsForFrame } from './connectors'
+import { designHistory } from './historyManager'
+import {
+  getDeterministicDomPath,
+  saveElementOverride,
+  removeElementOverride,
+  getScreenOverridesCount,
+  clearScreenOverrides,
+  commitScreenOverridesToSource
+} from './elementOverrides'
 import {
   getFrameDimensions,
   setFrameDimensions,
@@ -32,6 +49,7 @@ import {
   renameLabFrame
 } from './frameMeta'
 import { computeElementSpecs, type ElementComputedSpecs, type ElementBoxModel } from './elementSpecs'
+import { showPlaygroundToast } from '../utils/toast'
 
 interface Props {
   frame: LabFrame
@@ -169,6 +187,75 @@ function FigmaNumberInput({
           }
         }}
         className="w-full bg-transparent font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 outline-none cursor-text select-text"
+      />
+    </div>
+  )
+}
+
+/**
+ * Figma-style Compact Color Picker with Swatch + Hex Input
+ */
+function FigmaColorPicker({
+  value,
+  onChange,
+  label
+}: {
+  value: string
+  onChange: (hex: string) => void
+  label: string
+}) {
+  const [hexInput, setHexInput] = useState(value || '#000000')
+
+  useEffect(() => {
+    setHexInput(value || '#000000')
+  }, [value])
+
+  const isValidHex = (h: string) => /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(h)
+
+  const commitHex = (val: string) => {
+    let clean = val.trim()
+    if (!clean.startsWith('#') && clean.length > 0) clean = '#' + clean
+    if (isValidHex(clean)) {
+      onChange(clean)
+      setHexInput(clean)
+    } else {
+      setHexInput(value)
+    }
+  }
+
+  const safeHexForInput = isValidHex(value) ? value : '#232323'
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <div
+        className="relative w-5 h-5 rounded border border-black/20 dark:border-white/20 shadow-2xs shrink-0 overflow-hidden cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+        style={{ backgroundColor: value === 'transparent' ? 'transparent' : value }}
+        title={`Click to pick ${label} color`}
+      >
+        <input
+          type="color"
+          value={safeHexForInput}
+          onChange={(e) => {
+            onChange(e.target.value)
+            setHexInput(e.target.value)
+          }}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer p-0 m-0 border-0"
+        />
+        {value === 'transparent' && (
+          <span className="pointer-events-none block w-full h-full text-[10px] text-red-500 font-bold leading-tight flex items-center justify-center">
+            /
+          </span>
+        )}
+      </div>
+      <input
+        type="text"
+        value={hexInput}
+        onChange={(e) => setHexInput(e.target.value)}
+        onBlur={() => commitHex(hexInput)}
+        onKeyDown={(e) => e.key === 'Enter' && commitHex(hexInput)}
+        className="h-6 w-16 px-1 rounded text-[10px] font-mono border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-slate-800 dark:text-slate-100 outline-none focus:border-[#2772F0] focus:ring-1 focus:ring-[#2772F0]"
+        placeholder="#HEX"
+        title="Type HEX and press Enter"
       />
     </div>
   )
@@ -854,6 +941,100 @@ function AiPromptSection({
 }
 
 /**
+ * Slim, elegant hairline notification bar for unsaved local overrides
+ */
+function SlimUnsavedBar({ frame }: { frame: LabFrame }) {
+  const [count, setCount] = useState(() => getScreenOverridesCount(frame.id))
+  const [isSaving, setIsSaving] = useState(false)
+  const [savedSuccess, setSavedSuccess] = useState(false)
+
+  useEffect(() => {
+    const updateCount = () => setCount(getScreenOverridesCount(frame.id))
+    updateCount()
+    window.addEventListener('scalably-overrides-changed', updateCount)
+    window.addEventListener('scalably-history-undo', updateCount)
+    window.addEventListener('scalably-history-redo', updateCount)
+    window.addEventListener('storage', updateCount)
+    const interval = setInterval(updateCount, 1500)
+    return () => {
+      window.removeEventListener('scalably-overrides-changed', updateCount)
+      window.removeEventListener('scalably-history-undo', updateCount)
+      window.removeEventListener('scalably-history-redo', updateCount)
+      window.removeEventListener('storage', updateCount)
+      clearInterval(interval)
+    }
+  }, [frame.id])
+
+  if (count <= 0) return null
+
+  const handleDiscard = () => {
+    if (window.confirm(`Discard ${count} unsaved edit(s) on "${frame.shortLabel}" and revert to original source?`)) {
+      clearScreenOverrides(frame.id)
+      setCount(0)
+      window.location.reload()
+    }
+  }
+
+  const handleSaveToSource = async () => {
+    setIsSaving(true)
+    try {
+      const result = await commitScreenOverridesToSource(frame.id)
+      setIsSaving(false)
+      if (!result.ok) {
+        showPlaygroundToast(`Save failed: ${result.error || 'could not write source'}`, 'warning')
+        return
+      }
+      setCount(0)
+      setSavedSuccess(true)
+      showPlaygroundToast(`Saved ${result.count} edit(s) to source`, 'success')
+      setTimeout(() => setSavedSuccess(false), 2000)
+    } catch {
+      setIsSaving(false)
+      showPlaygroundToast('Save failed — is the Studio server running?', 'warning')
+    }
+  }
+
+  return (
+    <div className="h-8 px-3.5 bg-amber-500/10 dark:bg-amber-500/15 border-b border-amber-500/25 flex items-center justify-between shrink-0 text-amber-800 dark:text-amber-300">
+      <div className="flex items-center gap-1.5 font-medium text-[11px] truncate mr-2">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+        <span className="truncate">{count} unsaved edit{count > 1 ? 's' : ''}</span>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={handleDiscard}
+          className="text-[10px] text-slate-400 hover:text-red-500 transition cursor-pointer"
+          title="Discard local changes and revert to original code"
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          onClick={handleSaveToSource}
+          disabled={isSaving}
+          className={`h-5.5 px-2 rounded-md text-[10px] font-semibold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer ${
+            savedSuccess
+              ? 'bg-emerald-600 text-white'
+              : 'bg-[#36499B] hover:bg-[#2E3E84] text-white'
+          }`}
+          title="Save edits into source (frameOverrides.json — Git-tracked)"
+        >
+          {isSaving ? (
+            <Loader2 className="w-2.5 h-2.5 animate-spin" />
+          ) : savedSuccess ? (
+            <Check className="w-2.5 h-2.5" />
+          ) : (
+            <Save className="w-2.5 h-2.5" />
+          )}
+          <span>{isSaving ? 'Saving...' : savedSuccess ? 'Saved!' : 'Save'}</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/**
  * Figma Dev Mode Inspector for a single Selected Element
  */
 function ElementInspectView({
@@ -904,7 +1085,16 @@ function ElementInspectView({
   const applyAndRecompute = (updater: (node: HTMLElement) => void) => {
     const node = getTargetNode()
     if (!node) return
+    const prevCss = node.style.cssText
     updater(node)
+    if (node.style.cssText !== prevCss) {
+      designHistory.record(node, prevCss, node.style.cssText, 'Style change')
+      if (frame.id) {
+        const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
+        const key = getDeterministicDomPath(node, root)
+        saveElementOverride(frame.id, key, node.style.cssText)
+      }
+    }
     setHasCustomOverrides(true)
     const root =
       element.rootNode ||
@@ -946,35 +1136,35 @@ function ElementInspectView({
 
   const handleChangeMargin = (side: keyof ElementBoxModel, val: number) => {
     applyAndRecompute((node) => {
-      const sideKey =
+      const prop =
         side === 'top'
-          ? 'marginTop'
+          ? 'margin-top'
           : side === 'right'
-            ? 'marginRight'
+            ? 'margin-right'
             : side === 'bottom'
-              ? 'marginBottom'
-              : 'marginLeft'
-      node.style[sideKey] = `${val}px`
+              ? 'margin-bottom'
+              : 'margin-left'
+      node.style.setProperty(prop, `${val}px`, 'important')
     })
   }
 
   const handleChangeBorder = (side: keyof ElementBoxModel, val: number) => {
     applyAndRecompute((node) => {
-      const sideKey =
+      const prop =
         side === 'top'
-          ? 'borderTopWidth'
+          ? 'border-top-width'
           : side === 'right'
-            ? 'borderRightWidth'
+            ? 'border-right-width'
             : side === 'bottom'
-              ? 'borderBottomWidth'
-              : 'borderLeftWidth'
-      node.style[sideKey] = `${val}px`
+              ? 'border-bottom-width'
+              : 'border-left-width'
+      node.style.setProperty(prop, `${val}px`, 'important')
       if (val > 0) {
         if (!node.style.borderStyle || node.style.borderStyle === 'none') {
-          node.style.borderStyle = 'solid'
+          node.style.setProperty('border-style', 'solid', 'important')
         }
         if (!node.style.borderColor) {
-          node.style.borderColor = '#E4E6EB'
+          node.style.setProperty('border-color', '#E4E6EB', 'important')
         }
       }
     })
@@ -982,40 +1172,124 @@ function ElementInspectView({
 
   const handleChangePadding = (side: keyof ElementBoxModel, val: number) => {
     applyAndRecompute((node) => {
-      const sideKey =
+      const prop =
         side === 'top'
-          ? 'paddingTop'
+          ? 'padding-top'
           : side === 'right'
-            ? 'paddingRight'
+            ? 'padding-right'
             : side === 'bottom'
-              ? 'paddingBottom'
-              : 'paddingLeft'
-      node.style[sideKey] = `${val}px`
+              ? 'padding-bottom'
+              : 'padding-left'
+      node.style.setProperty(prop, `${val}px`, 'important')
+    })
+  }
+
+  const handleUpdateFontSize = (sizePx: number) => {
+    applyAndRecompute((node) => {
+      if (sizePx > 0) {
+        node.style.setProperty('font-size', `${sizePx}px`, 'important')
+      } else {
+        node.style.removeProperty('font-size')
+      }
+    })
+  }
+
+  const handleUpdateFontWeight = (weight: string | number) => {
+    applyAndRecompute((node) => {
+      node.style.setProperty('font-weight', String(weight), 'important')
+    })
+  }
+
+  const handleUpdateTextAlign = (align: 'left' | 'center' | 'right' | 'justify') => {
+    applyAndRecompute((node) => {
+      node.style.setProperty('text-align', align, 'important')
+    })
+  }
+
+  const handleUpdateTextColor = (color: string) => {
+    applyAndRecompute((node) => {
+      node.style.setProperty('color', color, 'important')
+    })
+  }
+
+  const handleUpdateBackgroundColor = (color: string) => {
+    applyAndRecompute((node) => {
+      node.style.setProperty('background-color', color, 'important')
+    })
+  }
+
+  const handleUpdateFlexDirection = (dir: 'row' | 'column') => {
+    applyAndRecompute((node) => {
+      const cs = window.getComputedStyle(node)
+      if (!cs.display.includes('flex')) {
+        node.style.setProperty('display', 'flex', 'important')
+      }
+      node.style.setProperty('flex-direction', dir, 'important')
+    })
+  }
+
+  const handleUpdateAlignItems = (align: string) => {
+    applyAndRecompute((node) => {
+      const cs = window.getComputedStyle(node)
+      if (!cs.display.includes('flex')) {
+        node.style.setProperty('display', 'flex', 'important')
+      }
+      node.style.setProperty('align-items', align, 'important')
+    })
+  }
+
+  const handleUpdateJustifyContent = (justify: string) => {
+    applyAndRecompute((node) => {
+      const cs = window.getComputedStyle(node)
+      if (!cs.display.includes('flex')) {
+        node.style.setProperty('display', 'flex', 'important')
+      }
+      node.style.setProperty('justify-content', justify, 'important')
+    })
+  }
+
+  const handleUpdateGap = (gapPx: number) => {
+    applyAndRecompute((node) => {
+      if (gapPx >= 0) {
+        node.style.setProperty('gap', `${gapPx}px`, 'important')
+      } else {
+        node.style.removeProperty('gap')
+      }
+    })
+  }
+
+  const handleUpdateBorderRadius = (radiusPx: number) => {
+    applyAndRecompute((node) => {
+      if (radiusPx >= 0) {
+        node.style.setProperty('border-radius', `${radiusPx}px`, 'important')
+      } else {
+        node.style.removeProperty('border-radius')
+      }
     })
   }
 
   const handleResetOverrides = () => {
     const node = getTargetNode()
     if (!node) return
-    node.style.width = ''
-    node.style.height = ''
-    node.style.position = ''
-    node.style.left = ''
-    node.style.top = ''
-    node.style.marginTop = ''
-    node.style.marginRight = ''
-    node.style.marginBottom = ''
-    node.style.marginLeft = ''
-    node.style.paddingTop = ''
-    node.style.paddingRight = ''
-    node.style.paddingBottom = ''
-    node.style.paddingLeft = ''
-    node.style.borderTopWidth = ''
-    node.style.borderRightWidth = ''
-    node.style.borderBottomWidth = ''
-    node.style.borderLeftWidth = ''
-    node.style.borderStyle = ''
-    node.style.borderColor = ''
+    const prevCss = node.style.cssText
+    const props = [
+      'width', 'height', 'position', 'left', 'top',
+      'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+      'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+      'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+      'border-style', 'border-color',
+      'font-size', 'font-weight', 'text-align', 'color', 'background-color',
+      'border-radius', 'flex-direction', 'align-items', 'justify-content', 'gap', 'display'
+    ]
+    props.forEach((p) => node.style.removeProperty(p))
+    if (node.style.cssText !== prevCss) {
+      designHistory.record(node, prevCss, node.style.cssText, 'Reset overrides')
+      if (frame.id) {
+        const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
+        const key = getDeterministicDomPath(node, root)
+        removeElementOverride(frame.id, key)
+      }
+    }
     setHasCustomOverrides(false)
     const root =
       element.rootNode ||
@@ -1027,9 +1301,61 @@ function ElementInspectView({
     onUpdateElement?.(updated)
   }
 
+  const handleDeleteElement = () => {
+    const node = getTargetNode()
+    if (!node) return
+    const prevCss = node.style.cssText
+    node.style.setProperty('display', 'none', 'important')
+    designHistory.record(node, prevCss, node.style.cssText, `Delete <${element.tag}>`)
+    if (frame.id) {
+      const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
+      const key = getDeterministicDomPath(node, root)
+      saveElementOverride(frame.id, key, node.style.cssText)
+    }
+    onClear()
+  }
+
+  const [canUndo, setCanUndo] = useState(() => designHistory.canUndo())
+  const [canRedo, setCanRedo] = useState(() => designHistory.canRedo())
+
+  useEffect(() => {
+    const unsub = designHistory.subscribe(() => {
+      setCanUndo(designHistory.canUndo())
+      setCanRedo(designHistory.canRedo())
+    })
+    return unsub
+  }, [])
+
+  useEffect(() => {
+    const handleSync = (e: Event) => {
+      const detail = (e as CustomEvent).detail
+      if (frame.id && detail?.node) {
+        const root = element.rootNode || (detail.node.closest('.inspect-root') as HTMLElement) || document.body
+        const key = getDeterministicDomPath(detail.node, root)
+        saveElementOverride(frame.id, key, detail.node.style.cssText)
+      }
+      const node = getTargetNode()
+      if (!node) return
+      const root =
+        element.rootNode ||
+        (node.closest('.design-lab-root') as HTMLElement) ||
+        (node.closest('.inspect-root') as HTMLElement) ||
+        document.body
+      const updated = computeElementSpecs(node, root, element.screen)
+      setElement(updated)
+      onUpdateElement?.(updated)
+    }
+    window.addEventListener('scalably-history-undo', handleSync)
+    window.addEventListener('scalably-history-redo', handleSync)
+    return () => {
+      window.removeEventListener('scalably-history-undo', handleSync)
+      window.removeEventListener('scalably-history-redo', handleSync)
+    }
+  }, [element])
+
   return (
     <div className="space-y-4">
-      {/* Navigation Breadcrumb & Deselect */}
+      {/* Navigation Breadcrumb & Undo/Redo Controls */}
       <div className="flex items-center justify-between pb-2 border-b border-[var(--chrome-border)]">
         <button
           type="button"
@@ -1038,17 +1364,45 @@ function ElementInspectView({
           title="Back to Screen Settings (Esc)"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="truncate max-w-[170px]">{frame.shortLabel}</span>
+          <span className="truncate max-w-[150px]">{frame.shortLabel}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onClear}
-          className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
-          title="Deselect element"
-        >
-          Esc
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => designHistory.undo()}
+            disabled={!canUndo}
+            className={`p-1 rounded transition-colors ${
+              canUndo
+                ? 'text-slate-600 dark:text-slate-200 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer'
+                : 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+            }`}
+            title="Undo (Ctrl + Z)"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => designHistory.redo()}
+            disabled={!canRedo}
+            className={`p-1 rounded transition-colors ${
+              canRedo
+                ? 'text-slate-600 dark:text-slate-200 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer'
+                : 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+            }`}
+            title="Redo (Ctrl + Y / Ctrl + Shift + Z)"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer ml-1"
+            title="Deselect element (Esc)"
+          >
+            Esc
+          </button>
+        </div>
       </div>
 
       {/* Target Tag Header & Selector */}
@@ -1094,17 +1448,28 @@ function ElementInspectView({
           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Position & Dimensions
           </span>
-          {hasCustomOverrides && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleResetOverrides}
-              className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
-              title="Reset inline style overrides on this element"
+              onClick={handleDeleteElement}
+              className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-red-500 transition cursor-pointer"
+              title="Hide / Delete element (Del / Backspace)"
             >
-              <RotateCcw className="w-2.5 h-2.5" />
-              <span>Reset</span>
+              <Trash2 className="w-2.5 h-2.5" />
+              <span>Delete</span>
             </button>
-          )}
+            {hasCustomOverrides && (
+              <button
+                type="button"
+                onClick={handleResetOverrides}
+                className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+                title="Reset inline style overrides on this element"
+              >
+                <RotateCcw className="w-2.5 h-2.5" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <FigmaNumberInput
@@ -1146,53 +1511,98 @@ function ElementInspectView({
         onChangePadding={handleChangePadding}
       />
 
-      {/* Typography Section */}
+      {/* Typography Section (Interactive Manual Edits) */}
       <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          <Type className="w-3.5 h-3.5 text-[#36499B]" />
-          <span>Typography</span>
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="flex items-center gap-1.5">
+            <Type className="w-3.5 h-3.5 text-[#36499B]" />
+            <span>Typography</span>
+          </div>
+          <span className="text-[10px] font-mono text-slate-400 font-normal truncate max-w-[120px]">
+            {element.fontFamily}
+          </span>
         </div>
 
-        <div className="space-y-1.5 text-[11px]">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Font Family</span>
-            <span className="font-mono font-medium truncate max-w-[150px] text-slate-800 dark:text-slate-200">
-              {element.fontFamily}
-            </span>
+        <div className="space-y-2 text-[11px]">
+          {/* Size & Weight */}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <span className="block text-[10px] text-slate-500 mb-1">Font Size</span>
+              <FigmaNumberInput
+                label="T"
+                value={Math.round(parseFloat(element.fontSize) || 14)}
+                min={8}
+                max={120}
+                onChange={handleUpdateFontSize}
+              />
+            </div>
+
+            <div>
+              <span className="block text-[10px] text-slate-500 mb-1">Weight</span>
+              <select
+                value={element.fontWeight}
+                onChange={(e) => handleUpdateFontWeight(e.target.value)}
+                className="w-full h-7 px-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-xs font-mono outline-none focus:border-[#2772F0] cursor-pointer"
+              >
+                <option value="400">Regular (400)</option>
+                <option value="500">Medium (500)</option>
+                <option value="600">SemiBold (600)</option>
+                <option value="700">Bold (700)</option>
+                <option value="300">Light (300)</option>
+              </select>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Size & Weight</span>
-            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-              {element.fontSize} · {element.fontWeightLabel} ({element.fontWeight})
-            </span>
+          {/* Text Alignment & Text Color */}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center p-0.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)]">
+              {(
+                [
+                  { id: 'left', icon: AlignLeft, title: 'Align Left' },
+                  { id: 'center', icon: AlignCenter, title: 'Align Center' },
+                  { id: 'right', icon: AlignRight, title: 'Align Right' },
+                  { id: 'justify', icon: AlignJustify, title: 'Justify' }
+                ] as const
+              ).map((btn) => {
+                const Icon = btn.icon
+                const isActive = element.textAlign === btn.id
+                return (
+                  <button
+                    key={btn.id}
+                    type="button"
+                    onClick={() => handleUpdateTextAlign(btn.id)}
+                    className={`p-1 rounded cursor-pointer transition-colors ${
+                      isActive
+                        ? 'bg-[#36499B] text-white shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                    title={btn.title}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] text-slate-500">Color:</span>
+              <FigmaColorPicker
+                value={element.colorHex}
+                onChange={handleUpdateTextColor}
+                label="Text"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Line Height</span>
-            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-              {element.lineHeight}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Text Color</span>
+          <div className="flex items-center justify-between text-slate-500 text-[10px]">
+            <span>Line Height: <strong className="font-mono text-slate-700 dark:text-slate-300">{element.lineHeight}</strong></span>
             <button
               type="button"
               onClick={() => copyVal('color', element.colorHex)}
-              className="flex items-center gap-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5 transition"
-              title="Click to copy HEX color"
+              className="text-[#2772F0] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span
-                className="w-3 h-3 rounded-xs border border-black/20 shadow-2xs shrink-0"
-                style={{ backgroundColor: element.colorHex }}
-              />
-              <span>{element.colorHex}</span>
-              {copiedKey === 'color' ? (
-                <Check className="w-2.5 h-2.5 text-emerald-500" />
-              ) : (
-                <Copy className="w-2.5 h-2.5 text-slate-400" />
-              )}
+              {copiedKey === 'color' ? <Check className="w-2.5 h-2.5" /> : <Copy className="w-2.5 h-2.5" />}
+              <span>Copy HEX</span>
             </button>
           </div>
 
@@ -1204,95 +1614,178 @@ function ElementInspectView({
         </div>
       </div>
 
-      {/* Layout & Alignment */}
+      {/* Layout & Alignment (Interactive Manual Controls) */}
       <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          <Box className="w-3.5 h-3.5 text-[#8B5CF6]" />
-          <span>Layout & Flexbox</span>
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Box className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
+            <span className="truncate">Layout & Flexbox</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              applyAndRecompute((node) => {
+                const cs = window.getComputedStyle(node)
+                node.style.setProperty('display', cs.display.includes('flex') ? 'block' : 'flex', 'important')
+              })
+            }}
+            className="shrink-0 font-mono text-[10px] font-medium px-2 py-0.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] hover:border-[#36499B] text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+            title="Click to toggle Flex / Block"
+          >
+            {element.display}
+          </button>
         </div>
 
-        <div className="space-y-1.5 text-[11px]">
+        <div className="space-y-2 text-[11px]">
+          {/* Flex Direction Toggle */}
           <div className="flex items-center justify-between">
-            <span className="text-slate-500">Display</span>
-            <span className="font-mono font-medium px-1.5 py-0.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)]">
-              {element.display}
-            </span>
+            <span className="text-slate-500">Direction</span>
+            <div className="flex items-center p-0.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-[10px]">
+              <button
+                type="button"
+                onClick={() => handleUpdateFlexDirection('row')}
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                  element.flexDirection.includes('row')
+                    ? 'bg-[#36499B] text-white shadow-2xs font-semibold'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Horizontal (Row)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateFlexDirection('column')}
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                  element.flexDirection.includes('column')
+                    ? 'bg-[#36499B] text-white shadow-2xs font-semibold'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Vertical (Col)
+              </button>
+            </div>
           </div>
 
-          {element.display.includes('flex') && (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Direction</span>
-                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-                  {element.flexDirection}
-                </span>
-              </div>
+          {/* Align Items */}
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Align</span>
+            <div className="flex items-center p-0.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-[10px]">
+              {[
+                { id: 'flex-start', label: 'Start' },
+                { id: 'center', label: 'Center' },
+                { id: 'flex-end', label: 'End' },
+                { id: 'stretch', label: 'Stretch' }
+              ].map((opt) => {
+                const isActive = element.alignItems === opt.id || (opt.id === 'center' && element.alignItems === 'center')
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleUpdateAlignItems(opt.id)}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                      isActive
+                        ? 'bg-[#36499B] text-white shadow-2xs font-semibold'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Align Items</span>
-                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-                  {element.alignItems}
-                </span>
-              </div>
+          {/* Justify Content */}
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Justify</span>
+            <div className="flex items-center p-0.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-[10px]">
+              {[
+                { id: 'flex-start', label: 'Start' },
+                { id: 'center', label: 'Center' },
+                { id: 'flex-end', label: 'End' },
+                { id: 'space-between', label: 'Between' }
+              ].map((opt) => {
+                const isActive = element.justifyContent === opt.id || (opt.id === 'center' && element.justifyContent === 'center')
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleUpdateJustifyContent(opt.id)}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                      isActive
+                        ? 'bg-[#36499B] text-white shadow-2xs font-semibold'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Justify Content</span>
-                <span className="font-mono font-medium text-slate-800 dark:text-slate-200 truncate max-w-[140px]">
-                  {element.justifyContent}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Gap</span>
-                <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-                  {element.gap}
-                </span>
-              </div>
-            </>
-          )}
+          {/* Gap control with scrub */}
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Gap</span>
+            <div className="w-24">
+              <FigmaNumberInput
+                label="G"
+                value={Math.round(parseFloat(element.gap) || 0)}
+                min={0}
+                max={120}
+                onChange={handleUpdateGap}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Appearance & Styles */}
+      {/* Appearance & Styles (Interactive Background Color & Styles) */}
       <div className="space-y-2 pt-1 border-t border-[var(--chrome-border)]">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <Palette className="w-3.5 h-3.5 text-emerald-500" />
           <span>Appearance & Styles</span>
         </div>
 
-        <div className="space-y-1.5 text-[11px]">
+        <div className="space-y-2 text-[11px]">
+          {/* Fill (Background Color) */}
           <div className="flex items-center justify-between">
             <span className="text-slate-500">Fill (Background)</span>
-            <button
-              type="button"
-              onClick={() => copyVal('bg', element.backgroundColorHex)}
-              className="flex items-center gap-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5 transition"
-              title="Click to copy HEX"
-            >
-              <span
-                className="w-3 h-3 rounded-xs border border-black/20 shadow-2xs shrink-0"
-                style={{ backgroundColor: element.backgroundColorHex }}
+            <div className="flex items-center gap-1.5">
+              <FigmaColorPicker
+                value={element.backgroundColorHex}
+                onChange={handleUpdateBackgroundColor}
+                label="Background"
               />
-              <span>{element.backgroundColorHex}</span>
-              {copiedKey === 'bg' ? (
-                <Check className="w-2.5 h-2.5 text-emerald-500" />
-              ) : (
-                <Copy className="w-2.5 h-2.5 text-slate-400" />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateBackgroundColor('transparent')}
+                className="text-[10px] px-1 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-red-500 cursor-pointer"
+                title="Clear background (transparent)"
+              >
+                None
+              </button>
+            </div>
+          </div>
+
+          {/* Corner Radius with scrub */}
+          <div className="flex items-center justify-between">
+            <span className="text-slate-500">Corner Radius</span>
+            <div className="w-24">
+              <FigmaNumberInput
+                label="R"
+                value={Math.round(parseFloat(element.borderRadius) || 0)}
+                min={0}
+                max={100}
+                onChange={handleUpdateBorderRadius}
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-slate-500">Border / Stroke</span>
             <span className="font-mono text-[10px] text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
               {element.border}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500">Border Radius</span>
-            <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-              {element.borderRadius}
             </span>
           </div>
 
@@ -1802,6 +2295,17 @@ export const InspectorSidebar = React.memo(
     onDuplicate,
     onFocusMode
   }: Props) {
+    const [canUndo, setCanUndo] = useState(() => designHistory.canUndo())
+    const [canRedo, setCanRedo] = useState(() => designHistory.canRedo())
+
+    useEffect(() => {
+      const unsub = designHistory.subscribe(() => {
+        setCanUndo(designHistory.canUndo())
+        setCanRedo(designHistory.canRedo())
+      })
+      return unsub
+    }, [])
+
     return (
       <aside
         className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
@@ -1817,7 +2321,7 @@ export const InspectorSidebar = React.memo(
           style={{ borderColor: 'var(--chrome-border)' }}
         >
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#36499B]" />
             <span className="font-semibold text-[12px] tracking-tight">Inspector</span>
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border"
@@ -1831,16 +2335,48 @@ export const InspectorSidebar = React.memo(
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-            style={{ color: 'var(--chrome-text-2)' }}
-            title="Close sidebar"
-          >
-            <PanelRightClose className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => designHistory.undo()}
+              disabled={!canUndo}
+              className={`p-1 rounded transition-colors ${
+                canUndo
+                  ? 'text-slate-600 dark:text-slate-200 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer'
+                  : 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+              }`}
+              title="Undo (Ctrl + Z)"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => designHistory.redo()}
+              disabled={!canRedo}
+              className={`p-1 rounded transition-colors ${
+                canRedo
+                  ? 'text-slate-600 dark:text-slate-200 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer'
+                  : 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+              }`}
+              title="Redo (Ctrl + Y / Ctrl + Shift + Z)"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer ml-1"
+              style={{ color: 'var(--chrome-text-2)' }}
+              title="Close sidebar"
+            >
+              <PanelRightClose className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+
+        {/* Slim Unsaved Edits Hairline Notification Bar */}
+        <SlimUnsavedBar frame={frame} />
 
         <div className="flex-1 p-3.5 overflow-y-auto">
           {selectedElement ? (

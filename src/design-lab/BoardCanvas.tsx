@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -9,7 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Spline, SquareDashed, Trash2, ZoomIn } from 'lucide-react'
+import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Play, Spline, SquareDashed, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { ArtboardSlotCard } from './ArtboardSlotCard'
@@ -67,7 +68,7 @@ import type { LabFrame, LabFrameId } from './types'
 import { downloadFigmaSvg, findLabFrameRootElement } from './exportToFigma'
 import { showPlaygroundToast } from '../utils/toast'
 
-type BoardTool = 'select' | 'pan' | 'zoom' | 'connect' | 'slot'
+type BoardTool = 'select' | 'interact' | 'pan' | 'zoom' | 'connect' | 'slot'
 
 /** Zoom out to ~5% so many artboards fit; up to 200% for detail. */
 export const BOARD_ZOOM_MIN = 5
@@ -174,27 +175,59 @@ export function BoardCanvas({
   onCopied
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const boardWorldRef = useRef<HTMLDivElement>(null)
   const presence = usePresenceOptional()
   const [pan, setPan] = useState(() => boardCameraMemory.pan)
   const panRef = useRef(pan)
   const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
-  panRef.current = pan
-  zoomRef.current = localZoom
-  boardCameraMemory.pan = pan
+  /** True while pan/zoom is driven via DOM only — skip React sync that would thrash artboards. */
+  const cameraGestureRef = useRef(false)
+  if (!cameraGestureRef.current) {
+    panRef.current = pan
+    zoomRef.current = localZoom
+  }
+  boardCameraMemory.pan = panRef.current
 
   useEffect(() => {
+    if (cameraGestureRef.current) return
     setLocalZoom(zoom)
     zoomRef.current = zoom
   }, [zoom])
 
   const zoomSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cameraSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cameraReactSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const applyCameraDom = useCallback(() => {
+    const world = boardWorldRef.current
+    const vp = viewportRef.current
+    const { x, y } = panRef.current
+    const scale = zoomRef.current / 100
+    if (world) {
+      world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
+    }
+    if (vp) {
+      vp.style.backgroundPosition = `${x}px ${y}px`
+    }
+  }, [])
+
+  const syncCameraToReact = useCallback(() => {
+    cameraGestureRef.current = false
+    setPan({ ...panRef.current })
+    setLocalZoom(zoomRef.current)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (cameraGestureRef.current) return
+    applyCameraDom()
+  }, [pan, localZoom, applyCameraDom])
 
   useEffect(() => {
     return () => {
       if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
       if (cameraSaveTimeoutRef.current) clearTimeout(cameraSaveTimeoutRef.current)
+      if (cameraReactSyncTimeoutRef.current) clearTimeout(cameraReactSyncTimeoutRef.current)
     }
   }, [])
 
@@ -426,7 +459,6 @@ export function BoardCanvas({
     }
   }, [tool])
 
-  const scale = localZoom / 100
   const [panSmooth, setPanSmooth] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
   /** Only auto-pan when selection changes — not on HMR or initial page reload when canvas position was saved. */
@@ -529,8 +561,8 @@ export function BoardCanvas({
 
   const panToFrame = useCallback(
     (frameId: string) => {
-      if (!viewportRef.current || !layouts.length) return
-      const target = layouts.find((l) => l.id === frameId)
+      if (!viewportRef.current || !layoutsById.size) return
+      const target = layoutsById.get(frameId)
       if (!target) return
 
       const rect = viewportRef.current.getBoundingClientRect()
@@ -540,14 +572,15 @@ export function BoardCanvas({
       const targetX = rect.width / 2 - (target.x + target.width / 2) * currentScale
       const targetY = rect.height / 2 - (target.y + Math.min(target.height, 800) / 2) * currentScale
 
+      cameraGestureRef.current = false
       setPanSmooth(true)
       const nextPan = { x: targetX, y: targetY }
-      setPan(nextPan)
       panRef.current = nextPan
+      setPan(nextPan)
       saveBoardCameraPan(nextPan)
       window.setTimeout(() => setPanSmooth(false), 380)
     },
-    [layouts]
+    [layoutsById]
   )
 
   // Listen for explicit pan-to-frame commands from ScreenSearchPicker or external
@@ -583,6 +616,10 @@ export function BoardCanvas({
     }
     if (e.key === 'v' || e.key === 'V') {
       setTool('select')
+    }
+    if (e.key === 'i' || e.key === 'I') {
+      setTool('interact')
+      onSelectElement?.(null)
     }
 
     if (e.code === 'Space' && !e.repeat) {
@@ -733,23 +770,26 @@ export function BoardCanvas({
       panRef.current = nextPan
       zoomRef.current = clamped
 
-      // Immediately update local pan and zoom in BoardCanvas for buttery 60-120 FPS scaling
-      setPan(nextPan)
-      setLocalZoom(clamped)
+      // DOM-only during gesture — avoid re-rendering every artboard on each wheel tick
+      cameraGestureRef.current = true
+      applyCameraDom()
 
-      // Debounce saving camera pan to localStorage to avoid disk I/O thrashing
       if (cameraSaveTimeoutRef.current) clearTimeout(cameraSaveTimeoutRef.current)
       cameraSaveTimeoutRef.current = setTimeout(() => {
         saveBoardCameraPan(panRef.current)
       }, 150)
 
-      // Debounce syncing zoom to parent DesignLab to eliminate header and sidebar flickering
+      if (cameraReactSyncTimeoutRef.current) clearTimeout(cameraReactSyncTimeoutRef.current)
+      cameraReactSyncTimeoutRef.current = setTimeout(() => {
+        syncCameraToReact()
+      }, 80)
+
       if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
       zoomSyncTimeoutRef.current = setTimeout(() => {
         onZoomChange(Math.round(clamped))
       }, 120)
     },
-    [onZoomChange]
+    [onZoomChange, applyCameraDom, syncCameraToReact]
   )
 
   const finishFrameMove = useCallback(() => {
@@ -771,7 +811,7 @@ export function BoardCanvas({
   const beginFrameMove = useCallback(
     (id: string, clientX: number, clientY: number) => {
       if (frameMoveRef.current) return
-      const layout = layouts.find((l) => l.id === id)
+      const layout = layoutsById.get(id)
       if (!layout) return
       lastPannedToRef.current = id
       boardCameraMemory.lastPannedTo = id
@@ -819,7 +859,7 @@ export function BoardCanvas({
       window.addEventListener('pointerup', onWinUp)
       window.addEventListener('pointercancel', onWinUp)
     },
-    [layouts, onSelectFrame, finishFrameMove]
+    [layoutsById, onSelectFrame, finishFrameMove]
   )
 
   const beginFrameResize = useCallback(
@@ -939,10 +979,11 @@ export function BoardCanvas({
       y: dragRef.current.originY + (e.clientY - dragRef.current.startY)
     }
     panRef.current = nextPan
+    cameraGestureRef.current = true
     if (!rafPanRef.current) {
       rafPanRef.current = requestAnimationFrame(() => {
         rafPanRef.current = 0
-        setPan(panRef.current)
+        applyCameraDom()
       })
     }
   }
@@ -956,7 +997,8 @@ export function BoardCanvas({
       cancelAnimationFrame(rafPanRef.current)
       rafPanRef.current = 0
     }
-    setPan(panRef.current)
+    applyCameraDom()
+    syncCameraToReact()
     saveBoardCameraPan(panRef.current)
     try {
       viewportRef.current?.releasePointerCapture(e.pointerId)
@@ -1001,6 +1043,7 @@ export function BoardCanvas({
         y: panRef.current.y - e.deltaY
       }
       panRef.current = nextPan
+      cameraGestureRef.current = true
       if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
       wheelSaveTimeout = setTimeout(() => {
         saveBoardCameraPan(panRef.current)
@@ -1009,16 +1052,20 @@ export function BoardCanvas({
       if (!rafPanRef.current) {
         rafPanRef.current = requestAnimationFrame(() => {
           rafPanRef.current = 0
-          setPan(panRef.current)
+          applyCameraDom()
         })
       }
+      if (cameraReactSyncTimeoutRef.current) clearTimeout(cameraReactSyncTimeoutRef.current)
+      cameraReactSyncTimeoutRef.current = setTimeout(() => {
+        syncCameraToReact()
+      }, 100)
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [zoomAt])
+  }, [zoomAt, applyCameraDom, syncCameraToReact])
 
   return (
     <div
@@ -1060,11 +1107,12 @@ export function BoardCanvas({
       onClick={() => viewportRef.current?.focus({ preventScroll: true })}
     >
       <div
+        ref={boardWorldRef}
         className="board-world absolute top-0 left-0 origin-top-left will-change-transform"
         style={{
           width: content.width,
           height: content.height,
-          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
+          // Transform applied via applyCameraDom (gesture) / useLayoutEffect (React sync)
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
@@ -1250,8 +1298,8 @@ export function BoardCanvas({
               selectedElement={selected ? selectedElement : null}
               onSelectElement={onSelectElement}
               profile={profile}
-              comments={comments}
-              activeId={activeId}
+              comments={selected ? comments : []}
+              activeId={selected ? activeId : null}
               onSelectFrame={onSelectFrame}
               onConnectPick={handleConnectPick}
               onRename={handleRename}
@@ -1350,10 +1398,28 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'select' ? 'is-active' : ''
             }`}
-            title="Default cursor — select and interact inside frames"
+            title="Inspect / Select element — edit styles, size, colors (Shortcut: V)"
           >
             <MousePointer2 className="w-3.5 h-3.5" />
-            Cursor
+            Inspect
+            <kbd className="text-[9px] px-1 py-0.2 rounded bg-black/10 dark:bg-white/10 font-mono">V</kbd>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tool === 'interact'}
+            onClick={() => {
+              setTool('interact')
+              onSelectElement?.(null)
+            }}
+            className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
+              tool === 'interact' ? 'is-active bg-emerald-600 text-white shadow-xs' : ''
+            }`}
+            title="Interact mode — click buttons, tabs, inputs, sliders normally (Shortcut: I)"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            Interact
+            <kbd className="text-[9px] px-1 py-0.2 rounded bg-black/10 dark:bg-white/10 font-mono">I</kbd>
           </button>
           <button
             type="button"
@@ -1753,7 +1819,7 @@ const BoardArtboard = memo(
           <LabPortalProvider container={portalEl}>
             {showTools ? (
               <InspectOverlay
-                enabled={inspectMode || tool === 'select'}
+                enabled={!commentMode && (inspectMode || tool === 'select')}
                 mode={inspectMode ? 'inspect' : 'select'}
                 screen={{
                   id: frame.id,
@@ -1774,9 +1840,16 @@ const BoardArtboard = memo(
                   profile={profile}
                   comments={comments}
                   activeId={activeId}
-                  onSelect={onSelectComment}
-                  onAdd={onAddComment}
+                  onSelect={(id) => {
+                    onSelectFrame(frame.id)
+                    onSelectComment(id)
+                  }}
+                  onAdd={(text, anchor, author) => {
+                    onSelectFrame(frame.id)
+                    onAddComment(text, anchor, author)
+                  }}
                   onDelete={onDeleteComment}
+                  onFrameSelect={() => onSelectFrame(frame.id)}
                   boardZoom={boardZoom}
                 >
                   <FrameComponent />
@@ -1790,12 +1863,12 @@ const BoardArtboard = memo(
           </LabPortalProvider>
         </ConnectPickLayer>
 
-        {/* When NOT selected and not in connect mode: click anywhere on the artboard selects it! */}
-        {!selected && !connectMode && tool !== 'select' && !inspectMode && (
+        {/* When NOT selected: click anywhere on the artboard selects it! */}
+        {!selected && !connectMode && (tool !== 'select' || commentMode) && !inspectMode && (
           <div
             data-export-ignore="1"
-            className="absolute inset-0 z-30 cursor-pointer bg-transparent"
-            title="Click to select this screen"
+            className={`absolute inset-0 z-30 ${commentMode ? 'cursor-crosshair' : 'cursor-pointer'} bg-transparent`}
+            title={commentMode ? "Click to comment on this screen" : "Click to select this screen"}
             onPointerDown={(e) => {
               if (spaceHeld || e.button !== 0 || e.altKey) return
               e.preventDefault()

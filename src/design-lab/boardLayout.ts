@@ -31,18 +31,28 @@ const STICKY_KEY = 'scalably-lab-artboard-pins-v3'
 
 type StickyMap = Record<string, { x: number; y: number }>
 
+/** In-memory cache — layoutBoardArtboards runs often; avoid re-parsing localStorage each time. */
+let stickyCache: StickyMap | null = null
+
 function loadSticky(): StickyMap {
+  if (stickyCache) return stickyCache
   try {
     const raw = localStorage.getItem(STICKY_KEY)
-    if (!raw) return {}
+    if (!raw) {
+      stickyCache = {}
+      return stickyCache
+    }
     const parsed = JSON.parse(raw) as StickyMap
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    stickyCache = parsed && typeof parsed === 'object' ? parsed : {}
+    return stickyCache
   } catch {
-    return {}
+    stickyCache = {}
+    return stickyCache
   }
 }
 
 function saveSticky(map: StickyMap) {
+  stickyCache = map
   try {
     localStorage.setItem(STICKY_KEY, JSON.stringify(map))
   } catch {
@@ -51,6 +61,7 @@ function saveSticky(map: StickyMap) {
 }
 
 export function clearAllArtboardPins() {
+  stickyCache = {}
   try {
     localStorage.removeItem(STICKY_KEY)
     localStorage.removeItem('scalably-lab-artboard-pins')
@@ -62,9 +73,16 @@ export function clearAllArtboardPins() {
 
 /** Pin a frame to an absolute board position (e.g. user drag). */
 export function pinArtboardPosition(id: string, x: number, y: number) {
-  const map = loadSticky()
-  map[id] = { x, y }
+  const map = { ...loadSticky(), [id]: { x, y } }
   saveSticky(map)
+}
+
+/** Copy sticky pin from one artboard id onto another (redesign skeleton ↔ target). */
+export function copyArtboardPin(fromId: string, toId: string) {
+  const map = loadSticky()
+  const pin = map[fromId]
+  if (!pin) return
+  saveSticky({ ...map, [toId]: { ...pin } })
 }
 
 /** Map skeleton slots onto ready frame ids so results appear where loading was. */
@@ -74,11 +92,12 @@ export function pinArtboardSwap(
   layouts: BoardArtboardLayout[],
   targetFrameIds?: Array<string | undefined>
 ) {
-  const map = loadSticky()
+  const map = { ...loadSticky() }
+  const byId = new Map(layouts.map((l) => [l.id, l]))
   fromIds.forEach((fromId, i) => {
     const toId = toIds[i]
     if (!toId) return
-    const loc = layouts.find((l) => l.id === fromId)
+    const loc = byId.get(fromId)
     if (!loc) return
     map[toId] = { x: loc.x, y: loc.y }
     delete map[fromId]
@@ -93,8 +112,9 @@ export function pinArtboardSwap(
 export function clearArtboardPin(id: string) {
   const map = loadSticky()
   if (!(id in map)) return
-  delete map[id]
-  saveSticky(map)
+  const next = { ...map }
+  delete next[id]
+  saveSticky(next)
 }
 
 export function getFrameGroupKey(frame: LabFrame): string {

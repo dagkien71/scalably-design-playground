@@ -1,19 +1,23 @@
 # Agent notes — Scalably Design Playground
 
-## Startup Rule & Architecture (Quy tắc khởi động source — 1 lệnh duy nhất)
+## Startup Rule & Architecture (Quy tắc khởi động source — Tự động chạy đủ cả 2 tiến trình)
 
-Khi bắt đầu làm việc hoặc khi người dùng kéo source về, **LUÔN LUÔN dùng một lệnh duy nhất**:
+Khi người dùng yêu cầu "start", "start source", "start đi" hoặc khi bắt đầu làm việc:
+Agent **BẮT BUỘC TỰ ĐỘNG KHỞI ĐỘNG ĐỦ CẢ 2 TIẾN TRÌNH NGẦM**:
 
-```bash
-npm start
-# (hoặc npm run dev)
-```
+1. **Tiến trình 1 — Studio Dev Server**:
+   ```bash
+   npm start
+   # (Khởi chạy Vite dev server http://localhost:5173/ + Continuous AI Hook Daemon)
+   ```
+2. **Tiến trình 2 — Reactive Wakeup Daemon**:
+   ```bash
+   node scripts/watch-and-wake.mjs
+   # (Tiến trình ngầm lắng nghe PROMPT_LATEST.json mỗi 300ms, tự động exit khi có prompt mới để kích hoạt Reactive Wakeup đánh thức Agent ngay lập tức)
+   ```
 
-**Nguyên lý vận hành hợp nhất (Unified Daemon)**:
-1. `scripts/start.mjs` tự động khởi chạy song song **2 tiến trình bắt buộc**:
-   - **Vite Dev Server** (cổng `5173`): Phục vụ toàn bộ Studio, Canvas và Hot Module Replacement (HMR).
-   - **Continuous AI Hook Daemon** (`scripts/watch-brief.mjs`): Lắng nghe ngầm file `brief-active/PROMPT_LATEST.json` mỗi 600ms, tự động chuyển tiếp prompt trực tiếp vào Antigravity IDE CLI ngay khi người dùng ấn **Run AI** từ Element Popover hay Brief Tray.
-2. **Tuyệt đối KHÔNG yêu cầu người dùng mở thêm terminal phụ** hay chạy thêm bất kỳ lệnh hook riêng lẻ nào. Toàn bộ cơ chế lắng nghe AI tự động chạy ngầm đã được tích hợp trọn gói 100% trong `npm start`.
+> [!IMPORTANT]
+> **Quy tắc sinh tử**: Tuyệt đối không được chỉ bật mỗi `npm start` mà quên tiến trình 2. Mỗi khi người dùng bảo start source, Agent phải chạy cả 2 tiến trình này song song. Cuối mỗi turn làm việc, Agent luôn duy trì tiến trình `watch-and-wake.mjs` chạy ngầm.
 
 ## Design Brief (core handoff)
 

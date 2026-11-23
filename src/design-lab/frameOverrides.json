@@ -1,0 +1,38 @@
+{
+  "campaign-mgmt-mobile": {
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > p:nth-child(3)": {
+      "cssText": "font-size: 8px !important;",
+      "updatedAt": 1795426683849
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > button:nth-child(2)": {
+      "cssText": "display: none !important;",
+      "updatedAt": 1795426690422
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > button:nth-child(1)": {
+      "cssText": "display: none !important;",
+      "updatedAt": 1795426691906
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > button:nth-child(2)": {
+      "cssText": "width: 385px !important;",
+      "updatedAt": 1795426696563
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2)": {
+      "cssText": "width: 341px !important;",
+      "updatedAt": 1795426712155
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1)": {
+      "cssText": "width: 350px !important; background-color: rgb(242, 237, 242) !important;",
+      "updatedAt": 1795426764711
+    }
+  },
+  "community-crowdfunding-v2": {
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > p:nth-child(4)": {
+      "cssText": "font-size: 12px !important;",
+      "updatedAt": 1795426939129
+    },
+    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > span:nth-child(2)": {
+      "cssText": "font-size: 32px !important;",
+      "updatedAt": 1795426990295
+    }
+  }
+}

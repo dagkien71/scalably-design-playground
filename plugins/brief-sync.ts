@@ -572,6 +572,102 @@ export function briefSyncPlugin(): Plugin {
         })
       })
 
+      /** Persist element visual overrides from localStorage → Git-tracked JSON */
+      server.middlewares.use('/__save-overrides', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        const overridesPath = path.resolve(root, 'src/design-lab/frameOverrides.json')
+
+        if (req.method === 'GET') {
+          try {
+            const data = fs.existsSync(overridesPath)
+              ? JSON.parse(fs.readFileSync(overridesPath, 'utf8'))
+              : {}
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify(data))
+          } catch {
+            res.statusCode = 500
+            res.end(JSON.stringify({}))
+          }
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as {
+              frameId?: string
+              overrides?: Record<string, { cssText?: string; updatedAt?: number }>
+              reset?: boolean
+            }
+            const { frameId, overrides, reset } = body
+
+            if (!frameId) {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Missing frameId' }))
+              return
+            }
+
+            let current: Record<string, Record<string, { cssText: string; updatedAt: number }>> = {}
+            if (fs.existsSync(overridesPath)) {
+              try {
+                current = JSON.parse(fs.readFileSync(overridesPath, 'utf8'))
+              } catch {
+                current = {}
+              }
+            }
+
+            if (reset) {
+              delete current[frameId]
+            } else if (overrides && typeof overrides === 'object') {
+              const merged = { ...(current[frameId] || {}) }
+              for (const [key, record] of Object.entries(overrides)) {
+                if (!record || !record.cssText || !String(record.cssText).trim()) {
+                  delete merged[key]
+                } else {
+                  merged[key] = {
+                    cssText: String(record.cssText),
+                    updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : Date.now()
+                  }
+                }
+              }
+              if (Object.keys(merged).length === 0) delete current[frameId]
+              else current[frameId] = merged
+            } else {
+              res.statusCode = 400
+              res.end(JSON.stringify({ ok: false, error: 'Missing overrides or reset' }))
+              return
+            }
+
+            fs.writeFileSync(overridesPath, JSON.stringify(current, null, 2) + '\n', 'utf8')
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                ok: true,
+                frameId,
+                count: Object.keys(current[frameId] || {}).length,
+                overrides: current[frameId] || null
+              })
+            )
+          } catch (e) {
+            console.error('[__save-overrides] Error:', e)
+            res.statusCode = 500
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
       server.middlewares.use('/__lab-status', (req, res, next) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 204

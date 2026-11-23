@@ -5,7 +5,6 @@ import CrowdfundingPage from './components/pages/CrowdfundingPage'
 import ClonedHtmlView from './components/ClonedHtmlView'
 import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
-import { FigmaExportMenu } from './design-lab/FigmaExportMenu'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
 import { getAllLabFrames, isLabFrameId, LAB_FRAMES } from './design-lab/registry'
@@ -15,7 +14,6 @@ import {
   createGeneratingSessionsPack,
   fetchLabStatus,
   LAB_ARTBOARD_SWAP,
-  LAB_GENERATING_CHANGED,
   loadGeneratingSessions,
   writeLabStatus
 } from './design-lab/generating'
@@ -374,8 +372,8 @@ function StudioTopNav({
             type="button"
             onClick={() => onStudioModeChange('reference')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'reference'
-                ? 'bg-white text-black font-semibold shadow-xs'
-                : 'text-white/60 hover:text-white'
+              ? 'bg-white text-black font-semibold shadow-xs'
+              : 'text-white/60 hover:text-white'
               }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -385,8 +383,8 @@ function StudioTopNav({
             type="button"
             onClick={() => onStudioModeChange('lab')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'lab'
-                ? 'bg-white text-black font-semibold shadow-xs'
-                : 'text-white/60 hover:text-white'
+              ? 'bg-white text-black font-semibold shadow-xs'
+              : 'text-white/60 hover:text-white'
               }`}
           >
             <Frame className="w-3.5 h-3.5 text-[#36499B]" />
@@ -396,8 +394,8 @@ function StudioTopNav({
             type="button"
             onClick={() => onStudioModeChange('ui')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'ui'
-                ? 'bg-white text-black font-semibold shadow-xs'
-                : 'text-white/60 hover:text-white'
+              ? 'bg-white text-black font-semibold shadow-xs'
+              : 'text-white/60 hover:text-white'
               }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -453,15 +451,6 @@ function StudioTopNav({
                 <span>Fork to Lab</span>
               </button>
             )}
-
-            {/* Export Reference Web UI to Figma */}
-            <FigmaExportMenu
-              variant="dark-nav"
-              targetName={PAGES_CATALOG.find((p) => p.id === activePage)?.shortLabel || activePage}
-              getTargetElement={() =>
-                document.querySelector('[data-export-reference-root="1"]') as HTMLElement | null
-              }
-            />
           </>
         )}
       </div>
@@ -473,8 +462,8 @@ function StudioTopNav({
           type="button"
           onClick={toggleBriefOpen}
           className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition cursor-pointer border shadow-xs ${isBriefOpen
-              ? 'bg-[#36499B] text-white border-[#36499B]'
-              : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+            ? 'bg-[#36499B] text-white border-[#36499B]'
+            : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
             }`}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -528,14 +517,13 @@ export function App() {
   const forkHistoryRef = useRef<Record<string, PageId[]>>({})
   const [, bumpForks] = useState(0)
 
-  // Keep Studio Lab chips in sync when board rename / hide / duplicate / fork changes
+  // Keep Studio Lab chips in sync when board rename / hide / duplicate / fork changes.
+  // Do NOT listen to LAB_GENERATING_CHANGED — progress ticks must not remount App/Lab.
   useEffect(() => {
     const bump = () => bumpForks((n) => n + 1)
     window.addEventListener(LAB_FRAMES_CHANGED, bump)
-    window.addEventListener(LAB_GENERATING_CHANGED, bump)
     return () => {
       window.removeEventListener(LAB_FRAMES_CHANGED, bump)
-      window.removeEventListener(LAB_GENERATING_CHANGED, bump)
     }
   }, [])
 
@@ -543,18 +531,8 @@ export function App() {
 
   const goLabFrame = (id: string) => {
     // Prefer visible frames only — deleted/hidden ids fall back to first board frame
-    const visible = getAllLabFrames({ includeRevealTargets: true })
-    const sessions = loadGeneratingSessions()
-    const activeGen = sessions.find((s) => s.id === id)
-    const resolvedId = activeGen?.revealFrameId || id
-
-    const isKnown =
-      visible.some((f) => f.id === resolvedId) ||
-      LAB_FRAMES.some((f) => f.id === resolvedId) ||
-      sessions.some((s) => s.id === resolvedId) ||
-      String(resolvedId).startsWith('fork-')
-
-    const nextId = isKnown ? resolvedId : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+    const visible = getAllLabFrames()
+    const nextId = visible.some((f) => f.id === id) ? id : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
     setLabFrameId(nextId)
     setStudioMode('lab')
     const next = `#lab/${nextId}`
@@ -564,42 +542,15 @@ export function App() {
   }
 
   const prepareLabForBrief = (frameId: string) => {
-    const brief = loadBrief()
-    const target = detectBriefTarget(brief)
-
-    let screenTitles: string[] = []
-    let targetFrameIds: string[] | undefined = undefined
-
-    if (target.targetFrameIds && target.targetFrameIds.length > 0) {
-      targetFrameIds = target.targetFrameIds
-      screenTitles = target.titles && target.titles.length > 0 ? target.titles : target.targetFrameIds
-    } else if (brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0) {
-      screenTitles = brief.screens!
-    } else {
-      screenTitles = [brief.intent.trim() || 'Brief design']
-    }
-
-    const pack = createGeneratingSessionsPack({
-      baseId: frameId,
-      intent: brief.intent || 'Brief design',
-      titles: screenTitles,
-      targetFrameId: target.targetFrameId,
-      targetFrameIds: targetFrameIds,
-      group: target.group,
-      isNewGroup: target.isNewGroup
-    })
-
     const activeSlot = getActiveTargetSlot()
-    if (activeSlot && pack[0]) {
-      pinArtboardPosition(pack[0].id, activeSlot.x, activeSlot.y)
+    if (activeSlot) {
+      pinArtboardPosition(frameId, activeSlot.x, activeSlot.y)
       if (activeSlot.width && activeSlot.height) {
-        setFrameDimensions(pack[0].id, { width: activeSlot.width, height: activeSlot.height })
+        setFrameDimensions(frameId, { width: activeSlot.width, height: activeSlot.height })
       }
     }
     bumpForks((n) => n + 1)
-    if (pack[0]) {
-      goLabFrame(pack[0].id)
-    }
+    goLabFrame(frameId)
   }
 
   // Skeleton only when LAB_STATUS=generating (AI started). Copy alone stays queued — no skeleton.
@@ -650,10 +601,25 @@ export function App() {
       })
     }
 
+    // Adaptive poll: snappy while AI is active, quiet when idle (less fetch + less main-thread work).
+    let pollMs = 1200
+    let intervalId = 0
+    const schedulePoll = (ms: number) => {
+      pollMs = ms
+      if (intervalId) window.clearInterval(intervalId)
+      intervalId = window.setInterval(() => {
+        void tick()
+      }, pollMs)
+    }
+
     const tick = async () => {
       const latest = await fetchPromptLatest()
       const status = await fetchLabStatus()
       if (cancelled || !status) return
+
+      const nextPoll =
+        status.status === 'generating' || status.status === 'ready' ? 800 : 2500
+      if (nextPoll !== pollMs) schedulePoll(nextPoll)
 
       // Check if this action is an element-level edit (from inspector popover)
       const isElementScope =
@@ -668,20 +634,20 @@ export function App() {
           // Keep designer directly on their active screen — in-place element overlay handles feedback!
           return
         }
-        // Watchdog: auto-recover only after 5 minutes (300s) to give AI Agent ample time to code and verify
+        // Watchdog: auto-recover from stuck generation if AI doesn't respond within 45s
         const genStartedAt = status.updatedAt ? new Date(status.updatedAt).getTime() : 0
         const now = Date.now()
-        if (genStartedAt > 0 && now - genStartedAt > 300000) {
-          console.warn('[Studio Watchdog] Generation timed out after 5 minutes. Clearing stuck skeleton.')
+        if (genStartedAt > 0 && now - genStartedAt > 45000) {
+          console.warn('[Studio Watchdog] Generation timed out after 45s. Clearing stuck skeleton.')
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
           void writeLabStatus({
             status: 'idle',
-            message: 'Timeout: AI Agent did not respond after 5 minutes. Please click Run AI again.'
+            message: 'Timeout: AI Agent did not respond after 45s. Please click Run AI again.'
           })
           if (latest?.id && latest.status === 'active') {
             void patchPromptHistoryStatus(latest.id, 'queued', {
-              message: 'Timeout: AI Agent did not respond in 5 minutes.'
+              message: 'Timeout: AI Agent did not respond in 45s.'
             })
           }
           return
@@ -693,23 +659,14 @@ export function App() {
           lastGeneratingAt = key
           const brief = loadBrief()
           const target = detectBriefTarget(brief, latest)
-
-          let screenTitles: string[] = []
-          let targetFrameIds: string[] | undefined = undefined
-
-          if (target.targetFrameIds && target.targetFrameIds.length > 0) {
-            targetFrameIds = target.targetFrameIds
-            screenTitles = target.titles && target.titles.length > 0 ? target.titles : target.targetFrameIds
-          } else if (brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0) {
-            screenTitles = brief.screens!
-          } else {
-            screenTitles = [
-              latest?.intent ||
-              status.message ||
-              (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
-            ]
-          }
-
+          const screenTitles =
+            brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
+              ? brief.screens!
+              : [
+                latest?.intent ||
+                status.message ||
+                (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+              ]
           const pack = createGeneratingSessionsPack({
             baseId:
               (status.frameId && String(status.frameId).startsWith('gen-')
@@ -718,7 +675,6 @@ export function App() {
             intent: latest?.intent || brief.intent || status.message || 'Brief design',
             titles: screenTitles,
             targetFrameId: target.targetFrameId,
-            targetFrameIds: targetFrameIds,
             group: target.group,
             isNewGroup: target.isNewGroup
           })
@@ -802,7 +758,7 @@ export function App() {
 
         const revealed = beginGeneratingRevealPack(packIds)
         bumpForks((n) => n + 1)
-        goLabFrame(readyFrameId)
+        if (revealed[0]?.id) goLabFrame(revealed[0].id)
         const readyConnectors = status.connectors
 
         if (revealTimer != null) window.clearTimeout(revealTimer)
@@ -820,21 +776,17 @@ export function App() {
         }
       }
     }
-    const id = window.setInterval(() => {
-      void tick()
-    }, 1200)
-    const onGen = () => bumpForks((n) => n + 1)
     const onPrompt = () => {
+      schedulePoll(800)
       void tick()
     }
-    window.addEventListener(LAB_GENERATING_CHANGED, onGen)
+    schedulePoll(1200)
     window.addEventListener(PROMPT_HISTORY_CHANGED, onPrompt)
     void tick()
     return () => {
       cancelled = true
-      window.clearInterval(id)
+      window.clearInterval(intervalId)
       if (revealTimer != null) window.clearTimeout(revealTimer)
-      window.removeEventListener(LAB_GENERATING_CHANGED, onGen)
       window.removeEventListener(PROMPT_HISTORY_CHANGED, onPrompt)
     }
   }, [])
@@ -1208,7 +1160,6 @@ export function App() {
                 </Suspense>
               ) : (
                 <div
-                  data-export-reference-root="1"
                   className={
                     viewport === 'mobile'
                       ? 'mobile-device-frame max-w-[420px] mx-auto min-h-screen shadow-2xl border-x border-white/10 bg-white overflow-x-hidden text-[#232323]'

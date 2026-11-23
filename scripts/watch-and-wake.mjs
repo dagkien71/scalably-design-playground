@@ -13,7 +13,7 @@ function readLatest() {
 }
 
 const initial = readLatest()
-const initialId = initial?.id ?? null
+const initialId = initial?.status === 'active' ? null : (initial?.id ?? null)
 
 console.log(`[watch-and-wake] Standing by for new active prompt (ignoring ${initialId})...`)
 

@@ -38,34 +38,38 @@ function emptyStore(): FrameMetaStore {
   return { renames: {}, hidden: [], duplicates: [], dimensions: {} }
 }
 
-export function loadFrameMeta(): FrameMetaStore {
+/** Parse localStorage only — never write the disk+local merge back into LS. */
+function loadLocalFrameMeta(): FrameMetaStore {
   try {
     const raw = localStorage.getItem(KEY)
     const parsed = (raw ? JSON.parse(raw) : {}) as Partial<FrameMetaStore>
-    const localDims = parsed.dimensions && typeof parsed.dimensions === 'object' ? parsed.dimensions : {}
-    // Merge: staticDimensions from Git disk are persistent defaults, local overrides on top
-    const mergedDims: Record<string, FrameDimensions> = {
-      ...(staticDimensions as Record<string, FrameDimensions>),
-      ...localDims
-    }
     return {
       renames: parsed.renames && typeof parsed.renames === 'object' ? parsed.renames : {},
       hidden: Array.isArray(parsed.hidden) ? parsed.hidden : [],
       duplicates: Array.isArray(parsed.duplicates) ? parsed.duplicates : [],
-      dimensions: mergedDims
+      dimensions:
+        parsed.dimensions && typeof parsed.dimensions === 'object' ? parsed.dimensions : {}
     }
   } catch {
-    return {
-      renames: {},
-      hidden: [],
-      duplicates: [],
-      dimensions: (staticDimensions as Record<string, FrameDimensions>) || {}
+    return emptyStore()
+  }
+}
+
+export function loadFrameMeta(): FrameMetaStore {
+  const local = loadLocalFrameMeta()
+  // Merge: staticDimensions from Git disk are persistent defaults, local overrides on top
+  return {
+    ...local,
+    dimensions: {
+      ...(staticDimensions as Record<string, FrameDimensions>),
+      ...(local.dimensions || {})
     }
   }
 }
 
 function saveFrameMeta(store: FrameMetaStore) {
   try {
+    // Persist local-only fields (dimensions here must be local deltas, not merged with disk)
     localStorage.setItem(KEY, JSON.stringify(store))
   } catch {
     /* ignore */
@@ -78,10 +82,12 @@ export function notifyLabFramesChanged() {
 }
 
 export function setFrameDimensions(id: string, dims: Partial<FrameDimensions>) {
-  const store = loadFrameMeta()
-  if (!store.dimensions) store.dimensions = {}
-  store.dimensions[id] = { ...store.dimensions[id], ...dims }
-  saveFrameMeta(store)
+  const local = loadLocalFrameMeta()
+  if (!local.dimensions) local.dimensions = {}
+  // Start from current effective dims so partial updates keep width/height/radius together
+  const effective = loadFrameMeta().dimensions?.[id] || {}
+  local.dimensions[id] = { ...effective, ...local.dimensions[id], ...dims }
+  saveFrameMeta(local)
   notifyLabFramesChanged()
 
   // Persist to disk via POST /__save-dimensions so it stays in Git across pulls
@@ -89,7 +95,7 @@ export function setFrameDimensions(id: string, dims: Partial<FrameDimensions>) {
     fetch('/__save-dimensions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ frameId: id, dimensions: store.dimensions[id] })
+      body: JSON.stringify({ frameId: id, dimensions: local.dimensions[id] })
     }).catch(() => {
       /* ignore when offline or reloading */
     })
@@ -104,10 +110,10 @@ export function getFrameDimensions(id: string): FrameDimensions | undefined {
 }
 
 export function resetFrameDimensions(id: string) {
-  const store = loadFrameMeta()
-  if (store.dimensions && store.dimensions[id]) {
-    delete store.dimensions[id]
-    saveFrameMeta(store)
+  const local = loadLocalFrameMeta()
+  if (local.dimensions && local.dimensions[id]) {
+    delete local.dimensions[id]
+    saveFrameMeta(local)
     notifyLabFramesChanged()
   }
 
@@ -127,22 +133,20 @@ export function resetFrameDimensions(id: string) {
 export function renameLabFrame(id: string, name: string) {
   const label = name.trim()
   if (!label) return
-  const store = loadFrameMeta()
-  store.renames[id] = { title: label, shortLabel: label }
-  // If renaming a duplicate entry, keep its record in sync
-  store.duplicates = store.duplicates.map((d) =>
+  const local = loadLocalFrameMeta()
+  local.renames[id] = { title: label, shortLabel: label }
+  local.duplicates = local.duplicates.map((d) =>
     d.id === id ? { ...d, title: label, shortLabel: label } : d
   )
-  saveFrameMeta(store)
+  saveFrameMeta(local)
 }
 
 export function hideLabFrame(id: string) {
-  const store = loadFrameMeta()
-  if (!store.hidden.includes(id)) store.hidden = [...store.hidden, id]
-  // Remove duplicate record entirely if it's a copy
-  store.duplicates = store.duplicates.filter((d) => d.id !== id)
-  delete store.renames[id]
-  saveFrameMeta(store)
+  const local = loadLocalFrameMeta()
+  if (!local.hidden.includes(id)) local.hidden = [...local.hidden, id]
+  local.duplicates = local.duplicates.filter((d) => d.id !== id)
+  delete local.renames[id]
+  saveFrameMeta(local)
   clearArtboardPin(id)
   clearFlowConnectorsForFrame(id)
 }
@@ -157,7 +161,7 @@ export function duplicateLabFrame(input: {
   shortLabel: string
   version?: string
 }): FrameDuplicate {
-  const store = loadFrameMeta()
+  const local = loadLocalFrameMeta()
   const baseLabel = (input.shortLabel || input.title).trim() || 'Frame'
   const dup: FrameDuplicate = {
     id: `dup-${input.sourceFrameId}-${Date.now().toString(36)}`,
@@ -167,8 +171,8 @@ export function duplicateLabFrame(input: {
     version: input.version || 'copy',
     createdAt: new Date().toISOString()
   }
-  store.duplicates = [dup, ...store.duplicates]
-  saveFrameMeta(store)
+  local.duplicates = [dup, ...local.duplicates]
+  saveFrameMeta(local)
   return dup
 }
 

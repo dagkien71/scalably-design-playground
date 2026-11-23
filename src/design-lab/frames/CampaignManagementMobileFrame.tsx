@@ -136,11 +136,11 @@ export default function CampaignManagementMobileFrame() {
     <ScalablyUIProvider>
       <div
         ref={containerRef}
-        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans ${isMobile ? 'p-3.5 space-y-4' : 'p-6 sm:p-8'
+        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans ${isMobile ? 'px-2.5 py-3 space-y-3' : 'p-6 sm:p-8'
           }`}
       >
         {/* Main Container */}
-        <div className={`w-full ${isMobile ? 'space-y-4' : 'max-w-6xl mx-auto space-y-6'}`}>
+        <div className={`w-full ${isMobile ? 'space-y-3' : 'max-w-6xl mx-auto space-y-6'}`}>
           {/* Top Header Bar */}
           <div
             className={`flex pb-3.5 border-b border-[#E6E8EC] ${isMobile ? 'flex-col gap-3' : 'flex-row items-center justify-between gap-3'
@@ -266,57 +266,69 @@ export default function CampaignManagementMobileFrame() {
           </div>
 
           {/* Unified Metric Bar — Clean Cohesive Panel */}
-          <div className="bg-white border border-[#E6E8EC] rounded-lg p-3 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#E6E8EC]">
-            <div className="p-2 first:pl-0">
-              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+          <div
+            className={`bg-white border border-[#E6E8EC] rounded-lg ${
+              isMobile
+                ? 'grid grid-cols-2 divide-x divide-y divide-[#E6E8EC]'
+                : 'grid grid-cols-4 divide-x divide-[#E6E8EC] p-3'
+            } shadow-2xs`}
+          >
+            <div className={isMobile ? 'p-2.5' : 'py-1 px-3 first:pl-1'}>
+              <span className="text-[11px] font-medium text-[#777E90] block mb-1 truncate">
                 {isJa ? '総インプレッション' : 'Total Reach'}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-semibold text-[#232323]">430,700</span>
-                <span className="text-[10px] font-medium text-[#22BC4D]">+18.4%</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-base sm:text-lg font-semibold text-[#232323]">430,700</span>
+                <span className="text-[10px] font-medium text-[#22BC4D] bg-[#EAF8EE] px-1 py-0.5 rounded leading-none shrink-0">
+                  +18.4%
+                </span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-0.5 block">
+              <span className="text-[10px] text-[#777E90] mt-1 block truncate">
                 {isJa ? '前月比 +67,200' : 'vs last month'}
               </span>
             </div>
 
-            <div className="p-2">
-              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+            <div className={isMobile ? 'p-2.5' : 'py-1 px-3'}>
+              <span className="text-[11px] font-medium text-[#777E90] block mb-1 truncate">
                 {isJa ? 'アクティブ中' : 'Active'}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-semibold text-[#36499B]">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-base sm:text-lg font-semibold text-[#36499B]">
                   {campaigns.filter((c) => c.status === 'active').length}
                 </span>
                 <span className="text-[11px] text-[#777E90]">/ {campaigns.length} Total</span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-0.5 block">
+              <span className="text-[10px] text-[#777E90] mt-1 block truncate">
                 {isJa ? 'リアルタイム進行中' : 'Running live'}
               </span>
             </div>
 
-            <div className="p-2">
-              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+            <div className={isMobile ? 'p-2.5' : 'py-1 px-3'}>
+              <span className="text-[11px] font-medium text-[#777E90] block mb-1 truncate">
                 {isJa ? '累計予算執行' : 'Budget Spent'}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-semibold text-[#232323]">¥2,130k</span>
-                <span className="text-[10px] font-medium text-[#2772F0]">66.5%</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-base sm:text-lg font-semibold text-[#232323]">¥2,130k</span>
+                <span className="text-[10px] font-medium text-[#2772F0] bg-[#EBF2FC] px-1 py-0.5 rounded leading-none shrink-0">
+                  66.5%
+                </span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-0.5 block truncate">
+              <span className="text-[10px] text-[#777E90] mt-1 block truncate">
                 {isJa ? '総予算: ¥3,200,000' : 'Cap: ¥3.2M'}
               </span>
             </div>
 
-            <div className="p-2">
-              <span className="text-[10px] font-medium text-[#777E90] block mb-0.5">
+            <div className={isMobile ? 'p-2.5' : 'py-1 px-3'}>
+              <span className="text-[11px] font-medium text-[#777E90] block mb-1 truncate">
                 {isJa ? '平均エンゲージ率' : 'Avg. Engagement'}
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-semibold text-[#22BC4D]">8.56%</span>
-                <span className="text-[10px] font-medium text-[#22BC4D]">+2.1%</span>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-base sm:text-lg font-semibold text-[#22BC4D]">8.56%</span>
+                <span className="text-[10px] font-medium text-[#22BC4D] bg-[#EAF8EE] px-1 py-0.5 rounded leading-none shrink-0">
+                  +2.1%
+                </span>
               </div>
-              <span className="text-[10px] text-[#777E90] mt-0.5 block truncate">
+              <span className="text-[10px] text-[#777E90] mt-1 block truncate">
                 {isJa ? '業界基準クリア' : 'Exceeds benchmark'}
               </span>
             </div>

@@ -165,6 +165,7 @@ export function CommentOverlay({
   onSelect,
   onAdd,
   onDelete,
+  onFrameSelect,
   /** Board/Focus zoom % — popup + pins keep fixed screen size */
   boardZoom = 100,
   children
@@ -177,6 +178,7 @@ export function CommentOverlay({
   onSelect: (id: string | null) => void
   onAdd: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDelete: (id: string) => void
+  onFrameSelect?: () => void
   boardZoom?: number
   children: React.ReactNode
 }) {
@@ -224,6 +226,8 @@ export function CommentOverlay({
 
     e.preventDefault()
     e.stopPropagation()
+
+    onFrameSelect?.()
 
     const raw = document.elementFromPoint(e.clientX, e.clientY)
     let hit: HTMLElement | null = null
@@ -309,6 +313,7 @@ export function CommentOverlay({
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
+                onFrameSelect?.()
                 setDraft(null)
                 setMenuOpen(false)
                 onSelect(activeId === c.id ? null : c.id)

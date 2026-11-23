@@ -30,6 +30,7 @@ brief-active/PROMPT_HISTORY.json
 brief-active/PROMPT_LATEST.json
 brief-active/LAB_STATUS.json
 brief-active/AI_DISPATCH_ACK.json
+brief-active/images/
 
 # QA Test artifacts & temporary media
 reports/screenshots/

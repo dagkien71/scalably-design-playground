@@ -35,7 +35,6 @@ import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
 import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
 import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
-import CampaignManagementV2Frame from './frames/CampaignManagementV2Frame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
@@ -263,16 +262,6 @@ export const LAB_FRAMES: LabFrame[] = [
     Component: MgmtProjectsV2Frame
   },
   {
-    id: 'campaign-mgmt-v2',
-    title: 'Campaign Management v2',
-    shortLabel: 'Campaigns v2',
-    version: 'v2',
-    group: 'redesigns',
-    referencePageId: 'auth-campaign-mgmt',
-    notes: 'Complex root redesign: Multichannel campaigns, KPI metrics overview, status filters, and creation modal',
-    Component: CampaignManagementV2Frame
-  },
-  {
     id: 'campaign-mgmt-mobile',
     title: 'Campaign Management (Mobile Variant)',
     shortLabel: 'Campaigns Mobile',
@@ -483,6 +472,33 @@ function findStaticFrame(id: string): LabFrame | undefined {
   return LAB_FRAMES.find((f) => f.id === id)
 }
 
+/** Stable Component identity across getAllLabFrames() — avoids remounting forks/skeletons on every rev bump. */
+const boundComponentCache = new Map<string, React.ComponentType>()
+
+function getForkBoundComponent(forkId: string): React.ComponentType {
+  const key = `fork:${forkId}`
+  let C = boundComponentCache.get(key)
+  if (!C) {
+    C = function ForkFrameBound() {
+      return React.createElement(HtmlForkFrame, { forkId })
+    }
+    boundComponentCache.set(key, C)
+  }
+  return C
+}
+
+function getGeneratingBoundComponent(sessionId: string): React.ComponentType {
+  const key = `gen:${sessionId}`
+  let C = boundComponentCache.get(key)
+  if (!C) {
+    C = function GeneratingBound() {
+      return React.createElement(GeneratingSkeletonFrame, { sessionId })
+    }
+    boundComponentCache.set(key, C)
+  }
+  return C
+}
+
 function forksAsFrames(): LabFrame[] {
   return loadForks().map((f) => ({
     id: f.id,
@@ -491,9 +507,7 @@ function forksAsFrames(): LabFrame[] {
     referencePageId: f.sourcePageId,
     version: 'fork',
     notes: f.intent || `Forked from ${f.sourcePageId}`,
-    Component: function ForkFrameBound() {
-      return React.createElement(HtmlForkFrame, { forkId: f.id })
-    }
+    Component: getForkBoundComponent(f.id)
   }))
 }
 
@@ -526,9 +540,7 @@ function generatingAsFrames(): LabFrame[] {
     group: s.group,
     referencePageId: s.referencePageId,
     notes: s.intent || 'AI generating…',
-    Component: function GeneratingBound() {
-      return React.createElement(GeneratingSkeletonFrame, { sessionId: s.id })
-    }
+    Component: getGeneratingBoundComponent(s.id)
   }))
 }
 
@@ -588,9 +600,7 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
         group: f.group,
         referencePageId: f.referencePageId || f.id,
         notes: s.intent || 'AI redesigning…',
-        Component: function GeneratingBound() {
-          return React.createElement(GeneratingSkeletonFrame, { sessionId: s.id })
-        }
+        Component: getGeneratingBoundComponent(s.id)
       } satisfies LabFrame
     }
     return f
@@ -607,9 +617,7 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
       group: s.group || 'gen:new-deliverable',
       referencePageId: s.referencePageId,
       notes: s.intent || 'AI generating…',
-      Component: function GeneratingBound() {
-        return React.createElement(GeneratingSkeletonFrame, { sessionId: s.id })
-      }
+      Component: getGeneratingBoundComponent(s.id)
     } satisfies LabFrame))
 
   // Established frames (with in-place redesign skeletons) first,

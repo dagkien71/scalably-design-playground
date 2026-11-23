@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useArtboardDevice } from '../useArtboardDevice'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -104,10 +105,12 @@ export default function ItemDetailV2Frame() {
   }
 
   const active = SLIDES[currentSlide]
+  const { containerRef, isMobile } = useArtboardDevice(390)
 
   return (
     <ScalablyUIProvider>
       <div
+        ref={containerRef}
         className="item-detail-brief min-h-full select-none"
         style={{
           background:
@@ -160,7 +163,7 @@ export default function ItemDetailV2Frame() {
           </div>
         </header>
 
-        <main className="px-5 md:px-8 py-7 md:py-9 max-w-[1080px] mx-auto">
+        <main className={isMobile ? "px-3 py-4 w-full" : "px-5 md:px-8 py-7 md:py-9 max-w-[1080px] mx-auto"}>
           {/* Header Title */}
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-2">
@@ -183,9 +186,9 @@ export default function ItemDetailV2Frame() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className={isMobile ? "flex flex-col gap-6 items-start w-full" : "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"}>
             {/* Gallery Column: Interactive Slideshow */}
-            <div className="lg:col-span-7">
+            <div className={isMobile ? "w-full" : "lg:col-span-7"}>
               {/* Main Slideshow Stage */}
               <div
                 className="idb-fade relative overflow-hidden rounded-2xl aspect-square mb-3.5 group shadow-sm"
@@ -340,7 +343,7 @@ export default function ItemDetailV2Frame() {
             </div>
 
             {/* Purchase & Details Column */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className={isMobile ? "w-full space-y-4" : "lg:col-span-5 space-y-4"}>
               <div
                 className="rounded-2xl border p-5 md:p-6"
                 style={{

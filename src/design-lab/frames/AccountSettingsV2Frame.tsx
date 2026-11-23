@@ -360,7 +360,7 @@ export default function AccountSettingsV2Frame() {
         {toast ? <div className="as-toast">{toast}</div> : null}
 
         <main className="as-main">
-          <h1 className="as-h1">Account Settings</h1>
+          <h1 className="as-h1 text-[#DF2626]">Account Settings</h1>
           <p className="as-lead">
             Manage your profile, notifications, linked accounts, and security.
           </p>

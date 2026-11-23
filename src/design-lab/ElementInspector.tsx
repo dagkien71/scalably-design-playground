@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Loader2, Move, Trash2 } from 'lucide-react'
 import { fetchLabStatus } from './generating'
 import { fetchPromptLatest } from '../brief/promptHistory'
 import { computeElementSpecs, type ElementComputedSpecs } from './elementSpecs'
+import { designHistory } from './historyManager'
+import { applyScreenOverrides, getDeterministicDomPath, saveElementOverride } from './elementOverrides'
 
 export interface InspectedElement {
   tag: string
@@ -153,6 +155,20 @@ export function InspectOverlay({
     return () => window.removeEventListener('scalably-box-model-hover', handleBoxModelHover)
   }, [])
 
+  // Auto-restore saved manual overrides on mount and frame change
+  useEffect(() => {
+    const root = rootRef.current
+    if (root && screen?.id) {
+      applyScreenOverrides(root, screen.id)
+      const raf = requestAnimationFrame(() => {
+        if (rootRef.current && screen?.id) {
+          applyScreenOverrides(rootRef.current, screen.id)
+        }
+      })
+      return () => cancelAnimationFrame(raf)
+    }
+  }, [screen?.id])
+
   useEffect(() => {
     if (!enabled) {
       setHover(null)
@@ -182,14 +198,72 @@ export function InspectOverlay({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = (document.activeElement?.tagName || '').toUpperCase()
+      const isInput =
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT' ||
+        (document.activeElement as HTMLElement)?.isContentEditable
+
       if (e.key === 'Escape') {
+        setActiveElement(null)
+        onSelectElement?.(null)
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && !isInput && activeElement?.domNode) {
+        e.preventDefault()
+        e.stopPropagation()
+        const node = activeElement.domNode
+        const prev = node.style.cssText
+        node.style.setProperty('display', 'none', 'important')
+        designHistory.record(node, prev, node.style.cssText, `Delete <${activeElement.tag}>`)
+        if (screen?.id && rootRef.current) {
+          const key = getDeterministicDomPath(node, rootRef.current)
+          saveElementOverride(screen.id, key, node.style.cssText)
+        }
         setActiveElement(null)
         onSelectElement?.(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onSelectElement])
+  }, [activeElement, screen?.id, onSelectElement])
+
+  // Sync selection specs when Undo / Redo runs
+  useEffect(() => {
+    const handleHistorySync = (e: Event) => {
+      const detail = (e as CustomEvent).detail
+      const root = rootRef.current
+      if (!root) return
+
+      if (screen?.id && detail?.node && root) {
+        const key = getDeterministicDomPath(detail.node, root)
+        saveElementOverride(screen.id, key, detail.node.style.cssText)
+      }
+
+      if (activeElement?.domNode && (activeElement.domNode === detail.node || !document.contains(activeElement.domNode))) {
+        if (!document.contains(activeElement.domNode) || detail.node.style.display === 'none') {
+          setActiveElement(null)
+          onSelectElement?.(null)
+        } else {
+          const updatedSpecs = computeElementSpecs(activeElement.domNode, root, screen)
+          const updatedDesc = describe(activeElement.domNode, root, screen)
+          setActiveElement(updatedDesc)
+          onSelectElement?.(updatedSpecs)
+        }
+      } else if (detail.node && document.contains(detail.node) && detail.node.style.display !== 'none') {
+        // If an element was restored by Undo, re-select it so designer immediately sees it!
+        const updatedSpecs = computeElementSpecs(detail.node, root, screen)
+        const updatedDesc = describe(detail.node, root, screen)
+        setActiveElement(updatedDesc)
+        onSelectElement?.(updatedSpecs)
+      }
+    }
+    window.addEventListener('scalably-history-undo', handleHistorySync)
+    window.addEventListener('scalably-history-redo', handleHistorySync)
+    return () => {
+      window.removeEventListener('scalably-history-undo', handleHistorySync)
+      window.removeEventListener('scalably-history-redo', handleHistorySync)
+    }
+  }, [activeElement, screen, onSelectElement])
 
   // Listen strictly for Agent completion (PROMPT_LATEST status=done or LAB_STATUS status=ready)
   useEffect(() => {
@@ -288,18 +362,142 @@ export function InspectOverlay({
     [enabled, screen]
   )
 
+  const handleResizeStart = (
+    e: React.PointerEvent,
+    direction: 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+  ) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const root = rootRef.current
+    const domNode = activeElement?.domNode
+    if (!root || !domNode || !activeElement) return
+
+    const rootRect = root.getBoundingClientRect()
+    const scaleX = (rootRect.width / Math.max(root.offsetWidth, 1)) || 1
+    const scaleY = (rootRect.height / Math.max(root.offsetHeight, 1)) || 1
+    const startX = e.clientX
+    const startY = e.clientY
+    const startW = activeElement.rect.width
+    const startH = activeElement.rect.height
+    const startCss = domNode.style.cssText
+
+    const onPointerMove = (moveEv: PointerEvent) => {
+      const dx = (moveEv.clientX - startX) / scaleX
+      const dy = (moveEv.clientY - startY) / scaleY
+
+      let newW = startW
+      let newH = startH
+
+      if (direction.includes('e')) {
+        newW = Math.max(16, Math.round(startW + dx))
+      } else if (direction.includes('w')) {
+        newW = Math.max(16, Math.round(startW - dx))
+      }
+
+      if (direction.includes('s')) {
+        newH = Math.max(16, Math.round(startH + dy))
+      } else if (direction.includes('n')) {
+        newH = Math.max(16, Math.round(startH - dy))
+      }
+
+      if (direction.includes('e') || direction.includes('w')) {
+        domNode.style.setProperty('width', `${newW}px`, 'important')
+      }
+      if (direction.includes('s') || direction.includes('n')) {
+        domNode.style.setProperty('height', `${newH}px`, 'important')
+      }
+
+      const updatedSpecs = computeElementSpecs(domNode, root, screen)
+      const updatedDesc = describe(domNode, root, screen)
+      setActiveElement(updatedDesc)
+      onSelectElement?.(updatedSpecs)
+    }
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      if (domNode.style.cssText !== startCss) {
+        designHistory.record(domNode, startCss, domNode.style.cssText, 'Resize element')
+        if (screen?.id && root) {
+          const key = getDeterministicDomPath(domNode, root)
+          saveElementOverride(screen.id, key, domNode.style.cssText)
+        }
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+  }
+
+  const handleMoveStart = (e: React.PointerEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const root = rootRef.current
+    const domNode = activeElement?.domNode
+    if (!root || !domNode || !activeElement) return
+
+    const rootRect = root.getBoundingClientRect()
+    const scaleX = (rootRect.width / Math.max(root.offsetWidth, 1)) || 1
+    const scaleY = (rootRect.height / Math.max(root.offsetHeight, 1)) || 1
+    const startX = e.clientX
+    const startY = e.clientY
+
+    const computedPos = window.getComputedStyle(domNode).position
+    if (computedPos === 'static') {
+      domNode.style.setProperty('position', 'relative', 'important')
+    }
+
+    const startLeft = parseFloat(domNode.style.left) || 0
+    const startTop = parseFloat(domNode.style.top) || 0
+    const startCss = domNode.style.cssText
+
+    const onPointerMove = (moveEv: PointerEvent) => {
+      const dx = (moveEv.clientX - startX) / scaleX
+      const dy = (moveEv.clientY - startY) / scaleY
+
+      const nextLeft = Math.round(startLeft + dx)
+      const nextTop = Math.round(startTop + dy)
+
+      domNode.style.setProperty('left', `${nextLeft}px`, 'important')
+      domNode.style.setProperty('top', `${nextTop}px`, 'important')
+
+      const updatedSpecs = computeElementSpecs(domNode, root, screen)
+      const updatedDesc = describe(domNode, root, screen)
+      setActiveElement(updatedDesc)
+      onSelectElement?.(updatedSpecs)
+    }
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      if (domNode.style.cssText !== startCss) {
+        designHistory.record(domNode, startCss, domNode.style.cssText, 'Move element position')
+        if (screen?.id && root) {
+          const key = getDeterministicDomPath(domNode, root)
+          saveElementOverride(screen.id, key, domNode.style.cssText)
+        }
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+  }
+
   return (
     <div
       ref={rootRef}
       className={`inspect-root relative min-h-full ${enabled && mode === 'inspect' ? 'cursor-crosshair' : ''}`}
       onMouseMove={(e) => {
-        if (!enabled) return
+        if (!enabled || e.altKey) {
+          if (hover) setHover(null)
+          return
+        }
         if ((e.target as HTMLElement)?.closest('[data-inspect-ui]')) return
         setHover(pickTarget(e))
       }}
       onMouseLeave={() => setHover(null)}
       onClickCapture={(e) => {
-        if (!enabled) return
+        if (!enabled || e.altKey) return
         const targetEl = e.target as HTMLElement | null
         if (targetEl?.closest('[data-inspect-ui]')) {
           // NEVER intercept clicks originating inside inspect UI components (popover, buttons, textarea, chips)
@@ -522,11 +720,72 @@ export function InspectOverlay({
             </>
           )}
 
-          {/* Corner anchor handles (Figma Dev Mode style) */}
-          <span className="absolute -top-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
-          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
-          <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
-          <span className="absolute -bottom-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
+          {/* Subtle draggable border edge strips (no intrusive UI badges) */}
+          <div
+            onPointerDown={handleMoveStart}
+            className="pointer-events-auto absolute -top-1 inset-x-2 h-2 cursor-move"
+            title="Drag border to move element (X / Y)"
+          />
+          <div
+            onPointerDown={handleMoveStart}
+            className="pointer-events-auto absolute -bottom-1 inset-x-2 h-2 cursor-move"
+            title="Drag border to move element (X / Y)"
+          />
+          <div
+            onPointerDown={handleMoveStart}
+            className="pointer-events-auto absolute inset-y-2 -left-1 w-2 cursor-move"
+            title="Drag border to move element (X / Y)"
+          />
+          <div
+            onPointerDown={handleMoveStart}
+            className="pointer-events-auto absolute inset-y-2 -right-1 w-2 cursor-move"
+            title="Drag border to move element (X / Y)"
+          />
+
+          {/* 8 Interactive Resize Handles (Figma style) */}
+          {/* 4 Corner Handles */}
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'nw')}
+            className="pointer-events-auto absolute -top-1.5 -left-1.5 w-3 h-3 rounded-xs bg-white border-2 border-emerald-600 shadow-xs cursor-nwse-resize hover:scale-125 transition-transform z-30"
+            title="Drag to resize (Top-Left)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'ne')}
+            className="pointer-events-auto absolute -top-1.5 -right-1.5 w-3 h-3 rounded-xs bg-white border-2 border-emerald-600 shadow-xs cursor-nesw-resize hover:scale-125 transition-transform z-30"
+            title="Drag to resize (Top-Right)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'sw')}
+            className="pointer-events-auto absolute -bottom-1.5 -left-1.5 w-3 h-3 rounded-xs bg-white border-2 border-emerald-600 shadow-xs cursor-nesw-resize hover:scale-125 transition-transform z-30"
+            title="Drag to resize (Bottom-Left)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'se')}
+            className="pointer-events-auto absolute -bottom-1.5 -right-1.5 w-3 h-3 rounded-xs bg-white border-2 border-emerald-600 shadow-xs cursor-nwse-resize hover:scale-125 transition-transform z-30"
+            title="Drag to resize (Bottom-Right)"
+          />
+
+          {/* 4 Edge Handles */}
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'n')}
+            className="pointer-events-auto absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-2 rounded-xs bg-white border border-emerald-600 shadow-xs cursor-ns-resize hover:scale-110 transition-transform z-30"
+            title="Drag to resize Height (Top)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 's')}
+            className="pointer-events-auto absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-2 rounded-xs bg-white border border-emerald-600 shadow-xs cursor-ns-resize hover:scale-110 transition-transform z-30"
+            title="Drag to resize Height (Bottom)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'w')}
+            className="pointer-events-auto absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-4 rounded-xs bg-white border border-emerald-600 shadow-xs cursor-ew-resize hover:scale-110 transition-transform z-30"
+            title="Drag to resize Width (Left)"
+          />
+          <div
+            onPointerDown={(e) => handleResizeStart(e, 'e')}
+            className="pointer-events-auto absolute top-1/2 -right-1 -translate-y-1/2 w-2 h-4 rounded-xs bg-white border border-emerald-600 shadow-xs cursor-ew-resize hover:scale-110 transition-transform z-30"
+            title="Drag to resize Width (Right)"
+          />
         </div>
       )}
 

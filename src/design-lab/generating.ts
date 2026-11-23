@@ -1,5 +1,7 @@
 /** In-progress Brief → Lab artboards (skeleton while AI works). */
 
+import { copyArtboardPin } from './boardLayout'
+
 export type GeneratingPhase = 'generating' | 'revealing'
 
 export interface GeneratingSession {
@@ -46,27 +48,62 @@ export const LAB_STATUS_CHANGED = 'scalably-lab-status-changed'
 /** Board: keep screen position when gen artboard → ready frame. */
 export const LAB_ARTBOARD_SWAP = 'scalably-lab-artboard-swap'
 
+/** In-memory cache — progress ticks must not re-parse JSON from disk every 400ms. */
+let sessionsCache: GeneratingSession[] | null = null
+let progressPersistTimer: ReturnType<typeof setTimeout> | null = null
+
+function normalizeSessions(parsed: GeneratingSession[]): GeneratingSession[] {
+  return parsed.map((s) => ({
+    ...s,
+    progress: typeof s.progress === 'number' ? s.progress : 8,
+    phase: s.phase === 'revealing' ? 'revealing' : 'generating'
+  }))
+}
+
 export function loadGeneratingSessions(): GeneratingSession[] {
+  if (sessionsCache) return sessionsCache
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return []
+    if (!raw) {
+      sessionsCache = []
+      return sessionsCache
+    }
     const parsed = JSON.parse(raw) as GeneratingSession[]
-    if (!Array.isArray(parsed)) return []
-    return parsed.map((s) => ({
-      ...s,
-      progress: typeof s.progress === 'number' ? s.progress : 8,
-      phase: s.phase === 'revealing' ? 'revealing' : 'generating'
-    }))
+    sessionsCache = Array.isArray(parsed) ? normalizeSessions(parsed) : []
+    return sessionsCache
   } catch {
-    return []
+    sessionsCache = []
+    return sessionsCache
   }
 }
 
-function saveGeneratingSessions(sessions: GeneratingSession[], opts?: { framesChanged?: boolean }) {
+function persistSessionsNow(sessions: GeneratingSession[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(sessions))
   } catch {
     /* ignore */
+  }
+}
+
+function saveGeneratingSessions(
+  sessions: GeneratingSession[],
+  opts?: { framesChanged?: boolean; persist?: 'now' | 'throttle' | 'skip' }
+) {
+  sessionsCache = sessions
+  const persist = opts?.persist ?? 'now'
+  if (persist === 'now') {
+    if (progressPersistTimer) {
+      clearTimeout(progressPersistTimer)
+      progressPersistTimer = null
+    }
+    persistSessionsNow(sessions)
+  } else if (persist === 'throttle') {
+    if (!progressPersistTimer) {
+      progressPersistTimer = setTimeout(() => {
+        progressPersistTimer = null
+        if (sessionsCache) persistSessionsNow(sessionsCache)
+      }, 2000)
+    }
   }
   window.dispatchEvent(new Event(LAB_GENERATING_CHANGED))
   if (opts?.framesChanged !== false) {
@@ -128,23 +165,10 @@ export function createGeneratingSessionsPack(input: {
   const baseId = input.baseId || `gen-${Date.now().toString(36)}`
 
   // For every targetFrameId, copy its sticky pin so skeleton[i] sits at the exact same location as target[i]
-  try {
-    const rawPins = localStorage.getItem('scalably-lab-artboard-pins-v3')
-    if (rawPins) {
-      const pinMap = JSON.parse(rawPins)
-      if (pinMap) {
-        targetIds.forEach((targetId, i) => {
-          const sid = i === 0 ? baseId : `${baseId}-${i}`
-          if (pinMap[targetId]) {
-            pinMap[sid] = { ...pinMap[targetId] }
-          }
-        })
-        localStorage.setItem('scalably-lab-artboard-pins-v3', JSON.stringify(pinMap))
-      }
-    }
-  } catch {
-    /* ignore */
-  }
+  targetIds.forEach((targetId, i) => {
+    const sid = i === 0 ? baseId : `${baseId}-${i}`
+    copyArtboardPin(targetId, sid)
+  })
 
   const existing = loadGeneratingSessions()
   const alreadyPack =
@@ -206,10 +230,10 @@ export function setGeneratingProgress(progress: number) {
   if (!sessions.length || sessions.some((s) => s.phase === 'revealing')) return
   const next = Math.max(0, Math.min(92, Math.round(progress)))
   if (sessions.every((s) => s.progress === next)) return
-  // Progress-only: don't rebuild board frame list every tick
+  // Progress-only: no board rebuild; throttle disk writes (memory + event stay live)
   saveGeneratingSessions(
     sessions.map((s) => ({ ...s, progress: next })),
-    { framesChanged: false }
+    { framesChanged: false, persist: 'throttle' }
   )
 }
 

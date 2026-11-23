@@ -24,6 +24,7 @@ import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import { FigmaExportMenu } from './FigmaExportMenu'
 import { findLabFrameRootElement } from './exportToFigma'
+import { setupGlobalHistoryShortcuts } from './historyManager'
 import type { LabFrameId } from './types'
 import type { ElementComputedSpecs } from './elementSpecs'
 import './tokens.css'
@@ -201,6 +202,11 @@ function DesignLabInner({
     }
   }, [frame.id])
 
+  // Global Undo / Redo keyboard shortcuts (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z)
+  useEffect(() => {
+    return setupGlobalHistoryShortcuts()
+  }, [])
+
   // Forks stay on Board; bump preset to desktop width so full-page clones fit
   useEffect(() => {
     if (!String(frameId).startsWith('fork-')) return
@@ -267,6 +273,9 @@ function DesignLabInner({
   const toggleInspector = () => {
     setInspectorOpen((cur) => {
       const next = !cur
+      if (next) {
+        setCommentsPanelOpen(false)
+      }
       try {
         localStorage.setItem('scalably-lab-inspector-open', next ? '1' : '0')
       } catch {
@@ -296,6 +305,7 @@ function DesignLabInner({
   const handleInspectElement = (specs: ElementComputedSpecs | null) => {
     setInspectedElement(specs)
     if (specs && !inspectorOpen) {
+      setCommentsPanelOpen(false)
       setInspectorOpen(true)
       try {
         localStorage.setItem('scalably-lab-inspector-open', '1')
@@ -310,7 +320,7 @@ function DesignLabInner({
       setInspectedElement(null)
     }
     onSelectFrame(id)
-    if (!inspectorOpen) {
+    if (!inspectorOpen && !commentsPanelOpen) {
       setInspectorOpen(true)
       try {
         localStorage.setItem('scalably-lab-inspector-open', '1')
@@ -372,6 +382,7 @@ function DesignLabInner({
       setCommentsPanelOpen(false)
     } else {
       setInspectMode(false)
+      setInspectorOpen(false)
       setCommentsPanelOpen(true)
     }
   }
@@ -532,27 +543,6 @@ function DesignLabInner({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Inspect Tool */}
-            <button
-              type="button"
-              onClick={() => {
-                setInspectMode((v) => !v)
-                setCommentModeOn(false)
-              }}
-              className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border ${
-                inspectMode
-                  ? 'bg-[#22BC4D]/10 border-[#22BC4D] text-[#22BC4D] font-semibold shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-              title="Inspect element to prompt AI or inspect properties"
-            >
-              <Crosshair className={`w-3.5 h-3.5 shrink-0 ${inspectMode ? 'text-[#22bc4d]' : 'text-slate-400'}`} />
-              <span>Inspect</span>
-              {inspectMode && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22bc4d] animate-pulse shrink-0" />
-              )}
-            </button>
-
             {/* Comment Tool */}
             <button
               type="button"
@@ -765,7 +755,17 @@ function DesignLabInner({
           )}
         </div>
 
-        {inspectorOpen && (
+        {/* Either Inspector or Comments panel is visible — NEVER both! */}
+        {commentMode && commentsPanelOpen ? (
+          <CommentsPanel
+            comments={comments}
+            activeId={activeId}
+            onSelect={setActiveId}
+            onDelete={removeComment}
+            onResolve={resolveComment}
+            onClose={() => setCommentsPanelOpen(false)}
+          />
+        ) : inspectorOpen ? (
           <InspectorSidebar
             frame={frame}
             layout={selectedBoardLayout}
@@ -776,26 +776,18 @@ function DesignLabInner({
             onClose={handleCloseInspector}
             onFocusMode={handleToggleFocusMode}
           />
-        )}
-
-        {commentMode && commentsPanelOpen ? (
-          <CommentsPanel
-            comments={comments}
-            activeId={activeId}
-            onSelect={setActiveId}
-            onDelete={removeComment}
-            onResolve={resolveComment}
-            onClose={() => setCommentsPanelOpen(false)}
-          />
         ) : null}
 
         {commentMode && !commentsPanelOpen ? (
           <button
             type="button"
-            className="lab-chrome-panel shrink-0 w-10 flex flex-col items-center justify-center gap-1.5 self-stretch text-[10px] font-semibold hover:opacity-90"
+            className="lab-chrome-panel shrink-0 w-10 flex flex-col items-center justify-center gap-1.5 self-stretch text-[10px] font-semibold hover:opacity-90 cursor-pointer"
             style={{ color: 'var(--chrome-text)', borderLeft: '1px solid var(--chrome-border-soft)' }}
             title="Open Comments sidebar"
-            onClick={() => setCommentsPanelOpen(true)}
+            onClick={() => {
+              setInspectorOpen(false)
+              setCommentsPanelOpen(true)
+            }}
           >
             <MessageSquare className="w-3.5 h-3.5" style={{ color: '#8B5CF6' }} />
             <span
