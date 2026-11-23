@@ -466,8 +466,9 @@ function StudioTopNav({
         )}
       </div>
 
-      {/* Right side: Brief trigger button */}
+      {/* Right side: Presence & Brief trigger button */}
       <div className="flex items-center gap-2 shrink-0">
+        <PresenceBar />
         <button
           type="button"
           onClick={toggleBriefOpen}
@@ -1158,7 +1159,6 @@ export function App() {
             activePage={activePage}
             labFrameId={labFrameId}
           />
-          <PresenceBar />
           <PresenceCursors />
           <div
             className={

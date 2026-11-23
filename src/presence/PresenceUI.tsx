@@ -7,8 +7,8 @@ function initials(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-/** Who's online — fixed chip strip */
-export function PresenceBar() {
+/** Who's online — clean header multiplayer strip */
+export function PresenceBar({ className = '' }: { className?: string }) {
   const presence = usePresenceOptional()
   if (!presence) return null
   const { connected, peers } = presence
@@ -16,29 +16,26 @@ export function PresenceBar() {
 
   return (
     <div
-      className="fixed bottom-3 right-3 z-[10040] flex items-center gap-2 pointer-events-none"
+      className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${className}`}
+      style={{
+        background: 'rgba(255, 255, 255, 0.08)',
+        color: '#E8ECF4',
+        border: '1px solid rgba(255, 255, 255, 0.15)'
+      }}
+      title={connected ? `${count} viewers active in Studio` : 'Presence offline (only when dev server is running)'}
       aria-live="polite"
     >
-      <div id="lab-bottom-right-dock" className="pointer-events-auto flex items-center gap-1.5" />
-      <div
-        className="pointer-events-auto flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full text-[11px] font-medium shadow-lg backdrop-blur-md"
-        style={{
-          background: 'rgba(22, 27, 38, 0.88)',
-          color: '#E8ECF4',
-          border: '1px solid rgba(255,255,255,0.1)'
-        }}
-        title={connected ? `${count} viewers active in Studio` : 'Presence offline (only when dev server is running)'}
-      >
-        <span
-          className="w-1.5 h-1.5 rounded-full shrink-0"
-          style={{ background: connected ? '#34D399' : '#6B7280' }}
-        />
-        <span className="opacity-80 tabular-nums">{count}</span>
+      <span
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{ background: connected ? '#34D399' : '#6B7280' }}
+      />
+      <span className="opacity-80 tabular-nums">{count}</span>
+      {peers.length > 0 && (
         <div className="flex -space-x-1.5 ml-0.5">
           {peers.slice(0, 5).map((p) => (
             <span
               key={p.id}
-              className="w-6 h-6 rounded-full text-[9px] font-bold text-white inline-flex items-center justify-center ring-2 ring-[#161B26]"
+              className="w-5 h-5 rounded-full text-[9px] font-bold text-white inline-flex items-center justify-center ring-1 ring-black/40"
               style={{ background: `hsl(${p.hue} 62% 48%)` }}
               title={`${p.name}${p.mode ? ` · ${p.mode}` : ''}`}
             >
@@ -46,12 +43,12 @@ export function PresenceBar() {
             </span>
           ))}
           {peers.length > 5 ? (
-            <span className="w-6 h-6 rounded-full text-[9px] font-bold bg-white/15 inline-flex items-center justify-center ring-2 ring-[#161B26]">
+            <span className="w-5 h-5 rounded-full text-[9px] font-bold bg-white/15 inline-flex items-center justify-center ring-1 ring-black/40">
               +{peers.length - 5}
             </span>
           ) : null}
         </div>
-      </div>
+      )}
     </div>
   )
 }
