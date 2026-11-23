@@ -35,6 +35,9 @@ import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
 import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
 import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
 import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
+import FlowCheckinScanFrame from './frames/FlowCheckinScanFrame'
+import FlowCheckinConfirmFrame from './frames/FlowCheckinConfirmFrame'
+import FlowCheckinDoneFrame from './frames/FlowCheckinDoneFrame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
@@ -465,6 +468,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:register-scalably',
     notes: 'Screen (5): Destination when code is correct — OnePro LINE Official Account page',
     Component: FlowRegisterWelcomeFrame
+  },
+  {
+    id: 'flow-checkin-scan',
+    title: 'Check-in · (1) Scan QR & Code',
+    shortLabel: 'Check-in Scan',
+    version: 'v1',
+    group: 'flow:check-in',
+    notes: 'Screen (1): Viewfinder camera scanner and manual ticket code verification',
+    Component: FlowCheckinScanFrame
+  },
+  {
+    id: 'flow-checkin-confirm',
+    title: 'Check-in · (2) Confirm Guest & Pass',
+    shortLabel: 'Check-in Confirm',
+    version: 'v1',
+    group: 'flow:check-in',
+    notes: 'Screen (2): Authenticity verification, assigned gate/zone, included perks and staff toggles',
+    Component: FlowCheckinConfirmFrame
+  },
+  {
+    id: 'flow-checkin-done',
+    title: 'Check-in · (3) Ready & Gate Pass',
+    shortLabel: 'Check-in Done',
+    version: 'v1',
+    group: 'flow:check-in',
+    notes: 'Screen (3): Entry confirmation, digital boarding ticket, barcode, and badge printing',
+    Component: FlowCheckinDoneFrame
   }
 ]
 
