@@ -1,0 +1,842 @@
+/**
+ * Product Demo Tour — flow thiết kế bằng AI (thật).
+ * Clear Brief trước → điền Brief → Run AI thật.
+ * Không caption dài: tip ngắn cạnh con trỏ.
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Pause, Play, X } from 'lucide-react'
+import { useBrief } from '../brief'
+import type { BriefFlowId, BriefViewportId } from '../brief/types'
+import { fetchLabStatus, loadGeneratingSessions } from './generating'
+import type { LabPresetId } from './presets'
+import type { LabFrameId } from './types'
+import {
+  addArtboardSlot,
+  ensureSlotRow,
+  findClearRowOrigin,
+  getActiveTargetSlot,
+  setActiveTargetSlotId,
+  slotCoversArtboard,
+  updateArtboardSlot
+} from './slots'
+import { setActiveWorkspaceId } from './workspaces'
+
+export type DemoViewMode = 'board' | 'focus'
+
+export interface DemoTourActions {
+  setViewMode: (mode: DemoViewMode) => void
+  selectPreset: (id: LabPresetId) => void
+  setInspectMode: (on: boolean) => void
+  setInspectorOpen: (on: boolean) => void
+  setZoom: (z: number) => void
+  selectFrame: (id: LabFrameId) => void
+  openBrief: () => void
+  closeBrief: () => void
+  enterFocus?: (frameId?: LabFrameId) => void
+  fitFocus?: () => void
+}
+
+const FLOW_SCREENS = ['Check-in · Scan', 'Check-in · Confirm', 'Check-in · Done'] as const
+
+const INTENT_NEW_FLOW = [
+  'Thiết kế flow Check-in Pass 3 màn (new-screen):',
+  '1) Scan QR / nhập mã',
+  '2) Confirm guest + pass info',
+  '3) Done / ticket ready.',
+  'UI Scalably product, @scalably/ui, EN/JA, primary #36499B.',
+  'Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice.',
+  'group: flow:check-in. Không marketing hero, không gradient tím AI.'
+].join(' ')
+
+interface Scene {
+  id: string
+  /** Tip ngắn cạnh con trỏ — 1 câu, đúng tính năng */
+  tip: string
+  holdMs: number
+  spotlight?: string
+  act: (ctx: ActCtx) => Promise<void>
+}
+
+interface ActCtx {
+  actions: DemoTourActions
+  moveTo: (el: HTMLElement | null) => Promise<void>
+  click: (el: HTMLElement | null) => Promise<void>
+  pointAnd: (el: HTMLElement | null, fn: () => void) => Promise<void>
+  clearBrief: () => void
+  setIntent: (s: string) => void
+  setFlow: (flow: BriefFlowId) => void
+  setInteractive: (on: boolean) => void
+  setViewports: (v: BriefViewportId[]) => void
+  clearScreens: () => void
+  ensureColor: (hex: string, title: string, role: string) => void
+  ensureComponent: (name: string) => void
+  ensureBaseFrame: (frameId: string, title: string) => void
+  typeIntent: (text: string) => Promise<void>
+  typeAndAddScreen: (title: string) => Promise<void>
+  showFilledBrief: () => Promise<void>
+  /** Cập nhật tip cạnh con trỏ (working AI live) */
+  setWorkTip: (tip: string | null) => void
+  hold: (ms: number) => Promise<void>
+}
+
+function q(sel: string): HTMLElement | null {
+  const el = document.querySelector(sel)
+  return el instanceof HTMLElement ? el : null
+}
+
+function sleep(ms: number) {
+  return new Promise<void>((r) => setTimeout(r, ms))
+}
+
+function clickBriefSection(titleIncludes: string) {
+  const heads = Array.from(document.querySelectorAll('.brief-acc-head'))
+  const head = heads.find((el) => (el.textContent || '').includes(titleIncludes))
+  if (!(head instanceof HTMLElement)) return
+  if (head.getAttribute('aria-expanded') === 'true') return
+  head.click()
+}
+
+function readBriefIntent(): string {
+  const field = q('[data-demo="brief-intent"]') as HTMLTextAreaElement | null
+  return (field?.value || '').trim()
+}
+
+/** Mốc Run AI — chỉ lấy step Antigravity sinh sau lúc bấm */
+let demoAiSince = 0
+/** Frame Lab thật của flow vừa generate */
+let demoFlowFrames: string[] = []
+/** Màn QA đánh giá chưa đạt — đưa vào Redesign */
+let demoWeakId = ''
+let demoWeakReason = 'QA mobile: hierarchy CTA chưa rõ'
+
+const INTENT_ELEMENT = 'Giảm padding CTA còn px-3, font-medium 13px, màu #36499B. Giữ nguyên chữ.'
+
+function placeUserSlot() {
+  const existing = getActiveTargetSlot()
+  if (existing) {
+    if (slotCoversArtboard(existing.x, existing.y, existing.width, existing.height, [existing.id])) {
+      const free = findClearRowOrigin(1, existing.width || 1280, existing.height || 800, [existing.id])
+      updateArtboardSlot(existing.id, { x: free.x, y: free.y })
+      return { ...existing, x: free.x, y: free.y }
+    }
+    return existing
+  }
+  const free = findClearRowOrigin(1, 1280, 800)
+  const slot = {
+    id: `slot-${Date.now()}`,
+    title: 'Slot',
+    x: free.x,
+    y: free.y,
+    width: 1280,
+    height: 800,
+    preset: 'desktop' as const,
+    createdAt: new Date().toISOString()
+  }
+  addArtboardSlot(slot)
+  return slot
+}
+
+/** QA theo rule Lab: tràn ngang, font-bold, bo góc quá lớn. */
+function auditArtboard(): string[] {
+  const root =
+    document.querySelector('[data-lab-frame-root]') ||
+    document.querySelector('.design-lab-root') ||
+    document.querySelector('[data-frame-id]')
+  if (!(root instanceof HTMLElement)) return []
+  const issues: string[] = []
+  if (root.scrollWidth > root.clientWidth + 8) issues.push('tràn ngang')
+  let bold = 0
+  root.querySelectorAll('*').forEach((node) => {
+    if (!(node instanceof HTMLElement)) return
+    const text = (node.childNodes.length === 1 && node.childNodes[0].nodeType === Node.TEXT_NODE
+      ? node.textContent
+      : '') || ''
+    if (!text.trim()) return
+    if (Number(getComputedStyle(node).fontWeight) >= 700) bold += 1
+  })
+  if (bold >= 3) issues.push('font-bold')
+  if (root.querySelector('.rounded-xl, .rounded-2xl, .rounded-3xl')) issues.push('bo góc quá lớn')
+  return issues
+}
+
+/** Step thật từ transcript Antigravity (toolSummary), không phải milestone skeleton */
+async function readAiWorking(): Promise<string | null> {
+  try {
+    const res = await fetch(`/__ai-steps?since=${demoAiSince || 0}`)
+    if (res.ok) {
+      const data = (await res.json()) as { latest?: string | null; steps?: { text: string }[] }
+      const recent = (data.steps || []).slice(-3).map((s) => s.text).filter(Boolean)
+      if (recent.length) return recent.join(' → ')
+      if (data.latest) return data.latest
+    }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
+function requestFocusFit() {
+  window.dispatchEvent(new Event('scalably-lab-focus-fit'))
+}
+
+/** Chờ LAB_STATUS ready — không cắt sớm. Trả frame thật (bỏ skeleton gen-). */
+async function waitUntilFlowReady(ctx: ActCtx, maxMs = 6 * 60 * 1000): Promise<string[]> {
+  const start = performance.now()
+  ctx.setWorkTip('Chờ step Antigravity…')
+  while (performance.now() - start < maxMs) {
+    const line = await readAiWorking()
+    ctx.setWorkTip(line || 'Chờ Antigravity xong…')
+    const status = await fetchLabStatus()
+    const updated = status?.updatedAt ? Date.parse(status.updatedAt) : 0
+    const fresh = demoAiSince > 0 && updated >= demoAiSince - 1500
+    if (status?.status === 'ready' && fresh) {
+      const ids = (status.frameIds?.length ? status.frameIds : status.frameId ? [status.frameId] : []).filter(
+        (id) => id && !String(id).startsWith('gen-')
+      )
+      if (ids.length) {
+        ctx.setWorkTip('Xong')
+        ctx.actions.selectFrame(ids[0] as LabFrameId)
+        return ids
+      }
+    }
+    await ctx.hold(900)
+  }
+  ctx.setWorkTip('Hết thời gian chờ')
+  return []
+}
+
+async function clickRunAi(ctx: ActCtx) {
+  const runBtn = q('[data-demo="brief-run-ai"]')
+  runBtn?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  await ctx.hold(350)
+  demoAiSince = Date.now()
+  if (runBtn && !(runBtn as HTMLButtonElement).disabled) await ctx.click(runBtn)
+  await ctx.hold(500)
+  ctx.actions.closeBrief()
+}
+
+function buildScenes(): Scene[] {
+  return [
+    {
+      id: 'clear-brief',
+      tip: 'Clear Brief — bắt đầu sạch',
+      holdMs: 1600,
+      spotlight: '[data-demo="brief"]',
+      act: async ({ actions, clearBrief, pointAnd, hold }) => {
+        demoFlowFrames = []
+        demoWeakId = ''
+        setActiveWorkspaceId('ws-demo')
+        actions.setViewMode('board')
+        actions.setZoom(34)
+        actions.setInspectMode(false)
+        actions.setInspectorOpen(false)
+        actions.selectPreset('desktop-1280')
+        await pointAnd(q('[data-demo="brief"]'), () => actions.openBrief())
+        await hold(350)
+        clearBrief()
+        await hold(700)
+      }
+    },
+    {
+      id: 'workspace',
+      tip: 'Workspace Demo',
+      holdMs: 1400,
+      spotlight: '[data-demo="workspace-switcher"]',
+      act: async ({ click, hold }) => {
+        await click(q('[data-demo="workspace-switcher"] button'))
+        await hold(300)
+        const demo = q('[data-demo="workspace-ws-demo"]')
+        if (demo) await click(demo)
+        else setActiveWorkspaceId('ws-demo')
+        await hold(350)
+      }
+    },
+    {
+      id: 'place-slot',
+      tip: 'Đặt 1 Slot trên Board',
+      holdMs: 1200,
+      spotlight: '[data-demo="tool-slot"]',
+      act: async ({ actions, click, moveTo, hold }) => {
+        actions.setViewMode('board')
+        actions.setZoom(28)
+        actions.closeBrief()
+        await click(q('[data-demo="tool-slot"]'))
+        await moveTo(q('[data-demo="canvas"]'))
+        placeUserSlot()
+        await hold(500)
+      }
+    },
+    {
+      id: 'flow-new',
+      tip: 'Flow = New (nhiều màn)',
+      holdMs: 1600,
+      spotlight: '[data-demo="brief-flow-new"]',
+      act: async ({ actions, setFlow, clearScreens, pointAnd, hold }) => {
+        actions.openBrief()
+        clickBriefSection('Flow')
+        await hold(200)
+        await pointAnd(q('[data-demo="brief-flow-new"]'), () => setFlow('new-screen'))
+        clearScreens()
+        await hold(300)
+      }
+    },
+    {
+      id: 'intent',
+      tip: 'Intent — mô tả flow',
+      holdMs: 2200,
+      spotlight: '[data-demo="brief-intent"]',
+      act: async ({ typeIntent }) => {
+        await typeIntent(INTENT_NEW_FLOW)
+      }
+    },
+    {
+      id: 'screens',
+      tip: 'Thêm từng Screen',
+      holdMs: 1800,
+      spotlight: '[data-demo="brief-screen-input"]',
+      act: async ({ typeAndAddScreen, hold }) => {
+        for (const title of FLOW_SCREENS) {
+          await typeAndAddScreen(title)
+          await hold(280)
+        }
+      }
+    },
+    {
+      id: 'options',
+      tip: 'Interactive · 3 device · UI kit',
+      holdMs: 2000,
+      spotlight: '[data-demo="brief-viewports"]',
+      act: async ({
+        setInteractive,
+        setViewports,
+        ensureColor,
+        ensureComponent,
+        pointAnd,
+        hold
+      }) => {
+        await pointAnd(q('[data-demo="brief-interactive"]'), () => setInteractive(true))
+        await pointAnd(q('[data-demo="brief-viewports"]'), () =>
+          setViewports(['desktop', 'tablet', 'mobile'])
+        )
+        clickBriefSection('Scalably colors')
+        await sleep(160)
+        ensureColor('#36499B', 'Primary', 'primary')
+        ensureColor('#2772F0', 'Info', 'info')
+        clickBriefSection('Components')
+        await sleep(160)
+        ensureComponent('Button')
+        ensureComponent('Card')
+        ensureComponent('Badge')
+        ensureComponent('Input')
+        await hold(400)
+      }
+    },
+    {
+      id: 'slot-row',
+      tip: '3 màn → 3 slot kế bên',
+      holdMs: 1400,
+      spotlight: '[data-artboard-slot="1"]',
+      act: async ({ actions, hold }) => {
+        actions.setViewMode('board')
+        actions.closeBrief()
+        if (!getActiveTargetSlot()) placeUserSlot()
+        const row = ensureSlotRow(FLOW_SCREENS.length, [...FLOW_SCREENS])
+        if (row[0]) setActiveTargetSlotId(row[0].id)
+        actions.setZoom(26)
+        await hold(700)
+      }
+    },
+    {
+      id: 'run-ai',
+      tip: 'Run AI — loading trên từng slot',
+      holdMs: 1800,
+      spotlight: '[data-demo="brief-run-ai"]',
+      act: async ({ actions, click, showFilledBrief, hold }) => {
+        actions.setViewMode('board')
+        actions.setZoom(34)
+        actions.openBrief()
+        await showFilledBrief()
+        if (!readBriefIntent()) return
+        const runBtn = q('[data-demo="brief-run-ai"]')
+        runBtn?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        await hold(400)
+        demoAiSince = Date.now()
+        if (runBtn && !(runBtn as HTMLButtonElement).disabled) {
+          await click(runBtn)
+        }
+        await hold(700)
+        actions.closeBrief()
+      }
+    },
+    {
+      id: 'wait-new',
+      tip: 'Chờ flow mới xong',
+      holdMs: 600,
+      spotlight: '[data-demo="ai-working"]',
+      act: async (ctx) => {
+        const sessions = loadGeneratingSessions()
+        if (sessions[0]) ctx.actions.selectFrame(sessions[0].id as LabFrameId)
+        ctx.actions.setZoom(42)
+        await ctx.hold(400)
+        const pill = q('[data-demo="ai-working"]')
+        if (pill) await ctx.moveTo(pill)
+        demoFlowFrames = await waitUntilFlowReady(ctx)
+        if (demoFlowFrames[0]) {
+          ctx.actions.setViewMode('board')
+          ctx.actions.selectFrame(demoFlowFrames[0] as LabFrameId)
+          ctx.actions.setZoom(40)
+        }
+      }
+    },
+    {
+      id: 'devices',
+      tip: 'Test 390 · 768 · 1280',
+      holdMs: 400,
+      spotlight: '[data-demo="size-presets"]',
+      act: async (ctx) => {
+        const frames = demoFlowFrames.filter(Boolean)
+        if (!frames.length) return
+        ctx.actions.setInspectMode(false)
+        ctx.actions.closeBrief()
+        let worst = frames[Math.min(1, frames.length - 1)]
+        let worstScore = -1
+        for (const id of frames) {
+          if (ctx.actions.enterFocus) ctx.actions.enterFocus(id as LabFrameId)
+          else ctx.actions.selectFrame(id as LabFrameId)
+          await ctx.hold(350)
+          for (const label of ['390', '768', '1280']) {
+            const root = q('[data-demo="size-presets"]')
+            const btn = root
+              ? Array.from(root.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === label)
+              : null
+            if (btn instanceof HTMLElement) await ctx.click(btn)
+            requestFocusFit()
+            await ctx.hold(700)
+            if (label === '390') {
+              const issues = auditArtboard()
+              if (issues.length > worstScore) {
+                worstScore = issues.length
+                worst = id
+                demoWeakReason = issues.join(', ')
+              }
+            }
+          }
+        }
+        demoWeakId = worst
+        if (worstScore <= 0) demoWeakReason = 'QA mobile: hierarchy CTA chưa rõ'
+        ctx.setWorkTip(`Chưa đạt · ${demoWeakReason}`)
+        ctx.actions.selectFrame(worst as LabFrameId)
+        await ctx.hold(400)
+      }
+    },
+    {
+      id: 'redesign',
+      tip: 'Redesign màn QA chưa đạt',
+      holdMs: 400,
+      spotlight: '[data-demo="brief-flow-redesign"]',
+      act: async (ctx) => {
+        const base = demoWeakId || demoFlowFrames[0]
+        if (!base) return
+        ctx.actions.setViewMode('board')
+        ctx.actions.selectFrame(base as LabFrameId)
+        ctx.clearBrief()
+        ctx.actions.openBrief()
+        await ctx.hold(250)
+        await ctx.typeIntent(
+          `Redesign màn này vì QA: ${demoWeakReason}. Giữ đủ field và CTA, Scalably #36499B, không font-bold, không bo góc xl. Mobile single gutter.`
+        )
+        clickBriefSection('Flow')
+        await ctx.pointAnd(q('[data-demo="brief-flow-redesign"]'), () => ctx.setFlow('redesign-page'))
+        clickBriefSection('Base')
+        await ctx.hold(180)
+        ctx.ensureBaseFrame(base, 'Check-in · QA')
+        await ctx.showFilledBrief()
+        await clickRunAi(ctx)
+        const next = await waitUntilFlowReady(ctx)
+        if (next[0]) demoWeakId = next[0]
+      }
+    },
+    {
+      id: 'element',
+      tip: 'Select element · sửa chi tiết',
+      holdMs: 500,
+      spotlight: '[data-demo="inspector-ai-prompt"]',
+      act: async (ctx) => {
+        const frame = (demoWeakId || demoFlowFrames[0] || '') as LabFrameId
+        if (!frame) return
+        ctx.actions.selectPreset('desktop-1280')
+        ctx.actions.setInspectorOpen(true)
+        if (ctx.actions.enterFocus) ctx.actions.enterFocus(frame)
+        else ctx.actions.selectFrame(frame)
+        await ctx.hold(400)
+        await ctx.click(q('[data-demo="tool-inspect"]'))
+        ctx.actions.setInspectMode(true)
+        await ctx.hold(300)
+        const root =
+          document.querySelector('[data-lab-frame-root]') ||
+          document.querySelector('.design-lab-root')
+        const cta = root?.querySelector('button')
+        if (cta instanceof HTMLElement) {
+          await ctx.click(cta)
+          await ctx.hold(400)
+        }
+        const promptBox = q('[data-demo="inspector-ai-prompt"]') as HTMLTextAreaElement | null
+        await ctx.moveTo(promptBox)
+        if (promptBox) {
+          promptBox.focus()
+          const proto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+          proto?.call(promptBox, INTENT_ELEMENT)
+          promptBox.dispatchEvent(new Event('input', { bubbles: true }))
+          await ctx.hold(500)
+        }
+        const runBtn = q('[data-demo="inspector-run-ai"]')
+        if (runBtn && !(runBtn as HTMLButtonElement).disabled) {
+          demoAiSince = Date.now()
+          await ctx.click(runBtn)
+        }
+        await ctx.hold(800)
+      }
+    }
+  ]
+}
+
+interface Props {
+  open: boolean
+  onClose: () => void
+  actions: DemoTourActions
+  preferredFrameId?: LabFrameId
+}
+
+export function ProductDemoTour({ open, onClose, actions }: Props) {
+  const briefApi = useBrief()
+  const [playing, setPlaying] = useState(true)
+  const [sceneIndex, setSceneIndex] = useState(0)
+  const [cursor, setCursor] = useState({ x: 48, y: 120, visible: false, clicking: false })
+  const [ring, setRing] = useState<DOMRect | null>(null)
+  const [workTip, setWorkTip] = useState<string | null>(null)
+
+  const actionsRef = useRef(actions)
+  actionsRef.current = actions
+  const abortRef = useRef(false)
+  const playingRef = useRef(true)
+
+  const scenes = buildScenes()
+  const scene = scenes[Math.min(sceneIndex, scenes.length - 1)]
+  const total = scenes.length
+
+  const moveTo = useCallback(async (el: HTMLElement | null) => {
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    setCursor((c) => ({
+      ...c,
+      x: r.left + r.width / 2,
+      y: r.top + Math.min(r.height / 2, 28),
+      visible: true,
+      clicking: false
+    }))
+    await sleep(420)
+  }, [])
+
+  const click = useCallback(
+    async (el: HTMLElement | null) => {
+      if (!el || abortRef.current) return
+      await moveTo(el)
+      setCursor((c) => ({ ...c, clicking: true }))
+      await sleep(120)
+      el.click()
+      await sleep(180)
+      setCursor((c) => ({ ...c, clicking: false }))
+    },
+    [moveTo]
+  )
+
+  const pointAnd = useCallback(
+    async (el: HTMLElement | null, fn: () => void) => {
+      if (abortRef.current) return
+      await moveTo(el)
+      setCursor((c) => ({ ...c, clicking: true }))
+      await sleep(120)
+      fn()
+      await sleep(180)
+      setCursor((c) => ({ ...c, clicking: false }))
+    },
+    [moveTo]
+  )
+
+  async function holdWhilePlaying(ms: number) {
+    const start = performance.now()
+    while (performance.now() - start < ms) {
+      if (abortRef.current) return
+      while (!playingRef.current && !abortRef.current) await sleep(100)
+      await sleep(40)
+    }
+  }
+
+  useEffect(() => {
+    if (!open || !scene?.spotlight) {
+      setRing(null)
+      return
+    }
+    const measure = () => {
+      const el = document.querySelector(scene.spotlight!)
+      if (el) setRing(el.getBoundingClientRect())
+      else setRing(null)
+    }
+    measure()
+    const id = window.setInterval(measure, 250)
+    return () => clearInterval(id)
+  }, [open, scene?.spotlight, sceneIndex])
+
+  useEffect(() => {
+    if (!open) {
+      setCursor((c) => ({ ...c, visible: false }))
+      return
+    }
+
+    abortRef.current = false
+    playingRef.current = true
+    setPlaying(true)
+    setSceneIndex(0)
+
+    // Clear Brief ngay khi mở demo (trước mọi bước)
+    briefApi.clearAll()
+    briefApi.setFlow('redesign-page')
+
+    const list = buildScenes()
+
+    ;(async () => {
+      for (let i = 0; i < list.length; i++) {
+        if (abortRef.current) return
+        while (!playingRef.current && !abortRef.current) await sleep(100)
+        if (abortRef.current) return
+
+        setSceneIndex(i)
+        setWorkTip(null)
+        await sleep(120)
+        if (abortRef.current) return
+
+        await list[i].act({
+          actions: actionsRef.current,
+          moveTo,
+          click,
+          pointAnd,
+          clearBrief: () => {
+            briefApi.clearAll()
+            briefApi.setFlow('redesign-page')
+          },
+          setIntent: briefApi.setIntent,
+          setFlow: briefApi.setFlow,
+          setInteractive: briefApi.setInteractive,
+          setViewports: briefApi.setViewports,
+          clearScreens: () => {
+            for (const t of [...(briefApi.brief.screens || [])]) {
+              briefApi.removeScreen(t)
+            }
+          },
+          ensureColor: (hex, title, role) => {
+            const exists = briefApi.brief.items.some(
+              (it) => it.kind === 'color' && it.hex.toUpperCase() === hex.toUpperCase()
+            )
+            if (exists) return
+            briefApi.addItem({ kind: 'color', title, hex: hex.toUpperCase(), role })
+          },
+          ensureBaseFrame: (frameId, title) => {
+            const exists = briefApi.brief.items.some((it) => it.kind === 'frame' && it.frameId === frameId)
+            if (exists) return
+            briefApi.addItem({ kind: 'frame', frameId, title, detail: 'Base · demo' })
+          },
+          ensureComponent: (name) => {
+            const exists = briefApi.brief.items.some(
+              (it) => it.kind === 'component' && it.componentName === name
+            )
+            if (exists) return
+            briefApi.addItem({
+              kind: 'component',
+              packageName: '@scalably/ui',
+              componentName: name,
+              title: name
+            })
+          },
+          typeIntent: async (text) => {
+            clickBriefSection('Intent')
+            await sleep(220)
+            const field = q('[data-demo="brief-intent"]') as HTMLTextAreaElement | null
+            await moveTo(field)
+            field?.focus()
+            field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            briefApi.setIntent('')
+            await sleep(140)
+            const words = text.split(/(\s+)/)
+            let acc = ''
+            for (const w of words) {
+              if (abortRef.current) return
+              acc += w
+              briefApi.setIntent(acc)
+              await holdWhilePlaying(w.trim() ? 42 : 18)
+            }
+            briefApi.setIntent(text)
+            await holdWhilePlaying(400)
+          },
+          typeAndAddScreen: async (title) => {
+            clickBriefSection('Flow')
+            await sleep(160)
+            const input = q('[data-demo="brief-screen-input"]') as HTMLInputElement | null
+            await moveTo(input)
+            if (input) {
+              input.focus()
+              const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+              let acc = ''
+              for (const ch of title) {
+                if (abortRef.current) return
+                acc += ch
+                proto?.call(input, acc)
+                input.dispatchEvent(new Event('input', { bubbles: true }))
+                await holdWhilePlaying(36)
+              }
+              await holdWhilePlaying(180)
+            }
+            const addBtn = q('[data-demo="brief-screen-add"]')
+            if (addBtn) await click(addBtn)
+            if (!(briefApi.brief.screens || []).includes(title)) {
+              briefApi.addScreen(title)
+            }
+            await holdWhilePlaying(300)
+          },
+          setWorkTip,
+          showFilledBrief: async () => {
+            actionsRef.current.openBrief()
+            clickBriefSection('Intent')
+            await sleep(180)
+            const field = q('[data-demo="brief-intent"]') as HTMLTextAreaElement | null
+            field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            await moveTo(field)
+            await holdWhilePlaying(700)
+          },
+          hold: holdWhilePlaying
+        })
+        if (abortRef.current) return
+
+        await holdWhilePlaying(list[i].holdMs)
+        if (abortRef.current) return
+      }
+
+      setCursor((c) => ({ ...c, visible: false }))
+      await holdWhilePlaying(800)
+      if (!abortRef.current) onClose()
+    })()
+
+    return () => {
+      abortRef.current = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        abortRef.current = true
+        onClose()
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        setPlaying((p) => {
+          playingRef.current = !p
+          return !p
+        })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  const pad = 6
+  const tip = workTip || scene?.tip || ''
+
+  return (
+    <>
+      {ring && (
+        <div
+          className="fixed z-[19990] pointer-events-none rounded-md border-2 border-[#36499B]/50 transition-all duration-400 ease-out"
+          style={{
+            top: Math.max(0, ring.top - pad),
+            left: Math.max(0, ring.left - pad),
+            width: ring.width + pad * 2,
+            height: ring.height + pad * 2,
+            boxShadow: '0 0 0 3px rgba(54,73,155,0.10)'
+          }}
+          aria-hidden
+        />
+      )}
+
+      {/* Cursor + tip cạnh trỏ */}
+      {cursor.visible && (
+        <div
+          className="fixed z-[20001] pointer-events-none transition-transform duration-[420ms] ease-out"
+          style={{
+            left: 0,
+            top: 0,
+            transform: `translate(${cursor.x}px, ${cursor.y}px)`
+          }}
+          aria-hidden
+        >
+          <div
+            className="relative"
+            style={{ transform: `translate(-18%, -8%) scale(${cursor.clicking ? 0.9 : 1})` }}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5.5 3.5L19 12.2l-6.1 1.4L10.2 20.5 5.5 3.5Z"
+                fill="#232323"
+                stroke="#fff"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {cursor.clicking && (
+              <span className="absolute left-0.5 top-0.5 w-4 h-4 rounded-full border-2 border-[#36499B]/60 animate-ping" />
+            )}
+          </div>
+          {tip ? (
+            <div className="absolute left-5 top-5 max-w-[280px] px-2 py-1 rounded-md bg-[#232323] text-white text-[11px] font-medium leading-snug shadow-md whitespace-normal">
+              {tip}
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* Controls gọn — không caption */}
+      <div className="fixed z-[20000] top-3 right-3 flex items-center gap-1 rounded-md border border-[#E6E8EC] bg-white/95 backdrop-blur-sm shadow-sm px-1 py-0.5 pointer-events-auto">
+        <span className="px-1.5 text-[10px] tabular-nums text-[#777E90] font-medium">
+          {sceneIndex + 1}/{total}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setPlaying((p) => {
+              playingRef.current = !p
+              return !p
+            })
+          }}
+          className="p-1.5 rounded text-[#777E90] hover:bg-[#F2F6FC] hover:text-[#232323] cursor-pointer"
+          title={playing ? 'Pause (P)' : 'Play (P)'}
+        >
+          {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            abortRef.current = true
+            onClose()
+          }}
+          className="p-1.5 rounded text-[#777E90] hover:bg-[#F2F6FC] hover:text-[#232323] cursor-pointer"
+          title="Stop (Esc)"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </>
+  )
+}

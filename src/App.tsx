@@ -17,9 +17,13 @@ import {
   loadGeneratingSessions,
   writeLabStatus
 } from './design-lab/generating'
-import { LAB_FRAMES_CHANGED, setFrameDimensions } from './design-lab/frameMeta'
+import {
+  LAB_FRAMES_CHANGED,
+  resolveViewportFromWidth,
+  setFrameDimensions
+} from './design-lab/frameMeta'
 import { layoutBoardArtboards, pinArtboardPosition, pinArtboardSwap } from './design-lab/boardLayout'
-import { consumeActiveTargetSlot, getActiveTargetSlot } from './design-lab/slots'
+import { consumeSlotRow, ensureSlotRow, getActiveTargetSlot, loadArtboardSlots } from './design-lab/slots'
 import { detectBriefTarget } from './design-lab/briefTarget'
 import {
   applyFlowConnectorsFromStatus,
@@ -180,6 +184,9 @@ import inviteLumarisNftHtml from './cloned-pages/invite-lumaris-nft.html?raw'
 import inviteLumarisCrowdfundingHtml from './cloned-pages/invite-lumaris-crowdfunding.html?raw'
 
 import { Sliders } from 'lucide-react'
+
+/** Skeleton stays until the agent is actually done. Changing this rebinds the poll. */
+const LAB_WATCHDOG_MS = 6 * 60 * 1000
 
 const GAP_HTML: Partial<Record<PageId, string>> = {
   'invite-ant-item': inviteAntItemHtml,
@@ -546,7 +553,11 @@ export function App() {
     if (activeSlot) {
       pinArtboardPosition(frameId, activeSlot.x, activeSlot.y)
       if (activeSlot.width && activeSlot.height) {
-        setFrameDimensions(frameId, { width: activeSlot.width, height: activeSlot.height })
+        setFrameDimensions(
+          frameId,
+          { width: activeSlot.width, height: activeSlot.height },
+          resolveViewportFromWidth(activeSlot.width)
+        )
       }
     }
     bumpForks((n) => n + 1)
@@ -634,20 +645,20 @@ export function App() {
           // Keep designer directly on their active screen — in-place element overlay handles feedback!
           return
         }
-        // Watchdog: auto-recover from stuck generation if AI doesn't respond within 45s
+        // Watchdog: chỉ gỡ skeleton nếu Agent im > 6 phút (flow AI thật lâu hơn 45s)
         const genStartedAt = status.updatedAt ? new Date(status.updatedAt).getTime() : 0
         const now = Date.now()
-        if (genStartedAt > 0 && now - genStartedAt > 45000) {
-          console.warn('[Studio Watchdog] Generation timed out after 45s. Clearing stuck skeleton.')
+        if (genStartedAt > 0 && now - genStartedAt > LAB_WATCHDOG_MS) {
+          console.warn('[Studio Watchdog] Generation timed out after 6m. Clearing stuck skeleton.')
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
           void writeLabStatus({
             status: 'idle',
-            message: 'Timeout: AI Agent did not respond after 45s. Please click Run AI again.'
+            message: 'Timeout: AI Agent did not respond after 6m. Please click Run AI again.'
           })
           if (latest?.id && latest.status === 'active') {
             void patchPromptHistoryStatus(latest.id, 'queued', {
-              message: 'Timeout: AI Agent did not respond in 45s.'
+              message: 'Timeout: AI Agent did not respond in 6m.'
             })
           }
           return
@@ -659,14 +670,27 @@ export function App() {
           lastGeneratingAt = key
           const brief = loadBrief()
           const target = detectBriefTarget(brief, latest)
-          const screenTitles =
-            brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
-              ? brief.screens!
-              : [
-                latest?.intent ||
-                status.message ||
-                (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
-              ]
+          const screenTitles = (() => {
+            const listed =
+              brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
+                ? [...brief.screens!]
+                : [
+                    latest?.intent ||
+                      status.message ||
+                      (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+                  ]
+            const slotCount = Array.isArray(status.frameIds) ? status.frameIds.length : 0
+            const anchorNow = getActiveTargetSlot()
+            const rowCount = anchorNow
+              ? loadArtboardSlots().filter(
+                  (s) => Math.abs(s.y - anchorNow.y) < 16 && s.x >= anchorNow.x - 8
+                ).length
+              : 0
+            while (listed.length < Math.max(slotCount, rowCount)) {
+              listed.push(`Screen ${listed.length + 1}`)
+            }
+            return listed
+          })()
           const pack = createGeneratingSessionsPack({
             baseId:
               (status.frameId && String(status.frameId).startsWith('gen-')
@@ -678,12 +702,29 @@ export function App() {
             group: target.group,
             isNewGroup: target.isNewGroup
           })
-          const activeSlot = consumeActiveTargetSlot()
-          if (activeSlot && pack[0]) {
-            pinArtboardPosition(pack[0].id, activeSlot.x, activeSlot.y)
-            if (activeSlot.width && activeSlot.height) {
-              setFrameDimensions(pack[0].id, { width: activeSlot.width, height: activeSlot.height })
-            }
+          const anchor = getActiveTargetSlot()
+          if (anchor && pack.length) {
+            const row = ensureSlotRow(
+              pack.length,
+              pack.map((s) => s.title)
+            )
+            pack.forEach((session, i) => {
+              const slot = row[i] || {
+                x: anchor.x + i * (anchor.width + 80),
+                y: anchor.y,
+                width: anchor.width,
+                height: anchor.height
+              }
+              pinArtboardPosition(session.id, slot.x, slot.y)
+              if (slot.width && slot.height) {
+                setFrameDimensions(
+                  session.id,
+                  { width: slot.width, height: slot.height },
+                  resolveViewportFromWidth(slot.width)
+                )
+              }
+            })
+            consumeSlotRow(row.length ? row : [anchor])
           }
           bumpForks((n) => n + 1)
           goLabFrame(pack[0].id)
@@ -789,7 +830,7 @@ export function App() {
       if (revealTimer != null) window.clearTimeout(revealTimer)
       window.removeEventListener(PROMPT_HISTORY_CHANGED, onPrompt)
     }
-  }, [])
+  }, [LAB_WATCHDOG_MS])
 
   const handleForkToLab = () => {
     const html = htmlCacheRef.current[activePage]

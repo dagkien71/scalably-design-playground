@@ -7,6 +7,107 @@ import type { Plugin } from 'vite'
  * Dev-only: POST /__brief writes Brief files OUTSIDE `src/` so Vite watch
  * does not full-reload the app in a loop.
  */
+function brainLogsRoot() {
+  const home = process.env.USERPROFILE || process.env.HOME || ''
+  return path.join(home, '.gemini', 'antigravity', 'brain')
+}
+
+function readFileTail(file: string, bytes = 180_000) {
+  const st = fs.statSync(file)
+  const start = Math.max(0, st.size - bytes)
+  const fd = fs.openSync(file, 'r')
+  try {
+    const buf = Buffer.alloc(st.size - start)
+    fs.readSync(fd, buf, 0, buf.length, start)
+    return buf.toString('utf8')
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+let cachedTranscript: { file: string; mtime: number; scannedAt: number } | null = null
+
+function newestBrainTranscript(): { file: string; mtime: number } | null {
+  const now = Date.now()
+  // Full brain scan is slow on Windows — reuse the last file and only re-stat it.
+  if (cachedTranscript && now - cachedTranscript.scannedAt < 20000) {
+    try {
+      const st = fs.statSync(cachedTranscript.file)
+      return { file: cachedTranscript.file, mtime: st.mtimeMs }
+    } catch {
+      cachedTranscript = null
+    }
+  }
+  const root = brainLogsRoot()
+  if (!fs.existsSync(root)) return null
+  let best: { file: string; mtime: number } | null = null
+  const brains = fs.readdirSync(root, { withFileTypes: true })
+  for (const ent of brains) {
+    if (!ent.isDirectory()) continue
+    const file = path.join(root, ent.name, '.system_generated', 'logs', 'transcript.jsonl')
+    try {
+      const st = fs.statSync(file)
+      if (!best || st.mtimeMs > best.mtime) best = { file, mtime: st.mtimeMs }
+    } catch {
+      /* ignore */
+    }
+  }
+  cachedTranscript = best ? { ...best, scannedAt: now } : null
+  return best
+}
+
+function stepLabel(step: {
+  tool_calls?: Array<{ args?: { toolSummary?: string } }>
+  thinking?: string
+}): string | null {
+  for (const call of step.tool_calls || []) {
+    const raw = call?.args?.toolSummary
+    if (!raw) continue
+    const text = String(raw).replace(/^"+|"+$/g, '').trim()
+    if (text) return text.length > 96 ? `${text.slice(0, 94)}…` : text
+  }
+  if (step.thinking) {
+    const line = String(step.thinking)
+      .split('\n')
+      .map((s) => s.trim())
+      .find(Boolean)
+    if (line) return line.length > 96 ? `${line.slice(0, 94)}…` : line
+  }
+  return null
+}
+
+function readAntigravitySteps(sinceMs: number) {
+  const hit = newestBrainTranscript()
+  if (!hit) return { latest: null, steps: [] as { index: number; text: string; at: string }[] }
+  const raw = readFileTail(hit.file)
+  const steps: { index: number; text: string; at: string }[] = []
+  for (const line of raw.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('{')) continue
+    let row: {
+      step_index?: number
+      type?: string
+      created_at?: string
+      tool_calls?: Array<{ args?: { toolSummary?: string } }>
+      thinking?: string
+    }
+    try {
+      row = JSON.parse(trimmed)
+    } catch {
+      continue
+    }
+    if (row.type !== 'PLANNER_RESPONSE') continue
+    const at = row.created_at || ''
+    const t = at ? Date.parse(at) : NaN
+    if (sinceMs > 0 && Number.isFinite(t) && t < sinceMs) continue
+    const text = stepLabel(row)
+    if (!text) continue
+    steps.push({ index: row.step_index || steps.length + 1, text, at })
+  }
+  const latest = steps.length ? steps[steps.length - 1].text : null
+  return { latest, steps: steps.slice(-8), file: path.basename(path.dirname(path.dirname(hit.file))) }
+}
+
 export function briefSyncPlugin(): Plugin {
   let root = process.cwd()
 
@@ -148,6 +249,30 @@ export function briefSyncPlugin(): Plugin {
       // Never watch brief output — writing it must not restart the client
       server.watcher.unwatch(outDir())
       server.watcher.addListener?.('add', () => undefined)
+
+      // Live Antigravity planner steps (toolSummary) from the newest brain transcript
+      server.middlewares.use('/__ai-steps', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method !== 'GET') {
+          next()
+          return
+        }
+        try {
+          const url = new URL(req.url || '/', 'http://localhost')
+          const since = Number(url.searchParams.get('since') || '0')
+          const payload = readAntigravitySteps(Number.isFinite(since) ? since : 0)
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify(payload))
+        } catch (e) {
+          res.statusCode = 500
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ latest: null, steps: [], error: String(e) }))
+        }
+      })
 
       server.middlewares.use('/__prompt-history', (req, res, next) => {
         if (req.method === 'OPTIONS') {
@@ -535,15 +660,34 @@ export function briefSyncPlugin(): Plugin {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
               frameId?: string
+              viewport?: 'desktop' | 'tablet' | 'mobile'
               dimensions?: { width?: number; height?: number; radius?: number }
               reset?: boolean
+              resetViewport?: boolean
             }
-            const { frameId, dimensions, reset } = body
+            const { frameId, dimensions, reset, resetViewport } = body
+            const viewport = body.viewport || 'desktop'
 
             if (!frameId) {
               res.statusCode = 400
               res.end(JSON.stringify({ ok: false, error: 'Missing frameId' }))
               return
+            }
+
+            const VIEWPORTS = ['desktop', 'tablet', 'mobile'] as const
+            const normalizeEntry = (rawEntry: any) => {
+              if (!rawEntry || typeof rawEntry !== 'object') return {} as Record<string, any>
+              const hasNested = VIEWPORTS.some((vp) => vp in rawEntry)
+              if (!hasNested && ('width' in rawEntry || 'height' in rawEntry || 'radius' in rawEntry)) {
+                const w = typeof rawEntry.width === 'number' ? rawEntry.width : 1280
+                const bucket = w <= 500 ? 'mobile' : w <= 900 ? 'tablet' : 'desktop'
+                return { [bucket]: { ...rawEntry } }
+              }
+              const out: Record<string, any> = {}
+              for (const vp of VIEWPORTS) {
+                if (rawEntry[vp] && typeof rawEntry[vp] === 'object') out[vp] = { ...rawEntry[vp] }
+              }
+              return out
             }
 
             let currentDims: Record<string, any> = {}
@@ -557,13 +701,28 @@ export function briefSyncPlugin(): Plugin {
 
             if (reset) {
               delete currentDims[frameId]
+            } else if (resetViewport) {
+              const byVp = normalizeEntry(currentDims[frameId])
+              delete byVp[viewport]
+              if (Object.keys(byVp).length === 0) delete currentDims[frameId]
+              else currentDims[frameId] = byVp
             } else if (dimensions) {
-              currentDims[frameId] = { ...(currentDims[frameId] || {}), ...dimensions }
+              const byVp = normalizeEntry(currentDims[frameId])
+              byVp[viewport] = { ...(byVp[viewport] || {}), ...dimensions }
+              currentDims[frameId] = byVp
             }
 
-            fs.writeFileSync(dimPath, JSON.stringify(currentDims, null, 2), 'utf8')
+            fs.writeFileSync(dimPath, JSON.stringify(currentDims, null, 2) + '\n', 'utf8')
             res.setHeader('Content-Type', 'application/json')
-            res.end(JSON.stringify({ ok: true, frameId, dimensions: currentDims[frameId] }))
+            res.end(
+              JSON.stringify({
+                ok: true,
+                frameId,
+                viewport,
+                dimensions: currentDims[frameId]?.[viewport] ?? null,
+                all: currentDims[frameId] ?? null
+              })
+            )
           } catch (e) {
             console.error('[__save-dimensions] Error:', e)
             res.statusCode = 500
@@ -608,10 +767,13 @@ export function briefSyncPlugin(): Plugin {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
               frameId?: string
+              viewport?: 'desktop' | 'tablet' | 'mobile'
               overrides?: Record<string, { cssText?: string; updatedAt?: number }>
               reset?: boolean
             }
             const { frameId, overrides, reset } = body
+            const viewport = body.viewport || 'desktop'
+            const VIEWPORTS = ['desktop', 'tablet', 'mobile'] as const
 
             if (!frameId) {
               res.statusCode = 400
@@ -619,7 +781,27 @@ export function briefSyncPlugin(): Plugin {
               return
             }
 
-            let current: Record<string, Record<string, { cssText: string; updatedAt: number }>> = {}
+            const normalizeBuckets = (rawEntry: any) => {
+              if (!rawEntry || typeof rawEntry !== 'object') return {} as Record<string, any>
+              const hasNested =
+                VIEWPORTS.some((vp) => vp in rawEntry) || '_legacy' in rawEntry
+              if (!hasNested) {
+                // Legacy flat element map
+                return { _legacy: { ...rawEntry } }
+              }
+              const out: Record<string, any> = {}
+              for (const vp of VIEWPORTS) {
+                if (rawEntry[vp] && typeof rawEntry[vp] === 'object') {
+                  out[vp] = { ...rawEntry[vp] }
+                }
+              }
+              if (rawEntry._legacy && typeof rawEntry._legacy === 'object') {
+                out._legacy = { ...rawEntry._legacy }
+              }
+              return out
+            }
+
+            let current: Record<string, any> = {}
             if (fs.existsSync(overridesPath)) {
               try {
                 current = JSON.parse(fs.readFileSync(overridesPath, 'utf8'))
@@ -631,7 +813,8 @@ export function briefSyncPlugin(): Plugin {
             if (reset) {
               delete current[frameId]
             } else if (overrides && typeof overrides === 'object') {
-              const merged = { ...(current[frameId] || {}) }
+              const buckets = normalizeBuckets(current[frameId])
+              const merged = { ...(buckets[viewport] || {}) }
               for (const [key, record] of Object.entries(overrides)) {
                 if (!record || !record.cssText || !String(record.cssText).trim()) {
                   delete merged[key]
@@ -642,8 +825,13 @@ export function briefSyncPlugin(): Plugin {
                   }
                 }
               }
-              if (Object.keys(merged).length === 0) delete current[frameId]
-              else current[frameId] = merged
+              if (Object.keys(merged).length === 0) delete buckets[viewport]
+              else buckets[viewport] = merged
+              const empty =
+                !buckets._legacy &&
+                VIEWPORTS.every((vp) => !buckets[vp] || Object.keys(buckets[vp]).length === 0)
+              if (empty) delete current[frameId]
+              else current[frameId] = buckets
             } else {
               res.statusCode = 400
               res.end(JSON.stringify({ ok: false, error: 'Missing overrides or reset' }))
@@ -656,8 +844,9 @@ export function briefSyncPlugin(): Plugin {
               JSON.stringify({
                 ok: true,
                 frameId,
-                count: Object.keys(current[frameId] || {}).length,
-                overrides: current[frameId] || null
+                viewport,
+                count: Object.keys(current[frameId]?.[viewport] || {}).length,
+                overrides: current[frameId]?.[viewport] || null
               })
             )
           } catch (e) {

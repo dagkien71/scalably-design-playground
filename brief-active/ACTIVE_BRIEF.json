@@ -1,15 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-20T13:18:13.298Z",
-  "flow": "redesign-page",
-  "intent": "UI like facebook",
+  "updatedAt": "2026-11-23T13:52:59.191Z",
+  "flow": "new-screen",
+  "intent": "Thiết kế flow Check-in Pass 3 màn (new-screen): 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. group: flow:check-in. Không marketing hero, không gradient tím AI.",
   "interactive": true,
   "viewports": [
     "desktop",
     "tablet",
     "mobile"
   ],
-  "screens": [],
+  "screens": [
+    "Check-in · Scan",
+    "Check-in · Confirm",
+    "Check-in · Done"
+  ],
   "items": [
     {
       "kind": "color",
@@ -115,13 +119,38 @@
       "title": "Modal",
       "id": "component_mwkoo8qm_w02c7",
       "createdAt": "2026-11-17T12:43:30.238Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Badge",
+      "title": "Badge",
+      "id": "component_mwt6xme3_6rq6y",
+      "createdAt": "2026-11-23T11:36:50.331Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "flow-claim-verify",
+      "title": "Claim Pass · Verify",
+      "detail": "Base · demo",
+      "id": "frame_mwt7ei6t_elwao",
+      "createdAt": "2026-11-23T11:49:58.037Z"
+    },
+    {
+      "kind": "frame",
+      "frameId": "flow-checkout-payment",
+      "title": "Claim Pass · Verify",
+      "detail": "Base · demo",
+      "id": "frame_mwta0ayd_6zm8d",
+      "createdAt": "2026-11-23T13:02:54.325Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Input",
+      "title": "Input",
+      "id": "component_mwtappzz_qxbnz",
+      "createdAt": "2026-11-23T13:22:40.223Z"
     }
-  ],
-  "targetSlot": {
-    "id": "slot-1795184989442",
-    "title": "Slot #1",
-    "width": 390,
-    "height": 844,
-    "preset": "mobile"
-  }
+  ]
 }

@@ -165,7 +165,7 @@ export function ScreenSearchPicker({
               setTimeout(() => inputRef.current?.focus(), 50)
             }
           }}
-          className="group flex items-center justify-between gap-2 h-[34px] px-3 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-900 hover:border-[#36499B]/40 hover:shadow-xs transition-all cursor-pointer select-none"
+          className="group flex items-center justify-between gap-2 h-8 px-2.5 rounded-md border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-900 hover:border-[#36499B]/40 hover:shadow-xs transition-all cursor-pointer select-none box-border"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Search className="w-4 h-4 text-slate-400 group-hover:text-[#36499B] transition-colors shrink-0" />
@@ -187,7 +187,7 @@ export function ScreenSearchPicker({
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2 h-[34px] px-3 rounded-lg border border-[#36499B] bg-white dark:bg-slate-900 shadow-xs ring-2 ring-[#36499B]/15 transition-all">
+        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-[#36499B] bg-white dark:bg-slate-900 shadow-xs ring-2 ring-[#36499B]/15 transition-all box-border">
           <Search className="w-4 h-4 text-[#36499B] shrink-0" />
           <input
             ref={inputRef}

@@ -18,11 +18,19 @@ import {
   WalletIcon
 } from '@scalably/ui'
 import { useArtboardDevice } from '../useArtboardDevice'
+import {
+  CHECKOUT_FLOW_FRAMES,
+  checkoutTotal,
+  loadCheckoutFlowState,
+  saveCheckoutFlowState
+} from '../checkoutFlowState'
+import { navigateLabFlow } from '../labFlowNav'
 
 export default function FlowCheckoutPaymentFrame() {
   const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
+  const cart = loadCheckoutFlowState()
 
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple' | 'wallet'>('card')
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple' | 'wallet'>(cart.paymentMethod)
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242')
   const [cardExpiry, setCardExpiry] = useState('12/28')
   const [cardCvc, setCardCvc] = useState('888')
@@ -31,13 +39,17 @@ export default function FlowCheckoutPaymentFrame() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [summaryExpanded, setSummaryExpanded] = useState(false)
 
-  const amount = 4320
+  const amount = checkoutTotal(cart)
+
+  const goBackToCart = () => navigateLabFlow(CHECKOUT_FLOW_FRAMES.cart)
 
   const handlePay = () => {
+    if (isProcessing) return
     setIsProcessing(true)
-    setTimeout(() => {
+    saveCheckoutFlowState({ paymentMethod })
+    window.setTimeout(() => {
       setIsProcessing(false)
-      alert('Payment authorized! Proceeding to Confirmation...')
+      navigateLabFlow(CHECKOUT_FLOW_FRAMES.success)
     }, 1200)
   }
 
@@ -56,6 +68,8 @@ export default function FlowCheckoutPaymentFrame() {
               <Button
                 variant="outline"
                 size="sm"
+                data-demo="checkout-back-cart"
+                onClick={goBackToCart}
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 rounded-md border-slate-200"
               >
                 <ArrowLeftIcon className="w-3.5 h-3.5" />
@@ -203,6 +217,7 @@ export default function FlowCheckoutPaymentFrame() {
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   <Button
                     variant={paymentMethod === 'card' ? 'default' : 'outline'}
+                    data-demo="checkout-pay-card"
                     onClick={() => setPaymentMethod('card')}
                     className={`h-auto py-2.5 sm:py-3.5 px-2 flex flex-col items-center gap-1 rounded-lg text-center transition-all ${
                       paymentMethod === 'card'
@@ -216,6 +231,7 @@ export default function FlowCheckoutPaymentFrame() {
 
                   <Button
                     variant={paymentMethod === 'apple' ? 'default' : 'outline'}
+                    data-demo="checkout-pay-apple"
                     onClick={() => setPaymentMethod('apple')}
                     className={`h-auto py-2.5 sm:py-3.5 px-2 flex flex-col items-center gap-1 rounded-lg text-center transition-all ${
                       paymentMethod === 'apple'
@@ -381,6 +397,7 @@ export default function FlowCheckoutPaymentFrame() {
 
                   <Button
                     variant="default"
+                    data-demo="checkout-pay"
                     disabled={isProcessing}
                     onClick={handlePay}
                     className="w-full py-3 h-auto font-medium text-sm text-white bg-[#36499B] hover:bg-[#2c3d80] disabled:bg-slate-300 transition-all shadow-xs flex items-center justify-center gap-2 rounded-lg"
@@ -415,6 +432,7 @@ export default function FlowCheckoutPaymentFrame() {
               </div>
               <Button
                 variant="default"
+                data-demo="checkout-pay"
                 disabled={isProcessing}
                 onClick={handlePay}
                 className="flex-1 py-2.5 h-auto text-xs font-semibold bg-[#36499B] text-white rounded-lg flex items-center justify-center gap-1.5 shadow-xs"

@@ -17,20 +17,35 @@ import {
   Tag
 } from '@scalably/ui'
 import { useArtboardDevice } from '../useArtboardDevice'
+import { CHECKOUT_FLOW_FRAMES, loadCheckoutFlowState, saveCheckoutFlowState } from '../checkoutFlowState'
+import { navigateLabFlow } from '../labFlowNav'
 
 export default function FlowCheckoutCartFrame() {
   const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
+  const initial = loadCheckoutFlowState()
 
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState(initial.quantity)
   const [promoCode, setPromoCode] = useState('')
-  const [appliedPromo, setAppliedPromo] = useState<string | null>('WELCOME2026')
-  const [discountAmount, setDiscountAmount] = useState(480)
-  const [orderNotes, setOrderNotes] = useState('Please issue pass directly to my primary Lumaris membership wallet.')
+  const [appliedPromo, setAppliedPromo] = useState<string | null>(initial.promoCode)
+  const [discountAmount, setDiscountAmount] = useState(initial.discount)
+  const [orderNotes, setOrderNotes] = useState(initial.orderNotes)
   const [termsAgreed, setTermsAgreed] = useState(true)
 
-  const unitPrice = 4800
+  const unitPrice = initial.unitPrice
   const subtotal = unitPrice * quantity
   const total = Math.max(0, subtotal - (appliedPromo ? discountAmount : 0))
+
+  const goToPayment = () => {
+    if (!termsAgreed) return
+    saveCheckoutFlowState({
+      quantity,
+      discount: discountAmount,
+      promoCode: appliedPromo,
+      orderNotes,
+      unitPrice
+    })
+    navigateLabFlow(CHECKOUT_FLOW_FRAMES.payment)
+  }
 
   return (
     <ScalablyUIProvider>
@@ -195,6 +210,7 @@ export default function FlowCheckoutCartFrame() {
                           <Button
                             variant="outline"
                             size="sm"
+                            data-demo="checkout-qty-plus"
                             onClick={() => setQuantity(quantity + 1)}
                             className="w-6 h-6 p-0 flex items-center justify-center rounded bg-white text-slate-700 border-slate-200"
                           >
@@ -251,6 +267,7 @@ export default function FlowCheckoutCartFrame() {
                           <Button
                             variant="outline"
                             size="sm"
+                            data-demo="checkout-qty-plus"
                             onClick={() => setQuantity(quantity + 1)}
                             className="w-7 h-7 p-0 flex items-center justify-center rounded bg-white text-slate-700 border-slate-200"
                           >
@@ -378,8 +395,10 @@ export default function FlowCheckoutCartFrame() {
                 {!isMobile && (
                   <Button
                     id="btn-to-payment"
-                    onClick={() => alert('Navigating to Step 2: Payment screen')}
-                    className="w-full py-3 px-4 rounded-lg font-bold text-sm text-white bg-[#36499B] hover:bg-[#2c3d80] shadow-sm flex items-center justify-center gap-2"
+                    data-demo="checkout-continue"
+                    disabled={!termsAgreed}
+                    onClick={goToPayment}
+                    className="w-full py-3 px-4 rounded-lg font-medium text-sm text-white bg-[#36499B] hover:bg-[#2c3d80] shadow-sm flex items-center justify-center gap-2"
                   >
                     <span>Continue to Payment</span>
                     <ArrowRightIcon className="w-4 h-4" />
@@ -407,8 +426,10 @@ export default function FlowCheckoutCartFrame() {
             </div>
             <Button
               id="mobile-btn-to-payment"
-              onClick={() => alert('Navigating to Step 2: Payment screen')}
-              className="py-2.5 px-5 rounded-lg font-bold text-xs text-white bg-[#36499B] hover:bg-[#2c3d80] shadow-sm flex items-center justify-center gap-1.5 shrink-0"
+              data-demo="checkout-continue"
+              disabled={!termsAgreed}
+              onClick={goToPayment}
+              className="py-2.5 px-5 rounded-lg font-medium text-xs text-white bg-[#36499B] hover:bg-[#2c3d80] shadow-sm flex items-center justify-center gap-1.5 shrink-0"
             >
               <span>Continue</span>
               <ArrowRightIcon className="w-3.5 h-3.5" />

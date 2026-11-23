@@ -66,7 +66,10 @@ export function ArtboardLabelBar({
       }
       setOverridesCount(0)
       setSaveSuccess(true)
-      showPlaygroundToast(`Saved ${result.count} edit(s) to source`, 'success')
+      showPlaygroundToast(
+        `Saved ${result.count} edit(s) · ${result.viewport || 'viewport'}`,
+        'success'
+      )
       setTimeout(() => setSaveSuccess(false), 2000)
     } catch {
       setSavingSource(false)

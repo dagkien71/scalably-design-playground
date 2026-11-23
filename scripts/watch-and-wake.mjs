@@ -13,22 +13,23 @@ function readLatest() {
 }
 
 const initial = readLatest()
-const initialId = initial?.status === 'active' ? null : (initial?.id ?? null)
+const initialActive = initial?.status === 'active'
+const initialId = initial?.id ?? null
 
-console.log(`[watch-and-wake] Standing by for new active prompt (ignoring ${initialId})...`)
+console.log(
+  `[watch-and-wake] Standing by for new active prompt (ignoring ${initialId}${initialActive ? ' already active' : ' until it turns active'})...`
+)
 
-// Polling loop: when a fresh active prompt arrives, exit immediately to trigger Reactive Wakeup!
+// Exit when a prompt becomes active. Ignore the one already active at startup.
 const check = () => {
   const current = readLatest()
-  if (
-    current &&
-    (current.status === 'active' || current.signal === 'active') &&
-    current.id &&
-    current.id !== initialId
-  ) {
-    console.log(`[REACTIVE_WAKEUP] New prompt detected: ${current.id} - ${current.intent || 'Element Inspect'}`)
-    process.exit(0)
-  }
+  if (!current?.id) return
+  // Chỉ status active mới đánh thức. signal còn sót sau timeout không được tính.
+  const active = current.status === 'active'
+  if (!active) return
+  if (current.id === initialId && initialActive) return
+  console.log(`[REACTIVE_WAKEUP] New prompt detected: ${current.id} - ${current.intent || 'Element Inspect'}`)
+  process.exit(0)
 }
 
 // Check every 300ms

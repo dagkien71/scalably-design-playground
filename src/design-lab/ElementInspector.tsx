@@ -4,7 +4,13 @@ import { fetchLabStatus } from './generating'
 import { fetchPromptLatest } from '../brief/promptHistory'
 import { computeElementSpecs, type ElementComputedSpecs } from './elementSpecs'
 import { designHistory } from './historyManager'
-import { applyScreenOverrides, getDeterministicDomPath, saveElementOverride } from './elementOverrides'
+import {
+  applyScreenOverrides,
+  captureOverrideBase,
+  detectViewportFromRoot,
+  getDeterministicDomPath,
+  saveElementOverride
+} from './elementOverrides'
 
 export interface InspectedElement {
   tag: string
@@ -155,17 +161,26 @@ export function InspectOverlay({
     return () => window.removeEventListener('scalably-box-model-hover', handleBoxModelHover)
   }, [])
 
-  // Auto-restore saved manual overrides on mount and frame change
+  // Auto-restore viewport-specific overrides on mount / frame change / artboard resize
   useEffect(() => {
     const root = rootRef.current
-    if (root && screen?.id) {
-      applyScreenOverrides(root, screen.id)
-      const raf = requestAnimationFrame(() => {
-        if (rootRef.current && screen?.id) {
-          applyScreenOverrides(rootRef.current, screen.id)
-        }
-      })
-      return () => cancelAnimationFrame(raf)
+    if (!root || !screen?.id) return
+
+    const apply = () => {
+      if (rootRef.current && screen?.id) {
+        applyScreenOverrides(rootRef.current, screen.id)
+      }
+    }
+
+    apply()
+    const raf = requestAnimationFrame(apply)
+    const ro = new ResizeObserver(() => apply())
+    ro.observe(root)
+    window.addEventListener('scalably-overrides-changed', apply)
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      window.removeEventListener('scalably-overrides-changed', apply)
     }
   }, [screen?.id])
 
@@ -217,7 +232,8 @@ export function InspectOverlay({
         designHistory.record(node, prev, node.style.cssText, `Delete <${activeElement.tag}>`)
         if (screen?.id && rootRef.current) {
           const key = getDeterministicDomPath(node, rootRef.current)
-          saveElementOverride(screen.id, key, node.style.cssText)
+          const vp = detectViewportFromRoot(rootRef.current)
+          saveElementOverride(screen.id, key, node.style.cssText, vp, node)
         }
         setActiveElement(null)
         onSelectElement?.(null)
@@ -236,7 +252,8 @@ export function InspectOverlay({
 
       if (screen?.id && detail?.node && root) {
         const key = getDeterministicDomPath(detail.node, root)
-        saveElementOverride(screen.id, key, detail.node.style.cssText)
+        const vp = detectViewportFromRoot(root)
+        saveElementOverride(screen.id, key, detail.node.style.cssText, vp, detail.node)
       }
 
       if (activeElement?.domNode && (activeElement.domNode === detail.node || !document.contains(activeElement.domNode))) {
@@ -372,6 +389,8 @@ export function InspectOverlay({
     const domNode = activeElement?.domNode
     if (!root || !domNode || !activeElement) return
 
+    captureOverrideBase(domNode)
+
     const rootRect = root.getBoundingClientRect()
     const scaleX = (rootRect.width / Math.max(root.offsetWidth, 1)) || 1
     const scaleY = (rootRect.height / Math.max(root.offsetHeight, 1)) || 1
@@ -420,7 +439,8 @@ export function InspectOverlay({
         designHistory.record(domNode, startCss, domNode.style.cssText, 'Resize element')
         if (screen?.id && root) {
           const key = getDeterministicDomPath(domNode, root)
-          saveElementOverride(screen.id, key, domNode.style.cssText)
+          const vp = detectViewportFromRoot(root)
+          saveElementOverride(screen.id, key, domNode.style.cssText, vp, domNode)
         }
       }
     }
@@ -435,6 +455,9 @@ export function InspectOverlay({
     const root = rootRef.current
     const domNode = activeElement?.domNode
     if (!root || !domNode || !activeElement) return
+
+    // Snapshot pristine style BEFORE position:relative / left / top mutations
+    captureOverrideBase(domNode)
 
     const rootRect = root.getBoundingClientRect()
     const scaleX = (rootRect.width / Math.max(root.offsetWidth, 1)) || 1
@@ -474,7 +497,8 @@ export function InspectOverlay({
         designHistory.record(domNode, startCss, domNode.style.cssText, 'Move element position')
         if (screen?.id && root) {
           const key = getDeterministicDomPath(domNode, root)
-          saveElementOverride(screen.id, key, domNode.style.cssText)
+          const vp = detectViewportFromRoot(root)
+          saveElementOverride(screen.id, key, domNode.style.cssText, vp, domNode)
         }
       }
     }

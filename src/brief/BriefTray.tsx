@@ -562,7 +562,7 @@ export function BriefTray({
   if (!open) return null
 
   return (
-    <aside className="brief-tray" aria-label="Design Brief">
+    <aside className="brief-tray" data-demo="brief-tray" aria-label="Design Brief">
       <header className="brief-tray-header">
         <div>
           <p className="brief-eyebrow">Design Brief</p>
@@ -630,6 +630,7 @@ export function BriefTray({
           >
             <textarea
               id="brief-intent"
+              data-demo="brief-intent"
               className="brief-intent brief-intent-field"
               rows={3}
               placeholder="e.g. Projects tab → table + create wizard; keep passes/gifts"
@@ -700,10 +701,11 @@ export function BriefTray({
           open={sectionOpen.flow}
           onToggle={toggleSection}
         >
-          <div className="brief-flow-bar">
-            <div className="brief-flow-seg" role="group" aria-label="Flow">
+          <div className="brief-flow-bar" data-demo="brief-flow">
+            <div className="brief-flow-seg" role="group" aria-label="Flow" data-demo="brief-flow-types">
               <button
                 type="button"
+                data-demo="brief-flow-redesign"
                 className={`brief-flow-seg-btn ${brief.flow === 'redesign-page' ? 'is-active' : ''}`}
                 onClick={() => setFlow('redesign-page')}
                 title={BRIEF_FLOW_META['redesign-page'].hint}
@@ -713,6 +715,7 @@ export function BriefTray({
               </button>
               <button
                 type="button"
+                data-demo="brief-flow-new"
                 className={`brief-flow-seg-btn ${brief.flow === 'new-screen' ? 'is-active' : ''}`}
                 onClick={() => setFlow('new-screen')}
                 title={BRIEF_FLOW_META['new-screen'].hint}
@@ -722,6 +725,7 @@ export function BriefTray({
               </button>
               <button
                 type="button"
+                data-demo="brief-flow-component"
                 className={`brief-flow-seg-btn ${brief.flow === 'ui-component' ? 'is-active' : ''}`}
                 onClick={() => setFlow('ui-component')}
                 title={BRIEF_FLOW_META['ui-component'].hint}
@@ -731,9 +735,10 @@ export function BriefTray({
               </button>
             </div>
 
-            <div className="brief-flow-tools">
+            <div className="brief-flow-tools" data-demo="brief-flow-tools">
               <button
                 type="button"
+                data-demo="brief-interactive"
                 className={`brief-flow-icon-btn ${brief.interactive ? 'is-on' : ''}`}
                 aria-pressed={Boolean(brief.interactive)}
                 title="Wire controls"
@@ -742,22 +747,25 @@ export function BriefTray({
                 <MousePointerClick className="w-3.5 h-3.5" />
               </button>
               <span className="brief-flow-tools-divider" aria-hidden />
-              {BRIEF_VIEWPORT_IDS.map((id) => {
-                const on = normalizeBriefViewports(brief.viewports).includes(id)
-                const Icon = id === 'desktop' ? Monitor : id === 'mobile' ? Smartphone : Tablet
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`brief-flow-icon-btn ${on ? 'is-on' : ''}`}
-                    aria-pressed={on}
-                    title={`${BRIEF_VIEWPORT_META[id].label} · ${BRIEF_VIEWPORT_META[id].labHint}`}
-                    onClick={() => toggleViewport(id)}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                  </button>
-                )
-              })}
+              <span data-demo="brief-viewports" className="inline-flex items-center gap-0">
+                {BRIEF_VIEWPORT_IDS.map((id) => {
+                  const on = normalizeBriefViewports(brief.viewports).includes(id)
+                  const Icon = id === 'desktop' ? Monitor : id === 'mobile' ? Smartphone : Tablet
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-demo={`brief-viewport-${id}`}
+                      className={`brief-flow-icon-btn ${on ? 'is-on' : ''}`}
+                      aria-pressed={on}
+                      title={`${BRIEF_VIEWPORT_META[id].label} · ${BRIEF_VIEWPORT_META[id].labHint}`}
+                      onClick={() => toggleViewport(id)}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </button>
+                  )
+                })}
+              </span>
             </div>
           </div>
 
@@ -781,6 +789,7 @@ export function BriefTray({
               </div>
               <div className="brief-quick-row">
                 <input
+                  data-demo="brief-screen-input"
                   className="brief-input"
                   value={screenDraft}
                   onChange={(e) => setScreenDraft(e.target.value)}
@@ -793,6 +802,7 @@ export function BriefTray({
                 />
                 <button
                   type="button"
+                  data-demo="brief-screen-add"
                   className="brief-mini-btn"
                   title="Add screen"
                   onClick={() => {
@@ -815,6 +825,7 @@ export function BriefTray({
             open={sectionOpen.base}
             onToggle={toggleSection}
           >
+            <div data-demo="brief-base">
             {brief.flow === 'new-screen' ? (
               <p className="brief-hint brief-hint-tight">Optional · pattern only</p>
             ) : null}
@@ -891,6 +902,7 @@ export function BriefTray({
                 </span>
               </button>
             ) : null}
+            </div>
           </BriefSection>
         )}
 
@@ -901,7 +913,7 @@ export function BriefTray({
           open={sectionOpen.colors}
           onToggle={toggleSection}
         >
-          <div className="brief-palette">
+          <div className="brief-palette" data-demo="brief-colors">
             {SCALABLY_PALETTE.map((c) => {
               const on = selectedColors.has(c.hex.toUpperCase())
               return (
@@ -986,7 +998,7 @@ export function BriefTray({
               placeholder="Search Button, Table, Modal…"
             />
           </div>
-          <div className="brief-comp-grid">
+          <div className="brief-comp-grid" data-demo="brief-ui">
             {filteredComponents.map((c) => {
               const on = selectedComponents.has(c.name)
               return (
@@ -1015,6 +1027,7 @@ export function BriefTray({
           open={sectionOpen.collected}
           onToggle={toggleSection}
         >
+          <div data-demo="brief-collected">
           <div className="brief-items-head">
             <span className="brief-hint" style={{ margin: 0 }}>
               In Brief
@@ -1064,13 +1077,15 @@ export function BriefTray({
               ))}
             </div>
           )}
+          </div>
         </BriefSection>
       </div>
 
-      <footer className="brief-tray-footer">
+      <footer className="brief-tray-footer" data-demo="brief-footer">
         <div className="brief-footer-actions">
           <button
             type="button"
+            data-demo="brief-run-ai"
             className="brief-primary brief-run-btn"
             onClick={handleRunAI}
             disabled={runningAI || isAiGenerating}

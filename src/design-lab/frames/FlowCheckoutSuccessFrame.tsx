@@ -15,19 +15,25 @@ import {
   Tag
 } from '@scalably/ui'
 import { useArtboardDevice } from '../useArtboardDevice'
+import { loadCheckoutFlowState } from '../checkoutFlowState'
+import { navigateLabFlow } from '../labFlowNav'
 
 export default function FlowCheckoutSuccessFrame() {
   const { containerRef, isMobile, isTablet, isDesktop } = useArtboardDevice()
+  const cart = loadCheckoutFlowState()
 
   const [copied, setCopied] = useState(false)
-  const orderId = 'ORD-2026-98412'
-  const tokenId = 'PASS-05-9921'
+  const orderId = cart.orderId
+  const tokenId = cart.tokenId
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(orderId)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+
+  const openPass = () => navigateLabFlow('claim-pass-celebration')
+  const backToStore = () => navigateLabFlow('flow-checkout-cart', { focus: true })
 
   return (
     <ScalablyUIProvider>
@@ -56,7 +62,8 @@ export default function FlowCheckoutSuccessFrame() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => alert('Navigating to community store')}
+              data-demo="checkout-store"
+              onClick={backToStore}
               className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 rounded-md border-slate-200"
             >
               <HomeIcon className="w-3.5 h-3.5" />
@@ -150,6 +157,7 @@ export default function FlowCheckoutSuccessFrame() {
               <Button
                 variant="outline"
                 size="sm"
+                data-demo="checkout-copy-order"
                 onClick={handleCopy}
                 className="h-6 px-2 text-[11px] border-slate-200"
               >
@@ -304,7 +312,8 @@ export default function FlowCheckoutSuccessFrame() {
             <div className={isMobile ? 'space-y-2 pt-1' : 'flex items-center justify-center gap-3 pt-2'}>
               <Button
                 variant="default"
-                onClick={() => alert('Opening member wallet & pass barcode...')}
+                data-demo="checkout-view-pass"
+                onClick={openPass}
                 className={isMobile ? 'w-full py-2.5 h-auto text-xs font-medium rounded-lg' : 'h-9 px-4 text-xs font-medium rounded-lg'}
               >
                 <DigitalCardIcon className="w-3.5 h-3.5 mr-1.5" />

@@ -1,5 +1,9 @@
 import type { LabFrame } from './types'
-import { loadFrameMeta } from './frameMeta'
+import {
+  loadFrameMeta,
+  normalizeFrameDimensionsEntry,
+  type FrameViewport
+} from './frameMeta'
 
 export interface BoardArtboardLayout {
   id: string
@@ -265,7 +269,9 @@ export function getDefaultFrameDimensions(
 export function layoutBoardArtboards(
   frames: LabFrame[],
   width: number,
-  height: number
+  height: number,
+  /** Only use size overrides for this viewport (desktop/tablet/mobile stay independent). */
+  viewport: FrameViewport = 'desktop'
 ): BoardArtboardLayout[] {
   if (!frames.length) return []
 
@@ -321,7 +327,7 @@ export function layoutBoardArtboards(
     let laneMaxH = effectiveHeight
 
     for (const f of sorted) {
-      const customDims = meta.dimensions?.[f.id]
+      const customDims = normalizeFrameDimensionsEntry(meta.dimensions?.[f.id])[viewport]
       const defaultDims = getDefaultFrameDimensions(f, width, effectiveHeight)
       const fWidth = customDims?.width ?? defaultDims.width
       const fHeight = customDims?.height ?? defaultDims.height

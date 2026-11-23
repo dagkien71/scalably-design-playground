@@ -144,6 +144,7 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
 
         {/* Floating Modern Status Pill */}
         <div
+          data-demo="ai-working"
           className={`absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center justify-between gap-2 rounded-full bg-slate-900/95 text-white backdrop-blur-md border border-white/15 shadow-xl font-sans ${
             isMobile ? 'max-w-[calc(100%-24px)] px-3 py-1.5' : 'px-4 py-2'
           }`}
@@ -153,7 +154,7 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
               <span className="w-2.5 h-2.5 rounded-full bg-[#36499B] animate-ping opacity-75" />
               <span className="w-2 h-2 rounded-full bg-blue-400" />
             </div>
-            <span className="text-xs font-medium text-white/90 whitespace-nowrap truncate">
+            <span data-demo="ai-working-text" className="text-xs font-medium text-white/90 whitespace-nowrap truncate">
               {isMobile ? currentStage.shortText : currentStage.text}
             </span>
           </div>

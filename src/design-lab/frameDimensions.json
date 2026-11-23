@@ -1,45 +1,99 @@
 {
   "campaign-mgmt-mobile": {
-    "height": 844,
-    "width": 390
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
   },
   "rewards-hub": {
-    "width": 390,
-    "height": 844
+    "mobile": {
+      "width": 390,
+      "height": 844
+    },
+    "desktop": {
+      "height": 933
+    }
   },
   "dup-welcome-mwkyqoiy": {
-    "width": 390,
-    "height": 844
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
   },
   "project-create-pass-v2": {
-    "width": 430,
-    "height": 932
+    "mobile": {
+      "width": 430,
+      "height": 932
+    }
   },
   "welcome": {
-    "width": 390,
-    "height": 844
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
   },
   "community-review-v2": {
-    "width": 360,
-    "height": 800
+    "mobile": {
+      "width": 360,
+      "height": 800
+    }
   },
   "item-detail-v2": {
-    "width": 390,
-    "height": 844
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
   },
   "project-detail-v2": {
-    "width": 1280,
-    "height": 800
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
   },
   "login-v2": {
-    "height": 894
+    "desktop": {
+      "height": 894
+    }
   },
   "flow-checkout-cart": {
-    "height": 900,
-    "width": 1440
+    "desktop": {
+      "width": 1440,
+      "height": 900
+    }
   },
   "community-crowdfunding-v2": {
-    "width": 390,
-    "height": 844
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "gen-product-demo-rd": {
+    "desktop": {
+      "height": 888
+    }
+  },
+  "gen-mwtbjuho": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwtbsvfe": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwtbsvfe-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwtbsvfe-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
   }
 }

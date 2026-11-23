@@ -16,7 +16,9 @@ import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { ArtboardSlotCard } from './ArtboardSlotCard'
 import {
   addArtboardSlot,
+  findClearRowOrigin,
   getActiveTargetSlotId,
+  slotCoversArtboard,
   loadArtboardSlots,
   removeArtboardSlot,
   setActiveTargetSlotId,
@@ -55,7 +57,8 @@ import {
   hideLabFrame,
   notifyLabFramesChanged,
   renameLabFrame,
-  setFrameDimensions
+  setFrameDimensions,
+  type FrameViewport
 } from './frameMeta'
 import { deleteFork, duplicateFork, renameFork } from './forks'
 import { LAB_ARTBOARD_SWAP } from './generating'
@@ -141,6 +144,8 @@ interface Props {
   selectedFrameId: LabFrameId
   onSelectFrame: (id: LabFrameId) => void
   artboard: ArtboardMetrics
+  /** Active Lab viewport — resize/save only touches this size bucket. */
+  viewport?: FrameViewport
   zoom: number
   onZoomChange: (zoom: number) => void
   inspectMode: boolean
@@ -160,6 +165,7 @@ export function BoardCanvas({
   selectedFrameId,
   onSelectFrame,
   artboard,
+  viewport = 'desktop',
   zoom,
   onZoomChange,
   inspectMode,
@@ -259,8 +265,8 @@ export function BoardCanvas({
   const { frames: labFrames, rev: labRev } = useLabFrames(selectedFrameId)
   const [pinRev, setPinRev] = useState(0)
   const layouts = useMemo(
-    () => layoutBoardArtboards(labFrames, width, height),
-    [labFrames, width, height, pinRev, labRev]
+    () => layoutBoardArtboards(labFrames, width, height, viewport),
+    [labFrames, width, height, pinRev, labRev, viewport]
   )
   const [frameMove, setFrameMove] = useState<FrameMoveDrag | null>(null)
   const frameMoveRef = useRef<FrameMoveDrag | null>(null)
@@ -883,7 +889,7 @@ export function BoardCanvas({
         if (frameResizeRef.current) {
           const dy = (ev.clientY - frameResizeRef.current.startClientY) / s
           const finalH = Math.max(320, Math.min(3600, Math.round(frameResizeRef.current.originHeight + dy)))
-          setFrameDimensions(frameResizeRef.current.id, { height: finalH })
+          setFrameDimensions(frameResizeRef.current.id, { height: finalH }, viewport)
           setFrameResize(null)
           frameResizeRef.current = null
         }
@@ -893,7 +899,7 @@ export function BoardCanvas({
       window.addEventListener('pointerup', onWinUp)
       window.addEventListener('pointercancel', onWinUp)
     },
-    []
+    [viewport]
   )
 
   const onPointerDown = (e: ReactPointerEvent) => {
@@ -909,11 +915,18 @@ export function BoardCanvas({
     if (toolNow === 'slot' && e.button === 0 && !spaceHeld && !e.altKey) {
       if (!onSlot && !onFrame) {
         const world = clientToWorld(e.clientX, e.clientY)
+        let x = Math.round(world.x - 640)
+        let y = Math.round(world.y - 100)
+        if (slotCoversArtboard(x, y, 1280, 800)) {
+          const free = findClearRowOrigin(1, 1280, 800)
+          x = free.x
+          y = free.y
+        }
         const newSlot: ArtboardSlot = {
           id: `slot-${Date.now()}`,
           title: `Slot #${slots.length + 1}`,
-          x: Math.round(world.x - 640),
-          y: Math.round(world.y - 100),
+          x,
+          y,
           width: 1280,
           height: 800,
           preset: 'desktop',
@@ -1393,6 +1406,7 @@ export function BoardCanvas({
           <button
             type="button"
             role="tab"
+            data-demo="tool-inspect"
             aria-selected={tool === 'select'}
             onClick={() => setTool('select')}
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
@@ -1407,6 +1421,7 @@ export function BoardCanvas({
           <button
             type="button"
             role="tab"
+            data-demo="tool-interact"
             aria-selected={tool === 'interact'}
             onClick={() => {
               setTool('interact')
@@ -1442,6 +1457,7 @@ export function BoardCanvas({
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition ${
               tool === 'slot' ? 'is-active bg-[#36499B] text-white shadow-sm' : ''
             }`}
+            data-demo="tool-slot"
             title="Add empty Slot container on canvas (Shortcut: F). Click anywhere on canvas to drop"
           >
             <SquareDashed className="w-3.5 h-3.5" />
@@ -1525,9 +1541,9 @@ export function BoardCanvas({
           <button
             type="button"
             className={`lab-chrome-seg-btn flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
-              connectorsVisible ? 'is-active' : 'opacity-70'
+              connectorsVisible ? 'is-active !text-white' : 'opacity-70'
             }`}
-            style={{ color: 'var(--chrome-text)' }}
+            style={connectorsVisible ? undefined : { color: 'var(--chrome-text)' }}
             title={connectorsVisible ? 'Hide flow arrows' : 'Show flow arrows'}
             aria-pressed={connectorsVisible}
             onClick={toggleConnectorsVisible}

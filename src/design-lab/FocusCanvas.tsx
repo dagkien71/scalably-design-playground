@@ -240,19 +240,36 @@ export default function FocusCanvas({
     onZoomChange(bestZoom)
   }, [artboardWidth, artboardMinHeight, onZoomChange])
 
-  // Center on mount only if there was no saved pan
+  // Product demo / external callers: force center+fit the current artboard
   useEffect(() => {
-    if (initialPanState.hasSaved) return
-    const container = containerRef.current
-    if (!container) return
-    const rect = container.getBoundingClientRect()
-    const scaledW = (artboardWidth * zoom) / 100
-    const centeredX = Math.round((rect.width - scaledW) / 2)
-    const nextPan = { x: centeredX, y: panRef.current.y }
-    setPan((prev) => ({ ...prev, x: centeredX }))
-    panRef.current = nextPan
-    saveFocusPan(nextPan)
-  }, [artboardWidth])
+    const onFit = () => {
+      // Wait a frame so width/content height from preset change have applied
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => fitToScreen())
+      })
+    }
+    window.addEventListener('scalably-lab-focus-fit', onFit)
+    return () => window.removeEventListener('scalably-lab-focus-fit', onFit)
+  }, [fitToScreen])
+
+  // Enter Focus / đổi frame / đổi Size → luôn Fit (căn giữa + scale vừa viewport)
+  useEffect(() => {
+    let cancelled = false
+    const run = () => {
+      if (cancelled) return
+      fitToScreen()
+    }
+    // Content height often settles after first paint — Fit twice
+    const t0 = window.setTimeout(run, 40)
+    const t1 = window.setTimeout(run, 220)
+    const t2 = window.setTimeout(run, 480)
+    return () => {
+      cancelled = true
+      window.clearTimeout(t0)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+    }
+  }, [frame.id, artboardWidth, fitToScreen])
 
   // Persist focus pan on unload / unmount
   useEffect(() => {
@@ -493,6 +510,7 @@ export default function FocusCanvas({
         <div className="flex items-center p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl">
           <button
             type="button"
+            data-demo="tool-inspect"
             onClick={() => {
               setInteractMode(false)
               setPanToolActive(false)
@@ -505,6 +523,7 @@ export default function FocusCanvas({
           </button>
           <button
             type="button"
+            data-demo="tool-interact"
             onClick={() => {
               setInteractMode(true)
               setPanToolActive(false)
@@ -571,6 +590,7 @@ export default function FocusCanvas({
           {/* Fit to Screen Button */}
           <button
             type="button"
+            data-demo="focus-fit"
             onClick={fitToScreen}
             className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white text-xs font-medium transition-colors"
             title="Fit to Screen (Shift + 1)"

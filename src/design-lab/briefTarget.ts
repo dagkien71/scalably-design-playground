@@ -26,13 +26,16 @@ export function detectBriefTarget(
   // NEVER treat as an in-place redesign that replaces the base screen in-place.
   const activeSlot = getActiveTargetSlot() || brief.targetSlot
   if (activeSlot) {
+    const screenTitles =
+      brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0 ? [...brief.screens!] : []
+    const titles = screenTitles.length ? screenTitles : [activeSlot.title || 'Slot Design']
     return {
       isExistingRedesign: false,
       targetFrameId: undefined,
       targetFrameIds: undefined,
-      titles: [activeSlot.title || 'Slot Design'],
-      group: 'slots',
-      isNewGroup: false
+      titles,
+      group: titles.length > 1 ? 'gen:slot-flow' : 'slots',
+      isNewGroup: titles.length > 1
     }
   }
 

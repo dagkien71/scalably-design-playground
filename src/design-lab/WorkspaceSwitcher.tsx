@@ -1,0 +1,131 @@
+/**
+ * Workspace switcher — multi-project isolation on the Lab board.
+ */
+
+import React, { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Folder } from 'lucide-react'
+import {
+  LAB_WORKSPACE_CHANGED,
+  LAB_WORKSPACES,
+  getWorkspace,
+  loadActiveWorkspaceId,
+  setActiveWorkspaceId,
+  type LabWorkspace,
+  type WorkspaceId
+} from './workspaces'
+
+interface Props {
+  onChange?: (id: WorkspaceId) => void
+}
+
+export function WorkspaceSwitcher({ onChange }: Props) {
+  const [open, setOpen] = useState(false)
+  const [activeId, setActiveId] = useState<WorkspaceId>(() => loadActiveWorkspaceId())
+  const rootRef = useRef<HTMLDivElement>(null)
+  const active = getWorkspace(activeId)
+
+  useEffect(() => {
+    const sync = () => setActiveId(loadActiveWorkspaceId())
+    window.addEventListener(LAB_WORKSPACE_CHANGED, sync)
+    return () => window.removeEventListener(LAB_WORKSPACE_CHANGED, sync)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const select = (ws: LabWorkspace) => {
+    setActiveWorkspaceId(ws.id)
+    setActiveId(ws.id)
+    setOpen(false)
+    onChange?.(ws.id)
+  }
+
+  return (
+    <div ref={rootRef} className="relative shrink-0" data-demo="workspace-switcher">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`h-8 pl-1.5 pr-2 rounded-md border box-border flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer max-w-[200px] ${
+          open
+            ? 'border-[#36499B] bg-[#36499B]/10 text-[#36499B]'
+            : 'border-[var(--chrome-border)] text-[#232323] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+        }`}
+        title={`${active.name} — ${active.blurb}`}
+      >
+        <span
+          className="w-4 h-4 rounded flex items-center justify-center shrink-0"
+          style={{ background: `${active.accent}18`, color: active.accent }}
+        >
+          <Folder className="w-2.5 h-2.5" />
+        </span>
+        <span className="truncate">{active.name}</span>
+        <ChevronDown className={`w-3 h-3 shrink-0 text-[#777E90] transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open ? (
+        <div
+          className="absolute left-0 top-[calc(100%+6px)] z-[80] w-[280px] rounded-lg border border-[#E6E8EC] bg-white shadow-[0_12px_40px_rgba(3,7,18,0.12)] overflow-hidden dark:bg-[#1E2330] dark:border-slate-700"
+          role="listbox"
+          aria-label="Workspace"
+        >
+          <div className="px-3 py-2 border-b border-[#E6E8EC] dark:border-slate-700">
+            <p className="m-0 text-[10px] font-medium uppercase tracking-wider text-[#777E90]">
+              Workspace
+            </p>
+            <p className="m-0 mt-0.5 text-[11px] text-[#777E90] leading-snug">
+              Scalably = Lab sản phẩm · Demo = pack tour pitch.
+            </p>
+          </div>
+          <ul className="m-0 p-1.5 list-none max-h-[280px] overflow-y-auto">
+            {LAB_WORKSPACES.map((ws) => {
+              const on = ws.id === activeId
+              return (
+                <li key={ws.id}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    data-demo={`workspace-${ws.id}`}
+                    onClick={() => select(ws)}
+                    className={`w-full flex items-start gap-2.5 px-2 py-2 rounded-md text-left transition cursor-pointer ${
+                      on
+                        ? 'bg-[#36499B]/10'
+                        : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-800/80'
+                    }`}
+                  >
+                    <span
+                      className="mt-0.5 w-2 h-2 rounded-full shrink-0"
+                      style={{ background: ws.accent }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12px] font-medium text-[#232323] dark:text-white truncate">
+                        {ws.name}
+                      </span>
+                      <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
+                        {ws.blurb}
+                      </span>
+                    </span>
+                    {on ? <Check className="w-3.5 h-3.5 text-[#36499B] shrink-0 mt-0.5" /> : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}

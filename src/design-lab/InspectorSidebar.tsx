@@ -40,13 +40,17 @@ import {
   removeElementOverride,
   getScreenOverridesCount,
   clearScreenOverrides,
-  commitScreenOverridesToSource
+  commitScreenOverridesToSource,
+  captureOverrideBase,
+  detectViewportFromRoot
 } from './elementOverrides'
 import {
   getFrameDimensions,
   setFrameDimensions,
   resetFrameDimensions,
-  renameLabFrame
+  renameLabFrame,
+  resolveViewportFromWidth,
+  type FrameViewport
 } from './frameMeta'
 import { computeElementSpecs, type ElementComputedSpecs, type ElementBoxModel } from './elementSpecs'
 import { showPlaygroundToast } from '../utils/toast'
@@ -61,6 +65,8 @@ interface Props {
   onClose: () => void
   onDuplicate?: (id: string) => void
   onFocusMode?: () => void
+  /** Active Lab viewport — size edits only touch this bucket. */
+  viewport?: FrameViewport
 }
 
 const PRESET_HEIGHTS = [
@@ -866,8 +872,9 @@ function AiPromptSection({
       )}
 
       {/* Textarea */}
-      <div className="relative">
+      <div className="relative" data-demo="inspector-ai-box">
         <textarea
+          data-demo="inspector-ai-prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onPaste={handlePaste}
@@ -909,6 +916,7 @@ function AiPromptSection({
 
           <button
             type="button"
+            data-demo="inspector-run-ai"
             disabled={(!prompt.trim() && images.length === 0) || isSending}
             onClick={() => void handleSend()}
             className={`h-7 px-3 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
@@ -986,7 +994,10 @@ function SlimUnsavedBar({ frame }: { frame: LabFrame }) {
       }
       setCount(0)
       setSavedSuccess(true)
-      showPlaygroundToast(`Saved ${result.count} edit(s) to source`, 'success')
+      showPlaygroundToast(
+        `Saved ${result.count} edit(s) · ${result.viewport || 'viewport'}`,
+        'success'
+      )
       setTimeout(() => setSavedSuccess(false), 2000)
     } catch {
       setIsSaving(false)
@@ -1011,6 +1022,7 @@ function SlimUnsavedBar({ frame }: { frame: LabFrame }) {
         </button>
         <button
           type="button"
+          data-demo="save-to-source"
           onClick={handleSaveToSource}
           disabled={isSaving}
           className={`h-5.5 px-2 rounded-md text-[10px] font-semibold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer ${
@@ -1085,14 +1097,20 @@ function ElementInspectView({
   const applyAndRecompute = (updater: (node: HTMLElement) => void) => {
     const node = getTargetNode()
     if (!node) return
+    captureOverrideBase(node)
     const prevCss = node.style.cssText
     updater(node)
     if (node.style.cssText !== prevCss) {
       designHistory.record(node, prevCss, node.style.cssText, 'Style change')
       if (frame.id) {
-        const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
+        const root =
+          (node.closest('.design-lab-root') as HTMLElement) ||
+          element.rootNode ||
+          (node.closest('.inspect-root') as HTMLElement) ||
+          document.body
         const key = getDeterministicDomPath(node, root)
-        saveElementOverride(frame.id, key, node.style.cssText)
+        const vp = detectViewportFromRoot(root)
+        saveElementOverride(frame.id, key, node.style.cssText, vp, node)
       }
     }
     setHasCustomOverrides(true)
@@ -1304,13 +1322,19 @@ function ElementInspectView({
   const handleDeleteElement = () => {
     const node = getTargetNode()
     if (!node) return
+    captureOverrideBase(node)
     const prevCss = node.style.cssText
     node.style.setProperty('display', 'none', 'important')
     designHistory.record(node, prevCss, node.style.cssText, `Delete <${element.tag}>`)
     if (frame.id) {
-      const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
+      const root =
+        (node.closest('.design-lab-root') as HTMLElement) ||
+        element.rootNode ||
+        (node.closest('.inspect-root') as HTMLElement) ||
+        document.body
       const key = getDeterministicDomPath(node, root)
-      saveElementOverride(frame.id, key, node.style.cssText)
+      const vp = detectViewportFromRoot(root)
+      saveElementOverride(frame.id, key, node.style.cssText, vp, node)
     }
     onClear()
   }
@@ -1330,9 +1354,14 @@ function ElementInspectView({
     const handleSync = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (frame.id && detail?.node) {
-        const root = element.rootNode || (detail.node.closest('.inspect-root') as HTMLElement) || document.body
+        const root =
+          (detail.node.closest('.design-lab-root') as HTMLElement) ||
+          element.rootNode ||
+          (detail.node.closest('.inspect-root') as HTMLElement) ||
+          document.body
         const key = getDeterministicDomPath(detail.node, root)
-        saveElementOverride(frame.id, key, detail.node.style.cssText)
+        const vp = detectViewportFromRoot(root)
+        saveElementOverride(frame.id, key, detail.node.style.cssText, vp, detail.node)
       }
       const node = getTargetNode()
       if (!node) return
@@ -1892,17 +1921,21 @@ function ElementInspectView({
 function FrameInspectView({
   frame,
   layout,
-  connectors = []
+  connectors = [],
+  viewport = 'desktop'
 }: {
   frame: LabFrame
   layout?: BoardArtboardLayout
   connectors: FlowConnector[]
+  viewport?: FrameViewport
 }) {
-  const currentDims = getFrameDimensions(frame.id)
-  const isMobile = frame.group === 'flow:register'
+  const currentDims = getFrameDimensions(frame.id, viewport)
+  const isMobile = viewport === 'mobile' || frame.group === 'flow:register'
   const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
-  const defaultFallbackW = isMobile ? 390 : isComponent ? 520 : 1280
-  const defaultFallbackH = isMobile ? 844 : 820
+  const defaultFallbackW =
+    viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : isComponent ? 520 : 1280
+  const defaultFallbackH =
+    viewport === 'mobile' ? 844 : viewport === 'tablet' ? 1024 : 820
 
   const currentW = currentDims?.width ?? layout?.width ?? defaultFallbackW
   const currentH = currentDims?.height ?? layout?.height ?? defaultFallbackH
@@ -1923,7 +1956,7 @@ function FrameInspectView({
   const commitWidth = (val: string) => {
     const num = parseInt(val, 10)
     if (!isNaN(num) && num >= 280 && num <= 2560) {
-      setFrameDimensions(frame.id, { width: num })
+      setFrameDimensions(frame.id, { width: num }, viewport)
       setWidthInput(String(num))
     } else {
       setWidthInput(String(currentW))
@@ -1933,7 +1966,7 @@ function FrameInspectView({
   const commitHeight = (val: string) => {
     const num = parseInt(val, 10)
     if (!isNaN(num) && num >= 320 && num <= 3600) {
-      setFrameDimensions(frame.id, { height: num })
+      setFrameDimensions(frame.id, { height: num }, viewport)
       setHeightInput(String(num))
     } else {
       setHeightInput(String(currentH))
@@ -1943,7 +1976,7 @@ function FrameInspectView({
   const commitRadius = (val: string) => {
     const num = parseInt(val, 10)
     if (!isNaN(num) && num >= 0 && num <= 64) {
-      setFrameDimensions(frame.id, { radius: num })
+      setFrameDimensions(frame.id, { radius: num }, viewport)
       setRadiusInput(String(num))
     } else {
       setRadiusInput(String(currentR))
@@ -2022,13 +2055,16 @@ function FrameInspectView({
             style={{ color: 'var(--chrome-text-3)' }}
           >
             Dimensions
+            <span className="ml-1.5 normal-case tracking-normal font-medium text-[#36499B]">
+              · {viewport}
+            </span>
           </span>
           {currentDims && (
             <button
               type="button"
-              onClick={() => resetFrameDimensions(frame.id)}
+              onClick={() => resetFrameDimensions(frame.id, viewport)}
               className="text-[10px] text-[#8B5CF6] hover:underline flex items-center gap-1 cursor-pointer"
-              title="Reset to default dimensions"
+              title={`Reset ${viewport} size only (other viewports stay)`}
             >
               <RotateCcw className="w-2.5 h-2.5" />
               <span>Reset</span>
@@ -2105,7 +2141,7 @@ function FrameInspectView({
                   key={p.h}
                   type="button"
                   onClick={() => {
-                    setFrameDimensions(frame.id, { height: p.h })
+                    setFrameDimensions(frame.id, { height: p.h }, viewport)
                     setHeightInput(String(p.h))
                   }}
                   className={`h-7 px-2 rounded-md text-[11px] font-medium border flex items-center justify-between transition-colors cursor-pointer ${isActive
@@ -2143,8 +2179,10 @@ function FrameInspectView({
                   key={v.w}
                   type="button"
                   onClick={() => {
-                    setFrameDimensions(frame.id, { width: v.w })
-                    setWidthInput(String(v.w))
+                    // Width preset targets its own viewport bucket (Mobile→mobile, …)
+                    const targetVp = resolveViewportFromWidth(v.w)
+                    setFrameDimensions(frame.id, { width: v.w }, targetVp)
+                    if (targetVp === viewport) setWidthInput(String(v.w))
                   }}
                   className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${isActive
                     ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
@@ -2293,7 +2331,8 @@ export const InspectorSidebar = React.memo(
     onClearSelectedElement,
     onClose,
     onDuplicate,
-    onFocusMode
+    onFocusMode,
+    viewport = 'desktop'
   }: Props) {
     const [canUndo, setCanUndo] = useState(() => designHistory.canUndo())
     const [canRedo, setCanRedo] = useState(() => designHistory.canRedo())
@@ -2391,6 +2430,7 @@ export const InspectorSidebar = React.memo(
               frame={frame}
               layout={layout}
               connectors={connectors}
+              viewport={viewport}
             />
           )}
         </div>
@@ -2402,6 +2442,7 @@ export const InspectorSidebar = React.memo(
     if (prev.layout !== next.layout) return false
     if (prev.connectors !== next.connectors) return false
     if (prev.selectedElement !== next.selectedElement) return false
+    if (prev.viewport !== next.viewport) return false
     return true
   }
 )

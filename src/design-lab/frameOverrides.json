@@ -26,13 +26,33 @@
     }
   },
   "community-crowdfunding-v2": {
-    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > p:nth-child(4)": {
-      "cssText": "font-size: 12px !important;",
-      "updatedAt": 1795426939129
+    "mobile": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > p:nth-child(4)": {
+        "cssText": "font-size: 12px !important;",
+        "updatedAt": 1795428219850
+      },
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > span:nth-child(2)": {
+        "cssText": "font-size: 14px !important; width: 341px !important;",
+        "updatedAt": 1795429597649
+      },
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > h1:nth-child(3)": {
+        "cssText": "font-size: 22px !important;",
+        "updatedAt": 1795429604185
+      }
     },
-    "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > span:nth-child(2)": {
-      "cssText": "font-size: 32px !important;",
-      "updatedAt": 1795426990295
+    "_legacy": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > p:nth-child(4)": {
+        "cssText": "font-size: 12px !important;",
+        "updatedAt": 1795427105731
+      },
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > span:nth-child(2)": {
+        "cssText": "font-size: 26px !important;",
+        "updatedAt": 1795427300939
+      },
+      "div:nth-child(1) > div:nth-child(30) > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1)": {
+        "cssText": "width: 350px !important; background-color: rgb(242, 237, 242) !important;",
+        "updatedAt": 1795427104879
+      }
     }
   }
 }

@@ -90,8 +90,8 @@ export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' 
 
   const triggerClass =
     variant === 'dark-nav'
-      ? 'flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-[#36499B] hover:bg-[#2E3E84] text-white border border-white/15 transition cursor-pointer shrink-0 select-none'
-      : 'flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border border-[#36499B]/35 bg-[#36499B]/10 hover:bg-[#36499B]/15 text-[#36499B] dark:bg-[#36499B]/30 dark:border-[#60A5FA]/35 dark:text-blue-200 dark:hover:bg-[#36499B]/45'
+      ? 'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium bg-[#36499B] hover:bg-[#2E3E84] text-white border border-white/15 transition cursor-pointer shrink-0 select-none box-border'
+      : 'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border border-[#36499B]/35 bg-[#36499B]/10 hover:bg-[#36499B]/15 text-[#36499B] dark:bg-[#36499B]/30 dark:border-[#60A5FA]/35 dark:text-blue-200 dark:hover:bg-[#36499B]/45 box-border'
 
   return (
     <div ref={wrapRef} className="relative shrink-0" data-export-ignore="1">
