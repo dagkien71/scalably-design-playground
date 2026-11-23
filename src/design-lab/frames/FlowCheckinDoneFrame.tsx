@@ -71,7 +71,7 @@ export default function FlowCheckinDoneFrame() {
         <header className="w-full max-w-xl mx-auto flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Logo variant="dark" />
+              <Logo variant="app" className="h-6" />
               <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/20">
                 Gate 02 Desk
               </span>

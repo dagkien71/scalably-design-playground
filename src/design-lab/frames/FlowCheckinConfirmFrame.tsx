@@ -79,7 +79,7 @@ export default function FlowCheckinConfirmFrame() {
         <header className="w-full max-w-xl mx-auto flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Logo variant="dark" />
+              <Logo variant="app" className="h-6" />
               <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/20">
                 Verification Desk
               </span>
@@ -191,25 +191,17 @@ export default function FlowCheckinConfirmFrame() {
 
             {/* Section 4: Check-in Desk Checklist Toggles */}
             <div className="p-4 space-y-2.5 bg-[#F8FAFF]/40 text-xs">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={swagGiven}
-                  onChange={(e) => setSwagGiven(e.target.checked)}
-                  className="rounded text-[#36499B] focus:ring-[#36499B] w-4 h-4 cursor-pointer"
-                />
-                <span className="text-[#232323]">{t.optSwagLabel}</span>
-              </label>
+              <CheckBox
+                checked={swagGiven}
+                onChange={(checked) => setSwagGiven(!!checked)}
+                label={t.optSwagLabel}
+              />
 
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={notifyGuest}
-                  onChange={(e) => setNotifyGuest(e.target.checked)}
-                  className="rounded text-[#36499B] focus:ring-[#36499B] w-4 h-4 cursor-pointer"
-                />
-                <span className="text-[#232323]">{t.optNotifyLabel}</span>
-              </label>
+              <CheckBox
+                checked={notifyGuest}
+                onChange={(checked) => setNotifyGuest(!!checked)}
+                label={t.optNotifyLabel}
+              />
             </div>
 
             {/* Section 5: Action Buttons */}

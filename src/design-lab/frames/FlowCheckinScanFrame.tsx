@@ -73,7 +73,7 @@ export default function FlowCheckinScanFrame() {
         <header className="w-full max-w-xl mx-auto flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Logo variant="dark" />
+              <Logo variant="app" className="h-6" />
               <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/20">
                 Check-in Desk
               </span>
@@ -110,10 +110,12 @@ export default function FlowCheckinScanFrame() {
           <div className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs overflow-hidden flex flex-col">
             {/* Mode Switch Tabs */}
             <div className="flex border-b border-[#E6E8EC] bg-[#F8FAFF]/60 text-xs font-medium">
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setActiveTab('qr')}
-                className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 ${
+                onKeyDown={(e) => e.key === 'Enter' && setActiveTab('qr')}
+                className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 select-none ${
                   activeTab === 'qr'
                     ? 'border-[#36499B] text-[#36499B] bg-white font-semibold'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
@@ -121,11 +123,13 @@ export default function FlowCheckinScanFrame() {
               >
                 <CameraIcon className="w-3.5 h-3.5" />
                 <span>{t.tabQr}</span>
-              </button>
-              <button
-                type="button"
+              </div>
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setActiveTab('code')}
-                className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 ${
+                onKeyDown={(e) => e.key === 'Enter' && setActiveTab('code')}
+                className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 select-none ${
                   activeTab === 'code'
                     ? 'border-[#36499B] text-[#36499B] bg-white font-semibold'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
@@ -133,7 +137,7 @@ export default function FlowCheckinScanFrame() {
               >
                 <SearchIcon className="w-3.5 h-3.5" />
                 <span>{t.tabManual}</span>
-              </button>
+              </div>
             </div>
 
             {/* Tab 1: QR Scanner Simulation */}
