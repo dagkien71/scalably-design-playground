@@ -293,6 +293,17 @@ function BoxModelCell({
 }
 
 /**
+ * Broadcast box model hover state to canvas overlay
+ */
+function triggerBoxModelHover(layer: 'margin' | 'border' | 'padding' | 'content' | 'all' | null) {
+  window.dispatchEvent(
+    new CustomEvent('scalably-box-model-hover', {
+      detail: { layer }
+    })
+  )
+}
+
+/**
  * Visual Box Model Diagram (Figma Dev Mode style with Interactive Cells)
  */
 function BoxModelDiagram({
@@ -315,14 +326,25 @@ function BoxModelDiagram({
   onChangePadding?: (side: keyof ElementBoxModel, val: number) => void
 }) {
   return (
-    <div className="space-y-1.5 select-none">
+    <div
+      className="space-y-1.5 select-none"
+      onMouseEnter={() => triggerBoxModelHover('all')}
+      onMouseLeave={() => triggerBoxModelHover(null)}
+    >
       <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
         <span>BOX MODEL</span>
         <span>px</span>
       </div>
 
       {/* MARGIN LAYER (Outer - Amber) */}
-      <div className="relative p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 font-mono text-[10px]">
+      <div
+        onMouseEnter={(e) => {
+          e.stopPropagation()
+          triggerBoxModelHover('margin')
+        }}
+        onMouseLeave={() => triggerBoxModelHover('all')}
+        className="relative p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 font-mono text-[10px] transition-colors hover:border-amber-500/80 hover:bg-amber-500/15"
+      >
         <span className="absolute top-1 left-2 text-[8px] font-sans font-bold tracking-wider opacity-60 text-amber-900 dark:text-amber-200 pointer-events-none">
           MARGIN
         </span>
@@ -346,7 +368,14 @@ function BoxModelDiagram({
           </div>
 
           {/* BORDER LAYER (Middle - Slate) */}
-          <div className="flex-1 relative p-2 rounded-md border border-slate-400/40 bg-slate-200/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
+          <div
+            onMouseEnter={(e) => {
+              e.stopPropagation()
+              triggerBoxModelHover('border')
+            }}
+            onMouseLeave={() => triggerBoxModelHover('margin')}
+            className="flex-1 relative p-2 rounded-md border border-slate-400/40 bg-slate-200/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 transition-colors hover:border-slate-500 hover:bg-slate-300/60"
+          >
             <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-50 pointer-events-none">
               BORDER
             </span>
@@ -368,7 +397,14 @@ function BoxModelDiagram({
               </div>
 
               {/* PADDING LAYER (Inner - Emerald) */}
-              <div className="flex-1 relative p-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+              <div
+                onMouseEnter={(e) => {
+                  e.stopPropagation()
+                  triggerBoxModelHover('padding')
+                }}
+                onMouseLeave={() => triggerBoxModelHover('border')}
+                className="flex-1 relative p-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 transition-colors hover:border-emerald-500/80 hover:bg-emerald-500/20"
+              >
                 <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-60 text-emerald-900 dark:text-emerald-200 pointer-events-none">
                   PADDING
                 </span>
@@ -390,7 +426,14 @@ function BoxModelDiagram({
                   </div>
 
                   {/* CONTENT LAYER (Core - Blue) */}
-                  <div className="flex-1 py-1.5 px-2 rounded border border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold text-[10px] text-center shadow-2xs whitespace-nowrap">
+                  <div
+                    onMouseEnter={(e) => {
+                      e.stopPropagation()
+                      triggerBoxModelHover('content')
+                    }}
+                    onMouseLeave={() => triggerBoxModelHover('padding')}
+                    className="flex-1 py-1.5 px-2 rounded border border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold text-[10px] text-center shadow-2xs whitespace-nowrap transition-colors hover:border-blue-500 hover:bg-blue-500/30"
+                  >
                     {contentW} × {contentH}
                   </div>
 

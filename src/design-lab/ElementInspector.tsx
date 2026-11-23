@@ -142,6 +142,16 @@ export function InspectOverlay({
   const [flash, setFlash] = useState<InspectedElement | null>(null)
   const [activeElement, setActiveElement] = useState<InspectedElement | null>(null)
   const [loadingTarget, setLoadingTarget] = useState<LoadingElement | null>(null)
+  const [boxModelHover, setBoxModelHover] = useState<'margin' | 'border' | 'padding' | 'content' | 'all' | null>(null)
+
+  useEffect(() => {
+    const handleBoxModelHover = (e: Event) => {
+      const custom = e as CustomEvent<{ layer?: 'margin' | 'border' | 'padding' | 'content' | 'all' | null }>
+      setBoxModelHover(custom.detail?.layer ?? null)
+    }
+    window.addEventListener('scalably-box-model-hover', handleBoxModelHover)
+    return () => window.removeEventListener('scalably-box-model-hover', handleBoxModelHover)
+  }, [])
 
   useEffect(() => {
     if (!enabled) {
@@ -322,7 +332,9 @@ export function InspectOverlay({
       {enabled && activeElement && (
         <div
           data-inspect-ui="1"
-          className="pointer-events-none absolute z-[45] border-2 border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15 shadow-[0_0_0_1px_rgba(255,255,255,0.8),0_0_14px_rgba(34,188,77,0.35)] transition-all duration-75"
+          className={`pointer-events-none absolute z-[45] border-2 border-emerald-500 shadow-[0_0_0_1px_rgba(255,255,255,0.8),0_0_14px_rgba(34,188,77,0.35)] transition-all duration-75 ${
+            boxModelHover ? 'bg-transparent' : 'bg-emerald-500/10 dark:bg-emerald-500/15'
+          }`}
           style={{
             top: activeElement.rect.top,
             left: activeElement.rect.left,
@@ -330,6 +342,186 @@ export function InspectOverlay({
             height: Math.max(activeElement.rect.height, 2)
           }}
         >
+          {/* Figma Dev Mode / Chrome DevTools Box Model Colored Overlays */}
+          {boxModelHover && selectedElement && (
+            <>
+              {/* MARGIN LAYER OVERLAY (Orange / Amber) */}
+              {(boxModelHover === 'margin' || boxModelHover === 'all') && (
+                <div
+                  className="pointer-events-none absolute"
+                  style={{
+                    top: -selectedElement.margin.top,
+                    left: -selectedElement.margin.left,
+                    width: activeElement.rect.width + selectedElement.margin.left + selectedElement.margin.right,
+                    height: activeElement.rect.height + selectedElement.margin.top + selectedElement.margin.bottom
+                  }}
+                >
+                  {/* Top Margin Strip */}
+                  {selectedElement.margin.top > 0 && (
+                    <div
+                      className="absolute top-0 left-0 right-0 bg-amber-500/35 border-b border-dashed border-amber-600/70"
+                      style={{ height: selectedElement.margin.top }}
+                    />
+                  )}
+                  {/* Bottom Margin Strip */}
+                  {selectedElement.margin.bottom > 0 && (
+                    <div
+                      className="absolute bottom-0 left-0 right-0 bg-amber-500/35 border-t border-dashed border-amber-600/70"
+                      style={{ height: selectedElement.margin.bottom }}
+                    />
+                  )}
+                  {/* Left Margin Strip */}
+                  {selectedElement.margin.left > 0 && (
+                    <div
+                      className="absolute left-0 bg-amber-500/35 border-r border-dashed border-amber-600/70"
+                      style={{
+                        top: selectedElement.margin.top,
+                        bottom: selectedElement.margin.bottom,
+                        width: selectedElement.margin.left
+                      }}
+                    />
+                  )}
+                  {/* Right Margin Strip */}
+                  {selectedElement.margin.right > 0 && (
+                    <div
+                      className="absolute right-0 bg-amber-500/35 border-l border-dashed border-amber-600/70"
+                      style={{
+                        top: selectedElement.margin.top,
+                        bottom: selectedElement.margin.bottom,
+                        width: selectedElement.margin.right
+                      }}
+                    />
+                  )}
+                  {boxModelHover === 'margin' && (
+                    <span className="absolute -top-4.5 left-0 text-[8px] font-mono font-semibold px-1 py-0.2 rounded bg-amber-600 text-white shadow-xs">
+                      margin: {selectedElement.margin.top}px {selectedElement.margin.right}px {selectedElement.margin.bottom}px {selectedElement.margin.left}px
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* BORDER LAYER OVERLAY (Yellow / Golden) */}
+              {(boxModelHover === 'border' || boxModelHover === 'all') && (
+                <div className="pointer-events-none absolute inset-0">
+                  {selectedElement.borderWidth.top > 0 && (
+                    <div className="absolute top-0 left-0 right-0 bg-yellow-400/40" style={{ height: selectedElement.borderWidth.top }} />
+                  )}
+                  {selectedElement.borderWidth.bottom > 0 && (
+                    <div className="absolute bottom-0 left-0 right-0 bg-yellow-400/40" style={{ height: selectedElement.borderWidth.bottom }} />
+                  )}
+                  {selectedElement.borderWidth.left > 0 && (
+                    <div
+                      className="absolute left-0 bg-yellow-400/40"
+                      style={{
+                        top: selectedElement.borderWidth.top,
+                        bottom: selectedElement.borderWidth.bottom,
+                        width: selectedElement.borderWidth.left
+                      }}
+                    />
+                  )}
+                  {selectedElement.borderWidth.right > 0 && (
+                    <div
+                      className="absolute right-0 bg-yellow-400/40"
+                      style={{
+                        top: selectedElement.borderWidth.top,
+                        bottom: selectedElement.borderWidth.bottom,
+                        width: selectedElement.borderWidth.right
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* PADDING LAYER OVERLAY (Emerald Green) */}
+              {(boxModelHover === 'padding' || boxModelHover === 'all') && (
+                <div
+                  className="pointer-events-none absolute"
+                  style={{
+                    top: selectedElement.borderWidth.top,
+                    left: selectedElement.borderWidth.left,
+                    right: selectedElement.borderWidth.right,
+                    bottom: selectedElement.borderWidth.bottom
+                  }}
+                >
+                  {/* Top Padding Strip */}
+                  {selectedElement.padding.top > 0 && (
+                    <div
+                      className="absolute top-0 left-0 right-0 bg-emerald-500/35 border-b border-emerald-600/50"
+                      style={{ height: selectedElement.padding.top }}
+                    />
+                  )}
+                  {/* Bottom Padding Strip */}
+                  {selectedElement.padding.bottom > 0 && (
+                    <div
+                      className="absolute bottom-0 left-0 right-0 bg-emerald-500/35 border-t border-emerald-600/50"
+                      style={{ height: selectedElement.padding.bottom }}
+                    />
+                  )}
+                  {/* Left Padding Strip */}
+                  {selectedElement.padding.left > 0 && (
+                    <div
+                      className="absolute left-0 bg-emerald-500/35 border-r border-emerald-600/50"
+                      style={{
+                        top: selectedElement.padding.top,
+                        bottom: selectedElement.padding.bottom,
+                        width: selectedElement.padding.left
+                      }}
+                    />
+                  )}
+                  {/* Right Padding Strip */}
+                  {selectedElement.padding.right > 0 && (
+                    <div
+                      className="absolute right-0 bg-emerald-500/35 border-l border-emerald-600/50"
+                      style={{
+                        top: selectedElement.padding.top,
+                        bottom: selectedElement.padding.bottom,
+                        width: selectedElement.padding.right
+                      }}
+                    />
+                  )}
+                  {boxModelHover === 'padding' && (
+                    <span className="absolute top-1 left-1 text-[8px] font-mono font-semibold px-1 py-0.2 rounded bg-emerald-600 text-white shadow-xs">
+                      padding: {selectedElement.padding.top}px {selectedElement.padding.right}px {selectedElement.padding.bottom}px {selectedElement.padding.left}px
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* CONTENT LAYER OVERLAY (Sky Blue) */}
+              {(boxModelHover === 'content' || boxModelHover === 'all') && (
+                <div
+                  className="pointer-events-none absolute bg-blue-500/30 border border-blue-500/60"
+                  style={{
+                    top: selectedElement.borderWidth.top + selectedElement.padding.top,
+                    left: selectedElement.borderWidth.left + selectedElement.padding.left,
+                    width: Math.max(
+                      0,
+                      activeElement.rect.width -
+                        selectedElement.borderWidth.left -
+                        selectedElement.borderWidth.right -
+                        selectedElement.padding.left -
+                        selectedElement.padding.right
+                    ),
+                    height: Math.max(
+                      0,
+                      activeElement.rect.height -
+                        selectedElement.borderWidth.top -
+                        selectedElement.borderWidth.bottom -
+                        selectedElement.padding.top -
+                        selectedElement.padding.bottom
+                    )
+                  }}
+                >
+                  {boxModelHover === 'content' && (
+                    <span className="absolute top-1 left-1 text-[8px] font-mono font-semibold px-1 py-0.2 rounded bg-blue-600 text-white shadow-xs">
+                      content: {Math.round(selectedElement.contentWidth)}×{Math.round(selectedElement.contentHeight)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
           {/* Corner anchor handles (Figma Dev Mode style) */}
           <span className="absolute -top-1 -left-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
           <span className="absolute -top-1 -right-1 w-2 h-2 rounded-xs bg-white border border-emerald-500" />
