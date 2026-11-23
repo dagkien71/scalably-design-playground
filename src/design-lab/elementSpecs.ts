@@ -10,6 +10,8 @@ export interface ElementBoxModel {
 }
 
 export interface ElementComputedSpecs {
+  domNode?: HTMLElement
+  rootNode?: HTMLElement
   tag: string
   id: string
   className: string
@@ -328,6 +330,8 @@ export function computeElementSpecs(
   const cssSnippet = generateCssSnippet(partialSpecs)
 
   return {
+    domNode: el,
+    rootNode: root,
     tag: el.tagName.toLowerCase(),
     id: el.id || '',
     className,

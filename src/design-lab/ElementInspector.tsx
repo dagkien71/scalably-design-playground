@@ -154,6 +154,19 @@ export function InspectOverlay({
   useEffect(() => {
     if (selectedElement === null) {
       setActiveElement(null)
+    } else if (selectedElement && activeElement) {
+      setActiveElement((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          rect: {
+            top: selectedElement.rect.top,
+            left: selectedElement.rect.left,
+            width: selectedElement.rect.width,
+            height: selectedElement.rect.height
+          }
+        }
+      })
     }
   }, [selectedElement])
 

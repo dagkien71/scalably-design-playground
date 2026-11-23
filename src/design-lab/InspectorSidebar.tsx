@@ -31,13 +31,14 @@ import {
   resetFrameDimensions,
   renameLabFrame
 } from './frameMeta'
-import type { ElementComputedSpecs, ElementBoxModel } from './elementSpecs'
+import { computeElementSpecs, type ElementComputedSpecs, type ElementBoxModel } from './elementSpecs'
 
 interface Props {
   frame: LabFrame
   layout?: BoardArtboardLayout
   connectors?: FlowConnector[]
   selectedElement?: ElementComputedSpecs | null
+  onUpdateSelectedElement?: (specs: ElementComputedSpecs | null) => void
   onClearSelectedElement?: () => void
   onClose: () => void
   onDuplicate?: (id: string) => void
@@ -58,89 +59,305 @@ const PRESET_VIEWPORTS = [
 ]
 
 /**
- * Visual Box Model Diagram (Figma Dev Mode style)
+ * Interactive Number Input & Scrubber (Figma Dev Mode style)
+ * Click to type · Drag left/right to scrub · Up/Down arrows (Shift for 10x)
+ */
+function ScrubValue({
+  value,
+  onChange,
+  min = 0,
+  max = 9999,
+  step = 1,
+  placeholder = '-',
+  className = '',
+  inputClassName = '',
+  title = '',
+  allowNegative = false,
+  format
+}: {
+  value: number
+  onChange: (val: number) => void
+  min?: number
+  max?: number
+  step?: number
+  placeholder?: string
+  className?: string
+  inputClassName?: string
+  title?: string
+  allowNegative?: boolean
+  format?: (v: number) => string
+}) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [text, setText] = useState(`${value}`)
+  const isDraggingRef = useRef(false)
+  const startXRef = useRef(0)
+  const startValRef = useRef(0)
+
+  useEffect(() => {
+    if (!isEditing) {
+      setText(value === 0 && placeholder === '-' ? '' : `${value}`)
+    }
+  }, [value, isEditing, placeholder])
+
+  const commit = (str: string) => {
+    setIsEditing(false)
+    const cleaned = str.trim()
+    if (!cleaned || cleaned === '-') {
+      onChange(0)
+      return
+    }
+    const parsed = parseFloat(cleaned)
+    if (!isNaN(parsed)) {
+      const actualMin = allowNegative ? Math.min(min, -999) : min
+      const clamped = Math.max(actualMin, Math.min(max, Math.round(parsed)))
+      onChange(clamped)
+    }
+  }
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (isEditing) return
+    isDraggingRef.current = false
+    startXRef.current = e.clientX
+    startValRef.current = value
+
+    const onPointerMove = (moveEv: PointerEvent) => {
+      const delta = moveEv.clientX - startXRef.current
+      if (Math.abs(delta) >= 2) {
+        isDraggingRef.current = true
+        const mult = moveEv.shiftKey ? 10 : 1
+        const actualMin = allowNegative ? Math.min(min, -999) : min
+        const nextVal = Math.max(actualMin, Math.min(max, Math.round(startValRef.current + delta * step * mult)))
+        onChange(nextVal)
+      }
+    }
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      if (!isDraggingRef.current) {
+        setIsEditing(true)
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+  }
+
+  if (isEditing) {
+    return (
+      <input
+        type="text"
+        autoFocus
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => commit(text)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            commit(text)
+          } else if (e.key === 'Escape') {
+            setIsEditing(false)
+            setText(value === 0 && placeholder === '-' ? '' : `${value}`)
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            const delta = e.shiftKey ? 10 : 1
+            const nextVal = Math.min(max, (parseFloat(text) || 0) + delta)
+            setText(`${nextVal}`)
+            onChange(nextVal)
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            const delta = e.shiftKey ? 10 : 1
+            const actualMin = allowNegative ? -999 : min
+            const nextVal = Math.max(actualMin, (parseFloat(text) || 0) - delta)
+            setText(`${nextVal}`)
+            onChange(nextVal)
+          }
+        }}
+        className={`w-full text-center font-mono text-[10px] bg-white dark:bg-slate-900 border border-[#2772F0] rounded px-1 py-0.5 outline-none shadow-xs text-slate-800 dark:text-slate-100 ${inputClassName}`}
+      />
+    )
+  }
+
+  const display = format ? format(value) : value === 0 ? placeholder : `${value}`
+
+  return (
+    <div
+      onPointerDown={handlePointerDown}
+      className={`cursor-ew-resize select-none transition-all hover:bg-black/5 dark:hover:bg-white/10 hover:ring-1 hover:ring-blue-400/50 rounded px-1 py-0.5 ${className}`}
+      title={title || 'Click to edit · Drag left/right to scrub · ↑↓ arrows (Shift ×10)'}
+    >
+      {display}
+    </div>
+  )
+}
+
+/**
+ * Visual Box Model Diagram (Figma Dev Mode style with Interactive Inputs)
  */
 function BoxModelDiagram({
   margin,
   border,
   padding,
   contentW,
-  contentH
+  contentH,
+  onChangeMargin,
+  onChangeBorder,
+  onChangePadding
 }: {
   margin: ElementBoxModel
   border: ElementBoxModel
   padding: ElementBoxModel
   contentW: number
   contentH: number
+  onChangeMargin?: (side: keyof ElementBoxModel, val: number) => void
+  onChangeBorder?: (side: keyof ElementBoxModel, val: number) => void
+  onChangePadding?: (side: keyof ElementBoxModel, val: number) => void
 }) {
-  const fmt = (v: number) => (v === 0 ? '-' : `${v}`)
-
   return (
     <div className="space-y-1.5 select-none">
       <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-        <span>BOX MODEL</span>
+        <span className="flex items-center gap-1">
+          <span>BOX MODEL</span>
+          <span className="text-[9px] text-blue-500 font-sans opacity-80">(Interactive)</span>
+        </span>
         <span>px</span>
       </div>
 
       {/* MARGIN LAYER (Outer - Amber) */}
       <div className="relative p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 font-mono text-[10px]">
-        <span className="absolute top-1 left-2 text-[8px] font-sans font-bold tracking-wider opacity-60 text-amber-900 dark:text-amber-200">
+        <span className="absolute top-1 left-2 text-[8px] font-sans font-bold tracking-wider opacity-60 text-amber-900 dark:text-amber-200 pointer-events-none">
           MARGIN
         </span>
-        <div className="text-center font-medium">{fmt(margin.top)}</div>
+        <div className="flex justify-center">
+          <ScrubValue
+            value={margin.top}
+            onChange={(val) => onChangeMargin?.('top', val)}
+            allowNegative
+            title="Margin Top"
+            className="text-center font-medium min-w-[28px]"
+          />
+        </div>
 
         <div className="flex items-center justify-between gap-1 my-1">
-          <span className="w-6 text-center font-medium shrink-0">{fmt(margin.left)}</span>
+          <ScrubValue
+            value={margin.left}
+            onChange={(val) => onChangeMargin?.('left', val)}
+            allowNegative
+            title="Margin Left"
+            className="w-6 text-center font-medium shrink-0"
+          />
 
           {/* BORDER LAYER (Middle - Slate) */}
           <div className="flex-1 relative p-2 rounded-md border border-slate-400/40 bg-slate-200/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
-            <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-50">
+            <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-50 pointer-events-none">
               BORDER
             </span>
-            <div className="text-center text-[9px] font-medium">{fmt(border.top)}</div>
+            <div className="flex justify-center">
+              <ScrubValue
+                value={border.top}
+                onChange={(val) => onChangeBorder?.('top', val)}
+                min={0}
+                title="Border Top Width"
+                className="text-center text-[9px] font-medium min-w-[24px]"
+              />
+            </div>
 
             <div className="flex items-center justify-between gap-1 my-0.5">
-              <span className="w-5 text-center text-[9px] font-medium shrink-0">
-                {fmt(border.left)}
-              </span>
+              <ScrubValue
+                value={border.left}
+                onChange={(val) => onChangeBorder?.('left', val)}
+                min={0}
+                title="Border Left Width"
+                className="w-5 text-center text-[9px] font-medium shrink-0"
+              />
 
               {/* PADDING LAYER (Inner - Emerald) */}
               <div className="flex-1 relative p-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
-                <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-60 text-emerald-900 dark:text-emerald-200">
+                <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-60 text-emerald-900 dark:text-emerald-200 pointer-events-none">
                   PADDING
                 </span>
-                <div className="text-center text-[9px] font-medium">{fmt(padding.top)}</div>
+                <div className="flex justify-center">
+                  <ScrubValue
+                    value={padding.top}
+                    onChange={(val) => onChangePadding?.('top', val)}
+                    min={0}
+                    title="Padding Top"
+                    className="text-center text-[9px] font-medium min-w-[24px]"
+                  />
+                </div>
 
                 <div className="flex items-center justify-between gap-1 my-1">
-                  <span className="w-5 text-center text-[9px] font-medium shrink-0">
-                    {fmt(padding.left)}
-                  </span>
+                  <ScrubValue
+                    value={padding.left}
+                    onChange={(val) => onChangePadding?.('left', val)}
+                    min={0}
+                    title="Padding Left"
+                    className="w-5 text-center text-[9px] font-medium shrink-0"
+                  />
 
                   {/* CONTENT LAYER (Core - Blue) */}
                   <div className="flex-1 py-1.5 px-2 rounded border border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold text-[10px] text-center shadow-2xs whitespace-nowrap">
                     {contentW} × {contentH}
                   </div>
 
-                  <span className="w-5 text-center text-[9px] font-medium shrink-0">
-                    {fmt(padding.right)}
-                  </span>
+                  <ScrubValue
+                    value={padding.right}
+                    onChange={(val) => onChangePadding?.('right', val)}
+                    min={0}
+                    title="Padding Right"
+                    className="w-5 text-center text-[9px] font-medium shrink-0"
+                  />
                 </div>
 
-                <div className="text-center text-[9px] font-medium">{fmt(padding.bottom)}</div>
+                <div className="flex justify-center">
+                  <ScrubValue
+                    value={padding.bottom}
+                    onChange={(val) => onChangePadding?.('bottom', val)}
+                    min={0}
+                    title="Padding Bottom"
+                    className="text-center text-[9px] font-medium min-w-[24px]"
+                  />
+                </div>
               </div>
 
-              <span className="w-5 text-center text-[9px] font-medium shrink-0">
-                {fmt(border.right)}
-              </span>
+              <ScrubValue
+                value={border.right}
+                onChange={(val) => onChangeBorder?.('right', val)}
+                min={0}
+                title="Border Right Width"
+                className="w-5 text-center text-[9px] font-medium shrink-0"
+              />
             </div>
 
-            <div className="text-center text-[9px] font-medium">{fmt(border.bottom)}</div>
+            <div className="flex justify-center">
+              <ScrubValue
+                value={border.bottom}
+                onChange={(val) => onChangeBorder?.('bottom', val)}
+                min={0}
+                title="Border Bottom Width"
+                className="text-center text-[9px] font-medium min-w-[24px]"
+              />
+            </div>
           </div>
 
-          <span className="w-6 text-center font-medium shrink-0">{fmt(margin.right)}</span>
+          <ScrubValue
+            value={margin.right}
+            onChange={(val) => onChangeMargin?.('right', val)}
+            allowNegative
+            title="Margin Right"
+            className="w-6 text-center font-medium shrink-0"
+          />
         </div>
 
-        <div className="text-center font-medium">{fmt(margin.bottom)}</div>
+        <div className="flex justify-center">
+          <ScrubValue
+            value={margin.bottom}
+            onChange={(val) => onChangeMargin?.('bottom', val)}
+            allowNegative
+            title="Margin Bottom"
+            className="text-center font-medium min-w-[28px]"
+          />
+        </div>
       </div>
     </div>
   )
@@ -507,16 +724,24 @@ function AiPromptSection({
  * Figma Dev Mode Inspector for a single Selected Element
  */
 function ElementInspectView({
-  element,
+  element: initialElement,
   frame,
+  onUpdateElement,
   onClear
 }: {
   element: ElementComputedSpecs
   frame: LabFrame
+  onUpdateElement?: (specs: ElementComputedSpecs) => void
   onClear: () => void
 }) {
+  const [element, setElement] = useState<ElementComputedSpecs>(initialElement)
+  const [hasCustomOverrides, setHasCustomOverrides] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'css' | 'tailwind'>('css')
+
+  useEffect(() => {
+    setElement(initialElement)
+  }, [initialElement])
 
   const copyVal = (key: string, val: string) => {
     if (navigator.clipboard?.writeText) {
@@ -524,6 +749,149 @@ function ElementInspectView({
     }
     setCopiedKey(key)
     window.setTimeout(() => setCopiedKey(null), 1400)
+  }
+
+  const getTargetNode = (): HTMLElement | null => {
+    if (element.domNode && document.body.contains(element.domNode)) {
+      return element.domNode
+    }
+    if (element.id) {
+      const el = document.getElementById(element.id)
+      if (el) return el
+    }
+    if (element.selector) {
+      try {
+        const el = document.querySelector(element.selector) as HTMLElement
+        if (el) return el
+      } catch {}
+    }
+    return null
+  }
+
+  const applyAndRecompute = (updater: (node: HTMLElement) => void) => {
+    const node = getTargetNode()
+    if (!node) return
+    updater(node)
+    setHasCustomOverrides(true)
+    const root =
+      element.rootNode ||
+      (node.closest('.design-lab-root') as HTMLElement) ||
+      (node.closest('.inspect-root') as HTMLElement) ||
+      document.body
+    const updated = computeElementSpecs(node, root, element.screen)
+    setElement(updated)
+    onUpdateElement?.(updated)
+  }
+
+  const handleUpdateDimension = (dim: 'width' | 'height', val: number) => {
+    applyAndRecompute((node) => {
+      if (dim === 'width') {
+        node.style.width = val > 0 ? `${val}px` : 'auto'
+      } else {
+        node.style.height = val > 0 ? `${val}px` : 'auto'
+      }
+    })
+  }
+
+  const handleUpdatePosition = (axis: 'x' | 'y', val: number) => {
+    applyAndRecompute((node) => {
+      const cs = window.getComputedStyle(node)
+      if (cs.position === 'static') {
+        node.style.position = 'relative'
+      }
+      if (axis === 'x') {
+        const delta = val - element.rect.x
+        const cur = parseFloat(node.style.left) || 0
+        node.style.left = `${Math.round(cur + delta)}px`
+      } else {
+        const delta = val - element.rect.y
+        const cur = parseFloat(node.style.top) || 0
+        node.style.top = `${Math.round(cur + delta)}px`
+      }
+    })
+  }
+
+  const handleChangeMargin = (side: keyof ElementBoxModel, val: number) => {
+    applyAndRecompute((node) => {
+      const sideKey =
+        side === 'top'
+          ? 'marginTop'
+          : side === 'right'
+            ? 'marginRight'
+            : side === 'bottom'
+              ? 'marginBottom'
+              : 'marginLeft'
+      node.style[sideKey] = `${val}px`
+    })
+  }
+
+  const handleChangeBorder = (side: keyof ElementBoxModel, val: number) => {
+    applyAndRecompute((node) => {
+      const sideKey =
+        side === 'top'
+          ? 'borderTopWidth'
+          : side === 'right'
+            ? 'borderRightWidth'
+            : side === 'bottom'
+              ? 'borderBottomWidth'
+              : 'borderLeftWidth'
+      node.style[sideKey] = `${val}px`
+      if (val > 0) {
+        if (!node.style.borderStyle || node.style.borderStyle === 'none') {
+          node.style.borderStyle = 'solid'
+        }
+        if (!node.style.borderColor) {
+          node.style.borderColor = '#E4E6EB'
+        }
+      }
+    })
+  }
+
+  const handleChangePadding = (side: keyof ElementBoxModel, val: number) => {
+    applyAndRecompute((node) => {
+      const sideKey =
+        side === 'top'
+          ? 'paddingTop'
+          : side === 'right'
+            ? 'paddingRight'
+            : side === 'bottom'
+              ? 'paddingBottom'
+              : 'paddingLeft'
+      node.style[sideKey] = `${val}px`
+    })
+  }
+
+  const handleResetOverrides = () => {
+    const node = getTargetNode()
+    if (!node) return
+    node.style.width = ''
+    node.style.height = ''
+    node.style.position = ''
+    node.style.left = ''
+    node.style.top = ''
+    node.style.marginTop = ''
+    node.style.marginRight = ''
+    node.style.marginBottom = ''
+    node.style.marginLeft = ''
+    node.style.paddingTop = ''
+    node.style.paddingRight = ''
+    node.style.paddingBottom = ''
+    node.style.paddingLeft = ''
+    node.style.borderTopWidth = ''
+    node.style.borderRightWidth = ''
+    node.style.borderBottomWidth = ''
+    node.style.borderLeftWidth = ''
+    node.style.borderStyle = ''
+    node.style.borderColor = ''
+    setHasCustomOverrides(false)
+    const root =
+      element.rootNode ||
+      (node.closest('.design-lab-root') as HTMLElement) ||
+      (node.closest('.inspect-root') as HTMLElement) ||
+      document.body
+    const updated = computeElementSpecs(node, root, element.screen)
+    setElement(updated)
+    onUpdateElement?.(updated)
   }
 
   return (
@@ -543,7 +911,7 @@ function ElementInspectView({
         <button
           type="button"
           onClick={onClear}
-          className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
+          className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--chrome-border)] text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
           title="Deselect element"
         >
           Esc
@@ -589,33 +957,70 @@ function ElementInspectView({
 
       {/* Geometry Dimensions & Position Grid */}
       <div className="space-y-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          Position & Dimensions
-        </span>
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Position & Dimensions
+          </span>
+          {hasCustomOverrides && (
+            <button
+              type="button"
+              onClick={handleResetOverrides}
+              className="flex items-center gap-1 text-[10px] text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+              title="Reset inline style overrides on this element"
+            >
+              <RotateCcw className="w-2.5 h-2.5" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-4 gap-1.5">
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
-            <span className="block text-[9px] font-semibold text-slate-400">W</span>
-            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
-              {Math.round(element.rect.width)}
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
+            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
+              W
             </span>
+            <ScrubValue
+              value={Math.round(element.rect.width)}
+              onChange={(val) => handleUpdateDimension('width', val)}
+              min={1}
+              title="Width (px) · Click to edit · Drag to scrub"
+              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
+            />
           </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
-            <span className="block text-[9px] font-semibold text-slate-400">H</span>
-            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
-              {Math.round(element.rect.height)}
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
+            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
+              H
             </span>
+            <ScrubValue
+              value={Math.round(element.rect.height)}
+              onChange={(val) => handleUpdateDimension('height', val)}
+              min={1}
+              title="Height (px) · Click to edit · Drag to scrub"
+              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
+            />
           </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
-            <span className="block text-[9px] font-semibold text-slate-400">X</span>
-            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
-              {element.rect.x}
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
+            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
+              X
             </span>
+            <ScrubValue
+              value={element.rect.x}
+              onChange={(val) => handleUpdatePosition('x', val)}
+              allowNegative
+              title="Position X (px) · Click to edit · Drag to scrub"
+              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
+            />
           </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center">
-            <span className="block text-[9px] font-semibold text-slate-400">Y</span>
-            <span className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100">
-              {element.rect.y}
+          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
+            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
+              Y
             </span>
+            <ScrubValue
+              value={element.rect.y}
+              onChange={(val) => handleUpdatePosition('y', val)}
+              allowNegative
+              title="Position Y (px) · Click to edit · Drag to scrub"
+              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
+            />
           </div>
         </div>
       </div>
@@ -627,6 +1032,9 @@ function ElementInspectView({
         padding={element.padding}
         contentW={element.contentWidth}
         contentH={element.contentHeight}
+        onChangeMargin={handleChangeMargin}
+        onChangeBorder={handleChangeBorder}
+        onChangePadding={handleChangePadding}
       />
 
       {/* Typography Section */}
@@ -1279,6 +1687,7 @@ export const InspectorSidebar = React.memo(
     layout,
     connectors = [],
     selectedElement,
+    onUpdateSelectedElement,
     onClearSelectedElement,
     onClose,
     onDuplicate,
@@ -1329,6 +1738,7 @@ export const InspectorSidebar = React.memo(
             <ElementInspectView
               element={selectedElement}
               frame={frame}
+              onUpdateElement={(updated) => onUpdateSelectedElement?.(updated)}
               onClear={() => onClearSelectedElement?.()}
             />
           ) : (

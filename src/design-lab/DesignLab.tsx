@@ -771,6 +771,7 @@ function DesignLabInner({
             layout={selectedBoardLayout}
             connectors={connectors}
             selectedElement={inspectedElement}
+            onUpdateSelectedElement={handleInspectElement}
             onClearSelectedElement={handleClearSelectedElement}
             onClose={handleCloseInspector}
             onFocusMode={handleToggleFocusMode}
