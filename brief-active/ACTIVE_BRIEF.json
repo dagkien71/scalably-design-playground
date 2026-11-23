@@ -1,11 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-17T18:58:10.283Z",
+  "updatedAt": "2026-11-20T13:18:13.298Z",
   "flow": "redesign-page",
-  "intent": "",
+  "intent": "UI like facebook",
   "interactive": true,
   "viewports": [
     "desktop",
+    "tablet",
     "mobile"
   ],
   "screens": [],
@@ -99,21 +100,28 @@
       "createdAt": "2026-11-17T12:29:49.788Z"
     },
     {
+      "kind": "page",
+      "pageId": "auth-settings",
+      "title": "Account Settings",
+      "route": "/en/profile/camtu187?tab=settings",
+      "detail": "Base screen from Reference",
+      "id": "page_mwkoo21h_avyxj",
+      "createdAt": "2026-11-17T12:43:21.557Z"
+    },
+    {
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Modal",
       "title": "Modal",
       "id": "component_mwkoo8qm_w02c7",
       "createdAt": "2026-11-17T12:43:30.238Z"
-    },
-    {
-      "kind": "page",
-      "pageId": "auth-settings",
-      "title": "Account Settings",
-      "route": "/en/profile/camtu187?tab=settings",
-      "detail": "Base screen from Reference",
-      "id": "page_mwkuhl5z_7qu6s",
-      "createdAt": "2026-11-17T15:26:17.447Z"
     }
-  ]
+  ],
+  "targetSlot": {
+    "id": "slot-1795184989442",
+    "title": "Slot #1",
+    "width": 390,
+    "height": 844,
+    "preset": "mobile"
+  }
 }

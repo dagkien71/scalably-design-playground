@@ -1,11 +1,21 @@
 # Design Brief
 
+## Intent
+UI like facebook
+
 ## Flow
 redesign-page: Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.
 
 ## Options
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
-- viewports: **desktop** (~1280), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
+- viewports: **desktop** (~1280), **tablet** (~768), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
+
+## Target Slot: Slot #1 (390×844)
+- **QUY TẮC BẮT BUỘC KHI CÓ TARGET SLOT (PRESERVE BASE & GENERATE NEW FRAME)**:
+  - Người dùng đã chỉ định Slot mục tiêu riêng trên Canvas để chứa phiên bản mới.
+  - **BẢN GỐC PHẢI GIỮ NGUYÊN 100%**: Mọi màn hình Base trong Brief chỉ dùng làm bản mẫu/tham khảo. Tuyệt đối KHÔNG sửa đè lên file component cũ của Base.
+  - **TẠO COMPONENT MỚI**: Tạo file frame mới độc lập (ví dụ: `<Name>V3Frame.tsx` hoặc `<Name>MobileFrame.tsx`), đăng ký vào `src/design-lab/registry.ts` với id mới.
+  - Ghi `LAB_STATUS.json` với `frameId` là id mới tạo đó để Studio gắn kết quả vào đúng tọa độ của Slot.
 
 ## Base
 - ref `auth-settings` · /en/profile/camtu187?tab=settings · Account Settings
@@ -40,11 +50,11 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
 - Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
-- Viewports desktop + mobile: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-3 to px-4, card p-3 to p-3.5) to avoid squishing content.
+- Viewports desktop + tablet + mobile: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-3 to px-4, card p-3 to p-3.5) to avoid squishing content.
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
 ## Done
-- Lab fork or frame exists for the base screen; UI matches Base + Items; parity with base controls/copy.
-- Checked at listed viewports (desktop, mobile), not desktop-only.
+- Lab fork or frame exists for the base screen; UI matches Intent + Base + Items; parity with base controls/copy.
+- Checked at listed viewports (desktop, tablet, mobile), not desktop-only.
 - Key controls demoable in Lab (not static-only chrome).
 - Do not clear Brief unless asked.

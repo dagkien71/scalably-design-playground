@@ -59,58 +59,161 @@ const PRESET_VIEWPORTS = [
 ]
 
 /**
- * Interactive Number Input & Scrubber (Figma Dev Mode style)
- * Click to type · Drag left/right to scrub · Up/Down arrows (Shift for 10x)
+ * Figma-style Compact Number Input with scrubbable label
+ * [ X  143 ] [ Y  356 ]
+ * [ W  280 ] [ H  21  ]
  */
-function ScrubValue({
+function FigmaNumberInput({
+  label,
   value,
   onChange,
   min = 0,
   max = 9999,
-  step = 1,
-  placeholder = '-',
-  className = '',
-  inputClassName = '',
-  title = '',
-  allowNegative = false,
-  format
+  allowNegative = false
 }: {
+  label: string
   value: number
   onChange: (val: number) => void
   min?: number
   max?: number
-  step?: number
-  placeholder?: string
-  className?: string
-  inputClassName?: string
-  title?: string
   allowNegative?: boolean
-  format?: (v: number) => string
+}) {
+  const [text, setText] = useState(`${value}`)
+  const isDraggingRef = useRef(false)
+  const startXRef = useRef(0)
+  const startValRef = useRef(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setText(`${value}`)
+  }, [value])
+
+  const commit = (str: string) => {
+    const parsed = parseFloat(str.trim())
+    if (!isNaN(parsed)) {
+      const actualMin = allowNegative ? Math.min(min, -9999) : min
+      const clamped = Math.max(actualMin, Math.min(max, Math.round(parsed)))
+      onChange(clamped)
+      setText(`${clamped}`)
+    } else {
+      setText(`${value}`)
+    }
+  }
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (document.activeElement === inputRef.current) return
+    isDraggingRef.current = false
+    startXRef.current = e.clientX
+    startValRef.current = value
+
+    const onPointerMove = (moveEv: PointerEvent) => {
+      const delta = moveEv.clientX - startXRef.current
+      if (Math.abs(delta) >= 2) {
+        isDraggingRef.current = true
+        const mult = moveEv.shiftKey ? 10 : 1
+        const actualMin = allowNegative ? Math.min(min, -9999) : min
+        const nextVal = Math.max(actualMin, Math.min(max, Math.round(startValRef.current + delta * mult)))
+        onChange(nextVal)
+        setText(`${nextVal}`)
+      }
+    }
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      if (!isDraggingRef.current && inputRef.current) {
+        inputRef.current.focus()
+        inputRef.current.select()
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+  }
+
+  return (
+    <div
+      onPointerDown={handlePointerDown}
+      className="h-7 px-2 flex items-center gap-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] hover:border-slate-400 dark:hover:border-slate-500 focus-within:border-[#2772F0] focus-within:ring-1 focus-within:ring-[#2772F0] focus-within:bg-white dark:focus-within:bg-slate-900 transition-all cursor-ew-resize group select-none"
+      title={`${label}: ${value}px (Drag label to scrub · Click to type)`}
+    >
+      <span className="text-[11px] font-sans font-medium text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 select-none shrink-0 w-3 text-center">
+        {label}
+      </span>
+      <input
+        ref={inputRef}
+        type="text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => commit(text)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            commit(text)
+            inputRef.current?.blur()
+          } else if (e.key === 'Escape') {
+            setText(`${value}`)
+            inputRef.current?.blur()
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            const delta = e.shiftKey ? 10 : 1
+            const nextVal = Math.min(max, (parseFloat(text) || 0) + delta)
+            setText(`${nextVal}`)
+            onChange(nextVal)
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            const delta = e.shiftKey ? 10 : 1
+            const actualMin = allowNegative ? -9999 : min
+            const nextVal = Math.max(actualMin, (parseFloat(text) || 0) - delta)
+            setText(`${nextVal}`)
+            onChange(nextVal)
+          }
+        }}
+        className="w-full bg-transparent font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 outline-none cursor-text select-text"
+      />
+    </div>
+  )
+}
+
+/**
+ * Interactive Number Cell in Figma Dev Mode Box Model Diagram
+ */
+function BoxModelCell({
+  value,
+  onChange,
+  allowNegative = false,
+  className = '',
+  title = ''
+}: {
+  value: number
+  onChange?: (val: number) => void
+  allowNegative?: boolean
+  className?: string
+  title?: string
 }) {
   const [isEditing, setIsEditing] = useState(false)
-  const [text, setText] = useState(`${value}`)
+  const [text, setText] = useState(value === 0 ? '' : `${value}`)
   const isDraggingRef = useRef(false)
   const startXRef = useRef(0)
   const startValRef = useRef(0)
 
   useEffect(() => {
     if (!isEditing) {
-      setText(value === 0 && placeholder === '-' ? '' : `${value}`)
+      setText(value === 0 ? '' : `${value}`)
     }
-  }, [value, isEditing, placeholder])
+  }, [value, isEditing])
 
   const commit = (str: string) => {
     setIsEditing(false)
     const cleaned = str.trim()
     if (!cleaned || cleaned === '-') {
-      onChange(0)
+      onChange?.(0)
       return
     }
     const parsed = parseFloat(cleaned)
     if (!isNaN(parsed)) {
-      const actualMin = allowNegative ? Math.min(min, -999) : min
-      const clamped = Math.max(actualMin, Math.min(max, Math.round(parsed)))
-      onChange(clamped)
+      const actualMin = allowNegative ? -999 : 0
+      const clamped = Math.max(actualMin, Math.min(9999, Math.round(parsed)))
+      onChange?.(clamped)
     }
   }
 
@@ -125,9 +228,9 @@ function ScrubValue({
       if (Math.abs(delta) >= 2) {
         isDraggingRef.current = true
         const mult = moveEv.shiftKey ? 10 : 1
-        const actualMin = allowNegative ? Math.min(min, -999) : min
-        const nextVal = Math.max(actualMin, Math.min(max, Math.round(startValRef.current + delta * step * mult)))
-        onChange(nextVal)
+        const actualMin = allowNegative ? -999 : 0
+        const nextVal = Math.max(actualMin, Math.min(9999, Math.round(startValRef.current + delta * mult)))
+        onChange?.(nextVal)
       }
     }
 
@@ -149,7 +252,7 @@ function ScrubValue({
         type="text"
         autoFocus
         value={text}
-        placeholder={placeholder}
+        placeholder="0"
         onChange={(e) => setText(e.target.value)}
         onBlur={() => commit(text)}
         onKeyDown={(e) => {
@@ -157,42 +260,40 @@ function ScrubValue({
             commit(text)
           } else if (e.key === 'Escape') {
             setIsEditing(false)
-            setText(value === 0 && placeholder === '-' ? '' : `${value}`)
+            setText(value === 0 ? '' : `${value}`)
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
             const delta = e.shiftKey ? 10 : 1
-            const nextVal = Math.min(max, (parseFloat(text) || 0) + delta)
+            const nextVal = Math.min(9999, (parseFloat(text) || 0) + delta)
             setText(`${nextVal}`)
-            onChange(nextVal)
+            onChange?.(nextVal)
           } else if (e.key === 'ArrowDown') {
             e.preventDefault()
             const delta = e.shiftKey ? 10 : 1
-            const actualMin = allowNegative ? -999 : min
+            const actualMin = allowNegative ? -999 : 0
             const nextVal = Math.max(actualMin, (parseFloat(text) || 0) - delta)
             setText(`${nextVal}`)
-            onChange(nextVal)
+            onChange?.(nextVal)
           }
         }}
-        className={`w-full text-center font-mono text-[10px] bg-white dark:bg-slate-900 border border-[#2772F0] rounded px-1 py-0.5 outline-none shadow-xs text-slate-800 dark:text-slate-100 ${inputClassName}`}
+        className="w-7 h-4 text-center font-mono text-[9px] bg-white dark:bg-slate-900 border border-blue-500 rounded outline-none text-slate-800 dark:text-slate-100 shadow-xs"
       />
     )
   }
 
-  const display = format ? format(value) : value === 0 ? placeholder : `${value}`
-
   return (
-    <div
+    <span
       onPointerDown={handlePointerDown}
-      className={`cursor-ew-resize select-none transition-all hover:bg-black/5 dark:hover:bg-white/10 hover:ring-1 hover:ring-blue-400/50 rounded px-1 py-0.5 ${className}`}
-      title={title || 'Click to edit · Drag left/right to scrub · ↑↓ arrows (Shift ×10)'}
+      className={`cursor-ew-resize select-none px-1 rounded transition-colors hover:bg-black/10 dark:hover:bg-white/15 ${className}`}
+      title={title || 'Click to edit · Drag to scrub'}
     >
-      {display}
-    </div>
+      {value === 0 ? '-' : `${value}`}
+    </span>
   )
 }
 
 /**
- * Visual Box Model Diagram (Figma Dev Mode style with Interactive Inputs)
+ * Visual Box Model Diagram (Figma Dev Mode style with Interactive Cells)
  */
 function BoxModelDiagram({
   margin,
@@ -216,10 +317,7 @@ function BoxModelDiagram({
   return (
     <div className="space-y-1.5 select-none">
       <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-        <span className="flex items-center gap-1">
-          <span>BOX MODEL</span>
-          <span className="text-[9px] text-blue-500 font-sans opacity-80">(Interactive)</span>
-        </span>
+        <span>BOX MODEL</span>
         <span>px</span>
       </div>
 
@@ -228,134 +326,126 @@ function BoxModelDiagram({
         <span className="absolute top-1 left-2 text-[8px] font-sans font-bold tracking-wider opacity-60 text-amber-900 dark:text-amber-200 pointer-events-none">
           MARGIN
         </span>
-        <div className="flex justify-center">
-          <ScrubValue
+        <div className="text-center font-medium">
+          <BoxModelCell
             value={margin.top}
             onChange={(val) => onChangeMargin?.('top', val)}
             allowNegative
             title="Margin Top"
-            className="text-center font-medium min-w-[28px]"
           />
         </div>
 
         <div className="flex items-center justify-between gap-1 my-1">
-          <ScrubValue
-            value={margin.left}
-            onChange={(val) => onChangeMargin?.('left', val)}
-            allowNegative
-            title="Margin Left"
-            className="w-6 text-center font-medium shrink-0"
-          />
+          <div className="w-6 text-center font-medium shrink-0">
+            <BoxModelCell
+              value={margin.left}
+              onChange={(val) => onChangeMargin?.('left', val)}
+              allowNegative
+              title="Margin Left"
+            />
+          </div>
 
           {/* BORDER LAYER (Middle - Slate) */}
           <div className="flex-1 relative p-2 rounded-md border border-slate-400/40 bg-slate-200/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
             <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-50 pointer-events-none">
               BORDER
             </span>
-            <div className="flex justify-center">
-              <ScrubValue
+            <div className="text-center text-[9px] font-medium">
+              <BoxModelCell
                 value={border.top}
                 onChange={(val) => onChangeBorder?.('top', val)}
-                min={0}
                 title="Border Top Width"
-                className="text-center text-[9px] font-medium min-w-[24px]"
               />
             </div>
 
             <div className="flex items-center justify-between gap-1 my-0.5">
-              <ScrubValue
-                value={border.left}
-                onChange={(val) => onChangeBorder?.('left', val)}
-                min={0}
-                title="Border Left Width"
-                className="w-5 text-center text-[9px] font-medium shrink-0"
-              />
+              <div className="w-5 text-center text-[9px] font-medium shrink-0">
+                <BoxModelCell
+                  value={border.left}
+                  onChange={(val) => onChangeBorder?.('left', val)}
+                  title="Border Left Width"
+                />
+              </div>
 
               {/* PADDING LAYER (Inner - Emerald) */}
               <div className="flex-1 relative p-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
                 <span className="absolute top-0.5 left-1.5 text-[8px] font-sans font-bold tracking-wider opacity-60 text-emerald-900 dark:text-emerald-200 pointer-events-none">
                   PADDING
                 </span>
-                <div className="flex justify-center">
-                  <ScrubValue
+                <div className="text-center text-[9px] font-medium">
+                  <BoxModelCell
                     value={padding.top}
                     onChange={(val) => onChangePadding?.('top', val)}
-                    min={0}
                     title="Padding Top"
-                    className="text-center text-[9px] font-medium min-w-[24px]"
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-1 my-1">
-                  <ScrubValue
-                    value={padding.left}
-                    onChange={(val) => onChangePadding?.('left', val)}
-                    min={0}
-                    title="Padding Left"
-                    className="w-5 text-center text-[9px] font-medium shrink-0"
-                  />
+                  <div className="w-5 text-center text-[9px] font-medium shrink-0">
+                    <BoxModelCell
+                      value={padding.left}
+                      onChange={(val) => onChangePadding?.('left', val)}
+                      title="Padding Left"
+                    />
+                  </div>
 
                   {/* CONTENT LAYER (Core - Blue) */}
                   <div className="flex-1 py-1.5 px-2 rounded border border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300 font-semibold text-[10px] text-center shadow-2xs whitespace-nowrap">
                     {contentW} × {contentH}
                   </div>
 
-                  <ScrubValue
-                    value={padding.right}
-                    onChange={(val) => onChangePadding?.('right', val)}
-                    min={0}
-                    title="Padding Right"
-                    className="w-5 text-center text-[9px] font-medium shrink-0"
-                  />
+                  <div className="w-5 text-center text-[9px] font-medium shrink-0">
+                    <BoxModelCell
+                      value={padding.right}
+                      onChange={(val) => onChangePadding?.('right', val)}
+                      title="Padding Right"
+                    />
+                  </div>
                 </div>
 
-                <div className="flex justify-center">
-                  <ScrubValue
+                <div className="text-center text-[9px] font-medium">
+                  <BoxModelCell
                     value={padding.bottom}
                     onChange={(val) => onChangePadding?.('bottom', val)}
-                    min={0}
                     title="Padding Bottom"
-                    className="text-center text-[9px] font-medium min-w-[24px]"
                   />
                 </div>
               </div>
 
-              <ScrubValue
-                value={border.right}
-                onChange={(val) => onChangeBorder?.('right', val)}
-                min={0}
-                title="Border Right Width"
-                className="w-5 text-center text-[9px] font-medium shrink-0"
-              />
+              <div className="w-5 text-center text-[9px] font-medium shrink-0">
+                <BoxModelCell
+                  value={border.right}
+                  onChange={(val) => onChangeBorder?.('right', val)}
+                  title="Border Right Width"
+                />
+              </div>
             </div>
 
-            <div className="flex justify-center">
-              <ScrubValue
+            <div className="text-center text-[9px] font-medium">
+              <BoxModelCell
                 value={border.bottom}
                 onChange={(val) => onChangeBorder?.('bottom', val)}
-                min={0}
                 title="Border Bottom Width"
-                className="text-center text-[9px] font-medium min-w-[24px]"
               />
             </div>
           </div>
 
-          <ScrubValue
-            value={margin.right}
-            onChange={(val) => onChangeMargin?.('right', val)}
-            allowNegative
-            title="Margin Right"
-            className="w-6 text-center font-medium shrink-0"
-          />
+          <div className="w-6 text-center font-medium shrink-0">
+            <BoxModelCell
+              value={margin.right}
+              onChange={(val) => onChangeMargin?.('right', val)}
+              allowNegative
+              title="Margin Right"
+            />
+          </div>
         </div>
 
-        <div className="flex justify-center">
-          <ScrubValue
+        <div className="text-center font-medium">
+          <BoxModelCell
             value={margin.bottom}
             onChange={(val) => onChangeMargin?.('bottom', val)}
             allowNegative
             title="Margin Bottom"
-            className="text-center font-medium min-w-[28px]"
           />
         </div>
       </div>
@@ -973,55 +1063,31 @@ function ElementInspectView({
             </button>
           )}
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
-            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
-              W
-            </span>
-            <ScrubValue
-              value={Math.round(element.rect.width)}
-              onChange={(val) => handleUpdateDimension('width', val)}
-              min={1}
-              title="Width (px) · Click to edit · Drag to scrub"
-              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
-            />
-          </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
-            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
-              H
-            </span>
-            <ScrubValue
-              value={Math.round(element.rect.height)}
-              onChange={(val) => handleUpdateDimension('height', val)}
-              min={1}
-              title="Height (px) · Click to edit · Drag to scrub"
-              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
-            />
-          </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
-            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
-              X
-            </span>
-            <ScrubValue
-              value={element.rect.x}
-              onChange={(val) => handleUpdatePosition('x', val)}
-              allowNegative
-              title="Position X (px) · Click to edit · Drag to scrub"
-              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
-            />
-          </div>
-          <div className="p-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-center transition hover:border-blue-400/60">
-            <span className="block text-[9px] font-semibold text-slate-400 cursor-ew-resize select-none">
-              Y
-            </span>
-            <ScrubValue
-              value={element.rect.y}
-              onChange={(val) => handleUpdatePosition('y', val)}
-              allowNegative
-              title="Position Y (px) · Click to edit · Drag to scrub"
-              className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-100"
-            />
-          </div>
+        <div className="grid grid-cols-2 gap-2">
+          <FigmaNumberInput
+            label="X"
+            value={element.rect.x}
+            onChange={(val) => handleUpdatePosition('x', val)}
+            allowNegative
+          />
+          <FigmaNumberInput
+            label="Y"
+            value={element.rect.y}
+            onChange={(val) => handleUpdatePosition('y', val)}
+            allowNegative
+          />
+          <FigmaNumberInput
+            label="W"
+            value={Math.round(element.rect.width)}
+            onChange={(val) => handleUpdateDimension('width', val)}
+            min={1}
+          />
+          <FigmaNumberInput
+            label="H"
+            value={Math.round(element.rect.height)}
+            onChange={(val) => handleUpdateDimension('height', val)}
+            min={1}
+          />
         </div>
       </div>
 
