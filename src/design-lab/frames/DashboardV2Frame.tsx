@@ -58,6 +58,41 @@ type DashTab = "members" | "tracking" | "marketing" | "reviews";
 type ChartGranularity = "day" | "month";
 type NavSection = "shop" | "campaign" | "review";
 
+const COMMUNITIES = [
+  {
+    id: "lumaris",
+    name: "Lumaris - 国境を超えた挑戦とドラマを日本の地で、最高のアリーナ大会を一緒に作りませんか",
+    short: "Lumaris",
+    abbr: "LU",
+    avatar:
+      "https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/user/blob-1b129a75a45995faed621f10f9257947",
+  },
+  {
+    id: "beat",
+    name: "Beat",
+    short: "Beat",
+    abbr: "BT",
+    avatar:
+      "https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/other/Gemini_Generated_Image_5jxeky5jxeky5jxe-4d858e121589da8c5fe757dc390413eb.png",
+  },
+  {
+    id: "196",
+    name: "196 Group",
+    short: "196 Group",
+    abbr: "19",
+    avatar:
+      "https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/other/kevin-schmid-ftA71vetxuo-unsplash-fc7e83fc2b4198b95c949c3408751f68.jpg",
+  },
+  {
+    id: "review-mod",
+    name: "Review Module",
+    short: "Review Module",
+    abbr: "RM",
+    avatar:
+      "https://s3.ap-northeast-1.amazonaws.com/test-membership.scalably.com/scalably-membership-svc/development/user/blob-15d48e4096e9923ea40f4df83ae227b6",
+  },
+];
+
 type OrderRow = {
   id: string;
   buyer: string;
@@ -477,6 +512,12 @@ export default function DashboardV2Frame() {
   const [exportEmail, setExportEmail] = useState("");
   const [exportDone, setExportDone] = useState(false);
   const [activeShopItem, setActiveShopItem] = useState("products");
+  const [activeCommunityId, setActiveCommunityId] = useState("lumaris");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+
+  const activeCommunity =
+    COMMUNITIES.find((c) => c.id === activeCommunityId) || COMMUNITIES[0];
 
   const chartValues = granularity === "day" ? CHART_DAY : CHART_MONTH;
 
@@ -516,172 +557,332 @@ export default function DashboardV2Frame() {
 
   const sidebar = (
     <aside
-      className={`shrink-0 bg-white border-[#E6E8EC] flex flex-col ${
+      className={`shrink-0 bg-white border-[#E6E8EC] flex transition-all duration-300 ease-in-out ${
         isMobile
           ? "w-full border-0"
-          : isTablet
-            ? "w-[220px] border-r"
-            : "w-[260px] border-r"
+          : sidebarCollapsed
+            ? "w-[72px] border-r"
+            : isTablet
+              ? "w-[290px] border-r"
+              : "w-[330px] border-r"
       }`}
     >
+      {/* Left Column: Community Rail (Root w-[80px] / w-[72px] icon rail) */}
       <div
-        className={`${isMobile ? "px-2.5 py-3" : "px-3 py-4"} border-b border-[#E6E8EC]`}
+        className={`shrink-0 border-r border-[#E6E8EC] pt-3 pb-3 flex flex-col items-center justify-between bg-white ${
+          isMobile ? "w-[64px]" : "w-[72px]"
+        }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Avatar className="h-9 w-9 shrink-0">
-            <AvatarFallback className="bg-[#E1EAF8] text-[#36499B] text-[12px] font-medium">
-              LU
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-[#232323] truncate">
-              Lumaris
-            </p>
-            <p className="text-[11px] text-[#777E90] truncate">
-              {copy(isJa, "Creator workspace", "クリエイターワークスペース")}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div
-        className={`flex-1 overflow-y-auto ${isMobile ? "px-2 py-2" : "px-3 py-2"} text-[#232323]`}
-      >
-        {/* Section 1: Shop (Root clone structure) */}
-        <div className="border-b border-[#E6E8EC] pb-2">
-          <div className="flex justify-between items-center py-1 transition-all">
-            <h5
-              onClick={() => {
-                setNav("shop");
-                setShopExpanded((prev) => (nav === "shop" ? !prev : true));
-              }}
-              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
-                nav === "shop"
-                  ? "bg-[#E1EAF8] text-[#36499B]"
-                  : "text-[#232323] hover:bg-gray-100"
-              }`}
+        <div className="flex flex-col items-center gap-3 w-full">
+          {/* Expand button when collapsed on Desktop/Tablet */}
+          {!isMobile && sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              title={copy(isJa, "Expand sidebar", "サイドバーを開く")}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer mb-1"
             >
-              Shop
-            </h5>
-            <div
-              onClick={() => setShopExpanded((prev) => !prev)}
-              className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
-              title="Shop Settings"
-            >
-              <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
-                  <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
-                  <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
-                </svg>
-              </span>
-            </div>
-          </div>
-
-          {(nav === "shop" || shopExpanded) && (
-            <div className="space-y-0.5 mt-0.5">
-              {[
-                { id: "products", label: "Product List" },
-                { id: "orders", label: "Orders History" },
-                { id: "about", label: "About Us" },
-                { id: "memberships", label: "Member Card Store" },
-              ].map((item) => {
-                const isActive = nav === "shop" && activeShopItem === item.id;
-                return (
-                  <p
-                    key={item.id}
-                    onClick={() => {
-                      setNav("shop");
-                      setActiveShopItem(item.id);
-                    }}
-                    className={`flex items-center gap-2 p-2 text-xs w-full cursor-pointer rounded-lg transition-colors ${
-                      isActive
-                        ? "bg-[#E1EAF8] text-[#36499B] font-medium"
-                        : "hover:bg-[#E1EAF8]/50 text-[#4A4A4A] hover:text-[#232323]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`w-1.5 h-1.5 rounded-full bg-[#36499B] shrink-0 ${
-                        isActive ? "inline-block" : "hidden"
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                  </p>
-                );
-              })}
-            </div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                fill="none"
+                viewBox="0 0 25 25"
+                className="rotate-180"
+              >
+                <g
+                  stroke="#23262F"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                >
+                  <path d="m12.46 7.096-5 5" />
+                  <path d="M7.46 12.096l5 5" />
+                  <path d="M17.46 7.096l-5 5" />
+                  <path d="M12.46 12.096l5 5" />
+                </g>
+              </svg>
+            </button>
           )}
+
+          {COMMUNITIES.map((comm) => {
+            const isSelected = comm.id === activeCommunityId;
+            return (
+              <button
+                key={comm.id}
+                type="button"
+                title={comm.short}
+                onClick={() => {
+                  setActiveCommunityId(comm.id);
+                  if (!isMobile && sidebarCollapsed) {
+                    setSidebarCollapsed(false);
+                  }
+                }}
+                className="flex justify-center w-full cursor-pointer group focus:outline-none"
+              >
+                <div
+                  className={`overflow-hidden flex justify-center items-center rounded-full border w-11 h-11 bg-gray-100 transition-all ${
+                    isSelected
+                      ? "border-[#36499B] ring-2 ring-[#36499B]/25 ring-offset-1"
+                      : "border-[#E6E8EC] group-hover:border-[#36499B]/50"
+                  }`}
+                >
+                  {!failedAvatars[comm.id] ? (
+                    <img
+                      alt={comm.short}
+                      src={comm.avatar}
+                      onError={() =>
+                        setFailedAvatars((prev) => ({ ...prev, [comm.id]: true }))
+                      }
+                      className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="text-[12px] font-medium text-[#36499B]">
+                      {comm.abbr}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Section 2: Campaign (Root clone structure) */}
-        <div className="pb-2 border-b border-[#E6E8EC]">
-          <div className="flex justify-between items-center py-1">
-            <h5
-              onClick={() => setNav("campaign")}
-              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
-                nav === "campaign"
-                  ? "bg-[#E1EAF8] text-[#36499B]"
-                  : "text-[#232323] hover:bg-gray-100"
-              }`}
+        {/* Bottom Archive / Box Icon from Root Rail */}
+        <div className="pt-3 flex justify-center w-full">
+          <button
+            type="button"
+            title={copy(isJa, "All Communities", "すべてのコミュニティ")}
+            onClick={() => {
+              if (!isMobile && sidebarCollapsed) setSidebarCollapsed(false);
+            }}
+            className="flex items-center justify-center w-11 h-11 rounded-full border border-[#E6E8EC] shadow-2xs hover:bg-gray-100 transition-colors cursor-pointer"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              fill="none"
+              viewBox="0 0 24 24"
             >
-              Campaign
-            </h5>
-          </div>
+              <path
+                stroke="#353945"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+                d="M9 22h6c5 0 7-2 7-7V9c0-5-2-7-7-7H9C4 2 2 4 2 9v6c0 5 2 7 7 7"
+              />
+              <path
+                stroke="#353945"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+                d="M18 7.75v6.75c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2V7.75c0-1.1.9-2 2-2h8c1.1 0 2 .9 2 2M19 15.75h-1M6 15.75H5"
+              />
+              <path
+                stroke="#292D32"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+                d="M18 14v-3c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v3"
+              />
+              <path
+                stroke="#292D32"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+                d="M18 14.5v1.25h-3.5a2.5 2.5 0 0 1-5 0H6V14.5c0-1.1.9-2 2-2h8c1.1 0 2 .9 2 2"
+              />
+            </svg>
+          </button>
         </div>
+      </div>
 
-        {/* Section 3: Review (Root clone structure) */}
-        <div className="pt-1">
-          <div className="flex justify-between items-center py-1">
-            <h5
-              onClick={() => setNav("review")}
-              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
-                nav === "review"
-                  ? "bg-[#E1EAF8] text-[#36499B]"
-                  : "text-[#232323] hover:bg-gray-100"
-              }`}
-            >
-              Review
-            </h5>
-            <div
-              className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
-              title="Review Settings"
-            >
-              <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
-                  <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
-                  <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
-                </svg>
-              </span>
+      {/* Right Column: Workspace Menu (Collapsible via double-left arrow) */}
+      {(isMobile || !sidebarCollapsed) && (
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden px-2">
+          {/* Top Community Banner + Double-left collapse button */}
+          <div className="border-b border-[#E6E8EC] py-2.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <div
+                onClick={() => setNav("shop")}
+                className="p-2 bg-[#F8FAFF] border border-[#E6E8EC]/60 hover:bg-gray-100 rounded-md cursor-pointer flex-1 min-w-0 transition-colors"
+                title={activeCommunity.name}
+              >
+                <h2 className="font-medium text-[13px] text-[#232323] line-clamp-1 break-all m-0">
+                  {activeCommunity.name}
+                </h2>
+              </div>
+              {!isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(true)}
+                  title={copy(isJa, "Collapse sidebar", "サイドバーを閉じる")}
+                  className="cursor-pointer shrink-0 p-1.5 hover:bg-gray-100 rounded-full transition-colors"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    viewBox="0 0 25 25"
+                  >
+                    <g
+                      stroke="#23262F"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.5"
+                    >
+                      <path d="m12.46 7.096-5 5" />
+                      <path d="M7.46 12.096l5 5" />
+                      <path d="M17.46 7.096l-5 5" />
+                      <path d="M12.46 12.096l5 5" />
+                    </g>
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
-        </div>
-      </div>
 
-      <div
-        className={`${isMobile ? "px-2.5 py-3" : "px-3 py-3"} border-t border-[#E6E8EC] space-y-2`}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback className="bg-[#36499B] text-white text-[11px]">
-              AD
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-[#232323] truncate">
-              Admin Mode
-            </p>
-            <p className="text-[11px] text-[#777E90] truncate">
-              {copy(isJa, "Switch Mode", "モード切替")}
+          <div
+            className={`flex-1 overflow-y-auto ${isMobile ? "py-2" : "py-2"} text-[#232323]`}
+          >
+            {/* Section 1: Shop (Root clone structure) */}
+            <div className="border-b border-[#E6E8EC] pb-2">
+              <div className="flex justify-between items-center py-1 transition-all">
+                <h5
+                  onClick={() => {
+                    setNav("shop");
+                    setShopExpanded((prev) => (nav === "shop" ? !prev : true));
+                  }}
+                  className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                    nav === "shop"
+                      ? "bg-[#E1EAF8] text-[#36499B]"
+                      : "text-[#232323] hover:bg-gray-100"
+                  }`}
+                >
+                  Shop
+                </h5>
+                <div
+                  onClick={() => setShopExpanded((prev) => !prev)}
+                  className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
+                  title="Shop Settings"
+                >
+                  <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
+                      <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
+                      <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              {(nav === "shop" || shopExpanded) && (
+                <div className="space-y-0.5 mt-0.5">
+                  {[
+                    { id: "products", label: "Product List" },
+                    { id: "orders", label: "Orders History" },
+                    { id: "about", label: "About Us" },
+                    { id: "memberships", label: "Member Card Store" },
+                  ].map((item) => {
+                    const isActive = nav === "shop" && activeShopItem === item.id;
+                    return (
+                      <p
+                        key={item.id}
+                        onClick={() => {
+                          setNav("shop");
+                          setActiveShopItem(item.id);
+                        }}
+                        className={`flex items-center gap-2 p-2 text-xs w-full cursor-pointer rounded-lg transition-colors ${
+                          isActive
+                            ? "bg-[#E1EAF8] text-[#36499B] font-medium"
+                            : "hover:bg-[#E1EAF8]/50 text-[#4A4A4A] hover:text-[#232323]"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full bg-[#36499B] shrink-0 ${
+                            isActive ? "inline-block" : "hidden"
+                          }`}
+                        />
+                        <span>{item.label}</span>
+                      </p>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Campaign (Root clone structure) */}
+            <div className="pb-2 border-b border-[#E6E8EC]">
+              <div className="flex justify-between items-center py-1">
+                <h5
+                  onClick={() => setNav("campaign")}
+                  className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                    nav === "campaign"
+                      ? "bg-[#E1EAF8] text-[#36499B]"
+                      : "text-[#232323] hover:bg-gray-100"
+                  }`}
+                >
+                  Campaign
+                </h5>
+              </div>
+            </div>
+
+            {/* Section 3: Review (Root clone structure) */}
+            <div className="pt-1">
+              <div className="flex justify-between items-center py-1">
+                <h5
+                  onClick={() => setNav("review")}
+                  className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                    nav === "review"
+                      ? "bg-[#E1EAF8] text-[#36499B]"
+                      : "text-[#232323] hover:bg-gray-100"
+                  }`}
+                >
+                  Review
+                </h5>
+                <div
+                  className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
+                  title="Review Settings"
+                >
+                  <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
+                      <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
+                      <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`${isMobile ? "px-1 py-2.5" : "px-1 py-3"} border-t border-[#E6E8EC] space-y-2`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Avatar className="h-8 w-8 shrink-0">
+                <AvatarFallback className="bg-[#36499B] text-white text-[11px]">
+                  AD
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-medium text-[#232323] truncate">
+                  Admin Mode
+                </p>
+                <p className="text-[11px] text-[#777E90] truncate">
+                  {copy(isJa, "Switch Mode", "モード切替")}
+                </p>
+              </div>
+              <Badge className="shrink-0 rounded text-[10px] bg-[#EA3540] text-white border-0">
+                99+
+              </Badge>
+            </div>
+            <p className="text-[10px] text-[#777E90]">
+              {copy(isJa, "Scalably · Global CMS", "Scalably · グローバルCMS")}
             </p>
           </div>
-          <Badge className="shrink-0 rounded text-[10px] bg-[#EA3540] text-white border-0">
-            99+
-          </Badge>
         </div>
-        <p className="text-[10px] text-[#777E90]">
-          {copy(isJa, "Scalably · Global CMS", "Scalably · グローバルCMS")}
-        </p>
-      </div>
+      )}
     </aside>
   );
 
