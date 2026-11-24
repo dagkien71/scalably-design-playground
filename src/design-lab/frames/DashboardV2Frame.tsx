@@ -545,146 +545,115 @@ export default function DashboardV2Frame() {
       </div>
 
       <div
-        className={`flex-1 overflow-y-auto ${isMobile ? "px-2 py-2 space-y-2" : "px-2.5 py-3 space-y-2.5"}`}
+        className={`flex-1 overflow-y-auto ${isMobile ? "px-2 py-2" : "px-3 py-2"} text-[#232323]`}
       >
-        {/* COMMERCE SECTION */}
-        <div className="space-y-1">
-          <div className="px-2 pt-0.5 pb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#777E90]">
-            <span>{copy(isJa, "Commerce", "コマース管理")}</span>
-            <span className="text-[9px] font-mono font-normal opacity-70">4</span>
-          </div>
-
-          {/* Shop Item (Expandable) */}
-          <div className="space-y-1">
-            <Button
-              variant="ghost"
-              className={`w-full justify-between h-9 px-2.5 text-[13px] font-medium rounded-md transition-all ${
-                nav === "shop"
-                  ? "bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/15 shadow-2xs"
-                  : "text-[#232323] hover:bg-[#F2F6FC] hover:text-[#36499B]"
-              }`}
+        {/* Section 1: Shop (Root clone structure) */}
+        <div className="border-b border-[#E6E8EC] pb-2">
+          <div className="flex justify-between items-center py-1 transition-all">
+            <h5
               onClick={() => {
                 setNav("shop");
                 setShopExpanded((prev) => (nav === "shop" ? !prev : true));
               }}
+              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                nav === "shop"
+                  ? "bg-[#E1EAF8] text-[#36499B]"
+                  : "text-[#232323] hover:bg-gray-100"
+              }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <StoreIcon
-                  className={`w-4 h-4 shrink-0 ${nav === "shop" ? "text-[#36499B]" : "text-[#777E90]"}`}
-                />
-                <span className="truncate">{copy(isJa, "Shop", "ショップ")}</span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Badge className="rounded text-[10px] font-mono bg-white/80 dark:bg-black/20 text-[#36499B] border border-[#36499B]/20 px-1 py-0 font-normal">
-                  Live
-                </Badge>
-                <ChevronRightIcon
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    nav === "shop" && shopExpanded
-                      ? "rotate-90 text-[#36499B]"
-                      : "text-[#777E90]"
-                  }`}
-                />
-              </div>
-            </Button>
+              Shop
+            </h5>
+            <div
+              onClick={() => setShopExpanded((prev) => !prev)}
+              className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
+              title="Shop Settings"
+            >
+              <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
+                  <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
+                  <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
 
-            {/* Sub-menu tree for Shop */}
-            {nav === "shop" && shopExpanded && (
-              <div className="ml-3 pl-2.5 border-l-2 border-[#E1EAF8] space-y-0.5 animate-in fade-in duration-150">
-                {NAV_SHOP.map((item) => {
-                  const IconComponent = item.icon;
-                  const isActive = activeShopItem === item.id;
-                  return (
-                    <Button
-                      key={item.id}
-                      variant="ghost"
-                      className={`w-full justify-between h-8 px-2 text-[12px] rounded-md transition-all ${
-                        isActive
-                          ? "text-[#36499B] bg-white font-medium shadow-xs border border-[#E6E8EC]"
-                          : "text-[#777E90] hover:text-[#232323] hover:bg-[#F2F6FC]"
+          {(nav === "shop" || shopExpanded) && (
+            <div className="space-y-0.5 mt-0.5">
+              {[
+                { id: "products", label: "Product List" },
+                { id: "orders", label: "Orders History" },
+                { id: "about", label: "About Us" },
+                { id: "memberships", label: "Member Card Store" },
+              ].map((item) => {
+                const isActive = nav === "shop" && activeShopItem === item.id;
+                return (
+                  <p
+                    key={item.id}
+                    onClick={() => {
+                      setNav("shop");
+                      setActiveShopItem(item.id);
+                    }}
+                    className={`flex items-center gap-2 p-2 text-xs w-full cursor-pointer rounded-lg transition-colors ${
+                      isActive
+                        ? "bg-[#E1EAF8] text-[#36499B] font-medium"
+                        : "hover:bg-[#E1EAF8]/50 text-[#4A4A4A] hover:text-[#232323]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full bg-[#36499B] shrink-0 ${
+                        isActive ? "inline-block" : "hidden"
                       }`}
-                      onClick={() => setActiveShopItem(item.id)}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <IconComponent
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            isActive ? "text-[#36499B]" : "text-[#777E90]"
-                          }`}
-                        />
-                        <span className="truncate">
-                          {isJa ? item.ja : item.en}
-                        </span>
-                      </div>
-                      {"badge" in item && item.badge && (
-                        <span
-                          className={`ml-1 px-1.5 py-0.2 rounded text-[10px] font-mono font-medium shrink-0 ${
-                            item.badge === "VIP"
-                              ? "bg-[#F59E0B]/15 text-[#B45309]"
-                              : isActive
-                                ? "bg-[#E1EAF8] text-[#36499B]"
-                                : "bg-[#F2F6FC] text-[#777E90]"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
+                    />
+                    <span>{item.label}</span>
+                  </p>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Section 2: Campaign (Root clone structure) */}
+        <div className="pb-2 border-b border-[#E6E8EC]">
+          <div className="flex justify-between items-center py-1">
+            <h5
+              onClick={() => setNav("campaign")}
+              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                nav === "campaign"
+                  ? "bg-[#E1EAF8] text-[#36499B]"
+                  : "text-[#232323] hover:bg-gray-100"
+              }`}
+            >
+              Campaign
+            </h5>
           </div>
         </div>
 
-        {/* MARKETING SECTION */}
-        <div className="space-y-1">
-          <div className="px-2 pt-1 pb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#777E90]">
-            <span>{copy(isJa, "Growth & Reviews", "プロモーション & レビュー")}</span>
-          </div>
-
-          {/* Campaign Item */}
-          <Button
-            variant="ghost"
-            className={`w-full justify-between h-9 px-2.5 text-[13px] font-medium rounded-md transition-all ${
-              nav === "campaign"
-                ? "bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/15 shadow-2xs"
-                : "text-[#232323] hover:bg-[#F2F6FC] hover:text-[#36499B]"
-            }`}
-            onClick={() => setNav("campaign")}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <FilterIcon
-                className={`w-4 h-4 shrink-0 ${nav === "campaign" ? "text-[#36499B]" : "text-[#777E90]"}`}
-              />
-              <span className="truncate">
-                {copy(isJa, "Campaign", "キャンペーン")}
+        {/* Section 3: Review (Root clone structure) */}
+        <div className="pt-1">
+          <div className="flex justify-between items-center py-1">
+            <h5
+              onClick={() => setNav("review")}
+              className={`p-2 font-medium cursor-pointer w-full rounded-md text-[13px] transition-colors ${
+                nav === "review"
+                  ? "bg-[#E1EAF8] text-[#36499B]"
+                  : "text-[#232323] hover:bg-gray-100"
+              }`}
+            >
+              Review
+            </h5>
+            <div
+              className="p-1.5 cursor-pointer shrink-0 hover:bg-gray-100 rounded-md text-[#777E90]"
+              title="Review Settings"
+            >
+              <span className="flex justify-center items-center hover:rotate-[260deg] transition-all duration-700 w-5 h-5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24">
+                  <path fill="#4A4A4A" d="M12 15.75c-2.07 0-3.75-1.68-3.75-3.75S9.93 8.25 12 8.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75m0-6c-1.24 0-2.25 1.01-2.25 2.25s1.01 2.25 2.25 2.25 2.25-1.01 2.25-2.25S13.24 9.75 12 9.75"></path>
+                  <path fill="#4A4A4A" d="M15.21 22.19c-.21 0-.42-.03-.63-.08-.62-.17-1.14-.56-1.47-1.11l-.12-.2c-.59-1.02-1.4-1.02-1.99 0l-.11.19c-.33.56-.85.96-1.47 1.12-.63.17-1.28.08-1.83-.25l-1.72-.99a2.65 2.65 0 0 1-.98-3.62c.29-.51.37-.97.2-1.26s-.6-.46-1.19-.46c-1.46 0-2.65-1.19-2.65-2.65v-1.76c0-1.46 1.19-2.65 2.65-2.65.59 0 1.02-.17 1.19-.46s.1-.75-.2-1.26c-.35-.61-.44-1.33-.26-2.01.18-.69.62-1.26 1.24-1.61l1.73-.99c1.13-.67 2.62-.28 3.3.87l.12.2c.59 1.02 1.4 1.02 1.99 0l.11-.19c.68-1.16 2.17-1.55 3.31-.87l1.72.99a2.65 2.65 0 0 1 .98 3.62c-.29.51-.37.97-.2 1.26s.6.46 1.19.46c1.46 0 2.65 1.19 2.65 2.65v1.76c0 1.46-1.19 2.65-2.65 2.65-.59 0-1.02.17-1.19.46s-.1.75.2 1.26c.35.61.45 1.33.26 2.01a2.58 2.58 0 0 1-1.24 1.61l-1.73.99c-.38.21-.79.32-1.21.32M12 18.49c.89 0 1.72.56 2.29 1.55l.11.19c.12.21.32.36.56.42s.48.03.68-.09l1.73-1a1.157 1.157 0 0 0 .43-1.57c-.57-.98-.64-1.99-.2-2.76s1.35-1.21 2.49-1.21c.64 0 1.15-.51 1.15-1.15v-1.76c0-.63-.51-1.15-1.15-1.15-1.14 0-2.05-.44-2.49-1.21s-.37-1.78.2-2.76c.15-.26.19-.57.11-.87s-.27-.54-.53-.7l-1.73-.99a.92.92 0 0 0-1.26.33l-.11.19c-.57.99-1.4 1.55-2.29 1.55s-1.72-.56-2.29-1.55l-.11-.2a.92.92 0 0 0-1.24-.32l-1.73 1A1.157 1.157 0 0 0 6.19 6c.57.98.64 1.99.2 2.76S5.04 9.97 3.9 9.97c-.64 0-1.15.51-1.15 1.15v1.76c0 .63.51 1.15 1.15 1.15 1.14 0 2.05.44 2.49 1.21s.37 1.78-.2 2.76c-.15.26-.19.57-.11.87s.27.54.53.7l1.73.99c.21.13.46.16.69.1.24-.06.44-.22.57-.43l.11-.19c.57-.98 1.4-1.55 2.29-1.55"></path>
+                </svg>
               </span>
             </div>
-            <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-[#22BC4D]/15 text-[#15803D] shrink-0">
-              {copy(isJa, "3 Active", "3件")}
-            </span>
-          </Button>
-
-          {/* Review Item */}
-          <Button
-            variant="ghost"
-            className={`w-full justify-between h-9 px-2.5 text-[13px] font-medium rounded-md transition-all ${
-              nav === "review"
-                ? "bg-[#E1EAF8] text-[#36499B] border border-[#36499B]/15 shadow-2xs"
-                : "text-[#232323] hover:bg-[#F2F6FC] hover:text-[#36499B]"
-            }`}
-            onClick={() => setNav("review")}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CheckIcon
-                className={`w-4 h-4 shrink-0 ${nav === "review" ? "text-[#36499B]" : "text-[#777E90]"}`}
-              />
-              <span className="truncate">{copy(isJa, "Review", "レビュー")}</span>
-            </div>
-            <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#B45309] shrink-0">
-              {copy(isJa, "1 Pending", "1件保留")}
-            </span>
-          </Button>
+          </div>
         </div>
       </div>
 
