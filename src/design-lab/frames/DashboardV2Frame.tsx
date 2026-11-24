@@ -1490,77 +1490,131 @@ export default function DashboardV2Frame() {
           {/* Page header */}
           <header
             className={`sticky top-0 z-10 bg-white border-b border-[#E6E8EC] ${
-              isMobile ? "px-2 py-2.5" : isTablet ? "px-4 py-3" : "px-6 py-3.5"
+              isMobile ? "px-2.5 py-2" : isTablet ? "px-4 py-3" : "px-6 py-3.5"
             }`}
           >
-            <div
-              className={`flex ${isMobile ? "flex-col gap-2" : "items-start justify-between gap-3"}`}
-            >
-              <div className="min-w-0 flex items-start gap-2">
-                {isMobile && (
+            {isMobile ? (
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <IconButton
                     aria-label="Menu"
-                    className="h-9 w-9 rounded-md shrink-0 border border-[#E6E8EC]"
+                    className="h-8 w-8 rounded-md shrink-0 border border-[#E6E8EC] text-[#232323]"
                     onClick={() => setNavOpen(true)}
                   >
-                    <StoreIcon className="w-4 h-4 text-[#36499B]" />
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    >
+                      <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
                   </IconButton>
-                )}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Badge className="rounded text-[10px] font-medium uppercase bg-[#E1EAF8] text-[#36499B] border-0">
-                      Creator
-                    </Badge>
-                    <span className="text-[12px] text-[#777E90]">
-                      / Lumaris
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-medium uppercase text-[#36499B] shrink-0">
+                        Creator
+                      </span>
+                      <span className="text-[11px] text-[#777E90] truncate">
+                        / {activeCommunity.short}
+                      </span>
+                    </div>
+                    <h1 className="text-[15px] font-medium tracking-tight text-[#232323] truncate leading-tight">
+                      {copy(isJa, "Group Dashboard", "グループダッシュボード")}
+                    </h1>
                   </div>
-                  <h1 className="text-lg font-medium tracking-tight text-[#232323] mt-0.5">
-                    {copy(isJa, "Group Dashboard", "グループダッシュボード")}
-                  </h1>
-                  <p className="text-[12px] text-[#777E90] line-clamp-2 mt-0.5">
-                    {copy(
-                      isJa,
-                      `Refreshed time: ${timeLabel}`,
-                      `更新時刻: ${timeLabel}`,
-                    )}
-                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <IconButton
+                    aria-label="Notifications"
+                    className="h-8 w-8 rounded-md border border-[#E6E8EC] relative"
+                  >
+                    <BellIcon className="w-4 h-4 text-[#777E90]" />
+                    <span className="absolute -top-1 -right-1 min-w-[15px] h-3.5 px-0.5 rounded text-[9px] font-medium bg-[#EA3540] text-white flex items-center justify-center">
+                      99+
+                    </span>
+                  </IconButton>
+                  <IconButton
+                    aria-label={copy(isJa, "Refresh", "更新")}
+                    className="h-8 w-8 rounded-md border border-[#E6E8EC] text-[#232323]"
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                  >
+                    <ResetIcon
+                      className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
+                    />
+                  </IconButton>
+                  <IconButton
+                    aria-label={copy(isJa, "Export", "出力")}
+                    className="h-8 w-8 rounded-md text-white border-0"
+                    style={{ background: PRIMARY }}
+                    onClick={() => setExportOpen(true)}
+                  >
+                    <DownloadIcon className="w-4 h-4 text-white" />
+                  </IconButton>
                 </div>
               </div>
-              <div
-                className={`flex items-center gap-2 ${isMobile ? "w-full" : ""}`}
-              >
-                <IconButton
-                  aria-label="Notifications"
-                  className="h-9 w-9 rounded-md border border-[#E6E8EC] relative"
-                >
-                  <BellIcon className="w-4 h-4 text-[#777E90]" />
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 rounded text-[9px] font-medium bg-[#EA3540] text-white flex items-center justify-center">
-                    99+
-                  </span>
-                </IconButton>
-                <Button
-                  variant="outline"
-                  className={`gap-1.5 h-9 rounded-md text-[13px] font-medium ${isMobile ? "flex-1" : ""}`}
-                  onClick={handleRefresh}
-                  disabled={refreshing}
-                >
-                  <ResetIcon
-                    className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
-                  />
-                  {copy(isJa, "Refresh", "更新")}
-                </Button>
-                <Button
-                  variant="default"
-                  className={`gap-1.5 h-9 rounded-md text-[13px] font-medium ${isMobile ? "flex-1" : ""}`}
-                  style={{ background: PRIMARY }}
-                  onClick={() => setExportOpen(true)}
-                >
-                  <DownloadIcon className="w-4 h-4" />
-                  {copy(isJa, "Export", "出力")}
-                </Button>
+            ) : (
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex items-start gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge className="rounded text-[10px] font-medium uppercase bg-[#E1EAF8] text-[#36499B] border-0">
+                        Creator
+                      </Badge>
+                      <span className="text-[12px] text-[#777E90]">
+                        / {activeCommunity.short}
+                      </span>
+                    </div>
+                    <h1 className="text-lg font-medium tracking-tight text-[#232323] mt-0.5">
+                      {copy(isJa, "Group Dashboard", "グループダッシュボード")}
+                    </h1>
+                    <p className="text-[12px] text-[#777E90] line-clamp-2 mt-0.5">
+                      {copy(
+                        isJa,
+                        `Refreshed time: ${timeLabel}`,
+                        `更新時刻: ${timeLabel}`,
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <IconButton
+                    aria-label="Notifications"
+                    className="h-9 w-9 rounded-md border border-[#E6E8EC] relative"
+                  >
+                    <BellIcon className="w-4 h-4 text-[#777E90]" />
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 rounded text-[9px] font-medium bg-[#EA3540] text-white flex items-center justify-center">
+                      99+
+                    </span>
+                  </IconButton>
+                  <Button
+                    variant="outline"
+                    className="gap-1.5 h-9 rounded-md text-[13px] font-medium"
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                  >
+                    <ResetIcon
+                      className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
+                    />
+                    {copy(isJa, "Refresh", "更新")}
+                  </Button>
+                  <Button
+                    variant="default"
+                    className="gap-1.5 h-9 rounded-md text-[13px] font-medium"
+                    style={{ background: PRIMARY }}
+                    onClick={() => setExportOpen(true)}
+                  >
+                    <DownloadIcon className="w-4 h-4" />
+                    {copy(isJa, "Export", "出力")}
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </header>
 
           <main
