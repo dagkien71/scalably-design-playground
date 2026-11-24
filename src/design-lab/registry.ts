@@ -7,6 +7,7 @@ import AccountSettingsV3Frame from './frames/AccountSettingsV3Frame'
 import AccountSettingsV4Frame from './frames/AccountSettingsV4Frame'
 import AccountSettingsFacebookFrame from './frames/AccountSettingsFacebookFrame'
 import LoginV2Frame from './frames/LoginV2Frame'
+import DashboardV2Frame from './frames/DashboardV2Frame'
 import NotificationsV2Frame from './frames/NotificationsV2Frame'
 import PerkDropTypeFrame from './frames/PerkDropTypeFrame'
 import PerkDropConfigureFrame from './frames/PerkDropConfigureFrame'
@@ -75,6 +76,17 @@ export const LAB_FRAMES: LabFrame[] = [
     notes:
       'Parity redesign of login — ENG, hero, Email/Password, Forgot, social (LINE/Apple/Google/Discord), Register',
     Component: LoginV2Frame
+  },
+  {
+    id: 'dashboard-v2',
+    title: 'Creator Dashboard v2',
+    shortLabel: 'Dashboard v2',
+    version: 'v2',
+    group: 'redesigns',
+    referencePageId: 'auth-dashboard',
+    notes:
+      'Parity redesign of Creator Dashboard (auth-dashboard) — sidebar, Members/Tracking/Marketing/Reviews tabs, sales summary, statistic chart, order management, issuance & subscription overview; interactive filters + export modal; EN/JA + useArtboardDevice',
+    Component: DashboardV2Frame
   },
   {
     id: 'create-gift-event-v2',

@@ -21,8 +21,15 @@ import {
   updateArtboardSlot
 } from './slots'
 import { setActiveWorkspaceId } from './workspaces'
+import {
+  DEMO_COMPLEX_PAGE_ID,
+  dashboardDemoRedesignIntent,
+  prepareForkRedesignFromId
+} from './prepareRedesignWithAi'
+import type { ForkToLabOptions } from './LabBridgeContext'
 
 export type DemoViewMode = 'board' | 'focus'
+export type DemoTourPack = 'new-flow' | 'fork-redesign'
 
 export interface DemoTourActions {
   setViewMode: (mode: DemoViewMode) => void
@@ -35,6 +42,8 @@ export interface DemoTourActions {
   closeBrief: () => void
   enterFocus?: (frameId?: LabFrameId) => void
   fitFocus?: () => void
+  openReferencePage?: (pageId: string) => void
+  forkPageToLab?: (pageId: string, opts?: ForkToLabOptions) => string | null
 }
 
 const FLOW_SCREENS = ['Check-in · Scan', 'Check-in · Confirm', 'Check-in · Done'] as const
@@ -216,7 +225,99 @@ async function clickRunAi(ctx: ActCtx) {
   ctx.actions.closeBrief()
 }
 
-function buildScenes(): Scene[] {
+/** Demo pack: complex Reference → Fork → redesign Brief (stops before Run AI). */
+function buildForkRedesignScenes(): Scene[] {
+  let forkedId = ''
+  return [
+    {
+      id: 'fork-clear',
+      tip: 'Clear Brief — fork redesign pack',
+      holdMs: 900,
+      spotlight: '[data-demo="brief"]',
+      act: async ({ actions, clearBrief, pointAnd, hold }) => {
+        forkedId = ''
+        setActiveWorkspaceId('ws-demo')
+        actions.setInspectMode(false)
+        actions.setInspectorOpen(false)
+        actions.selectPreset('desktop-1280')
+        await pointAnd(q('[data-demo="brief"]'), () => actions.openBrief())
+        await hold(280)
+        clearBrief()
+        await hold(400)
+        actions.closeBrief()
+      }
+    },
+    {
+      id: 'fork-to-lab',
+      tip: 'Fork Creator Dashboard (dense Reference → Lab)',
+      holdMs: 1600,
+      act: async ({ actions, hold, setWorkTip }) => {
+        // Stay in Lab so the tour host stays mounted; fork pulls cloned HTML via resolvePageHtml.
+        actions.setViewMode('board')
+        actions.setZoom(36)
+        const id = actions.forkPageToLab?.(DEMO_COMPLEX_PAGE_ID, {
+          skipPrompt: true,
+          showToast: false,
+          intent: dashboardDemoRedesignIntent()
+        })
+        forkedId = id || ''
+        if (!forkedId) {
+          setWorkTip('Fork failed — check auth-dashboard clone exists')
+          await hold(1200)
+          return
+        }
+        actions.selectFrame(forkedId as LabFrameId)
+        actions.setZoom(40)
+        await hold(900)
+      }
+    },
+    {
+      id: 'fork-focus',
+      tip: 'Focus fork · Redesign with AI CTA',
+      holdMs: 1200,
+      spotlight: '[data-demo="fork-redesign-ai"]',
+      act: async ({ actions, hold }) => {
+        if (!forkedId) return
+        if (actions.enterFocus) actions.enterFocus(forkedId as LabFrameId)
+        else actions.selectFrame(forkedId as LabFrameId)
+        await hold(600)
+      }
+    },
+    {
+      id: 'fork-prepare-brief',
+      tip: 'Redesign with AI → fill Brief pack',
+      holdMs: 1800,
+      spotlight: '[data-demo="fork-redesign-ai"]',
+      act: async ({ click, hold, showFilledBrief }) => {
+        if (!forkedId) return
+        const cta = q('[data-demo="fork-redesign-ai"]')
+        if (cta) await click(cta)
+        else prepareForkRedesignFromId(forkedId, { replace: true, intent: dashboardDemoRedesignIntent() })
+        await hold(500)
+        await showFilledBrief()
+      }
+    },
+    {
+      id: 'fork-ready-run',
+      tip: 'Ready — hit Run AI for full React Lab redesign',
+      holdMs: 2800,
+      spotlight: '[data-demo="brief-run-ai"]',
+      act: async ({ actions, moveTo, hold, setWorkTip }) => {
+        actions.openBrief()
+        clickBriefSection('Intent')
+        await hold(200)
+        const runBtn = q('[data-demo="brief-run-ai"]')
+        runBtn?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        await moveTo(runBtn)
+        setWorkTip('Stops here — designer/agent runs AI')
+        await hold(1600)
+      }
+    }
+  ]
+}
+
+function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
+  if (pack === 'fork-redesign') return buildForkRedesignScenes()
   return [
     {
       id: 'clear-brief',
@@ -506,9 +607,10 @@ interface Props {
   onClose: () => void
   actions: DemoTourActions
   preferredFrameId?: LabFrameId
+  pack?: DemoTourPack
 }
 
-export function ProductDemoTour({ open, onClose, actions }: Props) {
+export function ProductDemoTour({ open, onClose, actions, pack = 'new-flow' }: Props) {
   const briefApi = useBrief()
   const [playing, setPlaying] = useState(true)
   const [sceneIndex, setSceneIndex] = useState(0)
@@ -521,7 +623,7 @@ export function ProductDemoTour({ open, onClose, actions }: Props) {
   const abortRef = useRef(false)
   const playingRef = useRef(true)
 
-  const scenes = buildScenes()
+  const scenes = buildScenes(pack)
   const scene = scenes[Math.min(sceneIndex, scenes.length - 1)]
   const total = scenes.length
 
@@ -603,7 +705,7 @@ export function ProductDemoTour({ open, onClose, actions }: Props) {
     briefApi.clearAll()
     briefApi.setFlow('redesign-page')
 
-    const list = buildScenes()
+    const list = buildScenes(pack)
 
     ;(async () => {
       for (let i = 0; i < list.length; i++) {
@@ -730,7 +832,7 @@ export function ProductDemoTour({ open, onClose, actions }: Props) {
       abortRef.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, pack])
 
   useEffect(() => {
     if (!open) return

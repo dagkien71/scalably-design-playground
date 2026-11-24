@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
-import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
+import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, PanelLeft, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
 import { InspectorSidebar } from './InspectorSidebar'
+import { LayersRail, LayersSidebar, LAYERS_OPEN_KEY } from './LayersSidebar'
 import { LabUserMenu } from './LabUserMenu'
 import { loadFlowConnectors, LAB_CONNECTORS_CHANGED } from './connectors'
 import { ProfileSettings } from './ProfileSettings'
@@ -28,7 +29,9 @@ import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import { FigmaExportMenu } from './FigmaExportMenu'
-import { ProductDemoTour, type DemoTourActions } from './ProductDemoTour'
+import { ProductDemoTour, type DemoTourActions, type DemoTourPack } from './ProductDemoTour'
+import { useLabBridge } from './LabBridgeContext'
+import { DEMO_COMPLEX_PAGE_ID } from './prepareRedesignWithAi'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { LAB_FLOW_NAV, type LabFlowNavDetail } from './labFlowNav'
 import { filterFramesByWorkspace, pickFrameInWorkspace } from './workspaces'
@@ -36,6 +39,11 @@ import { findLabFrameRootElement } from './exportToFigma'
 import { setupGlobalHistoryShortcuts } from './historyManager'
 import type { LabFrameId } from './types'
 import type { ElementComputedSpecs } from './elementSpecs'
+import {
+  applyElementSelection,
+  type ElementSelectHandler,
+  type ElementSelectOptions
+} from './elementSelection'
 import './tokens.css'
 
 type LabViewMode = 'board' | 'focus'
@@ -61,7 +69,8 @@ function DesignLabInner({
   onStudioModeChange
 }: Props) {
   const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
-  const { locale, setLocale } = useLabLocale()
+  const { locale, setLocale, t } = useLabLocale()
+  const labBridge = useLabBridge()
   const { frames: labFrames, frame } = useLabFrames(frameId)
   const FrameComponent = frame.Component
   const [focusPortalEl, setFocusPortalEl] = useState<HTMLElement | null>(null)
@@ -150,6 +159,7 @@ function DesignLabInner({
   const handleZoomChange = useCallback((z: number | ((prev: number) => number)) => {
     setZoom((prev) => {
       const next = typeof z === 'function' ? z(prev) : z
+      if (!Number.isFinite(next) || next === prev) return prev
       if (zoomSaveTimeoutRef.current) clearTimeout(zoomSaveTimeoutRef.current)
       zoomSaveTimeoutRef.current = setTimeout(() => {
         try {
@@ -157,7 +167,7 @@ function DesignLabInner({
         } catch {
           /* ignore */
         }
-      }, 150)
+      }, 250)
       return next
     })
   }, [])
@@ -196,6 +206,8 @@ function DesignLabInner({
 
   // Only redirect when the current frame is truly gone (hidden/deleted).
   // Skip while the list is empty (HMR / brief reload) so we don't yank to frame[0].
+  // CRITICAL: never fall back to labFrames[0] for gen-* skeletons — that pans the Board
+  // back to the first artboard when AI ready clears the loading slot.
   useEffect(() => {
     if (!labFrames.length || !frameId) return
     if (labFrames.some((f) => f.id === frameId)) return
@@ -209,6 +221,12 @@ function DesignLabInner({
       return
     }
 
+    // Skeleton was cleared during finalizeReveal — wait for App to select ready frameId.
+    // Do NOT schedule a fallback to frames[0] (that caused the canvas jump bug).
+    if (String(frameId).startsWith('gen-')) {
+      return
+    }
+
     const timer = setTimeout(() => {
       const currentSessions = loadGeneratingSessions()
       const currentGen = currentSessions.find((s) => s.id === frameId)
@@ -216,6 +234,8 @@ function DesignLabInner({
         onSelectFrame(currentGen.revealFrameId)
         return
       }
+      // Still never yank gen-* leftovers to the first board frame
+      if (String(frameId).startsWith('gen-')) return
       if (!labFrames.some((f) => f.id === frameId) && !LAB_FRAMES.some((f) => f.id === frameId)) {
         onSelectFrame(labFrames[0].id)
       }
@@ -223,13 +243,22 @@ function DesignLabInner({
     return () => clearTimeout(timer)
   }, [labFrames, frameId, onSelectFrame])
   const [inspectMode, setInspectMode] = useState(false)
-  const [inspectedElement, setInspectedElement] = useState<ElementComputedSpecs | null>(null)
+  const [selectedElements, setSelectedElements] = useState<ElementComputedSpecs[]>([])
   const [commentMode, setCommentMode] = useState(false)
   const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
+  const [demoPack, setDemoPack] = useState<DemoTourPack>('new-flow')
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('scalably-lab-inspector-open') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const [layersOpen, setLayersOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LAYERS_OPEN_KEY) !== '0'
     } catch {
       return true
     }
@@ -284,11 +313,16 @@ function DesignLabInner({
       },
       fitFocus: () => {
         window.dispatchEvent(new Event('scalably-lab-focus-fit'))
-      }
+      },
+      openReferencePage: (pageId) => {
+        labBridge?.openReferencePage?.(pageId as import('../types/pages').PageId)
+      },
+      forkPageToLab: (pageId, opts) =>
+        labBridge?.forkPageToLab?.(pageId as import('../types/pages').PageId, opts) ?? null
     }),
     // selectPreset / handleZoomChange / handleViewModeChange are stable enough per render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isBriefOpen, toggleBriefOpen, onSelectFrame, selectPreset, handleZoomChange]
+    [isBriefOpen, toggleBriefOpen, onSelectFrame, selectPreset, handleZoomChange, labBridge]
   )
 
   // Product frames → navigateLabFlow() chuyển màn thật (Cart→Payment→Success)
@@ -338,12 +372,24 @@ function DesignLabInner({
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setInspectedElement(null)
+        setSelectedElements([])
+        setDemoMenuOpen(false)
       }
     }
     window.addEventListener('keydown', handleGlobalKeyDown)
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [])
+
+  useEffect(() => {
+    if (!demoMenuOpen) return
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t?.closest?.('[data-demo="tour-btn"]')) return
+      setDemoMenuOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    return () => window.removeEventListener('mousedown', onDown)
+  }, [demoMenuOpen])
 
   const toggleInspector = () => {
     setInspectorOpen((cur) => {
@@ -360,8 +406,38 @@ function DesignLabInner({
     })
   }
 
+  const toggleLayers = () => {
+    setLayersOpen((cur) => {
+      const next = !cur
+      try {
+        localStorage.setItem(LAYERS_OPEN_KEY, next ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const handleOpenLayers = useCallback(() => {
+    setLayersOpen(true)
+    try {
+      localStorage.setItem(LAYERS_OPEN_KEY, '1')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  const handleCloseLayers = useCallback(() => {
+    setLayersOpen(false)
+    try {
+      localStorage.setItem(LAYERS_OPEN_KEY, '0')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
   const handleClearSelectedElement = useCallback(() => {
-    setInspectedElement(null)
+    setSelectedElements([])
   }, [])
 
   const handleCloseInspector = useCallback(() => {
@@ -394,22 +470,27 @@ function DesignLabInner({
     })
   }, [])
 
-  const handleInspectElement = (specs: ElementComputedSpecs | null) => {
-    setInspectedElement(specs)
-    if (specs && !inspectorOpen) {
-      setCommentsPanelOpen(false)
-      setInspectorOpen(true)
-      try {
-        localStorage.setItem('scalably-lab-inspector-open', '1')
-      } catch {
-        /* ignore */
+  const handleInspectElement = useCallback<ElementSelectHandler>(
+    (specs, opts?: ElementSelectOptions) => {
+      setSelectedElements((prev) => applyElementSelection(prev, specs, opts))
+      const hasSelection =
+        specs !== null && (Array.isArray(specs) ? specs.length > 0 : true)
+      if (hasSelection && !inspectorOpen) {
+        setCommentsPanelOpen(false)
+        setInspectorOpen(true)
+        try {
+          localStorage.setItem('scalably-lab-inspector-open', '1')
+        } catch {
+          /* ignore */
+        }
       }
-    }
-  }
+    },
+    [inspectorOpen]
+  )
 
   const handleSelectFrame = (id: LabFrameId) => {
     if (id !== frameId) {
-      setInspectedElement(null)
+      setSelectedElements([])
     }
     onSelectFrame(id)
     if (!inspectorOpen && !commentsPanelOpen) {
@@ -422,7 +503,6 @@ function DesignLabInner({
     }
   }
 
-  const [copiedHint, setCopiedHint] = useState<string | null>(null)
   const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
   const [profileOpen, setProfileOpen] = useState(false)
   const [chromeTheme, setChromeTheme] = useState<LabChromeTheme>(() => loadLabTheme())
@@ -679,21 +759,55 @@ function DesignLabInner({
 
             <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0 self-center">|</span>
 
-            {/* Product Demo Tour — sell Studio vs Figma */}
-            <button
-              type="button"
-              data-demo="tour-btn"
-              onClick={() => setDemoOpen(true)}
-              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border ${
-                demoOpen
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-              }`}
-              title="Demo · Brief → AI thiết kế Lab chuẩn Scalably"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Demo</span>
-            </button>
+            {/* Product Demo Tour — packs: new-flow | fork-redesign */}
+            <div className="relative shrink-0" data-demo="tour-btn">
+              <button
+                type="button"
+                onClick={() => setDemoMenuOpen((v) => !v)}
+                className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border ${
+                  demoOpen || demoMenuOpen
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                }`}
+                title="Demo packs · New flow or Fork → AI redesign"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Demo</span>
+              </button>
+              {demoMenuOpen && (
+                <div className="absolute top-full right-0 mt-1 z-50 w-[240px] rounded-lg border border-[#E6E8EC] bg-white shadow-[0_8px_24px_rgba(3,7,18,0.12)] p-1">
+                  <button
+                    type="button"
+                    className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#F8FAFF] cursor-pointer"
+                    onClick={() => {
+                      setDemoPack('new-flow')
+                      setDemoMenuOpen(false)
+                      setDemoOpen(true)
+                    }}
+                  >
+                    <div className="text-[11px] font-semibold text-[#232323]">New flow · Check-in</div>
+                    <div className="text-[10px] text-[#777E90] mt-0.5">Brief → Run AI (multi-screen)</div>
+                  </button>
+                  <button
+                    type="button"
+                    data-demo="tour-fork-redesign"
+                    className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#F8FAFF] cursor-pointer"
+                    onClick={() => {
+                      setDemoPack('fork-redesign')
+                      setDemoMenuOpen(false)
+                      setDemoOpen(true)
+                    }}
+                  >
+                    <div className="text-[11px] font-semibold text-[#232323]">
+                      Fork → Redesign · Dashboard
+                    </div>
+                    <div className="text-[10px] text-[#777E90] mt-0.5">
+                      {DEMO_COMPLEX_PAGE_ID} → Lab Brief (stops at Run AI)
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Export to Figma Menu */}
             <div data-demo="export" className="inline-flex h-8 items-center">
@@ -789,6 +903,22 @@ function DesignLabInner({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Layers Sidebar Toggle (Figma-like structure tree) */}
+            <button
+              type="button"
+              data-demo="layers"
+              onClick={toggleLayers}
+              className={`flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+                layersOpen
+                  ? 'border-[#36499B]/45 bg-[#36499B]/10 text-[#36499B]'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+              title={t({ en: 'Toggle Layers sidebar', ja: 'レイヤーパネルを開閉' })}
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+              <span>{t({ en: 'Layers', ja: 'レイヤー' })}</span>
+            </button>
+
             {/* Inspector Sidebar Toggle */}
             <button
               type="button"
@@ -819,6 +949,21 @@ function DesignLabInner({
       </header>
 
       <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
+        {layersOpen ? (
+          <LayersSidebar
+            frame={frame}
+            selectedElements={selectedElements}
+            onSelectElement={handleInspectElement}
+            onClose={handleCloseLayers}
+            refreshKey={`${viewMode}:${frame.id}`}
+          />
+        ) : (
+          <LayersRail
+            onOpen={handleOpenLayers}
+            label={t({ en: 'Layers', ja: 'レイヤー' })}
+          />
+        )}
+
         <div className="flex-1 min-w-0 min-h-0 relative" data-demo="canvas">
           {viewMode === 'board' ? (
             <BoardCanvas
@@ -839,15 +984,11 @@ function DesignLabInner({
               profile={profile}
               comments={comments}
               activeId={activeId}
-              selectedElement={inspectedElement}
+              selectedElements={selectedElements}
               onSelectElement={handleInspectElement}
               onSelectComment={setActiveId}
               onAddComment={addComment}
               onDeleteComment={removeComment}
-              onCopied={(payload) => {
-                setCopiedHint(payload)
-                window.setTimeout(() => setCopiedHint(null), 1600)
-              }}
             />
           ) : (
             <FocusCanvas
@@ -871,22 +1012,12 @@ function DesignLabInner({
               profile={profile}
               comments={comments}
               activeId={activeId}
-              selectedElement={inspectedElement}
+              selectedElements={selectedElements}
               onSelectElement={handleInspectElement}
               onSelectComment={setActiveId}
               onAddComment={addComment}
               onDeleteComment={removeComment}
-              onCopied={(payload) => {
-                setCopiedHint(payload)
-                window.setTimeout(() => setCopiedHint(null), 1600)
-              }}
             />
-          )}
-
-          {copiedHint && (
-            <div className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-[10001] px-3 py-1.5 rounded-full bg-emerald-500 text-black text-[12px] font-medium shadow-lg max-w-[90vw] truncate">
-              Copied {copiedHint}
-            </div>
           )}
         </div>
 
@@ -905,8 +1036,10 @@ function DesignLabInner({
             frame={frame}
             layout={selectedBoardLayout}
             connectors={connectors}
-            selectedElement={inspectedElement}
-            onUpdateSelectedElement={handleInspectElement}
+            selectedElements={selectedElements}
+            onUpdateSelectedElement={(specs) =>
+              handleInspectElement(specs, specs ? { update: true } : undefined)
+            }
             onClearSelectedElement={handleClearSelectedElement}
             onClose={handleCloseInspector}
             onFocusMode={handleToggleFocusMode}
@@ -959,6 +1092,7 @@ function DesignLabInner({
         onClose={() => setDemoOpen(false)}
         actions={demoActions}
         preferredFrameId={demoPreferredFrame}
+        pack={demoPack}
       />
     </div>
   )

@@ -301,6 +301,21 @@ export function BriefTray({
   const [sectionOpen, setSectionOpen] = useState<BriefSectionOpenMap>(() => loadBriefSectionPrefs())
   const fileRef = useRef<HTMLInputElement>(null)
 
+  useEffect(() => {
+    const focusIntent = () => {
+      setSectionOpen((prev) => ({ ...prev, intent: true }))
+      window.setTimeout(() => {
+        const field = document.querySelector(
+          '[data-demo="brief-intent"]'
+        ) as HTMLTextAreaElement | null
+        field?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        field?.focus()
+      }, 80)
+    }
+    window.addEventListener('scalably-focus-brief-intent', focusIntent)
+    return () => window.removeEventListener('scalably-focus-brief-intent', focusIntent)
+  }, [])
+
   const toggleSection = useCallback((id: BriefSectionId) => {
     setSectionOpen((prev) => {
       const next = { ...prev, [id]: !prev[id] }

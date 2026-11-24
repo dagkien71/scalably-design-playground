@@ -18,6 +18,8 @@ const VIEWPORTS: FrameViewport[] = ['desktop', 'tablet', 'mobile']
 
 export interface ElementOverrideRecord {
   cssText: string
+  /** Optional text override — set when Inspector Content field is edited. */
+  textContent?: string
   updatedAt: number
 }
 
@@ -32,7 +34,59 @@ export type ScreenOverrideBuckets = Partial<Record<FrameViewport, ElementOverrid
 export type ScreenOverridesStore = Record<string, ScreenOverrideBuckets | ElementOverrideMap>
 
 const BASE_ATTR = 'data-lab-override-base'
+const TEXT_BASE_ATTR = 'data-lab-override-text-base'
 const APPLIED_ATTR = 'data-lab-override-vp'
+
+/** Read editable text from a node (prefers direct text node; falls back to textContent). */
+export function getEditableElementText(el: HTMLElement): string {
+  if (el.childElementCount === 0) return el.textContent ?? ''
+  const significant = Array.from(el.childNodes).filter(
+    (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
+  ) as Text[]
+  if (significant.length >= 1) return significant[0].textContent ?? ''
+  return el.textContent ?? ''
+}
+
+/**
+ * Apply text without destroying element children when possible.
+ * - Leaf / text-only nodes: set textContent
+ * - Mixed nodes with a direct text node: update that text node only
+ */
+export function applyEditableElementText(el: HTMLElement, next: string) {
+  if (el.childElementCount === 0) {
+    el.textContent = next
+    return
+  }
+  const significant = Array.from(el.childNodes).filter(
+    (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
+  ) as Text[]
+  if (significant.length >= 1) {
+    significant[0].textContent = next
+    return
+  }
+  const emptyText = Array.from(el.childNodes).find(
+    (n) => n.nodeType === Node.TEXT_NODE
+  ) as Text | undefined
+  if (emptyText) {
+    emptyText.textContent = next
+    return
+  }
+  el.insertBefore(document.createTextNode(next), el.firstChild)
+}
+
+/** Snapshot original text once, before the first text override mutates the node. */
+export function captureTextOverrideBase(el: HTMLElement) {
+  if (!el.hasAttribute(TEXT_BASE_ATTR)) {
+    el.setAttribute(TEXT_BASE_ATTR, getEditableElementText(el))
+  }
+}
+
+/** Restore original text if a text override base was captured; clear the marker. */
+export function restoreTextOverrideBase(el: HTMLElement) {
+  if (!el.hasAttribute(TEXT_BASE_ATTR)) return
+  applyEditableElementText(el, el.getAttribute(TEXT_BASE_ATTR) ?? '')
+  el.removeAttribute(TEXT_BASE_ATTR)
+}
 
 function isElementMap(v: unknown): v is ElementOverrideMap {
   if (!v || typeof v !== 'object') return false
@@ -81,6 +135,80 @@ export function detectViewportForScreen(screenId: string): FrameViewport {
   } catch {
     return 'desktop'
   }
+}
+
+/**
+ * Canonical DOM root for override path keys.
+ * Always prefer `.inspect-root` so Board/Focus/sidebar/overlay share one selector space.
+ * Falls back to `.design-lab-root` / `[data-export-frame-id]` when inspect host is missing.
+ */
+export function resolveOverrideRoot(
+  from?: HTMLElement | null,
+  screenId?: string
+): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+
+  const pick = (lab: HTMLElement | null): HTMLElement | null => {
+    if (!lab) return null
+    const inspect = lab.querySelector('.inspect-root') as HTMLElement | null
+    return inspect || lab
+  }
+
+  if (from) {
+    if (from.classList.contains('inspect-root')) return from
+    const inspect = from.closest('.inspect-root') as HTMLElement | null
+    if (inspect) return inspect
+    const lab = from.closest('.design-lab-root') as HTMLElement | null
+    const resolved = pick(lab)
+    if (resolved) return resolved
+  }
+
+  if (screenId) {
+    try {
+      const lab = document.querySelector(
+        `[data-export-frame-id="${CSS.escape(screenId)}"]`
+      ) as HTMLElement | null
+      return pick(lab)
+    } catch {
+      return null
+    }
+  }
+
+  return null
+}
+
+/** Resolve an override key against inspect-root, with legacy design-lab-root fallback. */
+function queryOverrideTarget(root: HTMLElement, key: string): HTMLElement | null {
+  try {
+    const direct = root.querySelector<HTMLElement>(key)
+    if (direct) return direct
+  } catch {
+    /* ignore invalid selector */
+  }
+
+  if (root.classList.contains('inspect-root')) {
+    const lab = root.closest('.design-lab-root') as HTMLElement | null
+    if (lab && lab !== root) {
+      try {
+        const viaLab = lab.querySelector<HTMLElement>(key)
+        if (viaLab && root.contains(viaLab)) return viaLab
+      } catch {
+        /* ignore */
+      }
+    }
+  } else {
+    const inspect = root.querySelector('.inspect-root') as HTMLElement | null
+    if (inspect) {
+      try {
+        const viaInspect = inspect.querySelector<HTMLElement>(key)
+        if (viaInspect) return viaInspect
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  return null
 }
 
 /**
@@ -240,20 +368,26 @@ function allOverrideKeys(screenId: string): string[] {
 function restoreElementBase(el: HTMLElement) {
   const base = el.getAttribute(BASE_ATTR)
   el.style.cssText = base ?? ''
+  // Restore text only when a text override base was captured (text was edited)
+  if (el.hasAttribute(TEXT_BASE_ATTR)) {
+    applyEditableElementText(el, el.getAttribute(TEXT_BASE_ATTR) ?? '')
+  }
   el.removeAttribute(APPLIED_ATTR)
-  // Keep BASE_ATTR so later viewports can restore to the same pristine state
+  // Keep BASE_ATTR / TEXT_BASE_ATTR so later viewports can restore to the same pristine state
 }
 
 /**
- * Auto-save an element's inline style for the current artboard viewport only.
+ * Auto-save an element's inline style (and optional text) for the current artboard viewport.
  * Pass `el` so the node is tagged — required so switching Mobile/Web can strip Web styles.
+ * Pass `options.textContent` when the Inspector Content field changes; omit to keep any prior text override.
  */
 export function saveElementOverride(
   screenId: string,
   elementKey: string,
   cssText: string,
   viewport?: FrameViewport,
-  el?: HTMLElement | null
+  el?: HTMLElement | null,
+  options?: { textContent?: string }
 ) {
   if (!screenId || !elementKey) return
   const vp = viewport || detectViewportForScreen(screenId)
@@ -261,15 +395,23 @@ export function saveElementOverride(
   const buckets = normalizeBuckets(store[screenId])
   if (!buckets[vp]) buckets[vp] = {}
 
-  if (!cssText || cssText.trim() === '') {
+  const existing = buckets[vp]![elementKey]
+  const nextText =
+    options && 'textContent' in options ? options.textContent : existing?.textContent
+  const hasCss = Boolean(cssText && cssText.trim())
+  const hasText = nextText !== undefined
+
+  if (!hasCss && !hasText) {
     delete buckets[vp]![elementKey]
     if (Object.keys(buckets[vp]!).length === 0) delete buckets[vp]
     if (el) restoreElementBase(el)
   } else {
-    buckets[vp]![elementKey] = {
-      cssText,
+    const record: ElementOverrideRecord = {
+      cssText: cssText || '',
       updatedAt: Date.now()
     }
+    if (hasText) record.textContent = nextText
+    buckets[vp]![elementKey] = record
     // Drop shared/legacy copy of this key so other viewports stay independent
     if (buckets._legacy?.[elementKey]) {
       delete buckets._legacy[elementKey]
@@ -406,12 +548,8 @@ export function applyScreenOverrides(
   // 2) Also reset every selector known in ANY viewport bucket
   //    (covers live Web edits that forgot to stamp APPLIED_ATTR)
   for (const key of allOverrideKeys(screenId)) {
-    try {
-      const el = root.querySelector<HTMLElement>(key)
-      if (el) restoreElementBase(el)
-    } catch {
-      /* ignore */
-    }
+    const el = queryOverrideTarget(root, key)
+    if (el) restoreElementBase(el)
   }
 
   // 3) Apply ONLY the active viewport's overrides
@@ -421,17 +559,22 @@ export function applyScreenOverrides(
   let appliedCount = 0
 
   for (const [key, record] of Object.entries(screenData)) {
-    try {
-      const targetEl = root.querySelector<HTMLElement>(key)
-      if (targetEl && record.cssText) {
-        captureOverrideBase(targetEl)
-        targetEl.style.cssText = record.cssText
-        targetEl.setAttribute(APPLIED_ATTR, vp)
-        appliedCount++
-      }
-    } catch {
-      /* ignore invalid selector */
+    const targetEl = queryOverrideTarget(root, key)
+    if (!targetEl) continue
+    const hasCss = Boolean(record.cssText && record.cssText.trim())
+    const hasText = record.textContent !== undefined
+    if (!hasCss && !hasText) continue
+
+    captureOverrideBase(targetEl)
+    if (hasCss) {
+      targetEl.style.cssText = record.cssText
     }
+    if (hasText) {
+      captureTextOverrideBase(targetEl)
+      applyEditableElementText(targetEl, record.textContent as string)
+    }
+    targetEl.setAttribute(APPLIED_ATTR, vp)
+    appliedCount++
   }
 
   return appliedCount

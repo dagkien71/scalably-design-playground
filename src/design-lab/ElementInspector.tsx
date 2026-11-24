@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Loader2, Move, Trash2 } from 'lucide-react'
 import { fetchLabStatus } from './generating'
 import { fetchPromptLatest } from '../brief/promptHistory'
 import { computeElementSpecs, type ElementComputedSpecs } from './elementSpecs'
+import { primaryElement, type ElementSelectHandler } from './elementSelection'
 import { designHistory } from './historyManager'
 import {
   applyScreenOverrides,
   captureOverrideBase,
   detectViewportFromRoot,
   getDeterministicDomPath,
+  resolveOverrideRoot,
   saveElementOverride
 } from './elementOverrides'
 
@@ -41,10 +43,11 @@ interface OverlayProps {
   children: React.ReactNode
   /** Current artboard / page context — scoped into clipboard */
   screen?: InspectScreen
+  /** Multi-select set (primary = last). Prefer this over selectedElement. */
+  selectedElements?: ElementComputedSpecs[]
+  /** @deprecated Prefer selectedElements — kept for single-select call sites */
   selectedElement?: ElementComputedSpecs | null
-  onSelectElement?: (specs: ElementComputedSpecs | null) => void
-  /** Fires after a successful click-copy */
-  onCopied?: (payload: string) => void
+  onSelectElement?: ElementSelectHandler
 }
 
 function cssPath(el: Element): string {
@@ -135,22 +138,37 @@ interface LoadingElement {
   successRevealing?: boolean
 }
 
-/** Crosshair overlay — click copies screen-scoped selector. */
+type ElementRunAiDetail = {
+  id?: string
+  selector?: string
+  /** When present, shimmer highlights every matching selected target. */
+  selectors?: string[]
+}
+
+/** Crosshair overlay — click selects the target element for Inspector. */
 export function InspectOverlay({
   enabled,
   mode = 'inspect',
   children,
   screen,
-  selectedElement,
-  onSelectElement,
-  onCopied
+  selectedElements: selectedElementsProp,
+  selectedElement: selectedElementProp,
+  onSelectElement
 }: OverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<InspectedElement | null>(null)
   const [flash, setFlash] = useState<InspectedElement | null>(null)
   const [activeElement, setActiveElement] = useState<InspectedElement | null>(null)
-  const [loadingTarget, setLoadingTarget] = useState<LoadingElement | null>(null)
+  const [secondaryHighlights, setSecondaryHighlights] = useState<InspectedElement[]>([])
+  const [loadingTargets, setLoadingTargets] = useState<LoadingElement[]>([])
   const [boxModelHover, setBoxModelHover] = useState<'margin' | 'border' | 'padding' | 'content' | 'all' | null>(null)
+
+  const selectedElements = useMemo(() => {
+    if (selectedElementsProp && selectedElementsProp.length > 0) return selectedElementsProp
+    if (selectedElementProp) return [selectedElementProp]
+    return [] as ElementComputedSpecs[]
+  }, [selectedElementsProp, selectedElementProp])
+  const selectedElement = primaryElement(selectedElements)
 
   useEffect(() => {
     const handleBoxModelHover = (e: Event) => {
@@ -161,55 +179,149 @@ export function InspectOverlay({
     return () => window.removeEventListener('scalably-box-model-hover', handleBoxModelHover)
   }, [])
 
-  // Auto-restore viewport-specific overrides on mount / frame change / artboard resize
+  // Block native browser text selection while inspect/select is active
+  // (Shift+click multi-select otherwise paints a blue highlight over the artboard).
+  useEffect(() => {
+    if (!enabled) return
+    const root = rootRef.current
+    if (!root) return
+
+    const clearNativeSelection = () => {
+      try {
+        window.getSelection()?.removeAllRanges()
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const onSelectStart = (e: Event) => {
+      const t = e.target as HTMLElement | null
+      if (t?.closest('[data-inspect-ui]')) return
+      e.preventDefault()
+      clearNativeSelection()
+    }
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('[data-inspect-ui]')) return
+      // Shift / meta multi-select: kill selection gesture at mousedown
+      if (e.shiftKey || e.metaKey || e.ctrlKey) {
+        e.preventDefault()
+        clearNativeSelection()
+      }
+    }
+
+    root.addEventListener('selectstart', onSelectStart)
+    root.addEventListener('mousedown', onMouseDown, true)
+    return () => {
+      root.removeEventListener('selectstart', onSelectStart)
+      root.removeEventListener('mousedown', onMouseDown, true)
+    }
+  }, [enabled])
+
+  // Auto-restore viewport-specific overrides on mount / frame change / artboard resize /
+  // HtmlForkFrame remount (ClonedHtmlView reinjects DOM after navigate or Board tool swap).
   useEffect(() => {
     const root = rootRef.current
     if (!root || !screen?.id) return
 
+    let raf = 0
+    let timer = 0
     const apply = () => {
       if (rootRef.current && screen?.id) {
         applyScreenOverrides(rootRef.current, screen.id)
       }
     }
+    const schedule = () => {
+      window.clearTimeout(timer)
+      cancelAnimationFrame(raf)
+      // Debounce DOM churn from HtmlForkFrame / ClonedHtmlView inject
+      timer = window.setTimeout(() => {
+        raf = requestAnimationFrame(apply)
+      }, 48)
+    }
 
     apply()
-    const raf = requestAnimationFrame(apply)
-    const ro = new ResizeObserver(() => apply())
+    schedule()
+    const ro = new ResizeObserver(schedule)
     ro.observe(root)
-    window.addEventListener('scalably-overrides-changed', apply)
+    // childList only — style/attr writes from apply must not re-trigger
+    const mo = new MutationObserver(schedule)
+    mo.observe(root, { childList: true, subtree: true })
+    window.addEventListener('scalably-overrides-changed', schedule)
     return () => {
+      window.clearTimeout(timer)
       cancelAnimationFrame(raf)
       ro.disconnect()
-      window.removeEventListener('scalably-overrides-changed', apply)
+      mo.disconnect()
+      window.removeEventListener('scalably-overrides-changed', schedule)
     }
   }, [screen?.id])
 
   useEffect(() => {
     if (!enabled) {
+      // Keep selection highlight if Layers/Inspector still hold a selection;
+      // only clear ephemeral canvas hover / flash chrome.
       setHover(null)
       setFlash(null)
-      setActiveElement(null)
+      if (selectedElements.length === 0) {
+        setActiveElement(null)
+        setSecondaryHighlights([])
+      }
     }
-  }, [enabled])
+  }, [enabled, selectedElements.length])
 
+  // Sync canvas highlights from external selection (Layers panel / Inspector edits)
   useEffect(() => {
-    if (selectedElement === null) {
+    const root = rootRef.current
+    if (selectedElements.length === 0) {
       setActiveElement(null)
-    } else if (selectedElement && activeElement) {
-      setActiveElement((prev) => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          rect: {
-            top: selectedElement.rect.top,
-            left: selectedElement.rect.left,
-            width: selectedElement.rect.width,
-            height: selectedElement.rect.height
-          }
-        }
-      })
+      setSecondaryHighlights([])
+      return
     }
-  }, [selectedElement])
+    if (!root) return
+
+    const inRoot = selectedElements.filter(
+      (s) => s.domNode && root.contains(s.domNode) && document.contains(s.domNode)
+    )
+    if (inRoot.length === 0) {
+      // Selection belongs to another artboard — clear local chrome only
+      setActiveElement(null)
+      setSecondaryHighlights([])
+      return
+    }
+
+    const primary = inRoot[inRoot.length - 1]!
+    const primaryNode = primary.domNode!
+    setActiveElement(describe(primaryNode, root, screen))
+
+    const secondaries: InspectedElement[] = []
+    for (const s of inRoot.slice(0, -1)) {
+      if (s.domNode) secondaries.push(describe(s.domNode, root, screen))
+    }
+    setSecondaryHighlights(secondaries)
+  }, [selectedElements, screen])
+
+  // Hover highlight driven by Layers sidebar (Figma-like highlight on hover)
+  useEffect(() => {
+    const handleLayersHover = (e: Event) => {
+      const detail = (e as CustomEvent<{ domNode?: HTMLElement | null; frameId?: string }>).detail
+      const root = rootRef.current
+      const node = detail?.domNode ?? null
+      if (!root || !node || !document.contains(node) || !root.contains(node)) {
+        setHover(null)
+        return
+      }
+      if (screen?.id && detail?.frameId && detail.frameId !== screen.id) {
+        setHover(null)
+        return
+      }
+      setHover(describe(node, root, screen))
+    }
+    window.addEventListener('scalably-layers-hover', handleLayersHover)
+    return () => window.removeEventListener('scalably-layers-hover', handleLayersHover)
+  }, [screen])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -222,26 +334,40 @@ export function InspectOverlay({
 
       if (e.key === 'Escape') {
         setActiveElement(null)
+        setSecondaryHighlights([])
         onSelectElement?.(null)
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && !isInput && activeElement?.domNode) {
+      } else if (
+        (e.key === 'Delete' || e.key === 'Backspace') &&
+        !isInput &&
+        selectedElements.length > 0
+      ) {
         e.preventDefault()
         e.stopPropagation()
-        const node = activeElement.domNode
-        const prev = node.style.cssText
-        node.style.setProperty('display', 'none', 'important')
-        designHistory.record(node, prev, node.style.cssText, `Delete <${activeElement.tag}>`)
-        if (screen?.id && rootRef.current) {
-          const key = getDeterministicDomPath(node, rootRef.current)
-          const vp = detectViewportFromRoot(rootRef.current)
-          saveElementOverride(screen.id, key, node.style.cssText, vp, node)
+        const root = rootRef.current
+        const targets = selectedElements
+          .map((s) => s.domNode)
+          .filter((n): n is HTMLElement => !!n && document.contains(n))
+        for (const node of targets) {
+          const prev = node.style.cssText
+          node.style.setProperty('display', 'none', 'important')
+          designHistory.record(node, prev, node.style.cssText, `Delete <${node.tagName.toLowerCase()}>`)
+          if (screen?.id && root) {
+            const overrideRoot = resolveOverrideRoot(node, screen.id) || root
+            const key = getDeterministicDomPath(node, overrideRoot)
+            const vpRoot =
+              (node.closest('.design-lab-root') as HTMLElement | null) || overrideRoot
+            const vp = detectViewportFromRoot(vpRoot)
+            saveElementOverride(screen.id, key, node.style.cssText, vp, node)
+          }
         }
         setActiveElement(null)
+        setSecondaryHighlights([])
         onSelectElement?.(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeElement, screen?.id, onSelectElement])
+  }, [activeElement, selectedElements, screen?.id, onSelectElement])
 
   // Sync selection specs when Undo / Redo runs
   useEffect(() => {
@@ -264,14 +390,14 @@ export function InspectOverlay({
           const updatedSpecs = computeElementSpecs(activeElement.domNode, root, screen)
           const updatedDesc = describe(activeElement.domNode, root, screen)
           setActiveElement(updatedDesc)
-          onSelectElement?.(updatedSpecs)
+          onSelectElement?.(updatedSpecs, { update: true })
         }
       } else if (detail.node && document.contains(detail.node) && detail.node.style.display !== 'none') {
         // If an element was restored by Undo, re-select it so designer immediately sees it!
         const updatedSpecs = computeElementSpecs(detail.node, root, screen)
         const updatedDesc = describe(detail.node, root, screen)
         setActiveElement(updatedDesc)
-        onSelectElement?.(updatedSpecs)
+        onSelectElement?.(updatedSpecs, { update: true })
       }
     }
     window.addEventListener('scalably-history-undo', handleHistorySync)
@@ -284,12 +410,13 @@ export function InspectOverlay({
 
   // Listen strictly for Agent completion (PROMPT_LATEST status=done or LAB_STATUS status=ready)
   useEffect(() => {
-    if (!loadingTarget) return
+    if (loadingTargets.length === 0) return
 
+    const primaryLoading = loadingTargets[0]
     let cancelled = false
 
     const checkFinished = async () => {
-      if (cancelled) return
+      if (cancelled || !primaryLoading) return
       try {
         const [latest, status] = await Promise.all([
           fetchPromptLatest(),
@@ -300,7 +427,7 @@ export function InspectOverlay({
         // 1. Check if current prompt task was marked done by agent
         const isPromptDone =
           latest &&
-          (latest.id === loadingTarget.promptId || !loadingTarget.promptId) &&
+          (latest.id === primaryLoading.promptId || !primaryLoading.promptId) &&
           latest.status === 'done'
 
         // 2. Check if LAB_STATUS was published as ready after this prompt started
@@ -308,13 +435,13 @@ export function InspectOverlay({
           status &&
           status.status === 'ready' &&
           status.updatedAt &&
-          new Date(status.updatedAt).getTime() >= loadingTarget.startedAt - 2000
+          new Date(status.updatedAt).getTime() >= primaryLoading.startedAt - 2000
 
         if (isPromptDone || isStatusReady) {
           // Agent explicitly confirmed DONE / READY!
-          setLoadingTarget((prev) => (prev ? { ...prev, successRevealing: true } : null))
+          setLoadingTargets((prev) => prev.map((t) => ({ ...t, successRevealing: true })))
           window.setTimeout(() => {
-            if (!cancelled) setLoadingTarget(null)
+            if (!cancelled) setLoadingTargets([])
           }, 900)
         }
       } catch (err) {
@@ -334,7 +461,7 @@ export function InspectOverlay({
 
     // Safety fallback: 5 minutes timeout
     const timeout = window.setTimeout(() => {
-      if (!cancelled) setLoadingTarget(null)
+      if (!cancelled) setLoadingTargets([])
     }, 300000)
 
     return () => {
@@ -344,25 +471,76 @@ export function InspectOverlay({
       window.removeEventListener('scalably-lab-status-changed', handleStatusEvent)
       window.removeEventListener('scalably-lab-frames-changed', handleStatusEvent)
     }
-  }, [loadingTarget])
+  }, [loadingTargets])
 
   // Listen for AI runs initiated from the Inspector sidebar to trigger the in-place shimmer
   useEffect(() => {
     const handleRunAi = (e: Event) => {
-      const custom = e as CustomEvent<{ id?: string; selector?: string }>
-      if (activeElement && (!custom.detail?.selector || custom.detail.selector === activeElement.selector)) {
-        setLoadingTarget({
+      const custom = e as CustomEvent<ElementRunAiDetail>
+      const detail = custom.detail || {}
+      const startedAt = Date.now()
+      const promptId = detail.id
+
+      const wanted =
+        detail.selectors && detail.selectors.length > 0
+          ? detail.selectors
+          : detail.selector
+            ? [detail.selector]
+            : []
+
+      // Prefer matching against the current multi-selection set
+      const pool: Array<{
+        selector: string
+        rect: { top: number; left: number; width: number; height: number }
+        tag: string
+      }> = []
+
+      if (selectedElements.length > 0) {
+        for (const el of selectedElements) {
+          pool.push({
+            selector: el.selector,
+            rect: {
+              top: el.rect.top,
+              left: el.rect.left,
+              width: el.rect.width,
+              height: el.rect.height
+            },
+            tag: el.tag
+          })
+        }
+      } else if (activeElement) {
+        pool.push({
           selector: activeElement.selector,
           rect: activeElement.rect,
-          tag: activeElement.tag,
-          startedAt: Date.now(),
-          promptId: custom.detail?.id
+          tag: activeElement.tag
         })
       }
+
+      if (pool.length === 0) return
+
+      let matched =
+        wanted.length === 0
+          ? pool
+          : pool.filter((p) => wanted.includes(p.selector))
+
+      // Fallback: if selector list didn't match (stale), highlight primary / all selected
+      if (matched.length === 0) {
+        matched = pool
+      }
+
+      setLoadingTargets(
+        matched.map((m) => ({
+          selector: m.selector,
+          rect: m.rect,
+          tag: m.tag,
+          startedAt,
+          promptId
+        }))
+      )
     }
     window.addEventListener('scalably-element-run-ai', handleRunAi)
     return () => window.removeEventListener('scalably-element-run-ai', handleRunAi)
-  }, [activeElement])
+  }, [activeElement, selectedElements])
 
   const pickTarget = useCallback(
     (e: React.MouseEvent) => {
@@ -429,7 +607,7 @@ export function InspectOverlay({
       const updatedSpecs = computeElementSpecs(domNode, root, screen)
       const updatedDesc = describe(domNode, root, screen)
       setActiveElement(updatedDesc)
-      onSelectElement?.(updatedSpecs)
+      onSelectElement?.(updatedSpecs, { update: true })
     }
 
     const onPointerUp = () => {
@@ -487,7 +665,7 @@ export function InspectOverlay({
       const updatedSpecs = computeElementSpecs(domNode, root, screen)
       const updatedDesc = describe(domNode, root, screen)
       setActiveElement(updatedDesc)
-      onSelectElement?.(updatedSpecs)
+      onSelectElement?.(updatedSpecs, { update: true })
     }
 
     const onPointerUp = () => {
@@ -510,7 +688,15 @@ export function InspectOverlay({
   return (
     <div
       ref={rootRef}
-      className={`inspect-root relative min-h-full ${enabled && mode === 'inspect' ? 'cursor-crosshair' : ''}`}
+      className={`inspect-root relative min-h-full ${enabled ? 'select-none' : ''} ${enabled && mode === 'inspect' ? 'cursor-crosshair' : ''}`}
+      style={
+        enabled
+          ? ({
+              userSelect: 'none',
+              WebkitUserSelect: 'none'
+            } as React.CSSProperties)
+          : undefined
+      }
       onMouseMove={(e) => {
         if (!enabled || e.altKey) {
           if (hover) setHover(null)
@@ -520,6 +706,16 @@ export function InspectOverlay({
         setHover(pickTarget(e))
       }}
       onMouseLeave={() => setHover(null)}
+      onMouseDownCapture={(e) => {
+        if (!enabled || e.altKey) return
+        const targetEl = e.target as HTMLElement | null
+        if (targetEl?.closest('[data-inspect-ui]')) return
+        // Kill browser text-selection gesture (esp. Shift+click extend) before it starts
+        if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          e.preventDefault()
+          window.getSelection()?.removeAllRanges()
+        }
+      }}
       onClickCapture={(e) => {
         if (!enabled || e.altKey) return
         const targetEl = e.target as HTMLElement | null
@@ -529,29 +725,47 @@ export function InspectOverlay({
         }
         e.preventDefault()
         e.stopPropagation()
+        window.getSelection()?.removeAllRanges()
         const root = rootRef.current
         if (!root) return
 
+        const toggle = e.metaKey || e.ctrlKey
+        const add = e.shiftKey && !toggle
+
         let el: Element | null = e.target as Element | null
         while (el && el !== root && !(el instanceof HTMLElement)) el = el.parentElement
-        if (!el || el === root || !root.contains(el) || !(el instanceof HTMLElement)) return
+        // Empty click on artboard root → clear (unless modifier keep)
+        if (!el || el === root || !root.contains(el) || !(el instanceof HTMLElement)) {
+          if (!toggle && !add) onSelectElement?.(null)
+          return
+        }
 
         const d = describe(el, root, screen)
         const specs = computeElementSpecs(el, root, screen)
-        setActiveElement(d)
         setFlash(d)
-        onSelectElement?.(specs)
-        if (navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(d.copyText).catch(() => null)
-        }
-        onCopied?.(d.copyText)
+        onSelectElement?.(specs, toggle ? { toggle: true } : add ? { add: true } : undefined)
         window.setTimeout(() => setFlash(null), 900)
       }}
     >
       {children}
 
-      {/* 1. Persistent Selected Element Highlight (Active while popover is open) */}
-      {enabled && activeElement && (
+      {/* Secondary selection outlines (multi-select) */}
+      {secondaryHighlights.map((h, i) => (
+        <div
+          key={`sel-sec-${i}-${h.path}`}
+          data-inspect-ui="1"
+          className="pointer-events-none absolute z-[44] border-2 border-emerald-500/70 bg-emerald-500/5 shadow-[0_0_0_1px_rgba(255,255,255,0.6)]"
+          style={{
+            top: h.rect.top,
+            left: h.rect.left,
+            width: Math.max(h.rect.width, 2),
+            height: Math.max(h.rect.height, 2)
+          }}
+        />
+      ))}
+
+      {/* 1. Persistent Selected Element Highlight (also when selected via Layers panel) */}
+      {activeElement && (enabled || selectedElements.length > 0) && (
         <div
           data-inspect-ui="1"
           className={`pointer-events-none absolute z-[45] border-2 border-emerald-500 shadow-[0_0_0_1px_rgba(255,255,255,0.8),0_0_14px_rgba(34,188,77,0.35)] transition-all duration-75 ${
@@ -813,8 +1027,8 @@ export function InspectOverlay({
         </div>
       )}
 
-      {/* 2. Hover Outline (Pre-selection preview) */}
-      {enabled && hover && (!activeElement || hover.selector !== activeElement.selector) && (
+      {/* 2. Hover Outline (canvas hover or Layers panel hover) */}
+      {(enabled || hover) && hover && (!activeElement || hover.selector !== activeElement.selector) && (
         <div
           data-inspect-ui="1"
           className="pointer-events-none absolute z-[40] border border-dashed border-emerald-400 bg-emerald-400/5 transition-all duration-75"
@@ -827,54 +1041,64 @@ export function InspectOverlay({
         />
       )}
 
-      {/* 3. In-place Item Loading State (AI is updating this selected element) */}
-      {loadingTarget && (
-        <div
-          data-inspect-ui="1"
-          className={`pointer-events-none absolute z-[48] rounded-xl border-2 overflow-hidden backdrop-blur-xs flex items-center justify-center transition-all duration-300 ${
-            loadingTarget.successRevealing
-              ? 'border-emerald-500 bg-emerald-500/15 opacity-0 scale-102'
-              : 'border-[#36499B] bg-white/75 dark:bg-slate-950/75 shadow-lg'
-          }`}
-          style={{
-            top: loadingTarget.rect.top,
-            left: loadingTarget.rect.left,
-            width: Math.max(loadingTarget.rect.width, 48),
-            height: Math.max(loadingTarget.rect.height, 36)
-          }}
-        >
-          {/* Skeleton Shimmer Sweep */}
-          {!loadingTarget.successRevealing && (
-            <div
-              className="absolute inset-0 pointer-events-none opacity-40 animate-pulse"
-              style={{
-                background:
-                  'linear-gradient(90deg, rgba(54, 73, 155, 0.1) 0%, rgba(39, 114, 240, 0.25) 50%, rgba(54, 73, 155, 0.1) 100%)'
-              }}
-            />
-          )}
-
+      {/* 3. In-place Item Loading State (AI is updating selected element(s)) */}
+      {loadingTargets.map((loadingTarget, idx) => {
+        const showBadge = idx === loadingTargets.length - 1 || loadingTargets.length === 1
+        return (
           <div
-            className={`relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-full shadow-sm border text-[11px] font-medium whitespace-nowrap transition-transform duration-200 ${
+            key={`ai-load-${loadingTarget.selector}-${idx}`}
+            data-inspect-ui="1"
+            className={`pointer-events-none absolute z-[48] rounded-xl border-2 overflow-hidden backdrop-blur-xs flex items-center justify-center transition-all duration-300 ${
               loadingTarget.successRevealing
-                ? 'bg-emerald-600 text-white border-emerald-400 scale-105'
-                : 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-blue-300 border-[#36499B]/30'
+                ? 'border-emerald-500 bg-emerald-500/15 opacity-0 scale-102'
+                : 'border-[#36499B] bg-white/75 dark:bg-slate-950/75 shadow-lg'
             }`}
+            style={{
+              top: loadingTarget.rect.top,
+              left: loadingTarget.rect.left,
+              width: Math.max(loadingTarget.rect.width, 48),
+              height: Math.max(loadingTarget.rect.height, 36)
+            }}
           >
-            {loadingTarget.successRevealing ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Updated!</span>
-              </>
-            ) : (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#36499B] dark:text-blue-400 shrink-0" />
-                <span>AI updating &lt;{loadingTarget.tag}&gt;…</span>
-              </>
+            {/* Skeleton Shimmer Sweep */}
+            {!loadingTarget.successRevealing && (
+              <div
+                className="absolute inset-0 pointer-events-none opacity-40 animate-pulse"
+                style={{
+                  background:
+                    'linear-gradient(90deg, rgba(54, 73, 155, 0.1) 0%, rgba(39, 114, 240, 0.25) 50%, rgba(54, 73, 155, 0.1) 100%)'
+                }}
+              />
             )}
+
+            {showBadge ? (
+              <div
+                className={`relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-full shadow-sm border text-[11px] font-medium whitespace-nowrap transition-transform duration-200 ${
+                  loadingTarget.successRevealing
+                    ? 'bg-emerald-600 text-white border-emerald-400 scale-105'
+                    : 'bg-white dark:bg-slate-800 text-[#36499B] dark:text-blue-300 border-[#36499B]/30'
+                }`}
+              >
+                {loadingTarget.successRevealing ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Updated!</span>
+                  </>
+                ) : (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#36499B] dark:text-blue-400 shrink-0" />
+                    <span>
+                      {loadingTargets.length > 1
+                        ? `AI updating ${loadingTargets.length}…`
+                        : `AI updating <${loadingTarget.tag}>…`}
+                    </span>
+                  </>
+                )}
+              </div>
+            ) : null}
           </div>
-        </div>
-      )}
+        )
+      })}
     </div>
   )
 }

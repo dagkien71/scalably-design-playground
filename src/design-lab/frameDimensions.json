@@ -95,5 +95,10 @@
       "width": 1280,
       "height": 800
     }
+  },
+  "dashboard-v2": {
+    "mobile": {
+      "width": 390
+    }
   }
 }

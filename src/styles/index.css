@@ -437,6 +437,48 @@ button.bg-\[\#36499B\]:active {
   overflow-x: auto;
 }
 
+/*
+ * Web UI and Component render inside a pane under the Studio header.
+ * The transform makes position:fixed page chrome (sidebars, FABs, bottom
+ * nav) use this pane as their containing block, so they start below the
+ * header instead of sliding underneath it.
+ */
+.studio-content-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.studio-content-scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.studio-content-stage .h-screen,
+.studio-content-stage .h-dvh,
+.studio-content-stage .h-\[100vh\],
+.studio-content-stage .h-\[100dvh\] {
+  height: 100%;
+}
+
+.studio-content-stage .min-h-screen,
+.studio-content-stage .min-h-dvh,
+.studio-content-stage .min-h-\[100vh\],
+.studio-content-stage .min-h-\[100dvh\] {
+  min-height: 100%;
+}
+
+.studio-content-stage .max-h-screen,
+.studio-content-stage .max-h-dvh,
+.studio-content-stage .max-h-\[100vh\],
+.studio-content-stage .max-h-\[100dvh\] {
+  max-height: 100%;
+}
+
 .desktop-layout-sim .lg\:pl-\[340px\] { padding-left: 340px !important; }
 .desktop-layout-sim .lg\:pl-\[88px\] { padding-left: 88px !important; }
 .desktop-layout-sim .lg\:pl-\[80px\] { padding-left: 80px !important; }

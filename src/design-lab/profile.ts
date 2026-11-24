@@ -8,6 +8,9 @@ export const AVATAR_HUES = [262, 210, 152, 18, 330, 38, 185, 280, 215, 142, 345,
 
 const KEY = 'scalably-lab-profile'
 
+/** In-memory cache so concurrent loadProfile calls never re-roll a new guest name. */
+let cachedProfile: LabProfile | null = null
+
 export const RANDOM_FIRST_NAMES = [
   'Aoi', 'Kenji', 'Ren', 'Yuki', 'Hana', 'Daiki', 'Sora', 'Haruto', 'Mio', 'Kaito',
   'Alex', 'Nova', 'Leo', 'Maya', 'Kai', 'Elena', 'Liam', 'Aria', 'Sam', 'Chloe',
@@ -41,52 +44,84 @@ export function initialsFromName(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
+function normalizeHue(hue: unknown): number {
+  if (typeof hue === 'number' && Number.isFinite(hue)) {
+    return ((hue % 360) + 360) % 360
+  }
+  return AVATAR_HUES[0]
+}
+
+function isLegacyPlaceholderName(name: unknown): boolean {
+  if (typeof name !== 'string') return true
+  const trimmed = name.trim()
+  if (!trimmed) return true
+  const lower = trimmed.toLowerCase()
+  return lower === 'you' || lower === 'community designer'
+}
+
+/**
+ * Load the designer profile.
+ * First visit: generate a friendly random name once and persist forever in localStorage.
+ * Later visits / presence reconnects: always return the same stored name.
+ * Only saveProfile() (user edit) overwrites it.
+ */
 export function loadProfile(): LabProfile {
+  if (cachedProfile) return cachedProfile
+
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) {
-      // First visit: generate a random designer avatar and name, and persist immediately
       const generated = generateRandomProfile()
       saveProfile(generated)
-      return generated
+      return cachedProfile ?? generated
     }
+
     const parsed = JSON.parse(raw) as Partial<LabProfile>
-    // If the saved profile is missing or is legacy placeholder ('You' / 'Community Designer'), generate random
-    const isLegacyPlaceholder =
-      !parsed.name ||
-      parsed.name.trim() === '' ||
-      parsed.name.trim().toLowerCase() === 'you' ||
-      parsed.name.trim().toLowerCase() === 'community designer'
 
-    if (isLegacyPlaceholder) {
+    // One-time migration for legacy placeholders — then persist so we never re-roll again.
+    if (isLegacyPlaceholderName(parsed.name)) {
       const generated = generateRandomProfile()
       saveProfile(generated)
-      return generated
+      return cachedProfile ?? generated
     }
 
-    const name = parsed.name.trim()
-    const hue =
-      typeof parsed.hue === 'number' && Number.isFinite(parsed.hue)
-        ? ((parsed.hue % 360) + 360) % 360
-        : AVATAR_HUES[0]
-    return { name, hue }
+    const profile: LabProfile = {
+      name: String(parsed.name).trim(),
+      hue: normalizeHue(parsed.hue)
+    }
+    cachedProfile = profile
+    return profile
   } catch {
-    const fallback = generateRandomProfile()
-    return fallback
+    // localStorage unavailable / corrupt JSON — still stabilize for this session
+    if (!cachedProfile) {
+      const fallback = generateRandomProfile()
+      try {
+        saveProfile(fallback)
+      } catch {
+        cachedProfile = fallback
+      }
+    }
+    return cachedProfile ?? DEFAULT_PROFILE
   }
 }
 
 export function saveProfile(profile: LabProfile) {
+  const next: LabProfile = {
+    name: profile.name.trim() || DEFAULT_PROFILE.name,
+    hue: normalizeHue(profile.hue)
+  }
+  cachedProfile = next
+
+  // Persist BEFORE notifying listeners so loadProfile() during the event never re-rolls.
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    /* private mode / quota — keep in-memory cache */
+  }
+
   try {
     window.dispatchEvent(new Event('scalably-profile-changed'))
   } catch {
     /* ignore */
   }
-  localStorage.setItem(
-    KEY,
-    JSON.stringify({
-      name: profile.name.trim() || DEFAULT_PROFILE.name,
-      hue: profile.hue
-    })
-  )
 }

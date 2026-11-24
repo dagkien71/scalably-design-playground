@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Check, Dices, User, X } from 'lucide-react'
 import {
   AVATAR_HUES,
+  DEFAULT_PROFILE,
   generateRandomProfile,
   initialsFromName,
   type LabProfile
@@ -37,7 +38,9 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
 
   const save = () => {
     onSave({
-      name: name.trim() || 'You',
+      // Keep existing name if draft is empty — never persist the legacy "You" placeholder
+      // (loadProfile treats "You" as one-time-migrate and would re-randomize).
+      name: name.trim() || profile.name.trim() || DEFAULT_PROFILE.name,
       hue
     })
     onClose()

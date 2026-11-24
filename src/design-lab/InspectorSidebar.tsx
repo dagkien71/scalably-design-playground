@@ -4,7 +4,6 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Layers,
-  ArrowRight,
   ArrowLeft,
   Sparkles,
   Smartphone,
@@ -32,7 +31,6 @@ import {
 import type { LabFrame } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
 import type { FlowConnector } from './connectors'
-import { clearFlowConnectorsForFrame } from './connectors'
 import { designHistory } from './historyManager'
 import {
   getDeterministicDomPath,
@@ -42,7 +40,12 @@ import {
   clearScreenOverrides,
   commitScreenOverridesToSource,
   captureOverrideBase,
-  detectViewportFromRoot
+  captureTextOverrideBase,
+  restoreTextOverrideBase,
+  getEditableElementText,
+  applyEditableElementText,
+  detectViewportFromRoot,
+  resolveOverrideRoot
 } from './elementOverrides'
 import {
   getFrameDimensions,
@@ -53,12 +56,16 @@ import {
   type FrameViewport
 } from './frameMeta'
 import { computeElementSpecs, type ElementComputedSpecs, type ElementBoxModel } from './elementSpecs'
+import { primaryElement } from './elementSelection'
 import { showPlaygroundToast } from '../utils/toast'
+import { useLabLocale } from './labLocale'
 
 interface Props {
   frame: LabFrame
   layout?: BoardArtboardLayout
   connectors?: FlowConnector[]
+  selectedElements?: ElementComputedSpecs[]
+  /** @deprecated Prefer selectedElements */
   selectedElement?: ElementComputedSpecs | null
   onUpdateSelectedElement?: (specs: ElementComputedSpecs | null) => void
   onClearSelectedElement?: () => void
@@ -67,6 +74,139 @@ interface Props {
   onFocusMode?: () => void
   /** Active Lab viewport — size edits only touch this bucket. */
   viewport?: FrameViewport
+}
+
+/** Shared prop summary when multiple elements are selected. */
+function MultiSelectInspectView({
+  elements,
+  frame,
+  onClear
+}: {
+  elements: ElementComputedSpecs[]
+  frame: LabFrame
+  onClear: () => void
+}) {
+  const { t } = useLabLocale()
+  const shared = (() => {
+    if (elements.length < 2) return null
+    const pickers: { label: string; get: (el: ElementComputedSpecs) => string }[] = [
+      { label: 'Tag', get: (el) => el.tag },
+      { label: 'Font size', get: (el) => el.fontSize },
+      { label: 'Weight', get: (el) => el.fontWeight },
+      { label: 'Color', get: (el) => el.colorHex },
+      { label: 'Fill', get: (el) => el.backgroundColorHex },
+      { label: 'Radius', get: (el) => el.borderRadius },
+      { label: 'Display', get: (el) => el.display }
+    ]
+    const rows: { label: string; value: string }[] = []
+    for (const { label, get } of pickers) {
+      const vals = elements.map(get)
+      const first = vals[0] ?? ''
+      if (first && vals.every((v) => v === first)) {
+        rows.push({ label, value: first })
+      }
+    }
+    return rows
+  })()
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-[#777E90]">
+            {t({ en: 'Multi-select', ja: '複数選択' })}
+          </div>
+          <div className="text-[15px] font-medium text-[#232323] dark:text-white mt-0.5">
+            {t({
+              en: `${elements.length} selected`,
+              ja: `${elements.length} 件選択中`
+            })}
+          </div>
+          <p className="text-[11px] text-[#777E90] mt-1 leading-relaxed">
+            {t({
+              en: 'Same screen only · Cmd/Ctrl+click to toggle · Shift+click in Layers for range · Content text edit requires a single selection',
+              ja: '同一画面のみ · Cmd/Ctrl+クリックで切替 · Layers で Shift+クリック範囲選択 · テキスト編集は単一選択時のみ'
+            })}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClear}
+          className="shrink-0 p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          style={{ color: 'var(--chrome-text-2)' }}
+          title={t({ en: 'Clear selection', ja: '選択を解除' })}
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div
+        className="rounded-lg border overflow-hidden divide-y divide-[#E6E8EC] max-h-40 overflow-y-auto"
+        style={{ borderColor: 'var(--chrome-border)' }}
+      >
+        {elements.map((el, i) => {
+          const label =
+            (el.text || '').trim().slice(0, 36) ||
+            el.selector ||
+            `<${el.tag}>`
+          const isPrimary = i === elements.length - 1
+          return (
+            <div
+              key={`${el.path}-${i}`}
+              className={`flex items-center gap-2 px-2.5 py-2 ${
+                isPrimary ? 'bg-[#36499B]/08' : 'bg-transparent'
+              }`}
+              style={{ borderColor: 'var(--chrome-border)' }}
+            >
+              <span className="font-mono text-[10px] text-[#777E90] shrink-0 w-10 truncate">
+                {el.tag}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[12px] text-[#232323] dark:text-white">
+                {label}
+              </span>
+              {isPrimary ? (
+                <span className="text-[9px] font-medium uppercase tracking-wide text-[#36499B] shrink-0">
+                  {t({ en: 'Primary', ja: '主対象' })}
+                </span>
+              ) : null}
+            </div>
+          )
+        })}
+      </div>
+
+      {shared && shared.length > 0 ? (
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-[#777E90]">
+            {t({ en: 'Shared properties', ja: '共通プロパティ' })}
+          </div>
+          <div
+            className="rounded-lg border divide-y"
+            style={{ borderColor: 'var(--chrome-border)' }}
+          >
+            {shared.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+              >
+                <span className="text-[11px] text-[#777E90]">{row.label}</span>
+                <span className="text-[12px] font-medium text-[#232323] dark:text-white truncate max-w-[55%]">
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="text-[11px] text-[#777E90] leading-relaxed">
+          {t({
+            en: 'No fully shared style props across this set. Select a single element to edit specs.',
+            ja: 'この選択セットに共通スタイルはありません。単一要素を選ぶと詳細を編集できます。'
+          })}
+        </p>
+      )}
+
+    </div>
+  )
 }
 
 const PRESET_HEIGHTS = [
@@ -597,27 +737,37 @@ interface AttachedImage {
 }
 
 /**
- * Shared AI Prompt & Reference Chat Box (Supports Image Upload, Paste & Drag-and-drop)
+ * Shared AI Prompt & Reference Chat Box (Supports Image Upload, Paste & Drag-and-drop).
+ * Single-element and multi-select (N targets) share the same family UX.
  */
 function AiPromptSection({
   scope,
   frame,
   element,
+  elements,
   title,
   placeholder
 }: {
   scope: 'element' | 'screen'
   frame: LabFrame
   element?: ElementComputedSpecs
+  /** When length > 1, serialize all selectors and show multi-target chips. */
+  elements?: ElementComputedSpecs[]
   title?: string
   placeholder?: string
 }) {
+  const { t } = useLabLocale()
   const [prompt, setPrompt] = useState('')
   const [images, setImages] = useState<AttachedImage[]>([])
   const [isSending, setIsSending] = useState(false)
   const [success, setSuccess] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const targets =
+    elements && elements.length > 0 ? elements : element ? [element] : ([] as ElementComputedSpecs[])
+  const isMulti = scope === 'element' && targets.length > 1
+  const primary = primaryElement(targets) ?? element
 
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items
@@ -712,6 +862,14 @@ function AiPromptSection({
     setImages((prev) => prev.filter((img) => img.id !== id))
   }
 
+  const targetChipLabel = (el: ElementComputedSpecs) => {
+    const text = (el.text || '').trim().slice(0, 28)
+    if (text) return text
+    const sel = (el.selector || '').trim()
+    if (sel.length > 32) return `${sel.slice(0, 30)}…`
+    return sel || `<${el.tag}>`
+  }
+
   const handleSend = async () => {
     const userText = prompt.trim()
     if ((!userText && images.length === 0) || isSending) return
@@ -721,41 +879,88 @@ function AiPromptSection({
       const promptId = `prompt-${Date.now()}`
       let fullPrompt = ''
       let intent = ''
+      const imageBlock =
+        images.length > 0
+          ? `- **Attached Reference Images**: ${images.length} image(s) attached (saved to \`brief-active/images/\`):\n` +
+            images.map((img) => `  - \`${img.name}\``).join('\n')
+          : ''
 
-      if (scope === 'element' && element) {
-        intent = `Inspect: <${element.tag}> ${userText ? userText.slice(0, 40) : 'Refine element'}`
-        fullPrompt = [
-          '# Element Redesign Request (Direct from Inspector)',
-          `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
-          `- **Target Element**: \`${element.selector}\``,
-          `- **HTML Tag**: \`<${element.tag}>\``,
-          element.className ? `- **CSS Classes**: \`${element.className}\`` : '',
-          element.text ? `- **Current Text**: "${element.text.slice(0, 100)}"` : '',
-          images.length > 0
-            ? `- **Attached Reference Images**: ${images.length} image(s) attached (saved to \`brief-active/images/\`):\n` +
-              images.map((img) => `  - \`${img.name}\``).join('\n')
-            : '',
-          '',
-          '## Designer Instruction:',
-          userText || 'Please refine and restyle this element following the attached image reference and Scalably tokens.',
-          '',
-          'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
-        ]
-          .filter(Boolean)
-          .join('\n')
-
-        // Dispatch shimmer event on canvas element
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('scalably-element-run-ai', {
-              detail: {
-                id: promptId,
-                selector: element.selector,
-                prompt: fullPrompt,
-                screen: frame.id
-              }
+      if (scope === 'element' && targets.length > 0) {
+        if (isMulti) {
+          intent = `Inspect: ${targets.length} elements — ${
+            userText ? userText.slice(0, 40) : 'Refine selection'
+          }`
+          const bulletList = targets
+            .map((el, i) => {
+              const textBit = el.text ? ` — "${el.text.slice(0, 60)}"` : ''
+              const classBit = el.className ? ` · classes: \`${el.className}\`` : ''
+              return `  ${i + 1}. \`<${el.tag}>\` — \`${el.selector}\`${textBit}${classBit}`
             })
-          )
+            .join('\n')
+          fullPrompt = [
+            '# Multi-Element Redesign Request (Direct from Inspector)',
+            `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
+            `- **Target Count**: ${targets.length}`,
+            `- **Scope**: element (apply the same instruction to **all** listed targets)`,
+            `- **Target Elements**:`,
+            bulletList,
+            imageBlock,
+            '',
+            '## Designer Instruction:',
+            userText ||
+              'Please refine and restyle all selected elements following the attached image reference and Scalably tokens.',
+            '',
+            'Apply this instruction to **every** target element above. Update each in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Keep product UI parity — do not drop unrelated siblings.'
+          ]
+            .filter(Boolean)
+            .join('\n')
+
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('scalably-element-run-ai', {
+                detail: {
+                  id: promptId,
+                  selector: primary?.selector,
+                  selectors: targets.map((el) => el.selector),
+                  prompt: fullPrompt,
+                  screen: frame.id
+                }
+              })
+            )
+          }
+        } else if (primary) {
+          intent = `Inspect: <${primary.tag}> ${userText ? userText.slice(0, 40) : 'Refine element'}`
+          fullPrompt = [
+            '# Element Redesign Request (Direct from Inspector)',
+            `- **Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
+            `- **Target Element**: \`${primary.selector}\``,
+            `- **HTML Tag**: \`<${primary.tag}>\``,
+            primary.className ? `- **CSS Classes**: \`${primary.className}\`` : '',
+            primary.text ? `- **Current Text**: "${primary.text.slice(0, 100)}"` : '',
+            imageBlock,
+            '',
+            '## Designer Instruction:',
+            userText ||
+              'Please refine and restyle this element following the attached image reference and Scalably tokens.',
+            '',
+            'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
+          ]
+            .filter(Boolean)
+            .join('\n')
+
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('scalably-element-run-ai', {
+                detail: {
+                  id: promptId,
+                  selector: primary.selector,
+                  selectors: [primary.selector],
+                  prompt: fullPrompt,
+                  screen: frame.id
+                }
+              })
+            )
+          }
         }
       } else {
         // Screen / Page Scope
@@ -764,13 +969,11 @@ function AiPromptSection({
           '# Screen Redesign / Update Request (Direct from Inspector)',
           `- **Target Screen**: ${frame.shortLabel} (\`${frame.id}\`)`,
           `- **Screen Group**: \`${frame.group || 'default'}\``,
-          images.length > 0
-            ? `- **Attached Reference Images**: ${images.length} image(s) attached (saved to \`brief-active/images/\`):\n` +
-              images.map((img) => `  - \`${img.name}\``).join('\n')
-            : '',
+          imageBlock,
           '',
           '## Designer Instruction:',
-          userText || 'Please redesign/update this screen following the attached reference image(s) and Scalably tokens.',
+          userText ||
+            'Please redesign/update this screen following the attached reference image(s) and Scalably tokens.',
           '',
           'Please update this screen component directly in `src/design-lab/frames/` following Scalably design habits, mobile-first responsiveness, and tokens.'
         ]
@@ -783,6 +986,7 @@ function AiPromptSection({
         void navigator.clipboard.writeText(fullPrompt).catch(() => null)
       }
 
+      // Keep scope: 'element' for multi — /__run-ai treats it as scoped edit (no phantom skeleton)
       await fetch('/__run-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -807,16 +1011,39 @@ function AiPromptSection({
     }
   }
 
-  const defaultTitle = scope === 'element' && element ? `Edit <${element.tag}> with AI` : `Edit Screen with AI`
-  const defaultPlaceholder =
-    scope === 'element'
-      ? 'e.g. Change color to primary #36499B, full width on mobile, rounded-lg, paste screenshot...'
-      : 'e.g. Redesign layout, improve mobile responsive, restyle cards, paste mockup...'
+  const defaultTitle = isMulti
+    ? t({
+        en: `Apply to ${targets.length} selected`,
+        ja: `選択中の ${targets.length} 件に適用`
+      })
+    : scope === 'element' && primary
+      ? t({
+          en: `Edit <${primary.tag}> with AI`,
+          ja: `<${primary.tag}> を AI で編集`
+        })
+      : t({ en: 'Edit Screen with AI', ja: '画面を AI で編集' })
+
+  const defaultPlaceholder = isMulti
+    ? t({
+        en: 'Ask AI to edit selected…',
+        ja: '選択中を AI で編集…'
+      })
+    : t({
+        en: 'Ask AI to edit…',
+        ja: 'AI で編集…'
+      })
+
+  const scopeBadge = isMulti
+    ? t({ en: `${targets.length} Elements`, ja: `${targets.length} 要素` })
+    : scope === 'element'
+      ? t({ en: 'Element', ja: '要素' })
+      : t({ en: 'Page', ja: '画面' })
 
   return (
     <div
-      className={`space-y-2 pt-2.5 border-t border-[var(--chrome-border)] rounded-md transition-colors ${
-        isDragging ? 'bg-purple-500/10 ring-2 ring-purple-500/50' : ''
+      data-demo="inspector-ai-box"
+      className={`w-full transition-colors ${
+        isDragging ? 'bg-[#E1EAF8]/50' : ''
       }`}
       onDragOver={(e) => {
         e.preventDefault()
@@ -825,37 +1052,46 @@ function AiPromptSection({
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8B5CF6]">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>{title || defaultTitle}</span>
+      {/* Header — flush sticky strip, minimal pad */}
+      <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-1">
+        <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#36499B] min-w-0">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{title || defaultTitle}</span>
         </div>
-        <span
-          className="text-[9px] font-mono px-1.5 py-0.5 rounded border"
-          style={{
-            backgroundColor: 'var(--chrome-bg)',
-            borderColor: 'var(--chrome-border)',
-            color: 'var(--chrome-text-2)'
-          }}
-        >
-          {scope === 'element' ? 'Element' : 'Page'}
+        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-[#E6E8EC] text-[#777E90] shrink-0">
+          {scopeBadge}
         </span>
       </div>
 
+      {/* Multi-select target chips (scrollable) */}
+      {isMulti ? (
+        <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto px-2 pb-1">
+          {targets.map((el, i) => (
+            <span
+              key={`${el.path}-chip-${i}`}
+              className="inline-flex items-center gap-1 max-w-full px-1.5 py-0.5 rounded border border-[#E6E8EC] text-[10px] text-[#232323]"
+              title={el.selector}
+            >
+              <span className="font-mono text-[9px] text-[#777E90] shrink-0">{el.tag}</span>
+              <span className="truncate min-w-0">{targetChipLabel(el)}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       {/* Attached Images Chips Preview */}
       {images.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto px-2 pb-1">
           {images.map((img, idx) => (
             <div
               key={img.id}
-              className="relative group shrink-0 w-11 h-11 rounded-md border border-[var(--chrome-border)] overflow-hidden bg-black/5 dark:bg-white/5 shadow-2xs"
+              className="relative group shrink-0 w-11 h-11 rounded-md border border-[#E6E8EC] overflow-hidden bg-white"
             >
               <img src={img.dataUrl} alt={img.name} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => removeImage(img.id)}
-                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/75 hover:bg-red-600 text-white flex items-center justify-center transition cursor-pointer shadow-xs"
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/75 hover:bg-[#EA3540] text-white flex items-center justify-center transition cursor-pointer"
                 title={`Remove ${img.name}`}
               >
                 <X className="w-2.5 h-2.5" />
@@ -865,84 +1101,83 @@ function AiPromptSection({
               </span>
             </div>
           ))}
-          <span className="text-[10px] text-slate-400 font-mono shrink-0 pl-1">
+          <span className="text-[10px] text-[#777E90] font-mono shrink-0 pl-1">
             {images.length} {images.length === 1 ? 'img' : 'imgs'}
           </span>
         </div>
       )}
 
-      {/* Textarea */}
-      <div className="relative" data-demo="inspector-ai-box">
-        <textarea
-          data-demo="inspector-ai-prompt"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          onPaste={handlePaste}
-          placeholder={placeholder || defaultPlaceholder}
-          rows={images.length > 0 ? 2 : 3}
-          className="w-full p-2 text-xs rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-slate-800 dark:text-slate-100 outline-none focus:border-[#8B5CF6] resize-none"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault()
-              void handleSend()
-            }
-          }}
-        />
+      {/* Borderless textarea — flush on sticky strip */}
+      <textarea
+        data-demo="inspector-ai-prompt"
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        onPaste={handlePaste}
+        placeholder={placeholder || defaultPlaceholder}
+        rows={images.length > 0 || isMulti ? 2 : 3}
+        className="w-full px-2 py-1 text-xs bg-transparent border-0 text-[#232323] dark:text-slate-100 outline-none resize-none placeholder:text-[#777E90] focus:ring-0"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault()
+            void handleSend()
+          }
+        }}
+      />
 
-        {/* Toolbar below textarea: Upload Image button + Send Button */}
-        <div className="mt-1 flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1">
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              multiple
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-6 px-2 rounded-md border border-[var(--chrome-border)] bg-[var(--chrome-bg)] hover:bg-black/5 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300 text-[10px] font-medium flex items-center gap-1 transition cursor-pointer"
-              title="Upload reference images or paste with Cmd+V"
-            >
-              <ImageIcon className="w-3 h-3 text-[#8B5CF6]" />
-              <span>Image</span>
-            </button>
-            <span className="text-[9px] text-slate-400 font-mono ml-0.5">
-              Paste / ⌘↵
-            </span>
-          </div>
-
+      {/* Compact action dock — hairline only */}
+      <div className="flex items-center justify-between gap-1.5 px-2 py-1.5 border-t border-[#E6E8EC]">
+        <div className="flex items-center gap-1">
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            multiple
+            onChange={handleFileSelect}
+            className="hidden"
+          />
           <button
             type="button"
-            data-demo="inspector-run-ai"
-            disabled={(!prompt.trim() && images.length === 0) || isSending}
-            onClick={() => void handleSend()}
-            className={`h-7 px-3 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              success
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white disabled:opacity-50 disabled:cursor-not-allowed'
-            }`}
+            onClick={() => fileInputRef.current?.click()}
+            className="h-7 px-2 rounded-md border border-[#E6E8EC] hover:bg-[#E1EAF8]/60 text-[#777E90] text-[10px] font-medium flex items-center gap-1 transition cursor-pointer"
+            title={t({
+              en: 'Upload reference images or paste with Cmd+V',
+              ja: '参照画像をアップロード、または Cmd+V で貼付'
+            })}
           >
-            {isSending ? (
-              <>
-                <Loader2 className="w-3 h-3 animate-spin" />
-                <span>Running…</span>
-              </>
-            ) : success ? (
-              <>
-                <Check className="w-3 h-3" />
-                <span>Dispatched!</span>
-              </>
-            ) : (
-              <>
-                <Send className="w-3 h-3" />
-                <span>Run AI Update</span>
-              </>
-            )}
+            <ImageIcon className="w-3 h-3 text-[#36499B]" />
+            <span>{t({ en: 'Image', ja: '画像' })}</span>
           </button>
+          <span className="text-[9px] text-[#777E90] font-mono ml-0.5">⌘↵</span>
         </div>
+
+        <button
+          type="button"
+          data-demo="inspector-run-ai"
+          disabled={(!prompt.trim() && images.length === 0) || isSending}
+          onClick={() => void handleSend()}
+          className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+            success
+              ? 'bg-[#22BC4D] text-white'
+              : 'bg-[#36499B] hover:bg-[#2E3E84] text-white disabled:opacity-50 disabled:cursor-not-allowed'
+          }`}
+        >
+          {isSending ? (
+            <>
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>{t({ en: 'Running…', ja: '実行中…' })}</span>
+            </>
+          ) : success ? (
+            <>
+              <Check className="w-3 h-3" />
+              <span>{t({ en: 'Sent', ja: '送信済み' })}</span>
+            </>
+          ) : (
+            <>
+              <Send className="w-3 h-3" />
+              <span>{t({ en: 'Run AI', ja: 'AI 実行' })}</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   )
@@ -1009,7 +1244,9 @@ function SlimUnsavedBar({ frame }: { frame: LabFrame }) {
     <div className="h-8 px-3.5 bg-amber-500/10 dark:bg-amber-500/15 border-b border-amber-500/25 flex items-center justify-between shrink-0 text-amber-800 dark:text-amber-300">
       <div className="flex items-center gap-1.5 font-medium text-[11px] truncate mr-2">
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-        <span className="truncate">{count} unsaved edit{count > 1 ? 's' : ''}</span>
+        <span className="truncate" title="Already visible on canvas — Save writes them into source">
+          {count} live edit{count > 1 ? 's' : ''} on canvas
+        </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <button
@@ -1064,9 +1301,27 @@ function ElementInspectView({
   const [hasCustomOverrides, setHasCustomOverrides] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'css' | 'tailwind'>('css')
+  /** Full live text for Content editor (element.text is truncated to 120 chars). */
+  const [contentDraft, setContentDraft] = useState(() => {
+    const node = initialElement.domNode
+    return node && document.body.contains(node)
+      ? getEditableElementText(node)
+      : initialElement.text || ''
+  })
+  /** Keep Content field visible after clearing text until selection changes. */
+  const [contentEditorOpen, setContentEditorOpen] = useState(
+    () => Boolean(initialElement.hasText || initialElement.text)
+  )
 
   useEffect(() => {
     setElement(initialElement)
+    const node = initialElement.domNode
+    const live =
+      node && document.body.contains(node)
+        ? getEditableElementText(node)
+        : initialElement.text || ''
+    setContentDraft(live)
+    setContentEditorOpen(Boolean(initialElement.hasText || initialElement.text || live))
   }, [initialElement])
 
   const copyVal = (key: string, val: string) => {
@@ -1094,6 +1349,18 @@ function ElementInspectView({
     return null
   }
 
+  const resolveRoots = (node: HTMLElement) => {
+    const overrideRoot =
+      resolveOverrideRoot(node, frame.id) ||
+      element.rootNode ||
+      (node.closest('.inspect-root') as HTMLElement) ||
+      (node.closest('.design-lab-root') as HTMLElement) ||
+      document.body
+    const vpRoot =
+      (node.closest('.design-lab-root') as HTMLElement) || overrideRoot
+    return { overrideRoot, vpRoot }
+  }
+
   const applyAndRecompute = (updater: (node: HTMLElement) => void) => {
     const node = getTargetNode()
     if (!node) return
@@ -1103,23 +1370,15 @@ function ElementInspectView({
     if (node.style.cssText !== prevCss) {
       designHistory.record(node, prevCss, node.style.cssText, 'Style change')
       if (frame.id) {
-        const root =
-          (node.closest('.design-lab-root') as HTMLElement) ||
-          element.rootNode ||
-          (node.closest('.inspect-root') as HTMLElement) ||
-          document.body
-        const key = getDeterministicDomPath(node, root)
-        const vp = detectViewportFromRoot(root)
+        const { overrideRoot, vpRoot } = resolveRoots(node)
+        const key = getDeterministicDomPath(node, overrideRoot)
+        const vp = detectViewportFromRoot(vpRoot)
         saveElementOverride(frame.id, key, node.style.cssText, vp, node)
       }
     }
     setHasCustomOverrides(true)
-    const root =
-      element.rootNode ||
-      (node.closest('.design-lab-root') as HTMLElement) ||
-      (node.closest('.inspect-root') as HTMLElement) ||
-      document.body
-    const updated = computeElementSpecs(node, root, element.screen)
+    const { overrideRoot } = resolveRoots(node)
+    const updated = computeElementSpecs(node, overrideRoot, element.screen)
     setElement(updated)
     onUpdateElement?.(updated)
   }
@@ -1230,6 +1489,33 @@ function ElementInspectView({
     })
   }
 
+  /**
+   * Live Content text edit — updates DOM immediately and persists via elementOverrides.textContent.
+   * Single-select only (multi-select uses MultiSelectInspectView without this field).
+   */
+  const handleUpdateContentText = (next: string) => {
+    setContentDraft(next)
+    setContentEditorOpen(true)
+    const node = getTargetNode()
+    if (!node) return
+    captureOverrideBase(node)
+    captureTextOverrideBase(node)
+    applyEditableElementText(node, next)
+    setHasCustomOverrides(true)
+    if (frame.id) {
+      const { overrideRoot, vpRoot } = resolveRoots(node)
+      const key = getDeterministicDomPath(node, overrideRoot)
+      const vp = detectViewportFromRoot(vpRoot)
+      saveElementOverride(frame.id, key, node.style.cssText, vp, node, {
+        textContent: next
+      })
+    }
+    const { overrideRoot } = resolveRoots(node)
+    const updated = computeElementSpecs(node, overrideRoot, element.screen)
+    setElement(updated)
+    onUpdateElement?.(updated)
+  }
+
   const handleUpdateBackgroundColor = (color: string) => {
     applyAndRecompute((node) => {
       node.style.setProperty('background-color', color, 'important')
@@ -1300,22 +1586,20 @@ function ElementInspectView({
       'border-radius', 'flex-direction', 'align-items', 'justify-content', 'gap', 'display'
     ]
     props.forEach((p) => node.style.removeProperty(p))
+    restoreTextOverrideBase(node)
     if (node.style.cssText !== prevCss) {
       designHistory.record(node, prevCss, node.style.cssText, 'Reset overrides')
-      if (frame.id) {
-        const root = element.rootNode || (node.closest('.inspect-root') as HTMLElement) || document.body
-        const key = getDeterministicDomPath(node, root)
-        removeElementOverride(frame.id, key)
-      }
+    }
+    if (frame.id) {
+      const { overrideRoot } = resolveRoots(node)
+      const key = getDeterministicDomPath(node, overrideRoot)
+      removeElementOverride(frame.id, key)
     }
     setHasCustomOverrides(false)
-    const root =
-      element.rootNode ||
-      (node.closest('.design-lab-root') as HTMLElement) ||
-      (node.closest('.inspect-root') as HTMLElement) ||
-      document.body
-    const updated = computeElementSpecs(node, root, element.screen)
+    const { overrideRoot } = resolveRoots(node)
+    const updated = computeElementSpecs(node, overrideRoot, element.screen)
     setElement(updated)
+    setContentDraft(getEditableElementText(node))
     onUpdateElement?.(updated)
   }
 
@@ -1327,13 +1611,9 @@ function ElementInspectView({
     node.style.setProperty('display', 'none', 'important')
     designHistory.record(node, prevCss, node.style.cssText, `Delete <${element.tag}>`)
     if (frame.id) {
-      const root =
-        (node.closest('.design-lab-root') as HTMLElement) ||
-        element.rootNode ||
-        (node.closest('.inspect-root') as HTMLElement) ||
-        document.body
-      const key = getDeterministicDomPath(node, root)
-      const vp = detectViewportFromRoot(root)
+      const { overrideRoot, vpRoot } = resolveRoots(node)
+      const key = getDeterministicDomPath(node, overrideRoot)
+      const vp = detectViewportFromRoot(vpRoot)
       saveElementOverride(frame.id, key, node.style.cssText, vp, node)
     }
     onClear()
@@ -1354,23 +1634,15 @@ function ElementInspectView({
     const handleSync = (e: Event) => {
       const detail = (e as CustomEvent).detail
       if (frame.id && detail?.node) {
-        const root =
-          (detail.node.closest('.design-lab-root') as HTMLElement) ||
-          element.rootNode ||
-          (detail.node.closest('.inspect-root') as HTMLElement) ||
-          document.body
-        const key = getDeterministicDomPath(detail.node, root)
-        const vp = detectViewportFromRoot(root)
+        const { overrideRoot, vpRoot } = resolveRoots(detail.node as HTMLElement)
+        const key = getDeterministicDomPath(detail.node, overrideRoot)
+        const vp = detectViewportFromRoot(vpRoot)
         saveElementOverride(frame.id, key, detail.node.style.cssText, vp, detail.node)
       }
       const node = getTargetNode()
       if (!node) return
-      const root =
-        element.rootNode ||
-        (node.closest('.design-lab-root') as HTMLElement) ||
-        (node.closest('.inspect-root') as HTMLElement) ||
-        document.body
-      const updated = computeElementSpecs(node, root, element.screen)
+      const { overrideRoot } = resolveRoots(node)
+      const updated = computeElementSpecs(node, overrideRoot, element.screen)
       setElement(updated)
       onUpdateElement?.(updated)
     }
@@ -1431,43 +1703,6 @@ function ElementInspectView({
           >
             Esc
           </button>
-        </div>
-      </div>
-
-      {/* Target Tag Header & Selector */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono font-semibold text-xs">
-              &lt;{element.tag}&gt;
-            </span>
-            {element.id && (
-              <span className="px-1.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300 font-mono text-[10px] truncate max-w-[120px]">
-                #{element.id}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => copyVal('selector', element.selector)}
-            className="flex items-center gap-1 text-[10px] font-mono text-slate-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
-            title="Copy selector"
-          >
-            {copiedKey === 'selector' ? (
-              <Check className="w-3 h-3 text-emerald-500" />
-            ) : (
-              <Copy className="w-3 h-3" />
-            )}
-            <span>Copy</span>
-          </button>
-        </div>
-
-        <div
-          className="text-[10px] font-mono p-1.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)] text-slate-600 dark:text-slate-300 truncate"
-          title={element.copyText}
-        >
-          {element.selector}
         </div>
       </div>
 
@@ -1571,7 +1806,7 @@ function ElementInspectView({
               <select
                 value={element.fontWeight}
                 onChange={(e) => handleUpdateFontWeight(e.target.value)}
-                className="w-full h-7 px-1.5 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-xs font-mono outline-none focus:border-[#2772F0] cursor-pointer"
+                className="w-full h-7 px-2 py-0 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-[11px] font-medium leading-7 text-slate-800 dark:text-slate-100 outline-none focus:border-[#2772F0] cursor-pointer truncate"
               >
                 <option value="400">Regular (400)</option>
                 <option value="500">Medium (500)</option>
@@ -1635,9 +1870,20 @@ function ElementInspectView({
             </button>
           </div>
 
-          {element.text && (
-            <div className="p-1.5 rounded bg-[var(--chrome-bg)] border border-[var(--chrome-border)] text-[10px] text-slate-600 dark:text-slate-400 italic line-clamp-2">
-              &ldquo;{element.text}&rdquo;
+          {contentEditorOpen && (
+            <div>
+              <span className="block text-[10px] text-slate-500 mb-1">Content</span>
+              <textarea
+                value={contentDraft}
+                onChange={(e) => handleUpdateContentText(e.target.value)}
+                onFocus={() => setContentEditorOpen(true)}
+                onKeyDown={(e) => e.stopPropagation()}
+                rows={Math.min(4, Math.max(2, contentDraft.split('\n').length))}
+                spellCheck={false}
+                className="w-full min-h-[40px] max-h-28 px-1.5 py-1 rounded border border-[var(--chrome-border)] bg-[var(--chrome-bg)] text-[11px] text-slate-700 dark:text-slate-200 leading-snug outline-none focus:border-[#2772F0] resize-y font-[inherit] select-text"
+                placeholder="Element text…"
+                title="Edit text content — updates the canvas live (single selection)"
+              />
             </div>
           )}
         </div>
@@ -1909,8 +2155,6 @@ function ElementInspectView({
         )}
       </div>
 
-      {/* Edit with AI Prompt Box */}
-      <AiPromptSection scope="element" frame={frame} element={element} />
     </div>
   )
 }
@@ -1921,12 +2165,10 @@ function ElementInspectView({
 function FrameInspectView({
   frame,
   layout,
-  connectors = [],
   viewport = 'desktop'
 }: {
   frame: LabFrame
   layout?: BoardArtboardLayout
-  connectors: FlowConnector[]
   viewport?: FrameViewport
 }) {
   const currentDims = getFrameDimensions(frame.id, viewport)
@@ -1991,9 +2233,6 @@ function FrameInspectView({
       setTitleDraft(frame.shortLabel)
     }
   }
-
-  const outgoing = connectors.filter((c) => c.from.frameId === frame.id)
-  const incoming = connectors.filter((c) => c.to.frameId === frame.id)
 
   return (
     <div className="space-y-5">
@@ -2245,78 +2484,6 @@ function FrameInspectView({
         </div>
       </div>
 
-      <div className="border-t" style={{ borderColor: 'var(--chrome-border)' }} />
-
-      {/* Flow Connectors Information */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span
-            className="text-[11px] font-semibold uppercase tracking-wider"
-            style={{ color: 'var(--chrome-text-3)' }}
-          >
-            Flow Connectors ({outgoing.length + incoming.length})
-          </span>
-          {(outgoing.length > 0 || incoming.length > 0) && (
-            <button
-              type="button"
-              onClick={() => clearFlowConnectorsForFrame(frame.id)}
-              className="text-[10px] text-red-500 hover:underline cursor-pointer"
-              title="Remove arrows connected to this screen"
-            >
-              Clear Arrows
-            </button>
-          )}
-        </div>
-
-        {outgoing.length === 0 && incoming.length === 0 ? (
-          <p className="text-[11px]" style={{ color: 'var(--chrome-text-3)' }}>
-            No flow arrows connected to this screen. Use the <strong>Connect</strong> tool in the bottom toolbar to link screens.
-          </p>
-        ) : (
-          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-            {outgoing.map((c) => (
-              <div
-                key={c.id}
-                className="p-1.5 rounded-md border text-[11px] flex items-center justify-between"
-                style={{
-                  backgroundColor: 'var(--chrome-bg)',
-                  borderColor: 'var(--chrome-border)'
-                }}
-              >
-                <div className="flex items-center gap-1.5 truncate">
-                  <ArrowRight className="w-3 h-3 text-[#36499B]" shrink-0 />
-                  <span className="truncate">{c.label || 'Next Step'}</span>
-                </div>
-                <span className="text-[9px] font-mono text-gray-400 shrink-0">
-                  → {c.to.frameId}
-                </span>
-              </div>
-            ))}
-            {incoming.map((c) => (
-              <div
-                key={c.id}
-                className="p-1.5 rounded-md border text-[11px] flex items-center justify-between opacity-80"
-                style={{
-                  backgroundColor: 'var(--chrome-bg)',
-                  borderColor: 'var(--chrome-border)'
-                }}
-              >
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-[9px] font-mono text-gray-400 shrink-0">
-                    from {c.from.frameId}
-                  </span>
-                </div>
-                <span className="text-[10px] text-[#36499B] font-medium truncate">
-                  {c.label || 'Link'}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Edit Screen with AI Prompt Box */}
-      <AiPromptSection scope="screen" frame={frame} />
     </div>
   )
 }
@@ -2325,8 +2492,9 @@ export const InspectorSidebar = React.memo(
   function InspectorSidebar({
     frame,
     layout,
-    connectors = [],
-    selectedElement,
+    connectors: _connectors = [],
+    selectedElements: selectedElementsProp,
+    selectedElement: selectedElementProp,
     onUpdateSelectedElement,
     onClearSelectedElement,
     onClose,
@@ -2337,6 +2505,15 @@ export const InspectorSidebar = React.memo(
     const [canUndo, setCanUndo] = useState(() => designHistory.canUndo())
     const [canRedo, setCanRedo] = useState(() => designHistory.canRedo())
 
+    const selectedElements =
+      selectedElementsProp && selectedElementsProp.length > 0
+        ? selectedElementsProp
+        : selectedElementProp
+          ? [selectedElementProp]
+          : []
+    const selectedElement = primaryElement(selectedElements)
+    const isMulti = selectedElements.length > 1
+
     useEffect(() => {
       const unsub = designHistory.subscribe(() => {
         setCanUndo(designHistory.canUndo())
@@ -2345,9 +2522,15 @@ export const InspectorSidebar = React.memo(
       return unsub
     }, [])
 
+    const badgeLabel = isMulti
+      ? `${selectedElements.length} selected`
+      : selectedElement
+        ? 'Element Specs'
+        : 'Figma Props'
+
     return (
       <aside
-        className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-y-auto text-xs"
+        className="w-[280px] sm:w-[320px] h-full border-l flex flex-col shrink-0 select-none overflow-hidden text-xs"
         style={{
           borderColor: 'var(--chrome-border)',
           backgroundColor: 'var(--chrome-panel, #ffffff)',
@@ -2359,22 +2542,22 @@ export const InspectorSidebar = React.memo(
           className="h-10 px-3.5 border-b flex items-center justify-between shrink-0 font-medium"
           style={{ borderColor: 'var(--chrome-border)' }}
         >
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#36499B]" />
-            <span className="font-semibold text-[12px] tracking-tight">Inspector</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
+            <span className="font-semibold text-[12px] tracking-tight shrink-0">Inspector</span>
             <span
-              className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border"
+              className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border truncate"
               style={{
                 backgroundColor: 'var(--chrome-bg)',
                 borderColor: 'var(--chrome-border)',
                 color: 'var(--chrome-text-2)'
               }}
             >
-              {selectedElement ? 'Element Specs' : 'Figma Props'}
+              {badgeLabel}
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => designHistory.undo()}
@@ -2417,8 +2600,14 @@ export const InspectorSidebar = React.memo(
         {/* Slim Unsaved Edits Hairline Notification Bar */}
         <SlimUnsavedBar frame={frame} />
 
-        <div className="flex-1 p-3.5 overflow-y-auto">
-          {selectedElement ? (
+        <div className="flex-1 min-h-0 p-3.5 overflow-y-auto">
+          {isMulti ? (
+            <MultiSelectInspectView
+              elements={selectedElements}
+              frame={frame}
+              onClear={() => onClearSelectedElement?.()}
+            />
+          ) : selectedElement ? (
             <ElementInspectView
               element={selectedElement}
               frame={frame}
@@ -2426,12 +2615,26 @@ export const InspectorSidebar = React.memo(
               onClear={() => onClearSelectedElement?.()}
             />
           ) : (
-            <FrameInspectView
+            <FrameInspectView frame={frame} layout={layout} viewport={viewport} />
+          )}
+        </div>
+
+        {/* Sticky AI composer — edge-to-edge flush strip (no card wrapper) */}
+        <div
+          className="shrink-0 border-t bg-white/95 backdrop-blur-sm"
+          style={{ borderColor: 'var(--chrome-border)' }}
+        >
+          {isMulti ? (
+            <AiPromptSection
+              scope="element"
               frame={frame}
-              layout={layout}
-              connectors={connectors}
-              viewport={viewport}
+              elements={selectedElements}
+              element={selectedElement ?? undefined}
             />
+          ) : selectedElement ? (
+            <AiPromptSection scope="element" frame={frame} element={selectedElement} />
+          ) : (
+            <AiPromptSection scope="screen" frame={frame} />
           )}
         </div>
       </aside>
@@ -2442,6 +2645,7 @@ export const InspectorSidebar = React.memo(
     if (prev.layout !== next.layout) return false
     if (prev.connectors !== next.connectors) return false
     if (prev.selectedElement !== next.selectedElement) return false
+    if (prev.selectedElements !== next.selectedElements) return false
     if (prev.viewport !== next.viewport) return false
     return true
   }

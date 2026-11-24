@@ -11,7 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Play, Spline, SquareDashed, Trash2, ZoomIn } from 'lucide-react'
-import { usePresenceOptional } from '../presence/PresenceContext'
+import { usePresenceOptional, usePresencePeers } from '../presence/PresenceContext'
 import { ArtboardLabelBar } from './ArtboardLabelBar'
 import { ArtboardSlotCard } from './ArtboardSlotCard'
 import {
@@ -41,6 +41,7 @@ import {
 import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
 import type { ElementComputedSpecs } from './elementSpecs'
+import type { ElementSelectHandler } from './elementSelection'
 import {
   boardContentSize,
   clearAllArtboardPins,
@@ -153,12 +154,13 @@ interface Props {
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
+  selectedElements?: ElementComputedSpecs[]
+  /** @deprecated Prefer selectedElements */
   selectedElement?: ElementComputedSpecs | null
-  onSelectElement?: (specs: ElementComputedSpecs | null) => void
+  onSelectElement?: ElementSelectHandler
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
-  onCopied: (payload: string) => void
 }
 
 export function BoardCanvas({
@@ -173,12 +175,12 @@ export function BoardCanvas({
   profile,
   comments,
   activeId,
+  selectedElements,
   selectedElement,
   onSelectElement,
   onSelectComment,
   onAddComment,
-  onDeleteComment,
-  onCopied
+  onDeleteComment
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const boardWorldRef = useRef<HTMLDivElement>(null)
@@ -187,6 +189,7 @@ export function BoardCanvas({
   const panRef = useRef(pan)
   const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
+  const zoomLabelRef = useRef<HTMLSpanElement>(null)
   /** True while pan/zoom is driven via DOM only — skip React sync that would thrash artboards. */
   const cameraGestureRef = useRef(false)
   if (!cameraGestureRef.current) {
@@ -209,20 +212,40 @@ export function BoardCanvas({
     const world = boardWorldRef.current
     const vp = viewportRef.current
     const { x, y } = panRef.current
-    const scale = zoomRef.current / 100
+    const z = zoomRef.current
+    const scale = z / 100
     if (world) {
       world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
+      // Comment pins read this for inverse screen-scale without React re-renders.
+      world.style.setProperty('--lab-board-zoom', String(z))
     }
     if (vp) {
       vp.style.backgroundPosition = `${x}px ${y}px`
     }
+    if (zoomLabelRef.current) {
+      zoomLabelRef.current.textContent = `${Math.round(z)}%`
+    }
   }, [])
 
-  const syncCameraToReact = useCallback(() => {
+  /** End of zoom gesture: one parent sync for header select / localStorage — never every wheel tick. */
+  const flushZoomToParent = useCallback(() => {
+    const rounded = Math.round(zoomRef.current)
+    if (Math.abs(zoomRef.current - rounded) >= 0.01) {
+      zoomRef.current = rounded
+    }
+    // Commit live pan into React BEFORE clearing the gesture flag.
+    // Otherwise setLocalZoom re-renders with cameraGestureRef=false and the
+    // render-phase sync overwrites panRef with stale `pan`, snapping the camera.
+    // Zoom-out diverges pan farther from the stale origin → much larger flicker.
+    const nextPan = { x: panRef.current.x, y: panRef.current.y }
+    panRef.current = nextPan
+    applyCameraDom()
+    setPan(nextPan)
+    saveBoardCameraPan(nextPan)
+    setLocalZoom((prev) => (Math.abs(prev - rounded) < 0.01 ? prev : rounded))
+    onZoomChange(rounded)
     cameraGestureRef.current = false
-    setPan({ ...panRef.current })
-    setLocalZoom(zoomRef.current)
-  }, [])
+  }, [onZoomChange, applyCameraDom])
 
   useLayoutEffect(() => {
     if (cameraGestureRef.current) return
@@ -472,25 +495,29 @@ export function BoardCanvas({
     boardCameraMemory.lastPannedTo || (boardCameraMemory.hasSavedPan ? selectedFrameId : null)
   )
 
-  // Gen artboard → ready frame: keep the same screen position (no jump)
+  // Gen artboard → ready frame: keep the same screen position (no jump).
+  // Also pin lastPannedTo to the ready id so selection change does NOT auto-pan to board[0].
   useEffect(() => {
     const onSwap = (e: Event) => {
-      const detail = (e as CustomEvent<{ fromX?: number; toX?: number }>).detail
+      const detail = (e as CustomEvent<{ fromX?: number; toX?: number; toId?: string }>).detail
+      if (detail?.toId) {
+        lastPannedToRef.current = detail.toId
+        boardCameraMemory.lastPannedTo = detail.toId
+      }
       if (detail?.fromX == null || detail?.toX == null) return
-      const delta = (detail.fromX - detail.toX) * zoomRef.current / 100
+      const delta = ((detail.fromX - detail.toX) * zoomRef.current) / 100
       if (Math.abs(delta) < 1) return
       setPanSmooth(true)
-      setPan((p) => {
-        const next = { x: p.x + delta, y: p.y }
-        panRef.current = next
-        saveBoardCameraPan(next)
-        return next
-      })
+      const next = { x: panRef.current.x + delta, y: panRef.current.y }
+      panRef.current = next
+      saveBoardCameraPan(next)
+      setPan(next)
+      applyCameraDom()
       window.setTimeout(() => setPanSmooth(false), 320)
     }
     window.addEventListener(LAB_ARTBOARD_SWAP, onSwap)
     return () => window.removeEventListener(LAB_ARTBOARD_SWAP, onSwap)
-  }, [])
+  }, [applyCameraDom])
 
   const handleRename = useCallback((id: string, name: string) => {
     if (id.startsWith('fork-')) renameFork(id, name)
@@ -776,7 +803,7 @@ export function BoardCanvas({
       panRef.current = nextPan
       zoomRef.current = clamped
 
-      // DOM-only during gesture — avoid re-rendering every artboard on each wheel tick
+      // DOM-only during gesture — no setState / no artboard remount on each wheel tick
       cameraGestureRef.current = true
       applyCameraDom()
 
@@ -785,17 +812,13 @@ export function BoardCanvas({
         saveBoardCameraPan(panRef.current)
       }, 150)
 
-      if (cameraReactSyncTimeoutRef.current) clearTimeout(cameraReactSyncTimeoutRef.current)
-      cameraReactSyncTimeoutRef.current = setTimeout(() => {
-        syncCameraToReact()
-      }, 80)
-
+      // Sync zoom % label/select only after gesture idle (not every tick)
       if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
       zoomSyncTimeoutRef.current = setTimeout(() => {
-        onZoomChange(Math.round(clamped))
-      }, 120)
+        flushZoomToParent()
+      }, 220)
     },
-    [onZoomChange, applyCameraDom, syncCameraToReact]
+    [applyCameraDom, flushZoomToParent]
   )
 
   const finishFrameMove = useCallback(() => {
@@ -973,6 +996,8 @@ export function BoardCanvas({
       space: true
     }
     setPanning(true)
+    // Cursor via DOM so we don't wait on React commit during the first drag frames
+    viewportRef.current?.classList.add('is-panning')
   }
 
   const onPointerMove = (e: ReactPointerEvent) => {
@@ -1006,13 +1031,18 @@ export function BoardCanvas({
     if (!dragRef.current.active) return
     dragRef.current.active = false
     setPanning(false)
+    viewportRef.current?.classList.remove('is-panning')
     if (rafPanRef.current) {
       cancelAnimationFrame(rafPanRef.current)
       rafPanRef.current = 0
     }
     applyCameraDom()
-    syncCameraToReact()
-    saveBoardCameraPan(panRef.current)
+    // Commit pan into React so a later zoom flush / unrelated re-render cannot
+    // clobber panRef with a stale `pan` and snap the camera.
+    const nextPan = { x: panRef.current.x, y: panRef.current.y }
+    setPan(nextPan)
+    saveBoardCameraPan(nextPan)
+    cameraGestureRef.current = false
     try {
       viewportRef.current?.releasePointerCapture(e.pointerId)
     } catch {
@@ -1068,17 +1098,25 @@ export function BoardCanvas({
           applyCameraDom()
         })
       }
-      if (cameraReactSyncTimeoutRef.current) clearTimeout(cameraReactSyncTimeoutRef.current)
+      // Pan is DOM-only during the gesture — commit pan once on idle so a later
+      // zoom flush / re-render cannot clobber panRef with stale React `pan`.
+      if (cameraReactSyncTimeoutRef.current) {
+        clearTimeout(cameraReactSyncTimeoutRef.current)
+        cameraReactSyncTimeoutRef.current = null
+      }
       cameraReactSyncTimeoutRef.current = setTimeout(() => {
-        syncCameraToReact()
-      }, 100)
+        const committed = { x: panRef.current.x, y: panRef.current.y }
+        setPan(committed)
+        saveBoardCameraPan(committed)
+        cameraGestureRef.current = false
+      }, 120)
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [zoomAt, applyCameraDom, syncCameraToReact])
+  }, [zoomAt, applyCameraDom])
 
   return (
     <div
@@ -1094,20 +1132,34 @@ export function BoardCanvas({
               : spaceHeld || tool === 'pan' || panning
                 ? 'cursor-grab'
                 : 'cursor-default'
-      } ${panning || frameMove?.moved || slotMove ? 'cursor-grabbing' : ''}`}
+      } ${panning || frameMove?.moved || slotMove ? 'cursor-grabbing' : ''} [&.is-panning]:cursor-grabbing`}
       style={{
         backgroundColor: 'var(--chrome-bg)',
         backgroundImage:
           'radial-gradient(circle at 1px 1px, var(--chrome-canvas-dot) 1px, transparent 0)',
         backgroundSize: '18px 18px',
-        backgroundPosition: `${pan.x}px ${pan.y}px`,
-        // Pan / Space / active drag — block browser text selection sticking
+        // backgroundPosition is owned by applyCameraDom (gesture + layout sync)
+        // Pan / Space / inspect multi-select / active drag — block browser text selection sticking
         userSelect:
-          tool === 'pan' || tool === 'connect' || tool === 'slot' || spaceHeld || panning || frameMove || slotMove
+          inspectMode ||
+          tool === 'pan' ||
+          tool === 'connect' ||
+          tool === 'slot' ||
+          spaceHeld ||
+          panning ||
+          frameMove ||
+          slotMove
             ? 'none'
             : undefined,
         WebkitUserSelect:
-          tool === 'pan' || tool === 'connect' || tool === 'slot' || spaceHeld || panning || frameMove || slotMove
+          inspectMode ||
+          tool === 'pan' ||
+          tool === 'connect' ||
+          tool === 'slot' ||
+          spaceHeld ||
+          panning ||
+          frameMove ||
+          slotMove
             ? 'none'
             : undefined
       }}
@@ -1125,7 +1177,9 @@ export function BoardCanvas({
         style={{
           width: content.width,
           height: content.height,
-          // Transform applied via applyCameraDom (gesture) / useLayoutEffect (React sync)
+          // Transform + --lab-board-zoom owned by applyCameraDom only.
+          // Do NOT bind --lab-board-zoom to React `localZoom` here — mid-gesture
+          // re-renders would reset the CSS var to a stale value and flicker pins.
           transition: panSmooth ? 'transform 280ms ease-out' : undefined
         }}
       >
@@ -1285,7 +1339,9 @@ export function BoardCanvas({
           const layout = displayLayouts.find((l) => l.id === frame.id)!
           const selected = frame.id === selectedFrameId
           const FrameComponent = frame.Component
-          const showTools = inspectMode || commentMode || tool === 'select'
+          // Keep InspectOverlay mounted on the selected artboard so Layers hover/select
+          // highlights work even when the board tool is Pan / Interact.
+          const showTools = inspectMode || commentMode || tool === 'select' || selected
           const moving = frameMove?.id === frame.id && frameMove.moved
           const connectSource = connectFrom?.frameId === frame.id
 
@@ -1308,6 +1364,7 @@ export function BoardCanvas({
               spaceHeld={spaceHeld}
               inspectMode={inspectMode}
               commentMode={commentMode}
+              selectedElements={selected ? selectedElements : undefined}
               selectedElement={selected ? selectedElement : null}
               onSelectElement={onSelectElement}
               profile={profile}
@@ -1336,7 +1393,6 @@ export function BoardCanvas({
               onSelectComment={onSelectComment}
               onAddComment={onAddComment}
               onDeleteComment={onDeleteComment}
-              onCopied={onCopied}
             />
           )
         })}
@@ -1359,38 +1415,8 @@ export function BoardCanvas({
           )
         })}
 
-        {/* Remote collaborative cursors on canvas */}
-        {presence?.peers.map((peer) => {
-          if (peer.worldX == null || peer.worldY == null) return null
-          const color = `hsl(${peer.hue} 62% 48%)`
-          return (
-            <div
-              key={`peer-cursor-${peer.id}`}
-              className="absolute pointer-events-none transition-transform duration-75 ease-out z-[9999]"
-              style={{
-                left: peer.worldX,
-                top: peer.worldY,
-                transform: 'translate(-2px, -2px)'
-              }}
-            >
-              <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
-                <path
-                  d="M1 1L1 18L6.2 13.5L10.5 21L13 19.5L8.5 12.2L15 12.2L1 1Z"
-                  fill={color}
-                  stroke="white"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span
-                className="absolute left-4 top-4 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md pointer-events-none"
-                style={{ background: color }}
-              >
-                {peer.name}
-              </span>
-            </div>
-          )
-        })}
+        {/* Peer cursors subscribe separately — pointer ticks must not re-render BoardCanvas */}
+        <BoardPeerCursors />
       </div>
 
       <div
@@ -1600,12 +1626,13 @@ export function BoardCanvas({
               const el = viewportRef.current
               if (!el) return
               const r = el.getBoundingClientRect()
-              zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom - 10)
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomRef.current - 10)
             }}
           >
             −
           </button>
           <span
+            ref={zoomLabelRef}
             className="min-w-[44px] text-center text-[11px] font-medium tabular-nums"
             style={{ color: 'var(--chrome-text)' }}
           >
@@ -1620,7 +1647,7 @@ export function BoardCanvas({
               const el = viewportRef.current
               if (!el) return
               const r = el.getBoundingClientRect()
-              zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom + 10)
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomRef.current + 10)
             }}
           >
             +
@@ -1683,6 +1710,46 @@ export function BoardCanvas({
   )
 }
 
+/** Isolated so presence pointer updates (~30ms) never re-render BoardCanvas / artboards. */
+function BoardPeerCursors() {
+  const peers = usePresencePeers()
+  return (
+    <>
+      {peers.map((peer) => {
+        if (peer.worldX == null || peer.worldY == null) return null
+        const color = `hsl(${peer.hue} 62% 48%)`
+        return (
+          <div
+            key={`peer-cursor-${peer.id}`}
+            className="absolute pointer-events-none transition-transform duration-75 ease-out z-[9999]"
+            style={{
+              left: peer.worldX,
+              top: peer.worldY,
+              transform: 'translate(-2px, -2px)'
+            }}
+          >
+            <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
+              <path
+                d="M1 1L1 18L6.2 13.5L10.5 21L13 19.5L8.5 12.2L15 12.2L1 1Z"
+                fill={color}
+                stroke="white"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span
+              className="absolute left-4 top-4 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md pointer-events-none"
+              style={{ background: color }}
+            >
+              {peer.name}
+            </span>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 /** One board artboard — owns portal root so Modal stays inside this screen. */
 interface BoardArtboardProps {
   frame: LabFrame
@@ -1701,8 +1768,9 @@ interface BoardArtboardProps {
   spaceHeld: boolean
   inspectMode: boolean
   commentMode: boolean
+  selectedElements?: ElementComputedSpecs[]
   selectedElement?: ElementComputedSpecs | null
-  onSelectElement?: (specs: ElementComputedSpecs | null) => void
+  onSelectElement?: ElementSelectHandler
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
@@ -1716,7 +1784,6 @@ interface BoardArtboardProps {
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
-  onCopied: (payload: string) => void
 }
 
 const BoardArtboard = memo(
@@ -1737,6 +1804,7 @@ const BoardArtboard = memo(
     spaceHeld,
     inspectMode,
     commentMode,
+    selectedElements,
     selectedElement,
     onSelectElement,
     profile,
@@ -1751,8 +1819,7 @@ const BoardArtboard = memo(
     onResizePointerDown,
     onSelectComment,
     onAddComment,
-    onDeleteComment,
-    onCopied
+    onDeleteComment
   }: BoardArtboardProps) {
     const { locale } = useLabLocale()
     const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
@@ -1833,49 +1900,46 @@ const BoardArtboard = memo(
           onPick={onConnectPick}
         >
           <LabPortalProvider container={portalEl}>
-            {showTools ? (
-              <InspectOverlay
-                enabled={!commentMode && (inspectMode || tool === 'select')}
-                mode={inspectMode ? 'inspect' : 'select'}
-                screen={{
-                  id: frame.id,
-                  label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
+            {/* Always mount InspectOverlay so elementOverrides re-apply on every artboard
+                (including unselected HTML forks). Remounting FrameComponent when showTools
+                flipped was wiping Inspector edits on HtmlForkFrame. */}
+            <InspectOverlay
+              enabled={!!showTools && !commentMode && (inspectMode || tool === 'select')}
+              mode={inspectMode ? 'inspect' : 'select'}
+              screen={{
+                id: frame.id,
+                label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
+              }}
+              selectedElements={selected ? selectedElements : undefined}
+              selectedElement={selected ? selectedElement : null}
+              onSelectElement={(specs, opts) => {
+                if (specs) {
+                  onSelectFrame(frame.id)
+                }
+                onSelectElement?.(specs, opts)
+              }}
+            >
+              <CommentOverlay
+                frameId={frame.id}
+                enabled={commentMode && selected}
+                profile={profile}
+                comments={comments}
+                activeId={activeId}
+                onSelect={(id) => {
+                  onSelectFrame(frame.id)
+                  onSelectComment(id)
                 }}
-                selectedElement={selected ? selectedElement : null}
-                onSelectElement={(specs) => {
-                  if (specs) {
-                    onSelectFrame(frame.id)
-                  }
-                  onSelectElement?.(specs)
+                onAdd={(text, anchor, author) => {
+                  onSelectFrame(frame.id)
+                  onAddComment(text, anchor, author)
                 }}
-                onCopied={onCopied}
+                onDelete={onDeleteComment}
+                onFrameSelect={() => onSelectFrame(frame.id)}
+                boardZoom={boardZoom}
               >
-                <CommentOverlay
-                  frameId={frame.id}
-                  enabled={commentMode && selected}
-                  profile={profile}
-                  comments={comments}
-                  activeId={activeId}
-                  onSelect={(id) => {
-                    onSelectFrame(frame.id)
-                    onSelectComment(id)
-                  }}
-                  onAdd={(text, anchor, author) => {
-                    onSelectFrame(frame.id)
-                    onAddComment(text, anchor, author)
-                  }}
-                  onDelete={onDeleteComment}
-                  onFrameSelect={() => onSelectFrame(frame.id)}
-                  boardZoom={boardZoom}
-                >
-                  <FrameComponent />
-                </CommentOverlay>
-              </InspectOverlay>
-            ) : (
-              <div>
                 <FrameComponent />
-              </div>
-            )}
+              </CommentOverlay>
+            </InspectOverlay>
           </LabPortalProvider>
         </ConnectPickLayer>
 
@@ -1938,6 +2002,7 @@ const BoardArtboard = memo(
   if (prev.activeId !== next.activeId) return false
   if (prev.inspectMode !== next.inspectMode || prev.commentMode !== next.commentMode) return false
   if (prev.selectedElement !== next.selectedElement) return false
+  if (prev.selectedElements !== next.selectedElements) return false
   if (prev.tool !== next.tool) return false
   return true
 }

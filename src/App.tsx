@@ -7,6 +7,8 @@ import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
+import type { ForkToLabOptions } from './design-lab/LabBridgeContext'
+import { prepareForkRedesignFromId } from './design-lab/prepareRedesignWithAi'
 import { getAllLabFrames, isLabFrameId, LAB_FRAMES } from './design-lab/registry'
 import {
   beginGeneratingRevealPack,
@@ -364,23 +366,23 @@ function StudioTopNav({
   const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
 
   return (
-    <header className="sticky top-0 z-[100] h-12 px-4 flex items-center justify-between gap-3 bg-[#10141c] border-b border-white/10 text-white select-none shrink-0 shadow-sm">
+    <header className="relative z-30 h-12 px-4 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md border-b border-[#E6E8EC] text-[#232323] select-none shrink-0 shadow-[0_1px_0_rgba(3,7,18,0.04)]">
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider text-emerald-400 shrink-0">
+        <div className="flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider text-[#36499B] shrink-0">
           <Sparkles className="w-4 h-4" />
           <span>Studio</span>
         </div>
 
-        <span className="text-white/20 text-xs shrink-0">|</span>
+        <span className="text-[#E6E8EC] text-xs shrink-0">|</span>
 
         {/* 3 Main Mode Tabs */}
-        <div className="flex p-0.5 rounded-lg bg-black/40 border border-white/10 text-xs shrink-0">
+        <div className="flex p-0.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC] text-xs shrink-0">
           <button
             type="button"
             onClick={() => onStudioModeChange('reference')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'reference'
-              ? 'bg-white text-black font-semibold shadow-xs'
-              : 'text-white/60 hover:text-white'
+              ? 'bg-[#36499B] text-white shadow-xs'
+              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
               }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -390,19 +392,19 @@ function StudioTopNav({
             type="button"
             onClick={() => onStudioModeChange('lab')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'lab'
-              ? 'bg-white text-black font-semibold shadow-xs'
-              : 'text-white/60 hover:text-white'
+              ? 'bg-[#36499B] text-white shadow-xs'
+              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
               }`}
           >
-            <Frame className="w-3.5 h-3.5 text-[#36499B]" />
+            <Frame className={`w-3.5 h-3.5 ${studioMode === 'lab' ? 'text-white' : 'text-[#36499B]'}`} />
             <span>Design</span>
           </button>
           <button
             type="button"
             onClick={() => onStudioModeChange('ui')}
             className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'ui'
-              ? 'bg-white text-black font-semibold shadow-xs'
-              : 'text-white/60 hover:text-white'
+              ? 'bg-[#36499B] text-white shadow-xs'
+              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
               }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -413,25 +415,25 @@ function StudioTopNav({
         {/* If Reference Mode: Page Selector Dropdown + Viewport toggle + Fork button */}
         {studioMode === 'reference' && (
           <>
-            <span className="text-white/20 text-xs shrink-0">|</span>
+            <span className="text-[#E6E8EC] text-xs shrink-0">|</span>
             <select
               value={activePage}
               onChange={(e) => onSelectPage(e.target.value as PageId)}
-              className="h-7 rounded-md px-2 text-xs font-medium bg-white/10 border border-white/15 text-white outline-none cursor-pointer max-w-xs truncate"
+              className="h-7 rounded-md px-2 text-xs font-medium bg-white border border-[#E6E8EC] text-[#232323] outline-none cursor-pointer max-w-xs truncate hover:border-[#36499B]/40 focus:border-[#36499B]"
             >
               {PAGES_CATALOG.map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#10141c] text-white">
+                <option key={p.id} value={p.id} className="bg-white text-[#232323]">
                   {p.title} ({p.shortLabel})
                 </option>
               ))}
             </select>
 
             {/* Viewport switch: Desktop / Mobile */}
-            <div className="flex p-0.5 rounded-lg bg-black/40 border border-white/10 text-xs shrink-0">
+            <div className="flex p-0.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC] text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => onViewportChange('desktop')}
-                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'desktop' ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white'}`}
+                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'desktop' ? 'bg-white text-[#36499B] shadow-xs' : 'text-[#777E90] hover:text-[#232323]'}`}
                 title="Desktop viewport"
               >
                 <Laptop className="w-3.5 h-3.5" />
@@ -439,7 +441,7 @@ function StudioTopNav({
               <button
                 type="button"
                 onClick={() => onViewportChange('mobile')}
-                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'mobile' ? 'bg-white/20 text-white' : 'text-white/50 hover:text-white'}`}
+                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'mobile' ? 'bg-white text-[#36499B] shadow-xs' : 'text-[#777E90] hover:text-[#232323]'}`}
                 title="Mobile viewport"
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -451,7 +453,7 @@ function StudioTopNav({
               <button
                 type="button"
                 onClick={() => onForkToLab(activePage)}
-                className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-[#E1EAF8] hover:bg-[#d4e0f5] text-[#36499B] border border-[#36499B]/25 transition cursor-pointer shrink-0"
                 title="Fork this reference screen into Lab"
               >
                 <GitFork className="w-3.5 h-3.5" />
@@ -468,15 +470,15 @@ function StudioTopNav({
         <button
           type="button"
           onClick={toggleBriefOpen}
-          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition cursor-pointer border shadow-xs ${isBriefOpen
+          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium transition cursor-pointer border shadow-xs ${isBriefOpen
             ? 'bg-[#36499B] text-white border-[#36499B]'
-            : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+            : 'bg-white hover:bg-[#F8FAFF] border-[#E6E8EC] text-[#232323]'
             }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <Sparkles className={`w-3.5 h-3.5 ${isBriefOpen ? 'text-white' : 'text-[#36499B]'}`} />
           <span>Brief</span>
           {brief.items.length > 0 && (
-            <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold bg-white text-[#36499B] flex items-center justify-center">
+            <span className={`min-w-[16px] h-4 px-1 rounded text-[10px] font-medium flex items-center justify-center ${isBriefOpen ? 'bg-white text-[#36499B]' : 'bg-[#E1EAF8] text-[#36499B]'}`}>
               {brief.items.length}
             </span>
           )}
@@ -536,10 +538,20 @@ export function App() {
 
   const isLoggedIn = role !== 'guest'
 
-  const goLabFrame = (id: string) => {
-    // Prefer visible frames only — deleted/hidden ids fall back to first board frame
+  const goLabFrame = (id: string, opts?: { preferId?: boolean }) => {
+    // Prefer the requested id. Only fall back to board[0] for truly unknown ids.
+    // Falling back during AI ready (frame mid-HMR / mid-reveal) was yanking the
+    // canvas to the first artboard instead of the loading slot.
     const visible = getAllLabFrames()
-    const nextId = visible.some((f) => f.id === id) ? id : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+    const known =
+      visible.some((f) => f.id === id) ||
+      isLabFrameId(id) ||
+      id.startsWith('gen-') ||
+      LAB_FRAMES.some((f) => f.id === id)
+    const nextId =
+      known || opts?.preferId
+        ? id
+        : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
     setLabFrameId(nextId)
     setStudioMode('lab')
     const next = `#lab/${nextId}`
@@ -604,7 +616,7 @@ export function App() {
           }
         })
       )
-      goLabFrame(readyFrameId)
+      goLabFrame(readyFrameId, { preferId: true })
       void writeLabStatus({
         status: 'idle',
         frameId: readyFrameId,
@@ -787,7 +799,7 @@ export function App() {
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
           applyFlowConnectorsFromStatus(status.connectors, packIds)
-          goLabFrame(readyFrameId)
+          goLabFrame(readyFrameId, { preferId: true })
           void writeLabStatus({
             status: 'idle',
             frameId: readyFrameId,
@@ -832,27 +844,59 @@ export function App() {
     }
   }, [LAB_WATCHDOG_MS])
 
-  const handleForkToLab = () => {
-    const html = htmlCacheRef.current[activePage]
+  const handleForkToLab = (pageId?: PageId, opts?: ForkToLabOptions): string | null => {
+    const target = pageId || activePage
+    const html =
+      htmlCacheRef.current[target] || resolvePageHtml(target, viewport)
     if (!html) {
       window.alert('Open the Reference page first to let it render, then click Fork.')
-      return
+      return null
     }
-    const meta = PAGES_CATALOG.find((p) => p.id === activePage)
-    const intent =
-      window.prompt(
-        'What would you like to redesign? (optional notes for AI)',
-        'e.g. restyle primary CTA with Scalably tokens'
-      ) || ''
+    htmlCacheRef.current[target] = html
+    const meta = PAGES_CATALOG.find((p) => p.id === target)
+    const intent = opts?.skipPrompt
+      ? (opts.intent || '').trim()
+      : window.prompt(
+          'What would you like to redesign? (optional notes for AI)',
+          opts?.intent || 'e.g. restyle with Scalably tokens · full parity'
+        ) || ''
     const fork = createFork({
-      sourcePageId: activePage,
-      title: meta?.title || activePage,
+      sourcePageId: target,
+      title: meta?.title || target,
       html,
       intent
     })
-    forkHistoryRef.current[fork.id] = [activePage]
+    forkHistoryRef.current[fork.id] = [target]
     bumpForks((n) => n + 1)
     goLabFrame(fork.id)
+    if (opts?.showToast !== false) {
+      showPlaygroundToast(
+        `Forked · ${meta?.shortLabel || target} — Inspector for tweaks, or full AI redesign`,
+        'info',
+        {
+          actionLabel: 'Redesign with AI',
+          durationMs: 10000,
+          onAction: () => {
+            prepareForkRedesignFromId(fork.id, {
+              replace: true,
+              intent: intent || undefined
+            })
+          }
+        }
+      )
+    }
+    return fork.id
+  }
+
+  const openReferencePage = (pageId: PageId) => {
+    setStudioMode('reference')
+    setActivePage(pageId)
+    setLastReferencePage(pageId)
+    window.history.pushState(
+      { pageId, studioMode: 'reference' },
+      '',
+      `#${pageId}`
+    )
   }
 
   const navigateInFork = (forkId: string, pageId: PageId): 'swapped' | 'missing' => {
@@ -1143,6 +1187,8 @@ export function App() {
             getCachedHtml: (id) => htmlCacheRef.current[id],
             navigateInFork,
             goBackInFork,
+            openReferencePage,
+            forkPageToLab: (pageId, opts) => handleForkToLab(pageId, opts),
             onLoginSuccess: () => setRole('admin'),
             onLogout: () => setRole('guest')
           }}
@@ -1157,16 +1203,14 @@ export function App() {
             className={
               studioMode === 'lab'
                 ? 'relative h-screen max-h-screen overflow-hidden bg-[#07090E] text-white'
-                : studioMode === 'ui'
-                  ? 'relative min-h-screen bg-[#F8FAFF] text-[#232323]'
-                  : 'relative min-h-screen bg-[#07090E] text-white'
+                : 'relative h-screen max-h-screen overflow-hidden flex flex-col bg-[#F8FAFF] text-[#232323]'
             }
           >
             <main
               className={
                 studioMode === 'lab'
                   ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
-                  : 'min-h-screen text-[#232323] flex flex-col'
+                  : 'flex-1 min-h-0 overflow-hidden text-[#232323] flex flex-col'
               }
             >
               {studioMode !== 'lab' && (
@@ -1190,24 +1234,32 @@ export function App() {
                   onStudioModeChange={handleStudioModeChange}
                 />
               ) : studioMode === 'ui' ? (
-                <Suspense
-                  fallback={
-                    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
-                      Loading @scalably/ui catalog…
-                    </div>
-                  }
-                >
-                  <ScalablyUiKit />
-                </Suspense>
+                <div className="studio-content-stage">
+                  <div className="studio-content-scroll">
+                    <Suspense
+                      fallback={
+                        <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+                          Loading @scalably/ui catalog…
+                        </div>
+                      }
+                    >
+                      <ScalablyUiKit />
+                    </Suspense>
+                  </div>
+                </div>
               ) : (
-                <div
-                  className={
-                    viewport === 'mobile'
-                      ? 'mobile-device-frame max-w-[420px] mx-auto min-h-screen shadow-2xl border-x border-white/10 bg-white overflow-x-hidden text-[#232323]'
-                      : 'desktop-layout-sim w-full min-w-[1280px] text-[#232323]'
-                  }
-                >
-                  {renderActivePageContent()}
+                <div className="studio-content-stage">
+                  <div className="studio-content-scroll">
+                    <div
+                      className={
+                        viewport === 'mobile'
+                          ? 'mobile-device-frame max-w-[420px] mx-auto min-h-full shadow-2xl border-x border-[#E6E8EC] bg-white overflow-x-hidden text-[#232323]'
+                          : 'desktop-layout-sim w-full min-h-full min-w-[1280px] text-[#232323]'
+                      }
+                    >
+                      {renderActivePageContent()}
+                    </div>
+                  </div>
                 </div>
               )}
             </main>

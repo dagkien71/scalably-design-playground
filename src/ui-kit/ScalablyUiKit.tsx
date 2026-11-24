@@ -198,6 +198,36 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * TipTap RichTextEditor / BlockEditor throw during mount under React StrictMode
+ * ("editor view is not available" in RichTextPlusMenu) and unmount the entire
+ * #ui tree. Keep them opt-in so the rest of the @scalably/ui catalog stays up.
+ */
+function TipTapDemoSlot({
+  label,
+  children
+}: {
+  label: string
+  children: React.ReactNode
+}) {
+  const [mounted, setMounted] = useState(false)
+
+  if (!mounted) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 py-1">
+        <Button variant="outline" size="sm" onClick={() => setMounted(true)}>
+          Load {label}
+        </Button>
+        <span className="text-[11px] text-[#777E90]">
+          Mount on demand (avoids TipTap StrictMode crash on #ui).
+        </span>
+      </div>
+    )
+  }
+
+  return <>{children}</>
+}
+
+/**
  * Studio · UI — live catalog from npm `@scalably/ui` (package components only).
  */
 export default function ScalablyUiKit() {
@@ -821,13 +851,16 @@ export default function ScalablyUiKit() {
           >
             <div className="sui-space-y-4">
               <Panel>
-                <RichTextEditor
-                  label="RichTextEditor"
-                  value={rte}
-                  onChange={setRte}
-                  minHeight="140px"
-                  toolbarMode="basic"
-                />
+                <Label>RichTextEditor</Label>
+                <TipTapDemoSlot label="RichTextEditor">
+                  <RichTextEditor
+                    label="RichTextEditor"
+                    value={rte}
+                    onChange={setRte}
+                    minHeight="140px"
+                    toolbarMode="basic"
+                  />
+                </TipTapDemoSlot>
               </Panel>
               <Panel>
                 <Label>RichTextViewer</Label>
@@ -835,7 +868,9 @@ export default function ScalablyUiKit() {
               </Panel>
               <Panel className="sui-min-h-[280px]">
                 <Label>BlockEditor</Label>
-                <BlockEditor initialData="<p>Block editor content</p>" />
+                <TipTapDemoSlot label="BlockEditor">
+                  <BlockEditor initialData="<p>Block editor content</p>" />
+                </TipTapDemoSlot>
               </Panel>
             </div>
           </Section>

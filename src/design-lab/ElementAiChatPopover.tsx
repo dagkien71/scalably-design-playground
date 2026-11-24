@@ -4,10 +4,8 @@ import {
   Check,
   Code2,
   Copy,
-  CornerDownLeft,
   Image as ImageIcon,
   Loader2,
-  Send,
   Sparkles,
   X
 } from 'lucide-react'
@@ -133,12 +131,18 @@ export function ElementAiChatPopover({
     setPos(calculatePopoverPosition(cr))
   }, [target])
 
-  // Track position dynamically when window resizes, or when canvas pans / zooms
+  // Track position on resize / pan / zoom — debounce wheel so zoom ticks don't thrash React
   useEffect(() => {
     updatePosition()
 
+    let wheelTimer: ReturnType<typeof setTimeout> | null = null
+    const onWheel = () => {
+      if (wheelTimer) clearTimeout(wheelTimer)
+      wheelTimer = setTimeout(() => updatePosition(), 80)
+    }
+
     window.addEventListener('resize', updatePosition)
-    window.addEventListener('wheel', updatePosition, { passive: true })
+    window.addEventListener('wheel', onWheel, { passive: true })
 
     const handlePointerMove = (e: PointerEvent) => {
       // If user is dragging/panning the board canvas with mouse down
@@ -149,8 +153,9 @@ export function ElementAiChatPopover({
     window.addEventListener('pointermove', handlePointerMove)
 
     return () => {
+      if (wheelTimer) clearTimeout(wheelTimer)
       window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('wheel', updatePosition)
+      window.removeEventListener('wheel', onWheel)
       window.removeEventListener('pointermove', handlePointerMove)
     }
   }, [updatePosition])
@@ -419,15 +424,15 @@ export function ElementAiChatPopover({
         ))}
       </div>
 
-      {/* Textarea Input & Attached Images */}
-      <div className="p-3 pt-1.5 space-y-2">
+      {/* Composer — single surface (no nested bordered textarea box) */}
+      <div>
         {/* Thumbnail preview of pasted images */}
         {images.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto px-2.5 pb-1 no-scrollbar">
             {images.map((img) => (
               <div
                 key={img.id}
-                className="relative group shrink-0 w-12 h-12 rounded-lg border border-[var(--chrome-border)] overflow-hidden bg-black/5 dark:bg-white/5"
+                className="relative group shrink-0 w-11 h-11 rounded-md border border-[var(--chrome-border)] overflow-hidden bg-black/5 dark:bg-white/5"
               >
                 <img
                   src={img.dataUrl}
@@ -437,7 +442,7 @@ export function ElementAiChatPopover({
                 <button
                   type="button"
                   onClick={() => setImages((prev) => prev.filter((i) => i.id !== img.id))}
-                  className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                   title="Remove image"
                 >
                   <X className="w-2.5 h-2.5" />
@@ -459,38 +464,30 @@ export function ElementAiChatPopover({
               void handleSend()
             }
           }}
-          placeholder="Describe changes or paste image..."
+          placeholder="Ask AI to edit…"
           rows={3}
-          className="w-full p-2 rounded-lg border text-[12px] leading-relaxed resize-none outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-1 focus:ring-[#36499B] focus:border-[#36499B]"
-          style={{
-            backgroundColor: 'var(--chrome-bg)',
-            borderColor: 'var(--chrome-border)',
-            color: 'var(--chrome-text)'
-          }}
+          className="w-full px-2.5 py-1.5 text-[12px] leading-relaxed resize-none outline-none border-0 bg-transparent placeholder:text-[#777E90] focus:ring-0"
+          style={{ color: 'var(--chrome-text)' }}
         />
 
         {errorMessage && (
-          <p className="text-[10px] text-red-500 leading-tight">
-            {errorMessage}
-          </p>
+          <p className="px-2.5 pb-1 text-[10px] text-red-500 leading-tight">{errorMessage}</p>
         )}
 
-        {/* Action Button & Shortcuts */}
-        <div className="flex items-center justify-between pt-0.5">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-[var(--chrome-text-3)] flex items-center gap-1 font-mono">
-              <span>↵ Send</span>
-              <span className="opacity-40">·</span>
-              <span>Esc</span>
-            </span>
-
+        {/* Compact action dock */}
+        <div
+          className="flex items-center justify-between gap-1.5 px-2 py-1.5 border-t"
+          style={{ borderColor: 'var(--chrome-border)' }}
+        >
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-1 rounded text-[var(--chrome-text-3)] hover:text-[#36499B] dark:hover:text-blue-400 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              className="h-7 px-2 rounded-md border border-[#E6E8EC] bg-white hover:bg-[#E1EAF8]/60 text-[#777E90] text-[10px] font-medium flex items-center gap-1 transition cursor-pointer"
               title="Attach or paste image (Ctrl+V)"
             >
-              <ImageIcon className="w-3.5 h-3.5" />
+              <ImageIcon className="w-3 h-3 text-[#36499B]" />
+              <span>Image</span>
             </button>
             <input
               ref={fileInputRef}
@@ -500,6 +497,7 @@ export function ElementAiChatPopover({
               className="hidden"
               onChange={handleFileSelect}
             />
+            <span className="text-[9px] text-[var(--chrome-text-3)] font-mono">↵</span>
           </div>
 
           <button
@@ -513,10 +511,10 @@ export function ElementAiChatPopover({
             disabled={status === 'sending'}
             className={`h-7 px-3 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
               status === 'success'
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-[#22BC4D] text-white'
                 : status === 'sending'
                 ? 'bg-black/10 dark:bg-white/10 text-[var(--chrome-text-3)] cursor-not-allowed'
-                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white shadow-xs active:scale-95'
+                : 'bg-[#36499B] hover:bg-[#2E3E84] text-white active:scale-95'
             }`}
           >
             {status === 'sending' ? (

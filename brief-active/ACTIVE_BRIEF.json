@@ -1,156 +1,168 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-23T13:52:59.191Z",
-  "flow": "new-screen",
-  "intent": "Thiết kế flow Check-in Pass 3 màn (new-screen): 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. group: flow:check-in. Không marketing hero, không gradient tím AI.",
+  "updatedAt": "2026-11-24T18:16:57.967Z",
+  "flow": "redesign-page",
+  "intent": "Redesign Creator Dashboard (auth-dashboard) after Fork to Lab. Dense product admin surface: keep stats strip, charts/tables, filters, date range, export, and primary CTAs — full parity. Restyle with Scalably tokens + @scalably/ui (Button, Card, Table, Tabs, Badge, StatusBadge, SearchInput, Avatar). useArtboardDevice for 3 viewports; interactive; EN/JA; Lab frame in registry. Stay close to Reference IA — presentation upgrade, not a new product scope. Designer notes: Redesign Creator Dashboard via Antigravity — full parity restyle",
   "interactive": true,
   "viewports": [
     "desktop",
     "tablet",
     "mobile"
   ],
-  "screens": [
-    "Check-in · Scan",
-    "Check-in · Confirm",
-    "Check-in · Done"
-  ],
+  "screens": [],
   "items": [
     {
+      "id": "frame_mwurqq4a_pq6uw",
+      "kind": "frame",
+      "frameId": "fork-auth-dashboard-mwur6i8x",
+      "title": "Creator Dashboard · fork",
+      "detail": "Base · Lab HTML fork",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "page_mwurqq4a_y3lo4",
+      "kind": "page",
+      "pageId": "auth-dashboard",
+      "title": "Creator Dashboard",
+      "route": "/en/community/147/dashboard",
+      "detail": "Reference base · fork then redesign",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "color_mwurqq4a_xnlf4",
       "kind": "color",
-      "title": "Brand primary",
       "hex": "#36499B",
+      "title": "Brand primary",
       "role": "primary",
-      "id": "color_mwknpies_kgjzd",
-      "createdAt": "2026-11-17T12:16:29.812Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "color_mwurqq4a_gkwn9",
       "kind": "color",
-      "title": "Info / link blue",
       "hex": "#2772F0",
+      "title": "Info / link",
       "role": "info",
-      "id": "color_mwknpnfp_ilohz",
-      "createdAt": "2026-11-17T12:16:36.325Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "color_mwurqq4a_ydxyv",
       "kind": "color",
-      "title": "White",
-      "hex": "#FFFFFF",
+      "hex": "#232323",
+      "title": "Ink / text",
+      "role": "text",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "color_mwurqq4a_pfa18",
+      "kind": "color",
+      "hex": "#777E90",
+      "title": "Muted text",
+      "role": "muted",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "color_mwurqq4a_mdjlt",
+      "kind": "color",
+      "hex": "#E6E8EC",
+      "title": "Border",
+      "role": "border",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "color_mwurqq4a_77b2l",
+      "kind": "color",
+      "hex": "#F8FAFF",
+      "title": "Canvas soft",
       "role": "surface",
-      "id": "color_mwknpqmc_c84w3",
-      "createdAt": "2026-11-17T12:16:40.452Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "color_mwurqq4a_7frox",
       "kind": "color",
-      "title": "Zinc mono",
-      "hex": "#18181B",
-      "role": "primary",
-      "id": "color_mwknpv1z_sufwe",
-      "createdAt": "2026-11-17T12:16:46.199Z"
+      "hex": "#FFFFFF",
+      "title": "White",
+      "role": "surface",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "color_mwurqq4a_akj5u",
+      "kind": "color",
+      "hex": "#22BC4D",
+      "title": "Success",
+      "role": "success",
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "comp_mwurqq4a_yw5sb",
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Button",
       "title": "Button",
-      "id": "component_mwknpy98_uefhh",
-      "createdAt": "2026-11-17T12:16:50.348Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Tabs",
-      "title": "Tabs",
-      "id": "component_mwknqivo_j1i0w",
-      "createdAt": "2026-11-17T12:17:17.076Z"
-    },
-    {
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "TabItem",
-      "title": "TabItem",
-      "id": "component_mwknqjh9_1o7en",
-      "createdAt": "2026-11-17T12:17:17.853Z"
-    },
-    {
-      "kind": "color",
-      "title": "FinTech Emerald",
-      "hex": "#059669",
-      "role": "primary",
-      "id": "color_mwko69pg_cmmi7",
-      "createdAt": "2026-11-17T12:29:31.684Z"
-    },
-    {
+      "id": "comp_mwurqq4a_qbian",
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Card",
       "title": "Card",
-      "id": "component_mwko6fbg_k5x35",
-      "createdAt": "2026-11-17T12:29:38.956Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "comp_mwurqq4a_jj26x",
       "kind": "component",
       "packageName": "@scalably/ui",
-      "componentName": "AvatarGroup",
-      "title": "AvatarGroup",
-      "id": "component_mwko6mac_lg72v",
-      "createdAt": "2026-11-17T12:29:47.988Z"
+      "componentName": "Table",
+      "title": "Table",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "comp_mwurqq4a_je9yo",
       "kind": "component",
       "packageName": "@scalably/ui",
-      "componentName": "LoadingSpinner",
-      "title": "LoadingSpinner",
-      "id": "component_mwko6noc_7gzg6",
-      "createdAt": "2026-11-17T12:29:49.788Z"
+      "componentName": "Tabs",
+      "title": "Tabs",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
-      "kind": "page",
-      "pageId": "auth-settings",
-      "title": "Account Settings",
-      "route": "/en/profile/camtu187?tab=settings",
-      "detail": "Base screen from Reference",
-      "id": "page_mwkoo21h_avyxj",
-      "createdAt": "2026-11-17T12:43:21.557Z"
-    },
-    {
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Modal",
-      "title": "Modal",
-      "id": "component_mwkoo8qm_w02c7",
-      "createdAt": "2026-11-17T12:43:30.238Z"
-    },
-    {
+      "id": "comp_mwurqq4a_wn47j",
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Badge",
       "title": "Badge",
-      "id": "component_mwt6xme3_6rq6y",
-      "createdAt": "2026-11-23T11:36:50.331Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
-      "kind": "frame",
-      "frameId": "flow-claim-verify",
-      "title": "Claim Pass · Verify",
-      "detail": "Base · demo",
-      "id": "frame_mwt7ei6t_elwao",
-      "createdAt": "2026-11-23T11:49:58.037Z"
+      "id": "comp_mwurqq4a_s1v6c",
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "StatusBadge",
+      "title": "StatusBadge",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
-      "kind": "frame",
-      "frameId": "flow-checkout-payment",
-      "title": "Claim Pass · Verify",
-      "detail": "Base · demo",
-      "id": "frame_mwta0ayd_6zm8d",
-      "createdAt": "2026-11-23T13:02:54.325Z"
+      "id": "comp_mwurqq4a_422fp",
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "SearchInput",
+      "title": "SearchInput",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     },
     {
+      "id": "comp_mwurqq4a_cyegi",
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Input",
       "title": "Input",
-      "id": "component_mwtappzz_qxbnz",
-      "createdAt": "2026-11-23T13:22:40.223Z"
+      "createdAt": "2026-11-24T14:07:06.682Z"
+    },
+    {
+      "id": "comp_mwurqq4a_5yhxv",
+      "kind": "component",
+      "packageName": "@scalably/ui",
+      "componentName": "Avatar",
+      "title": "Avatar",
+      "createdAt": "2026-11-24T14:07:06.682Z"
     }
   ]
 }

@@ -20,7 +20,9 @@ export function loadLabLocale(): LabLocale {
   } catch {
     /* ignore */
   }
-  return 'ja' // Scalably defaults to Japanese
+  // Match Lab chrome (Board / Focus / Brief / Inspector): English by default.
+  // JA remains available via the profile language toggle.
+  return 'en'
 }
 
 export function saveLabLocale(locale: LabLocale) {
@@ -32,11 +34,11 @@ export function saveLabLocale(locale: LabLocale) {
 }
 
 const LabLocaleContext = createContext<LabLocaleContextValue>({
-  locale: 'ja',
+  locale: 'en',
   setLocale: () => {},
-  t: (dict) => dict.ja,
-  isJapanese: true,
-  isEnglish: false
+  t: (dict) => dict.en,
+  isJapanese: false,
+  isEnglish: true
 })
 
 export function LabLocaleProvider({
@@ -64,7 +66,7 @@ export function LabLocaleProvider({
   }, [])
 
   const t = <T,>(dict: { ja: T; en: T }): T => {
-    return dict[locale] ?? dict.ja
+    return dict[locale] ?? dict.en
   }
 
   return (

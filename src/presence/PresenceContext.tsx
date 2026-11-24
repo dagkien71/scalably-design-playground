@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode
 } from 'react'
 import { loadProfile } from '../design-lab/profile'
@@ -51,12 +52,34 @@ function getSessionUser() {
 type PresenceContextValue = {
   selfId: string
   connected: boolean
-  peers: PresencePeer[]
   setViewMeta: (meta: { mode?: string; page?: string; frameId?: string }) => void
   sendPointer: (coords: { x: number; y: number; worldX?: number; worldY?: number }) => void
 }
 
 const PresenceContext = createContext<PresenceContextValue | null>(null)
+
+/**
+ * Peers live in a separate external store so pointer moves (~30ms) do NOT
+ * invalidate PresenceContext and re-render BoardCanvas / DesignLab / frames.
+ */
+let peersSnapshot: PresencePeer[] = []
+const peersListeners = new Set<() => void>()
+
+function emitPeers(next: PresencePeer[]) {
+  peersSnapshot = next
+  peersListeners.forEach((l) => l())
+}
+
+function subscribePeers(onStoreChange: () => void) {
+  peersListeners.add(onStoreChange)
+  return () => {
+    peersListeners.delete(onStoreChange)
+  }
+}
+
+function getPeersSnapshot() {
+  return peersSnapshot
+}
 
 export function PresenceProvider({
   children,
@@ -71,7 +94,6 @@ export function PresenceProvider({
   sessionUserRef.current = sessionUser
   const selfId = sessionUser.id
   const [connected, setConnected] = useState(false)
-  const [peers, setPeers] = useState<PresencePeer[]>([])
   const wsRef = useRef<WebSocket | null>(null)
   const metaRef = useRef<{ mode?: string; page?: string; frameId?: string }>({})
   const lastPointerAt = useRef(0)
@@ -112,12 +134,14 @@ export function PresenceProvider({
       ws.onopen = () => {
         setConnected(true)
         const user = sessionUserRef.current
+        // Always re-read persisted profile on (re)connect — never re-roll the guest name.
+        const profile = loadProfile()
         ws.send(
           JSON.stringify({
             type: 'join',
             id: user.id,
-            name: user.name,
-            hue: user.hue,
+            name: profile.name || user.name,
+            hue: profile.hue ?? user.hue,
             ...metaRef.current
           })
         )
@@ -135,24 +159,21 @@ export function PresenceProvider({
         }
         if (msg.type === 'pong') return
         if (msg.type === 'peers') {
-          setPeers(msg.peers.filter((p) => p.id !== selfId))
+          emitPeers(msg.peers.filter((p) => p.id !== selfId))
           return
         }
         if (msg.type === 'peer-join') {
           if (msg.peer.id === selfId) return
-          setPeers((list) => {
-            const without = list.filter((p) => p.id !== msg.peer.id)
-            return [...without, msg.peer]
-          })
+          emitPeers([...peersSnapshot.filter((p) => p.id !== msg.peer.id), msg.peer])
           return
         }
         if (msg.type === 'peer-leave') {
-          setPeers((list) => list.filter((p) => p.id !== msg.id))
+          emitPeers(peersSnapshot.filter((p) => p.id !== msg.id))
           return
         }
         if (msg.type === 'peer-meta') {
-          setPeers((list) =>
-            list.map((p) =>
+          emitPeers(
+            peersSnapshot.map((p) =>
               p.id === msg.id
                 ? { ...p, mode: msg.mode ?? p.mode, page: msg.page ?? p.page, frameId: msg.frameId ?? p.frameId }
                 : p
@@ -161,8 +182,8 @@ export function PresenceProvider({
           return
         }
         if (msg.type === 'pointer') {
-          setPeers((list) =>
-            list.map((p) =>
+          emitPeers(
+            peersSnapshot.map((p) =>
               p.id === msg.id
                 ? { ...p, x: msg.x, y: msg.y, worldX: msg.worldX, worldY: msg.worldY }
                 : p
@@ -216,12 +237,14 @@ export function PresenceProvider({
       if (pingTimer != null) window.clearInterval(pingTimer)
       wsRef.current?.close()
       wsRef.current = null
+      emitPeers([])
     }
   }, [enabled, selfId, sendPointer])
 
+  // Stable identity — peers are NOT in this value (see usePresencePeers).
   const value = useMemo(
-    () => ({ selfId, connected, peers, setViewMeta, sendPointer }),
-    [selfId, connected, peers, setViewMeta, sendPointer]
+    () => ({ selfId, connected, setViewMeta, sendPointer }),
+    [selfId, connected, setViewMeta, sendPointer]
   )
 
   return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>
@@ -235,4 +258,9 @@ export function usePresence() {
 
 export function usePresenceOptional() {
   return useContext(PresenceContext)
+}
+
+/** Subscribe to peer list / cursor updates without re-rendering canvas consumers. */
+export function usePresencePeers(): PresencePeer[] {
+  return useSyncExternalStore(subscribePeers, getPeersSnapshot, getPeersSnapshot)
 }

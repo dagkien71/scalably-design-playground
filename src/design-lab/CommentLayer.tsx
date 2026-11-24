@@ -182,7 +182,9 @@ export function CommentOverlay({
   boardZoom?: number
   children: React.ReactNode
 }) {
-  const screenScale = 100 / Math.max(boardZoom, 5)
+  // Prefer CSS var set by Board/Focus applyCameraDom so pin inverse-scale
+  // updates during zoom without React re-renders (fallback: boardZoom prop).
+  const screenScaleCss = `calc(100 / var(--lab-board-zoom, ${Math.max(boardZoom, 5)}))`
   const me = authorFromProfile(profile)
   const rootRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -302,7 +304,7 @@ export function CommentOverlay({
             style={{
               left: pos.left,
               top: pos.top,
-              transform: screenScale === 1 ? undefined : `scale(${screenScale})`,
+              transform: `scale(${screenScaleCss})`,
               transformOrigin: '50% 85%'
             }}
           >
@@ -328,7 +330,7 @@ export function CommentOverlay({
           style={{
             left: draftPos.left,
             top: draftPos.top,
-            transform: screenScale === 1 ? undefined : `scale(${screenScale})`,
+            transform: `scale(${screenScaleCss})`,
             transformOrigin: '50% 85%'
           }}
         >

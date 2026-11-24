@@ -768,7 +768,10 @@ export function briefSyncPlugin(): Plugin {
             const body = JSON.parse(raw) as {
               frameId?: string
               viewport?: 'desktop' | 'tablet' | 'mobile'
-              overrides?: Record<string, { cssText?: string; updatedAt?: number }>
+              overrides?: Record<
+                string,
+                { cssText?: string; textContent?: string; updatedAt?: number }
+              >
               reset?: boolean
             }
             const { frameId, overrides, reset } = body
@@ -816,13 +819,21 @@ export function briefSyncPlugin(): Plugin {
               const buckets = normalizeBuckets(current[frameId])
               const merged = { ...(buckets[viewport] || {}) }
               for (const [key, record] of Object.entries(overrides)) {
-                if (!record || !record.cssText || !String(record.cssText).trim()) {
+                const hasCss = Boolean(record?.cssText && String(record.cssText).trim())
+                const hasText = record != null && 'textContent' in record
+                if (!record || (!hasCss && !hasText)) {
                   delete merged[key]
                 } else {
-                  merged[key] = {
-                    cssText: String(record.cssText),
+                  const next: {
+                    cssText: string
+                    textContent?: string
+                    updatedAt: number
+                  } = {
+                    cssText: hasCss ? String(record.cssText) : '',
                     updatedAt: typeof record.updatedAt === 'number' ? record.updatedAt : Date.now()
                   }
+                  if (hasText) next.textContent = String(record.textContent ?? '')
+                  merged[key] = next
                 }
               }
               if (Object.keys(merged).length === 0) delete buckets[viewport]

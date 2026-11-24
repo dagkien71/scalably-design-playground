@@ -1,4 +1,4 @@
-import { usePresenceOptional } from './PresenceContext'
+import { usePresenceOptional, usePresencePeers } from './PresenceContext'
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -10,32 +10,33 @@ function initials(name: string) {
 /** Who's online — clean header multiplayer strip */
 export function PresenceBar({ className = '' }: { className?: string }) {
   const presence = usePresenceOptional()
+  const peers = usePresencePeers()
   if (!presence) return null
-  const { connected, peers } = presence
+  const { connected } = presence
   const count = peers.length + (connected ? 1 : 0)
 
   return (
     <div
-      className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${className}`}
+      className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${className}`}
       style={{
-        background: 'rgba(255, 255, 255, 0.08)',
-        color: '#E8ECF4',
-        border: '1px solid rgba(255, 255, 255, 0.15)'
+        background: '#F8FAFF',
+        color: '#777E90',
+        border: '1px solid #E6E8EC'
       }}
       title={connected ? `${count} viewers active in Studio` : 'Presence offline (only when dev server is running)'}
       aria-live="polite"
     >
       <span
         className="w-1.5 h-1.5 rounded-full shrink-0"
-        style={{ background: connected ? '#34D399' : '#6B7280' }}
+        style={{ background: connected ? '#22BC4D' : '#777E90' }}
       />
-      <span className="opacity-80 tabular-nums">{count}</span>
+      <span className="tabular-nums text-[#232323]">{count}</span>
       {peers.length > 0 && (
         <div className="flex -space-x-1.5 ml-0.5">
           {peers.slice(0, 5).map((p) => (
             <span
               key={p.id}
-              className="w-5 h-5 rounded-full text-[9px] font-bold text-white inline-flex items-center justify-center ring-1 ring-black/40"
+              className="w-5 h-5 rounded-full text-[9px] font-medium text-white inline-flex items-center justify-center ring-1 ring-white"
               style={{ background: `hsl(${p.hue} 62% 48%)` }}
               title={`${p.name}${p.mode ? ` · ${p.mode}` : ''}`}
             >
@@ -43,7 +44,7 @@ export function PresenceBar({ className = '' }: { className?: string }) {
             </span>
           ))}
           {peers.length > 5 ? (
-            <span className="w-5 h-5 rounded-full text-[9px] font-bold bg-white/15 inline-flex items-center justify-center ring-1 ring-black/40">
+            <span className="w-5 h-5 rounded-full text-[9px] font-medium bg-[#E1EAF8] text-[#36499B] inline-flex items-center justify-center ring-1 ring-white">
               +{peers.length - 5}
             </span>
           ) : null}
@@ -56,11 +57,12 @@ export function PresenceBar({ className = '' }: { className?: string }) {
 /** Remote cursors (viewport-normalized) */
 export function PresenceCursors() {
   const presence = usePresenceOptional()
+  const peers = usePresencePeers()
   if (!presence?.connected) return null
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[10030] overflow-hidden" aria-hidden>
-      {presence.peers.map((p) => {
+      {peers.map((p) => {
         // Lab canvas peers with world coordinates are rendered directly on the BoardCanvas
         if (p.mode === 'lab' && p.worldX != null && p.worldY != null) return null
         if (p.x == null || p.y == null) return null

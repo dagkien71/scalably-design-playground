@@ -1,4 +1,11 @@
-import React, { useState, useRef, useEffect, useCallback, type PointerEvent as ReactPointerEvent } from 'react'
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import {
   ZoomIn,
   ZoomOut,
@@ -9,13 +16,18 @@ import {
   Monitor,
   Hand,
   MousePointer,
-  Play
+  Play,
+  Sparkles
 } from 'lucide-react'
 import type { LabFrame } from './types'
 import { LabPortalProvider } from './labPortal'
 import { InspectOverlay } from './ElementInspector'
 import { CommentOverlay } from './CommentLayer'
+import { prepareForkRedesignFromId } from './prepareRedesignWithAi'
+import { useLabLocale } from './labLocale'
+import { showPlaygroundToast } from '../utils/toast'
 import type { ElementComputedSpecs } from './elementSpecs'
+import type { ElementSelectHandler } from './elementSelection'
 import type { LabComment, CommentAnchor, CommentAuthor } from './comments'
 import type { LabProfile } from './profile'
 
@@ -38,12 +50,13 @@ interface Props {
   profile: LabProfile
   comments: LabComment[]
   activeId: string | null
+  selectedElements?: ElementComputedSpecs[]
+  /** @deprecated Prefer selectedElements */
   selectedElement?: ElementComputedSpecs | null
-  onSelectElement?: (specs: ElementComputedSpecs | null) => void
+  onSelectElement?: ElementSelectHandler
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
-  onCopied: (payload: string) => void
 }
 
 const FOCUS_PAN_KEY = 'scalably-lab-focus-pan'
@@ -87,37 +100,96 @@ export default function FocusCanvas({
   profile,
   comments,
   activeId,
+  selectedElements,
   selectedElement,
   onSelectElement,
   onSelectComment,
   onAddComment,
-  onDeleteComment,
-  onCopied
+  onDeleteComment
 }: Props) {
+  const { t } = useLabLocale()
   const containerRef = useRef<HTMLDivElement>(null)
+  const worldRef = useRef<HTMLDivElement>(null)
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
   const FrameComponent = frame.Component
+  const isFork = String(frame.id).startsWith('fork-')
+  const redesignLabel = t({ en: 'Redesign with AI', ja: 'AIで再デザイン' })
+  const redesignTitle = t({
+    en: 'Fill Brief as redesign-page from this fork · open tray for Run AI',
+    ja: 'このフォークを Base にして redesign-page Brief を準備し、トレイを開きます'
+  })
 
   const [initialPanState] = useState(() => loadSavedFocusPan())
   const [pan, setPan] = useState(() => initialPanState.pan)
   const panRef = useRef(pan)
   const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
-  panRef.current = pan
-  zoomRef.current = localZoom
+  const zoomLabelRef = useRef<HTMLButtonElement>(null)
+  /** True while pan/zoom is DOM-driven — avoid React re-renders of the frame. */
+  const cameraGestureRef = useRef(false)
+  if (!cameraGestureRef.current) {
+    panRef.current = pan
+    zoomRef.current = localZoom
+  }
 
   useEffect(() => {
+    if (cameraGestureRef.current) return
     setLocalZoom(zoom)
     zoomRef.current = zoom
   }, [zoom])
 
   const zoomSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const panSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rafPanRef = useRef(0)
+
+  const applyCameraDom = useCallback(() => {
+    const world = worldRef.current
+    const vp = containerRef.current
+    const { x, y } = panRef.current
+    const z = zoomRef.current
+    const scale = z / 100
+    if (world) {
+      world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
+      world.style.setProperty('--lab-board-zoom', String(z))
+    }
+    if (vp) {
+      vp.style.backgroundPosition = `${x}px ${y}px`
+      const dot = Math.max(16, 24 * scale)
+      vp.style.backgroundSize = `${dot}px ${dot}px`
+    }
+    if (zoomLabelRef.current) {
+      zoomLabelRef.current.textContent = `${Math.round(z)}%`
+    }
+  }, [])
+
+  /** End of zoom gesture only — avoid FrameComponent re-render on every wheel tick. */
+  const flushZoomToParent = useCallback(() => {
+    const rounded = Math.round(zoomRef.current)
+    if (Math.abs(zoomRef.current - rounded) >= 0.01) {
+      zoomRef.current = rounded
+    }
+    // Commit live pan into React before clearing gesture flag — otherwise
+    // setLocalZoom re-render clobbers panRef with stale `pan` (zoom-out snap).
+    const nextPan = { x: panRef.current.x, y: panRef.current.y }
+    panRef.current = nextPan
+    applyCameraDom()
+    setPan(nextPan)
+    saveFocusPan(nextPan)
+    setLocalZoom((prev) => (Math.abs(prev - rounded) < 0.01 ? prev : rounded))
+    onZoomChange(rounded)
+    cameraGestureRef.current = false
+  }, [onZoomChange, applyCameraDom])
+
+  useLayoutEffect(() => {
+    if (cameraGestureRef.current) return
+    applyCameraDom()
+  }, [pan, localZoom, applyCameraDom])
 
   useEffect(() => {
     return () => {
       if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
       if (panSaveTimeoutRef.current) clearTimeout(panSaveTimeoutRef.current)
+      if (rafPanRef.current) cancelAnimationFrame(rafPanRef.current)
     }
   }, [])
 
@@ -141,8 +213,8 @@ export default function FocusCanvas({
   const contentHeightRef = useRef(artboardMinHeight)
   contentHeightRef.current = contentHeight
 
-  // Clamp zoom safely between 20% and 250%
-  const clampZoom = (z: number) => Math.max(20, Math.min(250, Math.round(z)))
+  // Clamp zoom safely between 20% and 250% (keep fractional during gesture; round only when flushing)
+  const clampZoom = (z: number) => Math.max(20, Math.min(250, z))
 
   // Zoom centered at a point
   const zoomAt = useCallback(
@@ -165,21 +237,21 @@ export default function FocusCanvas({
       }
 
       panRef.current = nextPan
-      setPan(nextPan)
       zoomRef.current = clamped
-      setLocalZoom(clamped)
+      cameraGestureRef.current = true
+      applyCameraDom()
 
       if (panSaveTimeoutRef.current) clearTimeout(panSaveTimeoutRef.current)
       panSaveTimeoutRef.current = setTimeout(() => {
-        saveFocusPan(nextPan)
+        saveFocusPan(panRef.current)
       }, 150)
 
       if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
       zoomSyncTimeoutRef.current = setTimeout(() => {
-        onZoomChange(clamped)
-      }, 120)
+        flushZoomToParent()
+      }, 220)
     },
-    [onZoomChange]
+    [applyCameraDom, flushZoomToParent]
   )
 
   // Measure frame content so the Focus artboard height always fits the UI
@@ -232,13 +304,16 @@ export default function FocusCanvas({
     const centeredX = Math.round((rect.width - targetW) / 2)
     const centeredY = Math.max(30, Math.round((rect.height - targetH) / 2))
 
-    setPan({ x: centeredX, y: centeredY })
+    cameraGestureRef.current = false
+    const roundedZoom = Math.round(bestZoom)
     panRef.current = { x: centeredX, y: centeredY }
+    zoomRef.current = roundedZoom
+    setPan({ x: centeredX, y: centeredY })
+    setLocalZoom(roundedZoom)
     saveFocusPan({ x: centeredX, y: centeredY })
-    setLocalZoom(bestZoom)
-    zoomRef.current = bestZoom
-    onZoomChange(bestZoom)
-  }, [artboardWidth, artboardMinHeight, onZoomChange])
+    onZoomChange(roundedZoom)
+    applyCameraDom()
+  }, [artboardWidth, artboardMinHeight, onZoomChange, applyCameraDom])
 
   // Product demo / external callers: force center+fit the current artboard
   useEffect(() => {
@@ -283,7 +358,7 @@ export default function FocusCanvas({
     }
   }, [])
 
-  // Wheel zoom (Ctrl / Cmd + wheel, or Trackpad pinch) & natural pan
+  // Wheel zoom (Ctrl / Cmd + wheel, or Trackpad pinch) & natural pan — DOM only
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
@@ -300,17 +375,26 @@ export default function FocusCanvas({
         return
       }
 
-      // Natural Pan
+      // Natural Pan — transform only, no React setState
       const nextPan = {
         x: panRef.current.x - e.deltaX,
         y: panRef.current.y - e.deltaY
       }
       panRef.current = nextPan
-      setPan(nextPan)
+      cameraGestureRef.current = true
+      if (!rafPanRef.current) {
+        rafPanRef.current = requestAnimationFrame(() => {
+          rafPanRef.current = 0
+          applyCameraDom()
+        })
+      }
 
       if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
       wheelSaveTimeout = setTimeout(() => {
-        saveFocusPan(panRef.current)
+        const committed = { x: panRef.current.x, y: panRef.current.y }
+        setPan(committed)
+        saveFocusPan(committed)
+        cameraGestureRef.current = false
       }, 150)
     }
 
@@ -319,7 +403,7 @@ export default function FocusCanvas({
       if (wheelSaveTimeout) clearTimeout(wheelSaveTimeout)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [zoomAt, panToolActive])
+  }, [zoomAt, panToolActive, applyCameraDom])
 
   // Spacebar pan listener
   useEffect(() => {
@@ -339,7 +423,16 @@ export default function FocusCanvas({
         if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomRef.current - 10)
       } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
         e.preventDefault()
-        onZoomChange(100)
+        const r = containerRef.current?.getBoundingClientRect()
+        if (r) {
+          zoomAt(r.left + r.width / 2, r.top + r.height / 2, 100)
+          if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+          flushZoomToParent()
+        } else {
+          zoomRef.current = 100
+          applyCameraDom()
+          flushZoomToParent()
+        }
       } else if (e.shiftKey && e.key === '!') {
         // Shift + 1 -> Fit
         e.preventDefault()
@@ -359,7 +452,7 @@ export default function FocusCanvas({
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
     }
-  }, [spaceHeld, zoomAt, onZoomChange, fitToScreen])
+  }, [spaceHeld, zoomAt, flushZoomToParent, applyCameraDom, fitToScreen])
 
   // Pointer down (Pan canvas)
   const onPointerDown = (e: ReactPointerEvent) => {
@@ -392,14 +485,28 @@ export default function FocusCanvas({
       y: dragRef.current.originY + (e.clientY - dragRef.current.startY)
     }
     panRef.current = nextPan
-    setPan(nextPan)
+    cameraGestureRef.current = true
+    if (!rafPanRef.current) {
+      rafPanRef.current = requestAnimationFrame(() => {
+        rafPanRef.current = 0
+        applyCameraDom()
+      })
+    }
   }
 
   const onPointerUp = (e: ReactPointerEvent) => {
     if (!dragRef.current.active) return
     dragRef.current.active = false
     setPanning(false)
-    saveFocusPan(panRef.current)
+    if (rafPanRef.current) {
+      cancelAnimationFrame(rafPanRef.current)
+      rafPanRef.current = 0
+    }
+    applyCameraDom()
+    const nextPan = { x: panRef.current.x, y: panRef.current.y }
+    setPan(nextPan)
+    saveFocusPan(nextPan)
+    cameraGestureRef.current = false
     try {
       containerRef.current?.releasePointerCapture(e.pointerId)
     } catch {
@@ -418,8 +525,7 @@ export default function FocusCanvas({
         backgroundColor: 'var(--chrome-bg, #0B0F19)',
         backgroundImage:
           'radial-gradient(circle, rgba(148, 163, 184, 0.15) 1px, transparent 1px)',
-        backgroundSize: `${Math.max(16, 24 * (localZoom / 100))}px ${Math.max(16, 24 * (localZoom / 100))}px`,
-        backgroundPosition: `${pan.x}px ${pan.y}px`
+        // Dot grid size/position + world transform owned by applyCameraDom
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -427,46 +533,91 @@ export default function FocusCanvas({
       onPointerCancel={onPointerUp}
       tabIndex={0}
     >
-      {/* World Canvas Transformed Area */}
+      {/* World Canvas — transform applied via applyCameraDom (gesture) / useLayoutEffect */}
       <div
-        className="absolute transition-transform duration-75 will-change-transform"
+        ref={worldRef}
+        className="absolute origin-top-left will-change-transform"
         style={{
-          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${localZoom / 100})`,
           transformOrigin: '0 0'
+          // --lab-board-zoom owned by applyCameraDom only (avoid stale React resets)
         }}
       >
-        {/* Artboard Frame Header Badge */}
+        {/* Artboard Frame Header Badge — light Scalably chrome */}
         <div
-          className="flex items-center justify-between px-1 mb-2 pointer-events-auto"
-          style={{ width: artboardWidth }}
+          className="flex items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg border pointer-events-auto"
+          style={{
+            width: artboardWidth,
+            background: '#F8FAFF',
+            borderColor: '#E6E8EC',
+            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
+          }}
         >
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#36499B]" />
-            <span className="text-xs font-semibold text-white/90 truncate tracking-tight">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-[#36499B] shrink-0" />
+            <span
+              className="text-xs font-medium truncate tracking-tight"
+              style={{ color: '#232323' }}
+            >
               {frame.title}
             </span>
             {frame.notes && (
-              <span className="text-[11px] text-white/50 truncate max-w-sm">
+              <span
+                className="text-[11px] truncate max-w-sm"
+                style={{ color: '#777E90' }}
+              >
                 · {frame.notes}
               </span>
             )}
           </div>
-          <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-white/10 text-white/70 border border-white/10">
-            {artboard.label} · {artboardWidth}×{contentHeight}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isFork && (
+              <button
+                type="button"
+                data-demo="fork-redesign-ai"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (!prepareForkRedesignFromId(frame.id)) {
+                    showPlaygroundToast(
+                      t({
+                        en: 'Fork not found in this browser',
+                        ja: 'このブラウザにフォークが見つかりません'
+                      }),
+                      'warning'
+                    )
+                  }
+                }}
+                className="h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 bg-[#36499B] hover:bg-[#2E3E84] text-white border border-[#36499B] cursor-pointer active:scale-[0.98] transition"
+                title={redesignTitle}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{redesignLabel}</span>
+              </button>
+            )}
+            <span
+              className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md shrink-0 border"
+              style={{
+                background: '#FFFFFF',
+                color: '#777E90',
+                borderColor: '#E6E8EC'
+              }}
+            >
+              {artboard.label} · {artboardWidth}×{contentHeight}
+            </span>
+          </div>
         </div>
 
         {/* Real Artboard Container — height fits content (no maxHeight clip in Focus) */}
         <div
           ref={setPortalEl}
           data-export-frame-id={frame.id}
-          className="design-lab-root shadow-2xl rounded-xl border border-white/15 bg-white overflow-hidden pointer-events-auto transition-shadow"
+          className="design-lab-root shadow-2xl rounded-xl border bg-white overflow-hidden pointer-events-auto transition-shadow"
           style={{
             width: artboardWidth,
             minHeight: artboardMinHeight,
             height: 'fit-content',
             maxHeight: 'none',
-            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255,255,255,0.08)'
+            borderColor: '#E6E8EC',
+            boxShadow: '0 12px 32px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(230, 232, 236, 0.9)'
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -478,9 +629,9 @@ export default function FocusCanvas({
                 id: frame.id,
                 label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
               }}
+              selectedElements={selectedElements}
               selectedElement={selectedElement}
               onSelectElement={onSelectElement}
-              onCopied={onCopied}
             >
               <CommentOverlay
                 frameId={frame.id}
@@ -491,7 +642,7 @@ export default function FocusCanvas({
                 onSelect={onSelectComment}
                 onAdd={onAddComment}
                 onDelete={onDeleteComment}
-                boardZoom={zoom}
+                boardZoom={localZoom}
               >
                 <FrameComponent />
               </CommentOverlay>
@@ -552,7 +703,7 @@ export default function FocusCanvas({
             type="button"
             onClick={() => {
               const r = containerRef.current?.getBoundingClientRect()
-              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom - 10)
+              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomRef.current - 10)
             }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Zoom Out (Ctrl -)"
@@ -561,11 +712,16 @@ export default function FocusCanvas({
           </button>
 
           <button
+            ref={zoomLabelRef}
             type="button"
             onClick={() => {
-              setLocalZoom(100)
-              zoomRef.current = 100
-              onZoomChange(100)
+              const r = containerRef.current?.getBoundingClientRect()
+              if (!r) return
+              // Reset to 100% centered — single React sync
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, 100)
+              if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+              flushZoomToParent()
+              applyCameraDom()
             }}
             className="px-2 py-1 rounded-md text-xs font-mono font-medium hover:bg-white/15 transition-colors min-w-[50px] text-center"
             title="Click to reset to 100%"
@@ -577,7 +733,7 @@ export default function FocusCanvas({
             type="button"
             onClick={() => {
               const r = containerRef.current?.getBoundingClientRect()
-              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, localZoom + 10)
+              if (r) zoomAt(r.left + r.width / 2, r.top + r.height / 2, zoomRef.current + 10)
             }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Zoom In (Ctrl +)"
@@ -603,9 +759,16 @@ export default function FocusCanvas({
           <button
             type="button"
             onClick={() => {
-              setLocalZoom(100)
-              zoomRef.current = 100
-              onZoomChange(100)
+              const r = containerRef.current?.getBoundingClientRect()
+              if (!r) {
+                zoomRef.current = 100
+                applyCameraDom()
+                flushZoomToParent()
+                return
+              }
+              zoomAt(r.left + r.width / 2, r.top + r.height / 2, 100)
+              if (zoomSyncTimeoutRef.current) clearTimeout(zoomSyncTimeoutRef.current)
+              flushZoomToParent()
             }}
             className="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
             title="Actual Size 100% (Ctrl 0)"

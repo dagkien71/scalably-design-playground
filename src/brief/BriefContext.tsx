@@ -24,6 +24,11 @@ import {
   type BriefViewportId,
   type DesignBrief
 } from './types'
+import {
+  PREPARE_REDESIGN_EVENT,
+  buildRedesignBrief,
+  type PrepareRedesignDetail
+} from '../design-lab/prepareRedesignWithAi'
 
 const OPEN_KEY = 'scalably-design-brief-open'
 
@@ -130,6 +135,19 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
     }
   }, [])
+
+  // Fork → Redesign with AI (ArtboardLabelBar / Focus / post-fork toast / demo)
+  useEffect(() => {
+    const onPrepare = (e: Event) => {
+      const detail = (e as CustomEvent<PrepareRedesignDetail>).detail
+      if (!detail?.forkId) return
+      const next = buildRedesignBrief(briefRef.current, detail)
+      void persist(next)
+      setOpen(true)
+    }
+    window.addEventListener(PREPARE_REDESIGN_EVENT, onPrepare)
+    return () => window.removeEventListener(PREPARE_REDESIGN_EVENT, onPrepare)
+  }, [persist, setOpen])
 
   const setIntent = useCallback(
     (intent: string) => {

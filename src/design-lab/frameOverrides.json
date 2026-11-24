@@ -54,5 +54,26 @@
         "updatedAt": 1795427104879
       }
     }
+  },
+  "fork-login-mwupf0k5": {
+    "desktop": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > section:nth-child(2) > div:nth-child(1) > div:nth-child(2) > p:nth-child(3)": {
+        "cssText": "position: relative !important; left: 1px !important; top: -81px !important;",
+        "updatedAt": 1795528810541
+      }
+    }
+  },
+  "project-create-pass-v2": {
+    "mobile": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > h2:nth-child(2)": {
+        "cssText": "font-weight: 300 !important;",
+        "updatedAt": 1795543708761
+      },
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > h1:nth-child(2)": {
+        "cssText": "",
+        "updatedAt": 1795544023405,
+        "textContent": "Create & Issue Digital Membership"
+      }
+    }
   }
 }

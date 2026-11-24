@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, GripVertical, Loader2, Save, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, GripVertical, Loader2, Save, Sparkles, Trash2 } from 'lucide-react'
 import type { LabFrame } from './types'
 import { commitScreenOverridesToSource, getScreenOverridesCount } from './elementOverrides'
+import { prepareForkRedesignFromId } from './prepareRedesignWithAi'
+import { useLabLocale } from './labLocale'
 import { showPlaygroundToast } from '../utils/toast'
 
 interface Props {
@@ -28,6 +30,7 @@ export function ArtboardLabelBar({
   onRequestDelete,
   onMovePointerDown
 }: Props) {
+  const { t } = useLabLocale()
   const [editing, setEditing] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [draft, setDraft] = useState(frame.shortLabel)
@@ -35,6 +38,12 @@ export function ArtboardLabelBar({
   const [savingSource, setSavingSource] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const isFork = String(frame.id).startsWith('fork-')
+  const redesignLabel = t({ en: 'Redesign with AI', ja: 'AIで再デザイン' })
+  const redesignTitle = t({
+    en: 'Fill Brief as redesign-page from this fork · open tray for Run AI',
+    ja: 'このフォークを Base にして redesign-page Brief を準備し、トレイを開きます'
+  })
 
   useEffect(() => {
     const syncCount = () => setOverridesCount(getScreenOverridesCount(frame.id))
@@ -171,7 +180,7 @@ export function ArtboardLabelBar({
         {overridesCount > 0 && (
           <span
             data-no-artboard-drag="1"
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-medium bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 shrink-0"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-medium bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 shrink-0"
             title={`${overridesCount} unsaved visual edit(s) stored locally on this screen`}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
@@ -179,10 +188,40 @@ export function ArtboardLabelBar({
           </span>
         )}
 
+        {isFork && (
+          <button
+            type="button"
+            data-no-artboard-drag="1"
+            data-demo="fork-redesign-ai"
+            className={`h-6 px-2 rounded-md text-[10px] font-medium inline-flex items-center gap-1 shrink-0 border transition cursor-pointer active:scale-95 ${
+              selected
+                ? 'bg-[#36499B] hover:bg-[#2E3E84] text-white border-[#36499B]'
+                : 'bg-[#36499B]/10 hover:bg-[#36499B]/15 text-[#36499B] border-[#36499B]/30'
+            }`}
+            title={redesignTitle}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              onSelect?.(frame.id)
+              if (!prepareForkRedesignFromId(frame.id)) {
+                showPlaygroundToast(
+                  t({ en: 'Fork not found in this browser', ja: 'このブラウザにフォークが見つかりません' }),
+                  'warning'
+                )
+              }
+            }}
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{redesignLabel}</span>
+          </button>
+        )}
+
         <div
           data-no-artboard-drag="1"
           className={`flex items-center gap-0.5 shrink-0 transition ${
-            selected || overridesCount > 0 ? 'opacity-100' : 'opacity-0 group-hover/artlabel:opacity-100'
+            selected || overridesCount > 0 || isFork
+              ? 'opacity-100'
+              : 'opacity-0 group-hover/artlabel:opacity-100'
           }`}
         >
           {overridesCount > 0 && (
