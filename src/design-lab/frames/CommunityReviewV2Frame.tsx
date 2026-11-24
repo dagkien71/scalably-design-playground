@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react'
 import {
   Button,
   Badge,
-  StatusBadge,
   Card,
   Input,
   Textarea,
@@ -11,18 +10,15 @@ import {
   MessageIcon,
   ArrowRightIcon,
   CheckIcon,
-  CloseIcon,
-  FlagEnIcon,
-  FlagJaIcon,
   BellIcon,
   UserIcon,
-  ShareIcon,
   DigitalCardIcon,
   StoreIcon,
-  CartIcon,
-  FilterIcon
+  CartIcon
 } from '@scalably/ui'
 import { LabModal } from '../labPortal'
+import { useArtboardDevice } from '../useArtboardDevice'
+import { useLabLocale } from '../labLocale'
 
 interface HeroSlide {
   id: string
@@ -292,7 +288,9 @@ const REVIEW_ITEMS: ReviewCardItem[] = [
 ]
 
 export default function CommunityReviewV2Frame() {
-  const [lang, setLang] = useState<'en' | 'ja'>('en')
+  const { containerRef, isMobile, isTablet } = useArtboardDevice()
+  const { locale } = useLabLocale()
+  const lang = locale === 'ja' ? 'ja' : 'en'
   const [activeTab, setActiveTab] = useState<'all' | 'passes' | 'products' | 'services'>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [writeModalOpen, setWriteModalOpen] = useState(false)
@@ -355,129 +353,303 @@ export default function CommunityReviewV2Frame() {
     }, 1200)
   }
 
+  const renderReviewSection = (
+    sectionKey: 'passes' | 'products' | 'services',
+    dotColor: string,
+    titleEn: string,
+    titleJa: string,
+    viewAllEn: string,
+    viewAllJa: string,
+    emptyEn: string,
+    emptyJa: string,
+    items: ReviewCardItem[],
+    accentColor: string,
+    badgeBg: string,
+    desktopCols: string
+  ) => (
+    <section className={`flex flex-col ${isMobile ? 'gap-2' : 'gap-3.5'}`}>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
+          <h2 className={`${isMobile ? 'text-[14px]' : 'text-base'} font-medium text-[#232323] truncate`}>
+            {lang === 'en' ? titleEn : titleJa}
+          </h2>
+          <span className="text-xs text-[#777E90] shrink-0">({items.length})</span>
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab(sectionKey)}
+          onKeyDown={(e) => e.key === 'Enter' && setActiveTab(sectionKey)}
+          className="text-xs font-medium text-[#2772F0] hover:underline flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <span>{lang === 'en' ? viewAllEn : viewAllJa}</span>
+          <ArrowRightIcon className="w-3 h-3" />
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="p-6 text-center bg-white rounded-lg border border-[#E6E8EC] text-xs text-[#777E90]">
+          {lang === 'en' ? emptyEn : emptyJa}
+        </div>
+      ) : isMobile ? (
+        /* Mobile: Single Unified Sheet (no floating card stack, hairline dividers) */
+        <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC] overflow-hidden">
+          {items.map((item) => (
+            <div key={item.id} className="px-2.5 py-2.5 flex flex-col gap-1.5 min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <span
+                  className="text-[10px] font-medium px-1.5 py-0.5 rounded truncate"
+                  style={{ color: accentColor, backgroundColor: badgeBg }}
+                >
+                  {lang === 'en' ? item.badgeTextEn : item.badgeTextJa}
+                </span>
+                <div className="flex items-center gap-1 text-xs font-medium text-[#232323] shrink-0">
+                  <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
+                  <span>{item.rating.toFixed(1)}</span>
+                </div>
+              </div>
+
+              <h3 className="text-[13px] font-medium text-[#232323] truncate">
+                {lang === 'en' ? item.titleEn : item.titleJa}
+              </h3>
+
+              {(item.supplierEn || item.supplierJa) && sectionKey !== 'passes' && (
+                <p className="text-[11px] text-[#36499B] font-medium truncate">
+                  {lang === 'en' ? item.supplierEn : item.supplierJa}
+                </p>
+              )}
+
+              <p className="text-xs text-[#777E90] line-clamp-2 leading-relaxed">
+                {lang === 'en' ? item.summaryEn : item.summaryJa}
+              </p>
+
+              <div className="flex items-center justify-between gap-2 pt-1 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[12px] font-medium text-[#232323] shrink-0">
+                    {lang === 'en' ? item.priceEn : item.priceJa}
+                  </span>
+                  <span className="text-[10px] text-[#777E90] truncate">
+                    · {item.reviewsCount} {lang === 'en' ? 'Reviews' : '件'}
+                  </span>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  onClick={() => handleOpenWrite(item.id)}
+                  className="!h-7 !px-2.5 !text-[11px] !border-[#E6E8EC] !bg-[#F8FAFF] hover:!bg-[#E1EAF8] rounded-md font-medium shrink-0"
+                  style={{ color: accentColor }}
+                >
+                  {lang === 'en' ? 'Review' : '書く'}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* Tablet (2-col) & Desktop (2 or 4-col) */
+        <div className={`grid gap-4 ${isTablet ? 'grid-cols-2' : desktopCols}`}>
+          {items.map((item) => (
+            <Card
+              key={item.id}
+              className="!bg-white !p-4 !rounded-lg !border !border-[#E6E8EC] hover:!border-[#36499B]/40 hover:!shadow-sm transition-all flex flex-col justify-between min-w-0"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+                  <span
+                    className="text-[11px] font-medium px-2 py-0.5 rounded truncate"
+                    style={{ color: accentColor, backgroundColor: badgeBg }}
+                  >
+                    {lang === 'en' ? item.badgeTextEn : item.badgeTextJa}
+                  </span>
+                  <div className="flex items-center gap-1 text-xs font-medium text-[#232323] shrink-0">
+                    <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    <span>{item.rating.toFixed(1)}</span>
+                  </div>
+                </div>
+
+                <h3 className="text-sm font-medium text-[#232323] line-clamp-1 mb-1">
+                  {lang === 'en' ? item.titleEn : item.titleJa}
+                </h3>
+
+                {(item.supplierEn || item.supplierJa) && sectionKey !== 'passes' && (
+                  <p className="text-[11px] text-[#36499B] font-medium mb-1 truncate">
+                    {lang === 'en' ? item.supplierEn : item.supplierJa}
+                  </p>
+                )}
+
+                <p className="text-xs text-[#777E90] line-clamp-2 mb-3 leading-relaxed">
+                  {lang === 'en' ? item.summaryEn : item.summaryJa}
+                </p>
+
+                <div className="flex flex-wrap gap-1 mb-3">
+                  {item.tags.map((t) => (
+                    <span key={t} className="text-[10px] bg-[#F2F6FC] text-[#485066] px-1.5 py-0.5 rounded">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#F2F6FC] flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[10px] text-[#777E90] truncate">
+                    {item.reviewsCount} {lang === 'en' ? 'Reviews' : '件のレビュー'}
+                  </span>
+                  <span className="text-xs font-medium text-[#232323] truncate">
+                    {lang === 'en' ? item.priceEn : item.priceJa}
+                  </span>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  onClick={() => handleOpenWrite(item.id)}
+                  className="!h-7 !px-2.5 !text-[11px] !border-[#E6E8EC] !bg-[#F8FAFF] hover:!bg-[#E1EAF8] rounded-md font-medium shrink-0"
+                  style={{ color: accentColor }}
+                >
+                  {lang === 'en' ? 'Review' : '書く'}
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+
   return (
-    <div className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-['Poppins','Noto_Sans_JP',sans-serif] flex flex-col">
+    <div
+      ref={containerRef}
+      className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-['Poppins','Noto_Sans_JP',sans-serif] flex flex-col"
+    >
       {/* 1. Header / Community Navigation Bar */}
       <header className="w-full bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#36499B] text-white flex items-center justify-center font-semibold text-sm">
+        <div
+          className={`mx-auto w-full flex items-center justify-between gap-2 min-w-0 ${
+            isMobile ? 'px-2.5 h-12' : isTablet ? 'px-4 h-14' : 'max-w-7xl px-6 h-16'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className={`${
+                  isMobile ? 'w-7 h-7 text-xs' : 'w-8 h-8 text-sm'
+                } rounded-md bg-[#36499B] text-white flex items-center justify-center font-medium shrink-0`}
+              >
                 L
               </div>
-              <span className="font-semibold text-base text-[#232323] tracking-tight">
+              <span
+                className={`font-medium text-[#232323] tracking-tight truncate ${
+                  isMobile ? 'text-sm' : 'text-base'
+                }`}
+              >
                 Lumaris
               </span>
-              <Badge variant="standard" className="text-[11px] font-medium !bg-[#E1EAF8] !text-[#36499B] px-2 py-0.5 rounded">
-                Community #147
-              </Badge>
+              {!isMobile && (
+                <Badge
+                  variant="standard"
+                  className="text-[11px] font-medium !bg-[#E1EAF8] !text-[#36499B] px-2 py-0.5 rounded shrink-0"
+                >
+                  Community #147
+                </Badge>
+              )}
             </div>
 
-            {/* Nav links */}
-            <nav className="hidden md:flex items-center gap-1 pl-4 border-l border-[#E6E8EC]">
-              <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
-                {lang === 'en' ? 'Shop' : 'ショップ'}
-              </span>
-              <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
-                {lang === 'en' ? 'Campaigns' : 'キャンペーン'}
-              </span>
-              <span className="px-3 py-1.5 text-xs font-semibold text-[#36499B] bg-[#E1EAF8] rounded-md cursor-pointer">
-                {lang === 'en' ? 'Reviews' : 'レビュー'}
-              </span>
-              <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
-                {lang === 'en' ? 'All Categories' : 'カテゴリ一覧'}
-              </span>
-            </nav>
+            {/* Nav links (Desktop only; Tablet/Mobile use tabs below) */}
+            {!isMobile && !isTablet && (
+              <nav className="flex items-center gap-1 pl-4 border-l border-[#E6E8EC]">
+                <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
+                  {lang === 'en' ? 'Shop' : 'ショップ'}
+                </span>
+                <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
+                  {lang === 'en' ? 'Campaigns' : 'キャンペーン'}
+                </span>
+                <span className="px-3 py-1.5 text-xs font-medium text-[#36499B] bg-[#E1EAF8] rounded-md cursor-pointer">
+                  {lang === 'en' ? 'Reviews' : 'レビュー'}
+                </span>
+                <span className="px-3 py-1.5 text-xs text-[#777E90] hover:text-[#232323] cursor-pointer">
+                  {lang === 'en' ? 'All Categories' : 'カテゴリ一覧'}
+                </span>
+              </nav>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Language switch */}
-            <div className="flex items-center bg-[#F2F6FC] p-0.5 rounded-lg border border-[#E6E8EC]">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setLang('en')}
-                onKeyDown={(e) => e.key === 'Enter' && setLang('en')}
-                className={`flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer select-none ${
-                  lang === 'en' ? 'bg-white shadow-xs font-semibold text-[#36499B]' : 'text-[#777E90]'
-                }`}
-              >
-                <FlagEnIcon className="w-3.5 h-3.5" />
-                <span>EN</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!isMobile && (
+              <div className="relative p-1.5 text-[#777E90] hover:text-[#232323] cursor-pointer">
+                <BellIcon className="w-4 h-4" />
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#EA3540]" />
               </div>
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setLang('ja')}
-                onKeyDown={(e) => e.key === 'Enter' && setLang('ja')}
-                className={`flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer select-none ${
-                  lang === 'ja' ? 'bg-white shadow-xs font-semibold text-[#36499B]' : 'text-[#777E90]'
-                }`}
-              >
-                <FlagJaIcon className="w-3.5 h-3.5" />
-                <span>JA</span>
-              </div>
-            </div>
-
-            {/* Notification */}
-            <div className="relative p-2 text-[#777E90] hover:text-[#232323] cursor-pointer">
-              <BellIcon className="w-4 h-4" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#EA3540]" />
-            </div>
-
-            {/* User Avatar */}
-            <div className="w-8 h-8 rounded-full bg-[#E1EAF8] border border-[#36499B]/20 flex items-center justify-center text-[#36499B] font-medium text-xs">
-              <UserIcon className="w-4 h-4" />
+            )}
+            <div className="w-7 h-7 rounded-full bg-[#E1EAF8] border border-[#36499B]/20 flex items-center justify-center text-[#36499B] font-medium text-xs shrink-0">
+              <UserIcon className="w-3.5 h-3.5" />
             </div>
           </div>
         </div>
       </header>
 
-      {/* 2. Hero Hub: Large Cover Slideshow & Search Controls */}
+      {/* 2. Hero Hub: Cover Slideshow & Search Controls */}
       <section className="bg-white border-b border-[#E6E8EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Large Hero Slideshow Carousel */}
+        <div
+          className={`mx-auto w-full ${
+            isMobile ? 'px-2 py-2.5' : isTablet ? 'px-4 py-4' : 'max-w-7xl px-6 py-6'
+          }`}
+        >
+          {/* Hero Slideshow Carousel */}
           <div
-            className="relative w-full rounded-2xl overflow-hidden mb-6 border border-[#E6E8EC] shadow-sm bg-slate-900 group"
-            style={{ minHeight: '320px' }}
+            className={`relative w-full rounded-lg overflow-hidden border border-[#E6E8EC] bg-slate-900 group ${
+              isMobile ? 'mb-3 min-h-[200px]' : isTablet ? 'mb-4 min-h-[250px]' : 'mb-6 min-h-[300px]'
+            }`}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
           >
-            {/* Background Image with smooth transition */}
             <div
-              className="absolute inset-0 bg-cover bg-center transition-all duration-700 ease-in-out scale-100 group-hover:scale-105"
+              className="absolute inset-0 bg-cover bg-center transition-all duration-700 ease-in-out"
               style={{
                 backgroundImage: `url('${HERO_SLIDES[currentSlide].imageUrl}')`
               }}
             />
-            {/* Dark gradient overlay for crisp text readability */}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/65 to-black/35" />
 
             {/* Slide Content */}
-            <div className="relative z-10 p-6 sm:p-10 flex flex-col justify-between min-h-[320px] max-w-3xl">
+            <div
+              className={`relative z-10 flex flex-col justify-between ${
+                isMobile ? 'p-3.5 min-h-[200px]' : isTablet ? 'p-5 min-h-[250px]' : 'p-8 min-h-[300px] max-w-3xl'
+              }`}
+            >
               <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-white/20 text-white backdrop-blur-md border border-white/20">
+                <div className="flex items-center flex-wrap gap-1.5 mb-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-medium tracking-wider uppercase bg-white/20 text-white backdrop-blur-md border border-white/20">
                     {lang === 'en' ? HERO_SLIDES[currentSlide].tagEn : HERO_SLIDES[currentSlide].tagJa}
                   </span>
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 text-white text-[11px] backdrop-blur-md">
-                    <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                    <span className="font-semibold">{HERO_SLIDES[currentSlide].rating.toFixed(1)}</span>
-                    <span className="opacity-70">({HERO_SLIDES[currentSlide].reviewCount} reviews)</span>
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/45 text-white text-[11px] backdrop-blur-md">
+                    <StarIcon className="w-3 h-3 text-[#F59E0B]" />
+                    <span className="font-medium">{HERO_SLIDES[currentSlide].rating.toFixed(1)}</span>
+                    <span className="opacity-75">({HERO_SLIDES[currentSlide].reviewCount})</span>
                   </div>
                 </div>
 
-                <h1 className="text-xl sm:text-3xl font-semibold text-white tracking-tight leading-snug mb-2">
+                <h1
+                  className={`font-medium text-white tracking-tight leading-snug mb-1.5 ${
+                    isMobile ? 'text-[16px]' : isTablet ? 'text-xl' : 'text-2xl'
+                  }`}
+                >
                   {lang === 'en' ? HERO_SLIDES[currentSlide].titleEn : HERO_SLIDES[currentSlide].titleJa}
                 </h1>
 
-                <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-xl">
-                  {lang === 'en' ? HERO_SLIDES[currentSlide].subtitleEn : HERO_SLIDES[currentSlide].subtitleJa}
-                </p>
+                {!isMobile && (
+                  <p className="text-xs text-white/80 leading-relaxed max-w-xl">
+                    {lang === 'en' ? HERO_SLIDES[currentSlide].subtitleEn : HERO_SLIDES[currentSlide].subtitleJa}
+                  </p>
+                )}
               </div>
 
               {/* Slide CTA */}
-              <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-white/10 mt-4">
+              <div
+                className={`flex items-center gap-2 border-t border-white/15 ${
+                  isMobile ? 'pt-2.5 mt-2.5 flex-wrap' : 'pt-4 mt-4 flex-wrap'
+                }`}
+              >
                 <Button
                   variant="default"
                   onClick={() => {
@@ -485,7 +657,7 @@ export default function CommunityReviewV2Frame() {
                     else if (currentSlide === 1) setActiveTab('products')
                     else setActiveTab('services')
                   }}
-                  className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-4 text-xs font-medium rounded-lg shadow-sm"
+                  className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-8 px-3 text-xs font-medium rounded-md"
                 >
                   <span>{lang === 'en' ? HERO_SLIDES[currentSlide].ctaTextEn : HERO_SLIDES[currentSlide].ctaTextJa}</span>
                   <ArrowRightIcon className="w-3.5 h-3.5 text-white" />
@@ -494,7 +666,7 @@ export default function CommunityReviewV2Frame() {
                 <Button
                   variant="secondary"
                   onClick={() => handleOpenWrite()}
-                  className="!bg-white/20 hover:!bg-white/30 !text-white !border-white/30 !h-9 px-3.5 text-xs font-medium rounded-lg backdrop-blur-md"
+                  className="!bg-white/20 hover:!bg-white/30 !text-white !border-white/30 !h-8 px-3 text-xs font-medium rounded-md backdrop-blur-md"
                 >
                   <MessageIcon className="w-3.5 h-3.5 text-white" />
                   <span>{lang === 'en' ? 'Write Review' : 'レビューを書く'}</span>
@@ -502,42 +674,69 @@ export default function CommunityReviewV2Frame() {
               </div>
             </div>
 
-            {/* Vertical Slide Indicators on the right */}
-            <div
-              className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 p-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/10"
-              aria-label="Slideshow pagination"
-            >
-              {HERO_SLIDES.map((s, idx) => (
-                <div
-                  key={s.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setCurrentSlide(idx)}
-                  onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
-                  className={`w-2 rounded-full cursor-pointer transition-all duration-300 ${
-                    idx === currentSlide ? 'h-6 bg-white shadow-xs' : 'h-2 bg-white/40 hover:bg-white/80'
-                  }`}
-                  title={lang === 'en' ? s.titleEn : s.titleJa}
-                />
-              ))}
-            </div>
+            {/* Slide Indicators */}
+            {isMobile ? (
+              <div className="absolute bottom-2 right-2.5 z-20 flex items-center gap-1.5 px-1.5 py-1 rounded bg-black/40 backdrop-blur-md">
+                {HERO_SLIDES.map((s, idx) => (
+                  <div
+                    key={s.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setCurrentSlide(idx)}
+                    onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
+                    className={`h-1.5 rounded cursor-pointer transition-all ${
+                      idx === currentSlide ? 'w-4 bg-white' : 'w-1.5 bg-white/45'
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 p-1.5 rounded-lg bg-black/35 backdrop-blur-md border border-white/10"
+                aria-label="Slideshow pagination"
+              >
+                {HERO_SLIDES.map((s, idx) => (
+                  <div
+                    key={s.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setCurrentSlide(idx)}
+                    onKeyDown={(e) => e.key === 'Enter' && setCurrentSlide(idx)}
+                    className={`w-2 rounded cursor-pointer transition-all duration-300 ${
+                      idx === currentSlide ? 'h-6 bg-white' : 'h-2 bg-white/40 hover:bg-white/80'
+                    }`}
+                    title={lang === 'en' ? s.titleEn : s.titleJa}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Search bar & Quick action row */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pt-2">
-            <div>
-              <h2 className="text-base font-semibold text-[#232323]">
+          <div
+            className={`flex gap-2.5 ${
+              isMobile ? 'flex-col' : 'flex-row items-center justify-between'
+            }`}
+          >
+            <div className="min-w-0">
+              <h2 className={`${isMobile ? 'text-sm' : 'text-base'} font-medium text-[#232323]`}>
                 {lang === 'en' ? 'What are you looking for?' : 'お探しのレビューは何ですか？'}
               </h2>
-              <p className="text-xs text-[#777E90] mt-0.5">
-                {lang === 'en'
-                  ? 'Search and filter honest on-chain ratings across passes, specialty beans, and partners.'
-                  : 'デジタルパス、焙煎豆グッズ、提携クリニックの率直なレビューと検証結果を検索できます。'}
-              </p>
+              {!isMobile && (
+                <p className="text-xs text-[#777E90] mt-0.5">
+                  {lang === 'en'
+                    ? 'Search and filter honest on-chain ratings across passes, specialty beans, and partners.'
+                    : 'デジタルパス、焙煎豆グッズ、提携クリニックの率直なレビューと検証結果を検索できます。'}
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
-              <div className="relative w-full sm:w-72">
+            <div
+              className={`flex gap-2 ${
+                isMobile ? 'flex-col w-full' : 'flex-row items-center shrink-0'
+              }`}
+            >
+              <div className={`relative ${isMobile ? 'w-full' : 'w-64'}`}>
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#777E90]">
                   <SearchIcon className="w-4 h-4" />
                 </div>
@@ -546,14 +745,16 @@ export default function CommunityReviewV2Frame() {
                   placeholder={lang === 'en' ? 'Search passes or items...' : 'パスや商品を検索...'}
                   value={searchQuery}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 w-full text-xs bg-[#F8FAFF] border border-[#E6E8EC] rounded-lg focus:border-[#36499B] focus:bg-white"
+                  className="pl-9 pr-3 py-2 w-full text-xs bg-[#F8FAFF] border border-[#E6E8EC] rounded-md focus:border-[#36499B] focus:bg-white"
                 />
               </div>
 
               <Button
                 variant="default"
                 onClick={() => handleOpenWrite()}
-                className="!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-10 px-4 text-xs font-medium rounded-lg flex items-center justify-center gap-2 shadow-xs shrink-0"
+                className={`!bg-[#36499B] hover:!bg-[#2E3E84] !text-white !h-9 px-3.5 text-xs font-medium rounded-md flex items-center justify-center gap-1.5 shrink-0 ${
+                  isMobile ? 'w-full' : ''
+                }`}
               >
                 <MessageIcon className="w-3.5 h-3.5 text-white" />
                 <span>{lang === 'en' ? 'Share your experience' : 'レビューを投稿する'}</span>
@@ -562,368 +763,116 @@ export default function CommunityReviewV2Frame() {
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-2 mt-6 overflow-x-auto pb-1 border-t border-[#F2F6FC] pt-4">
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTab('all')}
-              onKeyDown={(e) => e.key === 'Enter' && setActiveTab('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors flex items-center gap-1.5 ${
-                activeTab === 'all'
-                  ? 'bg-[#36499B] text-white font-medium shadow-xs'
-                  : 'bg-[#F2F6FC] text-[#485066] hover:bg-[#E1EAF8] font-normal'
-              }`}
-            >
-              <span>{lang === 'en' ? 'All Reviews' : 'すべて'}</span>
-              <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-white text-[#777E90]'}`}>
-                {REVIEW_ITEMS.length}
-              </span>
-            </div>
-
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTab('passes')}
-              onKeyDown={(e) => e.key === 'Enter' && setActiveTab('passes')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors flex items-center gap-1.5 ${
-                activeTab === 'passes'
-                  ? 'bg-[#36499B] text-white font-medium shadow-xs'
-                  : 'bg-[#F2F6FC] text-[#485066] hover:bg-[#E1EAF8] font-normal'
-              }`}
-            >
-              <DigitalCardIcon className="w-3.5 h-3.5" />
-              <span>{lang === 'en' ? 'Passes' : 'メンバーパス'}</span>
-              <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'passes' ? 'bg-white/20 text-white' : 'bg-white text-[#777E90]'}`}>
-                4
-              </span>
-            </div>
-
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTab('products')}
-              onKeyDown={(e) => e.key === 'Enter' && setActiveTab('products')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors flex items-center gap-1.5 ${
-                activeTab === 'products'
-                  ? 'bg-[#36499B] text-white font-medium shadow-xs'
-                  : 'bg-[#F2F6FC] text-[#485066] hover:bg-[#E1EAF8] font-normal'
-              }`}
-            >
-              <CartIcon className="w-3.5 h-3.5" />
-              <span>{lang === 'en' ? 'Products & Gear' : '商品・グッズ'}</span>
-              <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'products' ? 'bg-white/20 text-white' : 'bg-white text-[#777E90]'}`}>
-                4
-              </span>
-            </div>
-
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTab('services')}
-              onKeyDown={(e) => e.key === 'Enter' && setActiveTab('services')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors flex items-center gap-1.5 ${
-                activeTab === 'services'
-                  ? 'bg-[#36499B] text-white font-medium shadow-xs'
-                  : 'bg-[#F2F6FC] text-[#485066] hover:bg-[#E1EAF8] font-normal'
-              }`}
-            >
-              <StoreIcon className="w-3.5 h-3.5" />
-              <span>{lang === 'en' ? 'Services / Partners' : 'サービス・パートナー'}</span>
-              <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeTab === 'services' ? 'bg-white/20 text-white' : 'bg-white text-[#777E90]'}`}>
-                2
-              </span>
-            </div>
+          <div
+            className={`flex items-center gap-1.5 overflow-x-auto pb-0.5 border-t border-[#F2F6FC] ${
+              isMobile ? 'mt-2.5 pt-2.5' : 'mt-4 pt-3.5'
+            }`}
+          >
+            {[
+              { id: 'all' as const, en: 'All Reviews', ja: 'すべて', count: REVIEW_ITEMS.length, icon: null },
+              { id: 'passes' as const, en: 'Passes', ja: 'メンバーパス', count: 4, icon: DigitalCardIcon },
+              { id: 'products' as const, en: 'Products & Gear', ja: '商品・グッズ', count: 4, icon: CartIcon },
+              { id: 'services' as const, en: 'Services / Partners', ja: 'サービス・パートナー', count: 2, icon: StoreIcon }
+            ].map((tabItem) => {
+              const IconComp = tabItem.icon
+              const isAct = activeTab === tabItem.id
+              return (
+                <div
+                  key={tabItem.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setActiveTab(tabItem.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && setActiveTab(tabItem.id)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
+                    isAct
+                      ? 'bg-[#36499B] text-white font-medium'
+                      : 'bg-[#F2F6FC] text-[#485066] hover:bg-[#E1EAF8] font-normal'
+                  }`}
+                >
+                  {IconComp && <IconComp className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{lang === 'en' ? tabItem.en : tabItem.ja}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded ${
+                      isAct ? 'bg-white/20 text-white' : 'bg-white text-[#777E90]'
+                    }`}
+                  >
+                    {tabItem.count}
+                  </span>
+                </div>
+              )
+            })}
           </div>
         </div>
       </section>
 
       {/* 3. Main Content: Categorized Reviews Sections */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 flex flex-col gap-10">
-        {/* Section 1: Passes Reviews */}
-        {(activeTab === 'all' || activeTab === 'passes') && (
-          <section className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#36499B]" />
-                <h2 className="text-base font-semibold text-[#232323]">
-                  {lang === 'en' ? 'Digital Membership Passes' : 'デジタルメンバーシップパス レビュー'}
-                </h2>
-                <span className="text-xs text-[#777E90]">
-                  ({passesItems.length})
-                </span>
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTab('passes')}
-                onKeyDown={(e) => e.key === 'Enter' && setActiveTab('passes')}
-                className="text-xs font-medium text-[#2772F0] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>{lang === 'en' ? 'View all passes' : 'パス一覧を見る'}</span>
-                <ArrowRightIcon className="w-3 h-3" />
-              </div>
-            </div>
+      <main
+        className={`mx-auto w-full flex-1 flex flex-col ${
+          isMobile ? 'px-2 py-3 gap-4' : isTablet ? 'px-4 py-5 gap-6' : 'max-w-7xl px-6 py-7 gap-8'
+        }`}
+      >
+        {(activeTab === 'all' || activeTab === 'passes') &&
+          renderReviewSection(
+            'passes',
+            '#36499B',
+            'Digital Membership Passes',
+            'デジタルメンバーシップパス レビュー',
+            'View all passes',
+            'パス一覧を見る',
+            'No passes matching your search.',
+            '該当するパスは見つかりませんでした。',
+            passesItems,
+            '#36499B',
+            '#E1EAF8',
+            'grid-cols-4'
+          )}
 
-            {passesItems.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-[#E6E8EC] text-xs text-[#777E90]">
-                {lang === 'en' ? 'No passes matching your search.' : '該当するパスは見つかりませんでした。'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {passesItems.map((item) => (
-                  <Card
-                    key={item.id}
-                    className="!bg-white !p-4 !rounded-xl !border !border-[#E6E8EC] hover:!border-[#36499B]/40 hover:!shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-medium text-[#36499B] bg-[#E1EAF8] px-2 py-0.5 rounded">
-                          {lang === 'en' ? item.badgeTextEn : item.badgeTextJa}
-                        </span>
-                        <div className="flex items-center gap-1 text-xs font-semibold text-[#232323]">
-                          <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                          <span>{item.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
+        {(activeTab === 'all' || activeTab === 'products') &&
+          renderReviewSection(
+            'products',
+            '#22BC4D',
+            'Specialty Products & Merchandise',
+            '商品・オフィシャルグッズ レビュー',
+            'View all products',
+            '商品一覧を見る',
+            'No products matching your search.',
+            '該当する商品はありません。',
+            productsItems,
+            '#22BC4D',
+            '#ECFDF5',
+            'grid-cols-4'
+          )}
 
-                      <h3 className="text-sm font-semibold text-[#232323] line-clamp-1 mb-1">
-                        {lang === 'en' ? item.titleEn : item.titleJa}
-                      </h3>
-
-                      <p className="text-xs text-[#777E90] line-clamp-2 mb-3 leading-relaxed">
-                        {lang === 'en' ? item.summaryEn : item.summaryJa}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {item.tags.map((t) => (
-                          <span key={t} className="text-[10px] bg-[#F2F6FC] text-[#485066] px-1.5 py-0.5 rounded">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#F2F6FC] flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] text-[#777E90]">
-                          {item.reviewsCount} {lang === 'en' ? 'Reviews' : '件のレビュー'}
-                        </span>
-                        <span className="text-xs font-semibold text-[#232323]">
-                          {lang === 'en' ? item.priceEn : item.priceJa}
-                        </span>
-                      </div>
-
-                      <Button
-                        variant="secondary"
-                        onClick={() => handleOpenWrite(item.id)}
-                        className="!h-7 !px-2.5 !text-[11px] !border-[#E6E8EC] !bg-[#F8FAFF] hover:!bg-[#E1EAF8] !text-[#36499B] rounded-md font-medium"
-                      >
-                        {lang === 'en' ? 'Review' : '書く'}
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Section 2: Products Reviews */}
-        {(activeTab === 'all' || activeTab === 'products') && (
-          <section className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#22BC4D]" />
-                <h2 className="text-base font-semibold text-[#232323]">
-                  {lang === 'en' ? 'Specialty Products & Merchandise' : '商品・オフィシャルグッズ レビュー'}
-                </h2>
-                <span className="text-xs text-[#777E90]">
-                  ({productsItems.length})
-                </span>
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTab('products')}
-                onKeyDown={(e) => e.key === 'Enter' && setActiveTab('products')}
-                className="text-xs font-medium text-[#2772F0] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>{lang === 'en' ? 'View all products' : '商品一覧を見る'}</span>
-                <ArrowRightIcon className="w-3 h-3" />
-              </div>
-            </div>
-
-            {productsItems.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-[#E6E8EC] text-xs text-[#777E90]">
-                {lang === 'en' ? 'No products matching your search.' : '該当する商品はありません。'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {productsItems.map((item) => (
-                  <Card
-                    key={item.id}
-                    className="!bg-white !p-4 !rounded-xl !border !border-[#E6E8EC] hover:!border-[#22BC4D]/40 hover:!shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-medium text-[#22BC4D] bg-[#ECFDF5] px-2 py-0.5 rounded">
-                          {lang === 'en' ? item.badgeTextEn : item.badgeTextJa}
-                        </span>
-                        <div className="flex items-center gap-1 text-xs font-semibold text-[#232323]">
-                          <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                          <span>{item.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
-
-                      <h3 className="text-sm font-semibold text-[#232323] line-clamp-1 mb-1">
-                        {lang === 'en' ? item.titleEn : item.titleJa}
-                      </h3>
-
-                      <p className="text-[11px] text-[#36499B] font-medium mb-1">
-                        {lang === 'en' ? item.supplierEn : item.supplierJa}
-                      </p>
-
-                      <p className="text-xs text-[#777E90] line-clamp-2 mb-3 leading-relaxed">
-                        {lang === 'en' ? item.summaryEn : item.summaryJa}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {item.tags.map((t) => (
-                          <span key={t} className="text-[10px] bg-[#F2F6FC] text-[#485066] px-1.5 py-0.5 rounded">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#F2F6FC] flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] text-[#777E90]">
-                          {item.reviewsCount} {lang === 'en' ? 'Verified Reviews' : '件の検証レビュー'}
-                        </span>
-                        <span className="text-xs font-semibold text-[#232323]">
-                          {lang === 'en' ? item.priceEn : item.priceJa}
-                        </span>
-                      </div>
-
-                      <Button
-                        variant="secondary"
-                        onClick={() => handleOpenWrite(item.id)}
-                        className="!h-7 !px-2.5 !text-[11px] !border-[#E6E8EC] !bg-[#F8FAFF] hover:!bg-[#ECFDF5] !text-[#22BC4D] rounded-md font-medium"
-                      >
-                        {lang === 'en' ? 'Review' : '書く'}
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Section 3: Services / Partners Reviews */}
-        {(activeTab === 'all' || activeTab === 'services') && (
-          <section className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#2772F0]" />
-                <h2 className="text-base font-semibold text-[#232323]">
-                  {lang === 'en' ? 'Verified Partners & Healthcare Services' : '公認パートナー・提携サービス レビュー'}
-                </h2>
-                <span className="text-xs text-[#777E90]">
-                  ({servicesItems.length})
-                </span>
-              </div>
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTab('services')}
-                onKeyDown={(e) => e.key === 'Enter' && setActiveTab('services')}
-                className="text-xs font-medium text-[#2772F0] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>{lang === 'en' ? 'View all services' : 'サービス一覧を見る'}</span>
-                <ArrowRightIcon className="w-3 h-3" />
-              </div>
-            </div>
-
-            {servicesItems.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-[#E6E8EC] text-xs text-[#777E90]">
-                {lang === 'en' ? 'No partners matching your search.' : '該当するパートナーは見つかりませんでした。'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {servicesItems.map((item) => (
-                  <Card
-                    key={item.id}
-                    className="!bg-white !p-4 !rounded-xl !border !border-[#E6E8EC] hover:!border-[#2772F0]/40 hover:!shadow-md transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-medium text-[#2772F0] bg-[#EFF6FF] px-2 py-0.5 rounded">
-                          {lang === 'en' ? item.badgeTextEn : item.badgeTextJa}
-                        </span>
-                        <div className="flex items-center gap-1 text-xs font-semibold text-[#232323]">
-                          <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                          <span>{item.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
-
-                      <h3 className="text-sm font-semibold text-[#232323] mb-1">
-                        {lang === 'en' ? item.titleEn : item.titleJa}
-                      </h3>
-
-                      <p className="text-[11px] text-[#36499B] font-medium mb-1">
-                        {lang === 'en' ? item.supplierEn : item.supplierJa}
-                      </p>
-
-                      <p className="text-xs text-[#777E90] mb-3 leading-relaxed">
-                        {lang === 'en' ? item.summaryEn : item.summaryJa}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {item.tags.map((t) => (
-                          <span key={t} className="text-[10px] bg-[#F2F6FC] text-[#485066] px-1.5 py-0.5 rounded">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#F2F6FC] flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] text-[#777E90]">
-                          {item.reviewsCount} {lang === 'en' ? 'Member Feedback' : '件のフィードバック'}
-                        </span>
-                        <span className="text-xs font-semibold text-[#22BC4D]">
-                          {lang === 'en' ? item.priceEn : item.priceJa}
-                        </span>
-                      </div>
-
-                      <Button
-                        variant="secondary"
-                        onClick={() => handleOpenWrite(item.id)}
-                        className="!h-7 !px-3 !text-[11px] !border-[#E6E8EC] !bg-[#F8FAFF] hover:!bg-[#EFF6FF] !text-[#2772F0] rounded-md font-medium"
-                      >
-                        {lang === 'en' ? 'Write Feedback' : '評価を投稿'}
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+        {(activeTab === 'all' || activeTab === 'services') &&
+          renderReviewSection(
+            'services',
+            '#2772F0',
+            'Verified Partners & Healthcare Services',
+            '公認パートナー・提携サービス レビュー',
+            'View all services',
+            'サービス一覧を見る',
+            'No partners matching your search.',
+            '該当するパートナーは見つかりませんでした。',
+            servicesItems,
+            '#2772F0',
+            '#EFF6FF',
+            'grid-cols-2'
+          )}
       </main>
 
       {/* 4. Footer */}
-      <footer className="w-full bg-white border-t border-[#E6E8EC] py-6 text-center text-xs text-[#777E90]">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#232323]">Lumaris Community Reviews</span>
+      <footer className="w-full bg-white border-t border-[#E6E8EC] py-4 text-center text-xs text-[#777E90]">
+        <div
+          className={`mx-auto flex items-center justify-between gap-2 ${
+            isMobile ? 'flex-col px-2.5' : 'max-w-7xl px-6 flex-row'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 flex-wrap justify-center">
+            <span className="font-medium text-[#232323]">Lumaris Community Reviews</span>
             <span>·</span>
-            <span>Scalably On-Chain Reputation System</span>
+            <span>Scalably On-Chain Reputation</span>
           </div>
-          <div className="flex items-center gap-4 text-[11px]">
+          <div className="flex items-center gap-3 text-[11px]">
             <span className="hover:underline cursor-pointer">{lang === 'en' ? 'Review Guidelines' : '投稿ガイドライン'}</span>
             <span className="hover:underline cursor-pointer">{lang === 'en' ? 'Verification Specs' : '認証仕様'}</span>
             <span className="hover:underline cursor-pointer">{lang === 'en' ? 'Help & Support' : 'ヘルプ'}</span>
@@ -937,7 +886,9 @@ export default function CommunityReviewV2Frame() {
         onClose={() => setWriteModalOpen(false)}
         title={lang === 'en' ? 'Write a Community Review' : 'コミュニティレビューを投稿'}
       >
-        <div className="p-4 sm:p-6 flex flex-col gap-4 font-['Poppins','Noto_Sans_JP',sans-serif]">
+        <div
+          className={`${isMobile ? 'p-3' : 'p-5'} flex flex-col gap-4 font-['Poppins','Noto_Sans_JP',sans-serif]`}
+        >
           {submittedMessage ? (
             <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
               <div className="w-10 h-10 rounded-full bg-[#ECFDF5] text-[#22BC4D] flex items-center justify-center">
