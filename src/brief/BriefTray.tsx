@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useBrief } from './BriefContext'
 import { BRIEF_COMPONENT_CATALOG, SCALABLY_PALETTE } from './catalog'
+import { exportBriefImagesPayload } from './imageDb'
 import { isWeakBriefIntent, serializeBriefPrompt } from './serialize'
 import {
   loadBriefSectionPrefs,
@@ -194,7 +195,7 @@ function fileToBriefImage(
       title: label,
       src: url,
       alt: label,
-      detail: 'Large image (session blob). Prefer a public URL if AI needs lasting access.'
+      detail: 'Large image (synced locally to brief-active/images/).'
     })
     return
   }
@@ -403,6 +404,7 @@ export function BriefTray({
     const reservedGenId = `gen-${Date.now().toString(36)}`
     const promptHistoryId = newPromptHistoryId()
     await syncNow()
+    const images = await exportBriefImagesPayload(brief.items)
 
     const prompt = serializeBriefPrompt(brief, {
       generatingFrameId: reservedGenId,
@@ -426,7 +428,8 @@ export function BriefTray({
           prompt,
           id: promptHistoryId,
           generatingFrameId: reservedGenId,
-          intent: brief.intent
+          intent: brief.intent,
+          images
         })
       })
       const data = (await res.json()) as { ok?: boolean }

@@ -238,5 +238,33 @@
       "width": 1280,
       "height": 800
     }
+  },
+  "flow-checkin-scan-rf5du": {
+    "desktop": {
+      "height": 1543
+    }
+  },
+  "flow-checkin-confirm-rf5du": {
+    "desktop": {
+      "radius": 16,
+      "height": 960
+    }
+  },
+  "gen-mwvuaxxx": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvwpduw": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "fc-online-lobby": {
+    "desktop": {
+      "height": 922
+    }
   }
 }

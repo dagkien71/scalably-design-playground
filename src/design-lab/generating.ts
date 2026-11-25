@@ -1,6 +1,7 @@
 /** In-progress Brief → Lab artboards (skeleton while AI works). */
 
 import { copyArtboardPin } from './boardLayout'
+import { loadActiveWorkspaceId, type WorkspaceId } from './workspaces'
 
 export type GeneratingPhase = 'generating' | 'revealing'
 
@@ -22,6 +23,8 @@ export interface GeneratingSession {
   group?: string
   /** Whether this session belongs to a new bottom lane */
   isNewGroup?: boolean
+  /** Workspace active when Run AI started — ready frames stay in this project. */
+  workspaceId?: WorkspaceId
 }
 
 export type LabWorkStatus = {
@@ -176,6 +179,8 @@ export function createGeneratingSessionsPack(input: {
     existing[0]?.id === baseId &&
     existing.every((s) => s.phase !== 'revealing')
 
+  const workspaceId = loadActiveWorkspaceId()
+
   if (alreadyPack) {
     const refreshed = existing.map((s, i) => ({
       ...s,
@@ -187,7 +192,8 @@ export function createGeneratingSessionsPack(input: {
       shortLabel: 'Generating…',
       targetFrameId: targetIds[i] || (i === 0 ? (input.targetFrameId || s.targetFrameId) : s.targetFrameId),
       group: input.group || s.group,
-      isNewGroup: input.isNewGroup !== undefined ? input.isNewGroup : s.isNewGroup
+      isNewGroup: input.isNewGroup !== undefined ? input.isNewGroup : s.isNewGroup,
+      workspaceId: s.workspaceId || workspaceId
     }))
     saveGeneratingSessions(refreshed)
     void writeLabStatus({
@@ -210,6 +216,7 @@ export function createGeneratingSessionsPack(input: {
     targetFrameId: targetIds[i] || (i === 0 ? input.targetFrameId : undefined),
     group: input.group,
     isNewGroup: input.isNewGroup,
+    workspaceId,
     createdAt: now,
     progress: 6,
     phase: 'generating'

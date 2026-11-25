@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   ArrowRightIcon,
   Avatar,
@@ -7,6 +7,8 @@ import {
   Button,
   CameraIcon,
   CheckIcon,
+  ImageCropPlayground,
+  ImageIcon,
   Input,
   ScalablyUIProvider,
   SearchIcon,
@@ -15,7 +17,9 @@ import {
 import { useArtboardDevice } from '../useArtboardDevice'
 import { useLabLocale } from '../labLocale'
 import { navigateLabFlow } from '../labFlowNav'
+import { LabModal } from '../labPortal'
 import {
+  buildBadgeSampleImages,
   Rf5duDeskShell,
   type Rf5duGuestRecord,
   useRf5duDeskState
@@ -39,6 +43,10 @@ export default function FlowCheckinScanRf5duFrame() {
   const { locale } = useLabLocale()
   const isJa = locale === 'ja'
   const { state, activeGuest, updateState } = useRf5duDeskState()
+  const [showCropper, setShowCropper] = useState(true)
+  const [cropModalOpen, setCropModalOpen] = useState(false)
+
+  const badgeSamples = buildBadgeSampleImages(activeGuest)
 
   const normalizedQuery = state.searchQuery.trim().toLowerCase()
   const filteredGuests = normalizedQuery
@@ -198,6 +206,33 @@ export default function FlowCheckinScanRf5duFrame() {
                     </div>
                   )
                 })}
+              </div>
+
+              <div className="px-2.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={badgeSamples.smallSrc}
+                    alt={activeGuest.nameEn}
+                    className="w-9 h-9 rounded-md border border-[#E6E8EC] object-cover shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-medium text-[#232323] truncate">
+                      {isJa ? 'バッジ写真クロップ' : 'Badge Photo Studio'}
+                    </div>
+                    <div className="text-[11px] text-[#777E90] truncate">
+                      ImageCropPlayground · {activeGuest.passId}
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCropModalOpen(true)}
+                  className="!rounded-md !border-[#36499B] !text-[#36499B] !bg-white hover:!bg-[#E1EAF8] !min-h-[38px] !px-2.5 text-[12px] font-medium gap-1 shrink-0"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isJa ? 'トリミング' : 'Crop Photo'}</span>
+                </Button>
               </div>
 
               <div className="px-2.5 py-2.5 flex flex-col gap-2 min-w-0">
@@ -440,6 +475,90 @@ export default function FlowCheckinScanRf5duFrame() {
               </aside>
             </div>
           )}
+
+          {!isMobile ? (
+            <section className="mt-5 bg-white border border-[#E6E8EC] rounded-lg min-w-0">
+              <div className="px-4 py-3 border-b border-[#E6E8EC] flex items-center justify-between gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-md bg-[#E1EAF8] text-[#36499B] flex items-center justify-center shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-medium text-[#232323] truncate">
+                      {isJa
+                        ? '来場者バッジ写真クロップスタジオ'
+                        : 'Attendee Badge Photo Studio'}
+                    </div>
+                    <div className="text-[12px] text-[#777E90] truncate">
+                      {isJa
+                        ? `${activeGuest.nameJa} (${activeGuest.passId}) のバッジ写真をトリミング・最適化します`
+                        : `Crop and normalize pass portrait for ${activeGuest.nameEn} (${activeGuest.passId})`}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge className="!rounded !bg-[#E1EAF8] !text-[#36499B] !border-0 text-[11px] font-medium">
+                    ImageCropPlayground
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowCropper((prev) => !prev)}
+                    className="!rounded-md !border-[#E6E8EC] !bg-white hover:!bg-[#F8FAFF] !text-[#232323] !min-h-[32px] text-[12px] font-medium"
+                  >
+                    {showCropper
+                      ? isJa
+                        ? '閉じる'
+                        : 'Collapse'
+                      : isJa
+                        ? '開く'
+                        : 'Expand'}
+                  </Button>
+                </div>
+              </div>
+
+              {showCropper ? (
+                <div className="w-full min-w-0">
+                  <ImageCropPlayground
+                    key={activeGuest.passId}
+                    initialImageSrc={badgeSamples.largeSrc}
+                    smallImageSrc={badgeSamples.smallSrc}
+                    largeImageSrc={badgeSamples.largeSrc}
+                    initialPresetId="avatar"
+                    title={
+                      isJa
+                        ? `バッジ写真調整 · ${activeGuest.passId}`
+                        : `Badge Portrait Crop · ${activeGuest.passId}`
+                    }
+                    className="!min-h-0"
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          <LabModal
+            isOpen={cropModalOpen}
+            onClose={() => setCropModalOpen(false)}
+            size="lg"
+            title={
+              isJa
+                ? `バッジ写真トリミング · ${activeGuest.passId}`
+                : `Badge Photo Studio · ${activeGuest.passId}`
+            }
+          >
+            <div className="w-full min-w-0">
+              <ImageCropPlayground
+                key={`modal-${activeGuest.passId}`}
+                initialImageSrc={badgeSamples.largeSrc}
+                smallImageSrc={badgeSamples.smallSrc}
+                largeImageSrc={badgeSamples.largeSrc}
+                initialPresetId="avatar"
+                title={isJa ? 'バッジ写真クロップ' : 'Badge Photo Cropper'}
+                className="!min-h-0"
+              />
+            </div>
+          </LabModal>
         </Rf5duDeskShell>
       </ScalablyUIProvider>
     </div>

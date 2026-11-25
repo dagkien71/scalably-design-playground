@@ -20,6 +20,11 @@ import {
   writeLabStatus
 } from './design-lab/generating'
 import {
+  loadActiveWorkspaceId,
+  rememberDemoFrameIds,
+  setActiveWorkspaceId
+} from './design-lab/workspaces'
+import {
   LAB_FRAMES_CHANGED,
   resolveViewportFromWidth,
   setFrameDimensions
@@ -598,9 +603,16 @@ export function App() {
         readyFrameIds && readyFrameIds.length
           ? readyFrameIds
           : [readyFrameId]
+      const startWorkspace =
+        gens.find((g) => g.workspaceId)?.workspaceId || loadActiveWorkspaceId()
       // Keep results on the same canvas slots as their skeletons (and clear original redesign frame pin if swapped)
       pinArtboardSwap(genIds, toIds, before, gens.map((g) => g.targetFrameId))
       const fromX = before.find((l) => l.id === genIds[0])?.x ?? 80
+      // Run AI from Demo → pin ready frames into Demo so they don't "vanish" into Scalably
+      if (startWorkspace === 'ws-demo') {
+        rememberDemoFrameIds(toIds)
+      }
+      setActiveWorkspaceId(startWorkspace)
       clearGeneratingSessions()
       bumpForks((n) => n + 1)
       applyFlowConnectorsFromStatus(connectors, toIds)
@@ -796,6 +808,11 @@ export function App() {
             : [readyFrameId]
         if (!genId) {
           // Agent skipped skeleton — open ready frame directly
+          const startWorkspace = loadActiveWorkspaceId()
+          if (startWorkspace === 'ws-demo') {
+            rememberDemoFrameIds(packIds)
+          }
+          setActiveWorkspaceId(startWorkspace)
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
           applyFlowConnectorsFromStatus(status.connectors, packIds)

@@ -167,7 +167,7 @@ async function runVisualAudit() {
       try {
         version = await getJson(`http://127.0.0.1:${port}/json/version`)
         if (version?.webSocketDebuggerUrl) break
-      } catch {}
+      } catch { }
     }
     if (!version) throw new Error('Timed out waiting for headless Chrome/Edge CDP')
 
@@ -193,7 +193,7 @@ async function runVisualAudit() {
       try {
         const ready = await client.eval(`Boolean(document.querySelector('.design-lab-root'))`)
         if (ready) break
-      } catch {}
+      } catch { }
     }
 
     for (const frameId of TARGET_FRAMES) {
@@ -203,6 +203,7 @@ async function runVisualAudit() {
           localStorage.setItem('scalably-lab-view-mode', 'focus');
           localStorage.setItem('scalably-lab-zoom', '100');
           localStorage.setItem('scalably-lab-selected-preset', ${JSON.stringify(vp.presetId)});
+          localStorage.setItem('scalably-lab-generating', JSON.stringify([{ id: 'qa-hold', title: 'QA', shortLabel: 'QA', intent: '', createdAt: new Date().toISOString(), progress: 100, phase: 'revealing' }]));
         })()`)
         await client.send('Page.navigate', { url: `http://localhost:5173/#lab/${frameId}` })
         await delay(500)
@@ -217,7 +218,7 @@ async function runVisualAudit() {
               await client.eval(`Boolean(document.querySelector('.design-lab-root'))`)
             )
             if (mounted) break
-          } catch {}
+          } catch { }
         }
         await delay(700)
 
@@ -353,7 +354,7 @@ async function runVisualAudit() {
     proc.kill()
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true })
-    } catch {}
+    } catch { }
   }
 
   return results

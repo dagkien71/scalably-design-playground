@@ -42,6 +42,8 @@ import FlowCheckinDoneFrame from './frames/FlowCheckinDoneFrame'
 import FlowCheckinScanRf5duFrame from './frames/FlowCheckinScanRf5duFrame'
 import FlowCheckinConfirmRf5duFrame from './frames/FlowCheckinConfirmRf5duFrame'
 import FlowCheckinDoneRf5duFrame from './frames/FlowCheckinDoneRf5duFrame'
+import YoutubeWatchFrame from './frames/YoutubeWatchFrame'
+import FcOnlineLobbyFrame from './frames/FcOnlineLobbyFrame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
@@ -517,7 +519,8 @@ export const LAB_FRAMES: LabFrame[] = [
     shortLabel: 'Desk Scan',
     version: 'v1',
     group: 'flow:check-in-rf5du',
-    notes: 'Screen (1) rf5du: Split desk lookup console, camera switch, and live arrival queue',
+    notes:
+      'Screen (1) rf5du: Split desk lookup console, camera switch, live arrival queue, and ImageCropPlayground badge photo studio',
     Component: FlowCheckinScanRf5duFrame
   },
   {
@@ -537,6 +540,24 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:check-in-rf5du',
     notes: 'Screen (3) rf5du: Horizontal boarding ticket stub, barcode, Wi-Fi PIN, and badge print',
     Component: FlowCheckinDoneRf5duFrame
+  },
+  {
+    id: 'youtube-watch',
+    title: 'YouTube Watch · Nhạc Chill Playlist',
+    shortLabel: 'Youtube',
+    version: 'v1',
+    group: 'standalone',
+    notes: 'YouTube dark watch player matching brief reference screenshot with interactive queue, Ask AI, and filters',
+    Component: YoutubeWatchFrame
+  },
+  {
+    id: 'fc-online-lobby',
+    title: 'FC Online · Stadium Lobby',
+    shortLabel: 'FC Online',
+    version: 'v1',
+    group: 'standalone',
+    notes: 'EA Sports FC Online lobby matching pasted stadium screenshot (modes, top club bar, Rüdiger card, Sổ tay HLV promo, bottom dock)',
+    Component: FcOnlineLobbyFrame
   }
 ]
 

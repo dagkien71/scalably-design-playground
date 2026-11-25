@@ -7,6 +7,7 @@ import {
   type BriefItem,
   type DesignBrief
 } from './types'
+import { briefImageFilename } from './imageDb'
 
 /** Intent quá mỏng → AI phải đoán scope. */
 export function isWeakBriefIntent(intent: string): boolean {
@@ -56,8 +57,22 @@ function itemLine(item: BriefItem): string {
         item.src.startsWith('idb:') ||
         item.src.startsWith('blob:') ||
         item.src.startsWith('data:')
-      const srcLabel = local ? 'local' : item.src
-      return `- image ${item.alt || item.title}: ${srcLabel}${item.detail ? ` — ${item.detail}` : ''}`
+      const diskPath =
+        item.workspacePath ||
+        (local ? `brief-active/images/${briefImageFilename(item.id, item.title)}` : '')
+      const srcLabel = diskPath || item.src
+      // Never echo stale "missing / prefer public URL" hints when a disk path exists —
+      // those confused designers into thinking image→design was broken.
+      const rawDetail = (item.detail || '')
+        .replace(/\s*\(image missing from local store\)/gi, '')
+        .replace(/\s*Prefer a public URL[^.]*(?:\.|$)/gi, '')
+        .replace(/\s*Large image \(session blob\)\.?/gi, '')
+        .trim()
+      const detail =
+        diskPath
+          ? rawDetail || 'Local reference — AI must read_file this path before coding.'
+          : rawDetail
+      return `- image ${item.alt || item.title}: ${srcLabel}${detail ? ` — ${detail}` : ''}`
     }
     case 'token':
       return `- token \`${item.tokenKey}\`=\`${item.tokenValue}\``
@@ -83,6 +98,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
   const bases = ordered.filter((i) => i.kind === 'page' || i.kind === 'frame')
   const rest = ordered.filter((i) => i.kind !== 'page' && i.kind !== 'frame')
   const hasRef = bases.some((i) => i.kind === 'page')
+  const hasImages = ordered.some((i) => i.kind === 'image')
   const intent = brief.intent.trim()
   const interactive = Boolean(brief.interactive)
 
@@ -179,6 +195,11 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
           ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
           : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
     '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
+    ...(hasImages
+      ? [
+          '- Reference image(s) attached: Read every local image file listed under Items (`brief-active/images/...`) with `read_file` first, then build/update the UI faithfully matching the layout, theme, hierarchy, and visual details of ANY attached screenshot.'
+        ]
+      : []),
     '- Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.',
     viewports.length > 1
       ? `- Viewports ${viewports.join(' + ')}: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-2 to px-3, card p-3 to p-3.5). STRICT MOBILE RULE (~390px): ZERO horizontal scroll (vertical scroll only — NEVER use overflow-x-auto/scroll for tables, tabs, or lists; convert tables to vertical cards and wrap tabs with flex-wrap) and ZERO content outbox or clipping (never mask overflow with overflow-hidden; use min-w-0, flex-wrap, truncate, break-words so 100% of content fits inside 390px width).`

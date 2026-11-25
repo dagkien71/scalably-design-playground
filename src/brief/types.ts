@@ -93,6 +93,7 @@ export interface BriefImageItem extends BriefItemBase {
   kind: 'image'
   src: string
   alt?: string
+  workspacePath?: string
 }
 
 export interface BriefTokenItem extends BriefItemBase {

@@ -1,25 +1,20 @@
 # Design Brief
 
 ## Intent
-Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN rf5du: 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. BẮT BUỘC tạo frameId MỚI: flow-checkin-scan-rf5du, flow-checkin-confirm-rf5du, flow-checkin-done-rf5du; group: flow:check-in-rf5du. CỨNG — OUTPUT PHẢI TỰ CODE MỚI: Intent/input có thể giống lần demo trước, nhưng JSX/layout lần này PHẢI viết fresh (composition khác rõ). CẤM clone/copy-paste/rename từ FlowCheckin*Frame / checkinFlow*Shared / CheckinSidebarFlowKit của run cũ. CẤM chỉ đổi id/tag rồi tái dùng cùng markup. Vẫn Scalably tokens + @scalably/ui (pattern language), nhưng cấu trúc UI lần này phải khác lần trước (vd: split panel vs stacked sheet vs ticket stub vs denser desk table). Sidebar-first trên web; Title/Back trong content; không sticky page header + Logo; không stepper. Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る.
+design giống ảnh
 
 ## Flow
 new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Base is optional (pattern only). If Intent lists N screens/steps, create N Lab frames with shared visual language — do not require Reference clones that do not exist yet.
 
 ## Options
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
-- viewports: **desktop** (~1280), **tablet** (~768), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
+- viewports: **desktop** (~1280), **mobile** (~390), **tablet** (~768) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
 ## Screens
-- 1. Check-in · Scan · rf5du
-- 2. Check-in · Confirm · rf5du
-- 3. Check-in · Done · rf5du
+- 1. Youtube
 
 ## Items
-- color info `#2772F0`
-- ui `Input`
-- color primary `#36499B`
-- ui `Badge`
+- image image.png: brief-active/images/brief-image_mwvwp9r7_unjc7.png — Large image (synced locally to brief-active/images/).
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
 - **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.
@@ -34,15 +29,15 @@ new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Bas
 - Prefer listed `@scalably/ui` when Items name them.
 - Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.
 - No Reference base → new Lab frame; still anchor to related Scalably UI patterns.
-- New flow: **3 Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.
+- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
+- Reference image(s) attached: Read every local image file listed under Items (`brief-active/images/...`) with `read_file` first, then build/update the UI faithfully matching the layout, theme, hierarchy, and visual details of ANY attached screenshot.
 - Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
-- Viewports desktop + tablet + mobile: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-2 to px-3, card p-3 to p-3.5). STRICT MOBILE RULE (~390px): ZERO horizontal scroll (vertical scroll only — NEVER use overflow-x-auto/scroll for tables, tabs, or lists; convert tables to vertical cards and wrap tabs with flex-wrap) and ZERO content outbox or clipping (never mask overflow with overflow-hidden; use min-w-0, flex-wrap, truncate, break-words so 100% of content fits inside 390px width).
+- Viewports desktop + mobile + tablet: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-2 to px-3, card p-3 to p-3.5). STRICT MOBILE RULE (~390px): ZERO horizontal scroll (vertical scroll only — NEVER use overflow-x-auto/scroll for tables, tabs, or lists; convert tables to vertical cards and wrap tabs with flex-wrap) and ZERO content outbox or clipping (never mask overflow with overflow-hidden; use min-w-0, flex-wrap, truncate, break-words so 100% of content fits inside 390px width).
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
 ## Done
-- 3 Lab frames (one per Screen); UI matches Intent + Items; shared visual language.
-- Checked at listed viewports (desktop, tablet, mobile), not desktop-only — verified Mobile (390px) has zero horizontal scroll (scrollWidth <= 390) and zero content outbox/clipping.
+- Lab frame(s) for Screens / Intent; UI matches Intent + Items; shared visual language across the flow.
+- Checked at listed viewports (desktop, mobile, tablet), not desktop-only — verified Mobile (390px) has zero horizontal scroll (scrollWidth <= 390) and zero content outbox/clipping.
 - Key controls demoable in Lab (not static-only chrome).
 - Do not clear Brief unless asked.
-- Optional LAB_STATUS `connectors`: element→element anchors `{ from:{frameId,selector,xPct,yPct}, to:{…}, label? }` (not whole-page links).

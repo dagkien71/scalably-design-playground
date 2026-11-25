@@ -71,3 +71,74 @@ export function isIdbImageRef(src: string): boolean {
 export function idbImageKey(src: string): string {
   return src.slice(4)
 }
+
+export interface ExportedBriefImage {
+  id: string
+  name: string
+  filename: string
+  dataUrl: string
+}
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|svg)$/i
+
+function resolveImageExt(name?: string, dataUrl?: string): string {
+  const fromName = name ? IMAGE_EXT_RE.exec(name.trim())?.[1]?.toLowerCase() : undefined
+  if (fromName) return fromName === 'jpeg' ? 'jpg' : fromName
+  const fromMime = dataUrl ? /^data:image\/([a-z0-9+.-]+)/i.exec(dataUrl)?.[1]?.toLowerCase() : undefined
+  if (fromMime) {
+    if (fromMime === 'jpeg') return 'jpg'
+    if (fromMime.startsWith('svg')) return 'svg'
+    if (['png', 'webp', 'gif'].includes(fromMime)) return fromMime
+  }
+  return 'png'
+}
+
+export function briefImageFilename(id: string, name?: string, dataUrl?: string): string {
+  const safeId = id.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const ext = resolveImageExt(name, dataUrl)
+  return `brief-${safeId}.${ext}`
+}
+
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+export async function exportBriefImagesPayload(
+  items: Array<{ id: string; kind: string; title?: string; src?: string }>,
+  onlyIds?: Set<string>
+): Promise<ExportedBriefImage[]> {
+  const out: ExportedBriefImage[] = []
+  for (const item of items) {
+    if (item.kind !== 'image' || !item.src) continue
+    if (onlyIds && !onlyIds.has(item.id)) continue
+    let dataUrl = ''
+    try {
+      if (item.src.startsWith('data:')) {
+        dataUrl = item.src
+      } else if (item.src.startsWith('blob:')) {
+        const res = await fetch(item.src)
+        const blob = await res.blob()
+        dataUrl = await blobToDataUrl(blob)
+      } else if (isIdbImageRef(item.src)) {
+        const blob = await getBriefImageBlob(idbImageKey(item.src))
+        if (blob) dataUrl = await blobToDataUrl(blob)
+      }
+    } catch {
+      // Ignore unreadable session blob
+    }
+    if (!dataUrl || !dataUrl.includes(',')) continue
+    const name = item.title || 'pasted-image.png'
+    out.push({
+      id: item.id,
+      name,
+      filename: briefImageFilename(item.id, name, dataUrl),
+      dataUrl
+    })
+  }
+  return out
+}

@@ -35,6 +35,11 @@ When the user says things like:
 
 That file is written by the Studio Brief tray via Vite `POST /__brief` while `npm run dev` is running. It lives **outside** `src/` on purpose so sync does not trigger Vite reload loops.
 
+### Pasted Reference Images from Web (`brief-active/images/` & `imagePaths`)
+
+- **Universal Web-to-Disk Image Sync**: Bất kỳ ảnh nào designer paste/upload trên web (trong **Brief Tray**, **Element Inspect Popover**, hoặc **Inspector Sidebar**) đều được tự động lưu thành file thật vào `brief-active/images/` (`brief-*.png` hoặc `inspect-*.png`), và đường dẫn file được ghi vào `PROMPT_LATEST.json` (`imagePaths`), `PROMPT_HISTORY.json`, `ACTIVE_BRIEF.json` (`workspacePath`) và `ACTIVE_BRIEF.md`.
+- **Bắt buộc đọc ảnh & code theo ảnh người dùng gửi**: Khi nhận prompt có `imagePaths` trong `PROMPT_LATEST.json` hoặc link ảnh `brief-active/images/...` trong Brief/Prompt, Agent **BẮT BUỘC dùng `read_file` mở trực tiếp file ảnh đó lên xem trước**, rồi thiết kế đúng bố cục, màu sắc/theme, cấu trúc thẻ, thanh điều hướng và nội dung hiển thị trong chính bức ảnh được gửi (áp dụng chung cho **mọi loại màn hình / sản phẩm / component** mà designer gửi, giữ tương tác `@scalably/ui` và chuẩn Mobile 390px 0 scroll ngang / 0 outbox).
+
 ### Rules when executing a Brief
 
 1. Follow whatever the Brief actually lists (Intent / Base / Items / Options). Skip missing sections — do not invent an Intent or ask about empty fields unless Base/Items are also empty.

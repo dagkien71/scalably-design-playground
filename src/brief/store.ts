@@ -99,7 +99,7 @@ async function prepareForStorage(brief: DesignBrief): Promise<DesignBrief> {
   return { ...brief, version: 1, updatedAt: new Date().toISOString(), items }
 }
 
-/** Resolve idb: refs to object URLs for display. */
+/** Resolve idb: refs to object URLs for display. Falls back to workspacePath on disk. */
 export async function hydrateBriefImages(brief: DesignBrief): Promise<DesignBrief> {
   const items: BriefItem[] = []
   for (const item of brief.items) {
@@ -111,9 +111,37 @@ export async function hydrateBriefImages(brief: DesignBrief): Promise<DesignBrie
     const blob = await getBriefImageBlob(key)
     if (blob) {
       items.push({ ...item, src: URL.createObjectURL(blob) })
-    } else {
-      items.push({ ...item, detail: (item.detail || '') + ' (image missing from local store)' })
+      continue
     }
+
+    // IndexedDB empty (reload / other tab) but Vite already wrote brief-active/images/…
+    const diskPath = item.workspacePath?.trim()
+    if (diskPath) {
+      try {
+        const res = await fetch(`/${diskPath.replace(/^\/+/, '')}`)
+        if (res.ok) {
+          const fileBlob = await res.blob()
+          await putBriefImage(key, fileBlob)
+          items.push({
+            ...item,
+            src: URL.createObjectURL(fileBlob),
+            detail: (item.detail || '')
+              .replace(/\s*\(image missing from local store\)/gi, '')
+              .trim()
+          })
+          continue
+        }
+      } catch {
+        /* fall through */
+      }
+    }
+
+    items.push({
+      ...item,
+      detail: /\(image missing from local store\)/i.test(item.detail || '')
+        ? item.detail
+        : `${item.detail || ''} (image missing from local store)`.trim()
+    })
   }
   return { ...brief, items }
 }

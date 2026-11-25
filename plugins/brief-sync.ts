@@ -130,6 +130,7 @@ export function briefSyncPlugin(): Plugin {
     promptPreview: string
     labFrameId?: string
     message?: string
+    imagePaths?: string[]
   }
 
   type HistoryFile = {
@@ -174,6 +175,7 @@ export function briefSyncPlugin(): Plugin {
               promptPreview: latest.promptPreview,
               labFrameId: latest.labFrameId,
               message: latest.message,
+              imagePaths: latest.imagePaths,
               updatedAt: new Date().toISOString()
             }
           : { id: null, status: 'idle', updatedAt: new Date().toISOString() },
@@ -967,6 +969,84 @@ export function briefSyncPlugin(): Plugin {
         })
       })
 
+      const saveImagesToDisk = (
+        images:
+          | Array<{ id?: string; name?: string; filename?: string; dataUrl?: string }>
+          | undefined,
+        defaultPrefix: 'brief' | 'inspect'
+      ): Array<{ id?: string; workspacePath: string }> => {
+        if (!Array.isArray(images) || images.length === 0) return []
+        const imgDir = path.join(outDir(), 'images')
+        fs.mkdirSync(imgDir, { recursive: true })
+        const saved: Array<{ id?: string; workspacePath: string }> = []
+        images.forEach((img, idx) => {
+          if (!img?.dataUrl || !img.dataUrl.includes(',')) return
+          try {
+            const base64Data = img.dataUrl.split(',')[1]
+            const rawTarget = img.filename || img.name || 'image.png'
+            const safeName = rawTarget.replace(/[^a-zA-Z0-9._-]/g, '_')
+            const filename =
+              safeName.startsWith('brief-') ||
+              safeName.startsWith('inspect-') ||
+              safeName.startsWith('img-')
+                ? safeName
+                : `${defaultPrefix}-${Date.now()}-${idx + 1}-${safeName}`
+            fs.writeFileSync(path.join(imgDir, filename), Buffer.from(base64Data, 'base64'))
+            saved.push({
+              id: img.id,
+              workspacePath: `brief-active/images/${filename}`
+            })
+          } catch (err) {
+            console.error('[brief-sync] Failed to save image:', err)
+          }
+        })
+        return saved
+      }
+
+      // Serve brief-active/images so Brief tray can rehydrate after IndexedDB wipe/reload
+      server.middlewares.use('/brief-active/images', (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          next()
+          return
+        }
+        try {
+          const urlPath = (req.url || '/').split('?')[0] || '/'
+          const name = path.basename(decodeURIComponent(urlPath))
+          if (!name || name === '.' || name === '..' || name.includes('..')) {
+            res.statusCode = 400
+            res.end('bad name')
+            return
+          }
+          const file = path.join(outDir(), 'images', name)
+          if (!file.startsWith(path.join(outDir(), 'images')) || !fs.existsSync(file)) {
+            res.statusCode = 404
+            res.end('not found')
+            return
+          }
+          const ext = path.extname(name).toLowerCase()
+          const type =
+            ext === '.png'
+              ? 'image/png'
+              : ext === '.jpg' || ext === '.jpeg'
+                ? 'image/jpeg'
+                : ext === '.webp'
+                  ? 'image/webp'
+                  : ext === '.gif'
+                    ? 'image/gif'
+                    : 'application/octet-stream'
+          res.setHeader('Content-Type', type)
+          res.setHeader('Cache-Control', 'no-store')
+          if (req.method === 'HEAD') {
+            res.end()
+            return
+          }
+          fs.createReadStream(file).pipe(res)
+        } catch (e) {
+          res.statusCode = 500
+          res.end(String(e))
+        }
+      })
+
       server.middlewares.use('/__brief', (req, res, next) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 204
@@ -1010,21 +1090,42 @@ export function briefSyncPlugin(): Plugin {
         req.on('end', () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
-            const body = JSON.parse(raw) as { markdown?: string; brief?: unknown }
+            const body = JSON.parse(raw) as {
+              markdown?: string
+              brief?: { items?: Array<Record<string, unknown>> } & Record<string, unknown>
+              images?: Array<{ id?: string; name?: string; filename?: string; dataUrl?: string }>
+            }
             const markdown =
               typeof body.markdown === 'string' && body.markdown.trim()
                 ? body.markdown
                 : '# Design Brief\n\n_Empty._\n'
 
             fs.mkdirSync(outDir(), { recursive: true })
+            const savedImages = saveImagesToDisk(body.images, 'brief')
             fs.writeFileSync(mdPath(), markdown, 'utf8')
 
             if (body.brief) {
+              if (savedImages.length > 0 && Array.isArray(body.brief.items)) {
+                const pathById = new Map(
+                  savedImages.filter((s) => s.id).map((s) => [s.id as string, s.workspacePath])
+                )
+                body.brief.items = body.brief.items.map((item) => {
+                  const id = typeof item.id === 'string' ? item.id : ''
+                  const workspacePath = pathById.get(id)
+                  return workspacePath ? { ...item, workspacePath } : item
+                })
+              }
               fs.writeFileSync(jsonPath(), JSON.stringify(body.brief, null, 2), 'utf8')
             }
 
             res.setHeader('Content-Type', 'application/json')
-            res.end(JSON.stringify({ ok: true, path: 'brief-active/ACTIVE_BRIEF.md' }))
+            res.end(
+              JSON.stringify({
+                ok: true,
+                path: 'brief-active/ACTIVE_BRIEF.md',
+                savedImages
+              })
+            )
           } catch (e) {
             res.statusCode = 400
             res.end(JSON.stringify({ ok: false, error: String(e) }))
@@ -1051,7 +1152,7 @@ export function briefSyncPlugin(): Plugin {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
               prompt: string
-              images?: Array<{ name?: string; dataUrl?: string }>
+              images?: Array<{ id?: string; name?: string; filename?: string; dataUrl?: string }>
               id?: string
               generatingFrameId?: string
               intent?: string
@@ -1063,24 +1164,8 @@ export function briefSyncPlugin(): Plugin {
             const isElementEdit = body.scope === 'element'
 
             // Save any pasted/attached images directly to brief-active/images/
-            if (Array.isArray(body.images) && body.images.length > 0) {
-              const imgDir = path.resolve('brief-active/images')
-              fs.mkdirSync(imgDir, { recursive: true })
-              body.images.forEach((img, idx) => {
-                if (img.dataUrl && img.dataUrl.includes(',')) {
-                  try {
-                    const base64Data = img.dataUrl.split(',')[1]
-                    const safeName = img.name ? img.name.replace(/[^a-zA-Z0-9._-]/g, '_') : 'image.png'
-                    const filename = safeName.startsWith('inspect-') || safeName.startsWith('img-')
-                      ? safeName
-                      : `inspect-${Date.now()}-${idx + 1}-${safeName}`
-                    fs.writeFileSync(path.join(imgDir, filename), Buffer.from(base64Data, 'base64'))
-                  } catch (err) {
-                    console.error('[brief-sync] Failed to save image:', err)
-                  }
-                }
-              })
-            }
+            const savedImages = saveImagesToDisk(body.images, 'inspect')
+            const imagePaths = savedImages.map((s) => s.workspacePath)
 
             // 1. Only write LAB_STATUS.json when generating a new screen or full page redesign.
             // DO NOT write LAB_STATUS.json for scoped element edits (so no phantom screen skeletons are created on the board)!
@@ -1122,7 +1207,13 @@ export function briefSyncPlugin(): Plugin {
               )
             }
 
-            // 2. Append to prompt history as active
+            // 2. Append to prompt history as active (include saved disk image paths universally for all web inputs)
+            const promptWithImages =
+              imagePaths.length > 0 && !String(body.prompt || '').includes('brief-active/images/')
+                ? `${body.prompt || ''}\n\n[ATTACHED_IMAGE_FILES — Read with read_file and design matching the image(s)]:\n${imagePaths
+                    .map((p) => `- ${p}`)
+                    .join('\n')}`
+                : body.prompt || ''
             const file = readHistory()
             const entry: HistoryEntry = {
               id: promptId,
@@ -1132,8 +1223,9 @@ export function briefSyncPlugin(): Plugin {
               generatingFrameId: isElementEdit ? undefined : reservedGenId,
               intent: body.intent || '',
               status: 'active',
-              prompt: body.prompt || '',
-              promptPreview: (body.prompt || '').slice(0, 120)
+              prompt: promptWithImages,
+              promptPreview: promptWithImages.slice(0, 120),
+              ...(imagePaths.length > 0 ? { imagePaths } : {})
             }
             const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
             writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })

@@ -153,6 +153,35 @@ export const INITIAL_RF5DU_GUESTS: Rf5duGuestRecord[] = [
   }
 ]
 
+export function buildBadgeSampleImages(guest: Rf5duGuestRecord) {
+  const makeSvgUri = (width: number, height: number, scaleLabel: string) => {
+    const cx = Math.round(width / 2)
+    const headY = Math.round(height * 0.36)
+    const headR = Math.round(Math.min(width, height) * 0.14)
+    const bodyY = Math.round(height * 0.69)
+    const rx = Math.round(Math.min(width, height) * 0.25)
+    const ry = Math.round(Math.min(width, height) * 0.2)
+    const pad = Math.round(Math.min(width, height) * 0.05)
+    const fsTitle = Math.round(height * 0.052)
+    const fsSub = Math.round(height * 0.036)
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+      `<rect width="${width}" height="${height}" fill="#F2F6FC"/>` +
+      `<rect x="${pad}" y="${pad}" width="${width - pad * 2}" height="${height - pad * 2}" rx="12" fill="#FFFFFF" stroke="#E6E8EC" stroke-width="2"/>` +
+      `<circle cx="${cx}" cy="${headY}" r="${headR}" fill="#36499B"/>` +
+      `<ellipse cx="${cx}" cy="${bodyY}" rx="${rx}" ry="${ry}" fill="#2772F0"/>` +
+      `<text x="${cx}" y="${headY + Math.round(fsTitle * 0.35)}" text-anchor="middle" font-family="Poppins,sans-serif" font-size="${fsTitle}" font-weight="500" fill="#FFFFFF">${guest.initials}</text>` +
+      `<text x="${cx}" y="${height - pad - Math.round(fsSub * 1.4)}" text-anchor="middle" font-family="Poppins,sans-serif" font-size="${fsSub}" fill="#777E90">${guest.passId} · ${scaleLabel}</text>` +
+      `</svg>`
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  }
+
+  return {
+    smallSrc: makeSvgUri(480, 320, '480px Cam'),
+    largeSrc: makeSvgUri(1280, 854, '1280px Studio')
+  }
+}
+
 export function createInitialRf5duState(): Rf5duDeskState {
   return {
     selectedPassId: 'PASS-8492',

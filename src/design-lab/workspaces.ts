@@ -27,6 +27,47 @@ export interface LabWorkspace {
 
 export const LAB_WORKSPACE_CHANGED = 'scalably-lab-workspace-changed'
 const STORAGE_KEY = 'scalably-lab-active-workspace'
+/** Frame ids created while Demo workspace was active — stay visible in Demo, hidden from Scalably. */
+const DEMO_EXTRAS_KEY = 'scalably-lab-demo-extra-ids'
+
+let demoExtrasCache: string[] | null = null
+
+export function loadDemoExtraFrameIds(): string[] {
+  if (demoExtrasCache) return demoExtrasCache
+  try {
+    const raw = localStorage.getItem(DEMO_EXTRAS_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    demoExtrasCache = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : []
+  } catch {
+    demoExtrasCache = []
+  }
+  return demoExtrasCache
+}
+
+/** Pin ready frames into Demo when Run AI started from the Demo workspace. */
+export function rememberDemoFrameIds(ids: string[]) {
+  const next = new Set(loadDemoExtraFrameIds())
+  let changed = false
+  for (const id of ids) {
+    const clean = String(id || '').trim()
+    if (!clean || clean.startsWith('gen-')) continue
+    if (!next.has(clean)) {
+      next.add(clean)
+      changed = true
+    }
+  }
+  if (!changed) return
+  demoExtrasCache = [...next]
+  try {
+    localStorage.setItem(DEMO_EXTRAS_KEY, JSON.stringify(demoExtrasCache))
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent(LAB_WORKSPACE_CHANGED, { detail: { id: loadActiveWorkspaceId() } }))
+  window.dispatchEvent(new Event('scalably-lab-frames-changed'))
+}
 
 /**
  * Mọi frame Product Demo Tour dùng — gom hết vào workspace Demo.
@@ -138,6 +179,8 @@ function frameHitsMatch(frame: LabFrameMeta, match: NonNullable<LabWorkspace['ma
   const { groups = [], ids = [] } = match
   if (groupMatches(frame.group, groups)) return true
   if (ids.length && idMatches(frame.id, ids)) return true
+  // Frames spawned from Demo Run AI (not in the static demo tour list)
+  if (loadDemoExtraFrameIds().includes(frame.id)) return true
   return false
 }
 

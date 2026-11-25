@@ -1,51 +1,26 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-25T06:46:39.215Z",
+  "updatedAt": "2026-11-25T09:13:43.244Z",
   "flow": "new-screen",
-  "intent": "Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN rf5du: 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. BẮT BUỘC tạo frameId MỚI: flow-checkin-scan-rf5du, flow-checkin-confirm-rf5du, flow-checkin-done-rf5du; group: flow:check-in-rf5du. CỨNG — OUTPUT PHẢI TỰ CODE MỚI: Intent/input có thể giống lần demo trước, nhưng JSX/layout lần này PHẢI viết fresh (composition khác rõ). CẤM clone/copy-paste/rename từ FlowCheckin*Frame / checkinFlow*Shared / CheckinSidebarFlowKit của run cũ. CẤM chỉ đổi id/tag rồi tái dùng cùng markup. Vẫn Scalably tokens + @scalably/ui (pattern language), nhưng cấu trúc UI lần này phải khác lần trước (vd: split panel vs stacked sheet vs ticket stub vs denser desk table). Sidebar-first trên web; Title/Back trong content; không sticky page header + Logo; không stepper. Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る.",
+  "intent": "design giống ảnh ",
   "interactive": true,
   "viewports": [
     "desktop",
-    "tablet",
-    "mobile"
+    "mobile",
+    "tablet"
   ],
   "screens": [
-    "Check-in · Scan · rf5du",
-    "Check-in · Confirm · rf5du",
-    "Check-in · Done · rf5du"
+    "Youtube"
   ],
   "items": [
     {
-      "kind": "color",
-      "title": "Info",
-      "hex": "#2772F0",
-      "role": "info",
-      "id": "color_mwvqyvpc_5t0su",
-      "createdAt": "2026-11-25T06:33:13.728Z"
-    },
-    {
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Input",
-      "title": "Input",
-      "id": "component_mwvqyvu0_vrciz",
-      "createdAt": "2026-11-25T06:33:13.896Z"
-    },
-    {
-      "kind": "color",
-      "title": "Primary",
-      "hex": "#36499B",
-      "role": "primary",
-      "id": "color_mwvrg53c_74kbf",
-      "createdAt": "2026-11-25T06:46:39.048Z"
-    },
-    {
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Badge",
-      "title": "Badge",
-      "id": "component_mwvrg57z_hsqlj",
-      "createdAt": "2026-11-25T06:46:39.215Z"
+      "kind": "image",
+      "title": "image.png",
+      "src": "idb:image_mwvwp9r7_unjc7",
+      "alt": "image.png",
+      "detail": "Large image (synced locally to brief-active/images/).",
+      "id": "image_mwvwp9r7_unjc7",
+      "createdAt": "2026-11-25T09:13:43.075Z"
     }
   ]
 }
