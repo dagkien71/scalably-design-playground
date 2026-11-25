@@ -39,6 +39,9 @@ import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
 import FlowCheckinScanFrame from './frames/FlowCheckinScanFrame'
 import FlowCheckinConfirmFrame from './frames/FlowCheckinConfirmFrame'
 import FlowCheckinDoneFrame from './frames/FlowCheckinDoneFrame'
+import FlowCheckinScanRf5duFrame from './frames/FlowCheckinScanRf5duFrame'
+import FlowCheckinConfirmRf5duFrame from './frames/FlowCheckinConfirmRf5duFrame'
+import FlowCheckinDoneRf5duFrame from './frames/FlowCheckinDoneRf5duFrame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
@@ -507,6 +510,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:check-in',
     notes: 'Screen (3): Entry confirmation, digital boarding ticket, barcode, and badge printing',
     Component: FlowCheckinDoneFrame
+  },
+  {
+    id: 'flow-checkin-scan-rf5du',
+    title: 'Check-in Desk · Gate Scan & Queue',
+    shortLabel: 'Desk Scan',
+    version: 'v1',
+    group: 'flow:check-in-rf5du',
+    notes: 'Screen (1) rf5du: Split desk lookup console, camera switch, and live arrival queue',
+    Component: FlowCheckinScanRf5duFrame
+  },
+  {
+    id: 'flow-checkin-confirm-rf5du',
+    title: 'Check-in Desk · Verify Attendee Pass',
+    shortLabel: 'Desk Verify',
+    version: 'v1',
+    group: 'flow:check-in-rf5du',
+    notes: 'Screen (2) rf5du: Credential spec table, clearance checklist, and pass assignment',
+    Component: FlowCheckinConfirmRf5duFrame
+  },
+  {
+    id: 'flow-checkin-done-rf5du',
+    title: 'Check-in Desk · Issued Gate Pass',
+    shortLabel: 'Gate Pass Ready',
+    version: 'v1',
+    group: 'flow:check-in-rf5du',
+    notes: 'Screen (3) rf5du: Horizontal boarding ticket stub, barcode, Wi-Fi PIN, and badge print',
+    Component: FlowCheckinDoneRf5duFrame
   }
 ]
 

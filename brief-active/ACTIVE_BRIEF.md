@@ -1,7 +1,7 @@
 # Design Brief
 
 ## Intent
-Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN oeau8: 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. BẮT BUỘC tạo frameId MỚI (không đè màn demo cũ): flow-checkin-scan-oeau8, flow-checkin-confirm-oeau8, flow-checkin-done-oeau8. File component mới + đăng ký registry id mới. TUYỆT ĐỐI KHÔNG sửa/overwrite flow-checkin-scan / confirm / done (hay bất kỳ id check-in cũ nào). group: flow:check-in-oeau8. Không marketing hero, không gradient tím AI. Title/Back trong content (không sticky page header + Logo). Sidebar-first trên web. Không gắn stepper / STEP 1·2·3 / progress dots. Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る; không ghép cạnh Primary ở đáy.
+Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN rf5du: 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. BẮT BUỘC tạo frameId MỚI: flow-checkin-scan-rf5du, flow-checkin-confirm-rf5du, flow-checkin-done-rf5du; group: flow:check-in-rf5du. CỨNG — OUTPUT PHẢI TỰ CODE MỚI: Intent/input có thể giống lần demo trước, nhưng JSX/layout lần này PHẢI viết fresh (composition khác rõ). CẤM clone/copy-paste/rename từ FlowCheckin*Frame / checkinFlow*Shared / CheckinSidebarFlowKit của run cũ. CẤM chỉ đổi id/tag rồi tái dùng cùng markup. Vẫn Scalably tokens + @scalably/ui (pattern language), nhưng cấu trúc UI lần này phải khác lần trước (vd: split panel vs stacked sheet vs ticket stub vs denser desk table). Sidebar-first trên web; Title/Back trong content; không sticky page header + Logo; không stepper. Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る.
 
 ## Flow
 new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Base is optional (pattern only). If Intent lists N screens/steps, create N Lab frames with shared visual language — do not require Reference clones that do not exist yet.
@@ -11,13 +11,15 @@ new-screen: New Lab UI or multi-screen flow from Intent (+ Items). Reference Bas
 - viewports: **desktop** (~1280), **tablet** (~768), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
 ## Screens
-- 1. Check-in · Scan · oeau8
-- 2. Check-in · Confirm · oeau8
-- 3. Check-in · Done · oeau8
+- 1. Check-in · Scan · rf5du
+- 2. Check-in · Confirm · rf5du
+- 3. Check-in · Done · rf5du
 
 ## Items
 - color info `#2772F0`
 - ui `Input`
+- color primary `#36499B`
+- ui `Badge`
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
 - **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.

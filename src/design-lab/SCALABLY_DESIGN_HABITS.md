@@ -37,6 +37,7 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
 ## Composition habits (product screens)
 
 1. **One job per screen** — Settings = account management; list = browse/filter; detail = one entity.
+1b. **Fresh code per new-screen run** — Same Brief/Intent input is fine; **output must be newly written**. Never clone/rename a prior Lab frame pack and call it done. Anchor Scalably language (tokens, `@scalably/ui`), vary composition.
 2. **Sidebar-first shell (web/desktop — thói quen cốt lõi, xem UI root)**:
    - Product web **dùng sidebar nhiều hơn header**. Root layout (`LiveOriginalHome`, Dashboard, Settings, Admin): rail trái ~72–80px (avatar cộng đồng / collapse) + panel menu ~220–330px khi mở; logo Scalably nằm **đáy sidebar**, không phải top page chrome.
    - **Desktop / tablet app screens**: mặc định `flex` sidebar + `flex-1` content. Title / actions nằm **trong vùng content** (H1 + subtitle + action cluster), **không** bọc sticky top bar `h-[56–64] border-b` trên mọi màn.

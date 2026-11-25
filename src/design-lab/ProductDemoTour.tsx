@@ -63,12 +63,12 @@ function demoIntentNewFlow(): string {
     '3) Done / ticket ready.',
     'UI Scalably product, @scalably/ui, EN/JA, primary #36499B.',
     'Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice.',
-    `BẮT BUỘC tạo frameId MỚI (không đè màn demo cũ): flow-checkin-scan-${t}, flow-checkin-confirm-${t}, flow-checkin-done-${t}.`,
-    'File component mới + đăng ký registry id mới. TUYỆT ĐỐI KHÔNG sửa/overwrite flow-checkin-scan / confirm / done (hay bất kỳ id check-in cũ nào).',
-    `group: flow:check-in-${t}. Không marketing hero, không gradient tím AI.`,
-    'Title/Back trong content (không sticky page header + Logo). Sidebar-first trên web.',
-    'Không gắn stepper / STEP 1·2·3 / progress dots.',
-    'Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る; không ghép cạnh Primary ở đáy.'
+    `BẮT BUỘC tạo frameId MỚI: flow-checkin-scan-${t}, flow-checkin-confirm-${t}, flow-checkin-done-${t}; group: flow:check-in-${t}.`,
+    'CỨNG — OUTPUT PHẢI TỰ CODE MỚI: Intent/input có thể giống lần demo trước, nhưng JSX/layout lần này PHẢI viết fresh (composition khác rõ).',
+    'CẤM clone/copy-paste/rename từ FlowCheckin*Frame / checkinFlow*Shared / CheckinSidebarFlowKit của run cũ. CẤM chỉ đổi id/tag rồi tái dùng cùng markup.',
+    'Vẫn Scalably tokens + @scalably/ui (pattern language), nhưng cấu trúc UI lần này phải khác lần trước (vd: split panel vs stacked sheet vs ticket stub vs denser desk table).',
+    'Sidebar-first trên web; Title/Back trong content; không sticky page header + Logo; không stepper.',
+    'Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る.'
   ].join(' ')
 }
 

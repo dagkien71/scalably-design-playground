@@ -119,11 +119,6 @@
       "height": 800
     }
   },
-  "flow-checkin-scan": {
-    "mobile": {
-      "height": 957
-    }
-  },
   "gen-mwvnw1ku": {
     "desktop": {
       "width": 1280,
@@ -155,6 +150,90 @@
     }
   },
   "gen-mwvofmfh-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvpo3s3": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvpo3s3-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvpo3s3-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvpo3s3-3": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvpo3s3-4": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvq6iik": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvq6iik-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvq6iik-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvqz6vx": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvqz6vx-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvqz6vx-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvrgg7m": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvrgg7m-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvrgg7m-2": {
     "desktop": {
       "width": 1280,
       "height": 800

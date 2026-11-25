@@ -186,28 +186,40 @@ async function runVisualAudit() {
       mobile: false
     })
 
+    // Warm up Vite ESM bundle on localhost:5173 once and wait until initial mount settles
+    await client.send('Page.navigate', { url: `http://localhost:5173/#lab/${TARGET_FRAMES[0]}` })
+    for (let i = 0; i < 120; i++) {
+      await delay(300)
+      try {
+        const ready = await client.eval(`Boolean(document.querySelector('.design-lab-root'))`)
+        if (ready) break
+      } catch {}
+    }
+
     for (const frameId of TARGET_FRAMES) {
       for (const vp of VIEWPORTS) {
         console.log(`\x1b[34m▶ [${frameId}] Viewport: ${vp.name} (${vp.width}x${vp.height})\x1b[0m`)
-        await client.send('Page.navigate', { url: `http://localhost:5173/#lab/${frameId}` })
-        await delay(1200)
-
         await client.eval(`(() => {
           localStorage.setItem('scalably-lab-view-mode', 'focus');
           localStorage.setItem('scalably-lab-zoom', '100');
           localStorage.setItem('scalably-lab-selected-preset', ${JSON.stringify(vp.presetId)});
         })()`)
+        await client.send('Page.navigate', { url: `http://localhost:5173/#lab/${frameId}` })
+        await delay(500)
         await client.send('Page.reload')
+        await delay(900)
 
         let mounted = false
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < 80; i++) {
           await delay(300)
-          mounted = Boolean(
-            await client.eval(`Boolean(document.querySelector('.design-lab-root'))`)
-          )
-          if (mounted) break
+          try {
+            mounted = Boolean(
+              await client.eval(`Boolean(document.querySelector('.design-lab-root'))`)
+            )
+            if (mounted) break
+          } catch {}
         }
-        await delay(800)
+        await delay(700)
 
         const layoutAudit = await client.eval(`((isMobile) => {
           const issues = [];
@@ -253,10 +265,11 @@ async function runVisualAudit() {
             // Content Outbox (spilling outside artboard bounds)
             if (!isScrollableX && rect.right > rootRect.right + 4) {
               const text = (child.textContent || '').trim().slice(0, 25);
+              const cls = typeof child.className === 'string' ? child.className.split(' ').slice(0, 4).join('.') : '';
               issues.push({
                 type: 'CONTENT_OUTBOX',
                 severity: 'error',
-                message: \`Element <\${child.tagName.toLowerCase()}> ("\${text}") spills outside artboard right edge by \${Math.round(rect.right - rootRect.right)}px\`
+                message: \`Element <\${child.tagName.toLowerCase()}\${cls ? '.' + cls : ''}> ("\${text}") spills outside artboard right edge by \${Math.round(rect.right - rootRect.right)}px\`
               });
             }
 

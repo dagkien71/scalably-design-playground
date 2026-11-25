@@ -55,9 +55,20 @@ export const DEMO_WORKSPACE_IDS: string[] = [
   'flow-claim-success',
   'flow-claim',
   'claim-pass',
-  // AI Design Flow demo (Check-in Pass)
+  // AI Design Flow demo (Check-in Pass) — prefix covers run tags: flow-checkin-scan-q59jd…
+  'flow-checkin',
   'flow-check-in',
-  'check-in'
+  'check-in',
+  'checkin'
+]
+
+/** Demo flow groups — prefix match so flow:check-in-q59jd / flow:check-in-pmt49 vẫn vào Demo */
+export const DEMO_WORKSPACE_GROUPS: string[] = [
+  'flow:checkout',
+  'flow:claim-pass',
+  'flow:claim',
+  'flow:check-in',
+  'flow:checkin'
 ]
 
 export const LAB_WORKSPACES: LabWorkspace[] = [
@@ -68,18 +79,19 @@ export const LAB_WORKSPACES: LabWorkspace[] = [
     accent: '#36499B',
     mode: 'exclude',
     match: {
-      ids: DEMO_WORKSPACE_IDS
+      ids: DEMO_WORKSPACE_IDS,
+      groups: DEMO_WORKSPACE_GROUPS
     }
   },
   {
     id: 'ws-demo',
     name: 'Demo',
-    blurb: 'Pack demo sản phẩm — Checkout, Crowdfunding, Claim',
+    blurb: 'Pack demo sản phẩm — Checkout, Crowdfunding, Claim, Check-in',
     accent: '#22BC4D',
     mode: 'include',
     match: {
       ids: DEMO_WORKSPACE_IDS,
-      groups: ['flow:checkout', 'flow:claim-pass', 'flow:check-in']
+      groups: DEMO_WORKSPACE_GROUPS
     }
   }
 ]
@@ -112,12 +124,19 @@ export function setActiveWorkspaceId(id: WorkspaceId) {
 }
 
 function idMatches(frameId: string, rules: string[]): boolean {
-  return rules.some((r) => frameId === r || frameId.startsWith(r))
+  return rules.some((r) => frameId === r || frameId.startsWith(`${r}-`) || frameId.startsWith(r))
+}
+
+function groupMatches(frameGroup: string | undefined, rules: string[]): boolean {
+  if (!frameGroup || !rules.length) return false
+  return rules.some(
+    (r) => frameGroup === r || frameGroup.startsWith(`${r}-`) || frameGroup.startsWith(`${r}:`)
+  )
 }
 
 function frameHitsMatch(frame: LabFrameMeta, match: NonNullable<LabWorkspace['match']>): boolean {
   const { groups = [], ids = [] } = match
-  if (groups.length && frame.group && groups.includes(frame.group)) return true
+  if (groupMatches(frame.group, groups)) return true
   if (ids.length && idMatches(frame.id, ids)) return true
   return false
 }
