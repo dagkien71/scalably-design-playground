@@ -772,9 +772,10 @@ export function briefSyncPlugin(): Plugin {
                 string,
                 { cssText?: string; textContent?: string; updatedAt?: number }
               >
+              allBuckets?: Record<string, any>
               reset?: boolean
             }
-            const { frameId, overrides, reset } = body
+            const { frameId, overrides, allBuckets, reset } = body
             const viewport = body.viewport || 'desktop'
             const VIEWPORTS = ['desktop', 'tablet', 'mobile'] as const
 
@@ -815,6 +816,39 @@ export function briefSyncPlugin(): Plugin {
 
             if (reset) {
               delete current[frameId]
+            } else if (allBuckets && typeof allBuckets === 'object') {
+              const buckets = normalizeBuckets(current[frameId])
+              for (const vp of [...VIEWPORTS, '_legacy']) {
+                const incoming = allBuckets[vp]
+                if (incoming && typeof incoming === 'object') {
+                  if (!buckets[vp]) buckets[vp] = {}
+                  for (const [key, record] of Object.entries(incoming)) {
+                    const rec = record as { cssText?: string; textContent?: string; updatedAt?: number }
+                    const hasCss = Boolean(rec?.cssText && String(rec.cssText).trim())
+                    const hasText = rec != null && 'textContent' in rec
+                    if (!rec || (!hasCss && !hasText)) {
+                      delete buckets[vp][key]
+                    } else {
+                      const next: {
+                        cssText: string
+                        textContent?: string
+                        updatedAt: number
+                      } = {
+                        cssText: hasCss ? String(rec.cssText) : '',
+                        updatedAt: typeof rec.updatedAt === 'number' ? rec.updatedAt : Date.now()
+                      }
+                      if (hasText) next.textContent = String(rec.textContent ?? '')
+                      buckets[vp][key] = next
+                    }
+                  }
+                  if (Object.keys(buckets[vp]).length === 0) delete buckets[vp]
+                }
+              }
+              const empty =
+                !buckets._legacy &&
+                VIEWPORTS.every((vp) => !buckets[vp] || Object.keys(buckets[vp]).length === 0)
+              if (empty) delete current[frameId]
+              else current[frameId] = buckets
             } else if (overrides && typeof overrides === 'object') {
               const buckets = normalizeBuckets(current[frameId])
               const merged = { ...(buckets[viewport] || {}) }

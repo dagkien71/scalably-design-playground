@@ -76,7 +76,7 @@ export default function FlowCheckinDoneFrame() {
                 Gate 02 Desk
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22BC4D] text-white shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#22BC4D] text-white shadow-xs">
               <CheckIcon className="w-3 h-3" />
               <span>{t.successBadge}</span>
             </span>
@@ -112,12 +112,12 @@ export default function FlowCheckinDoneFrame() {
                 <span className="text-[11px] opacity-80 uppercase tracking-wider block font-mono">
                   {t.eventTitle}
                 </span>
-                <span className="text-base font-semibold">
+                <span className="text-base font-medium">
                   {t.guestName}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-xs font-mono font-semibold bg-white/15 px-2 py-0.5 rounded">
+                <span className="text-xs font-mono font-medium bg-white/15 px-2 py-0.5 rounded">
                   {t.passNumber}
                 </span>
               </div>
@@ -137,7 +137,7 @@ export default function FlowCheckinDoneFrame() {
                   <span className="text-[#777E90] block text-[11px] mb-0.5">
                     {t.gateLabel}
                   </span>
-                  <span className="font-semibold text-[#232323]">
+                  <span className="font-medium text-[#232323]">
                     {t.gateValue}
                   </span>
                 </div>

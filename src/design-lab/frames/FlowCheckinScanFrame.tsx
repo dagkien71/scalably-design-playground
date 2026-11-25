@@ -117,7 +117,7 @@ export default function FlowCheckinScanFrame() {
                 onKeyDown={(e) => e.key === 'Enter' && setActiveTab('qr')}
                 className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 select-none ${
                   activeTab === 'qr'
-                    ? 'border-[#36499B] text-[#36499B] bg-white font-semibold'
+                    ? 'border-[#36499B] text-[#36499B] bg-white font-medium'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
                 }`}
               >
@@ -131,7 +131,7 @@ export default function FlowCheckinScanFrame() {
                 onKeyDown={(e) => e.key === 'Enter' && setActiveTab('code')}
                 className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition-colors cursor-pointer border-b-2 select-none ${
                   activeTab === 'code'
-                    ? 'border-[#36499B] text-[#36499B] bg-white font-semibold'
+                    ? 'border-[#36499B] text-[#36499B] bg-white font-medium'
                     : 'border-transparent text-[#777E90] hover:text-[#232323]'
                 }`}
               >

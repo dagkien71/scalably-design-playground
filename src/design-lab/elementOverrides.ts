@@ -321,12 +321,19 @@ export function getLocalScreenOverrides(
 ): ElementOverrideMap {
   const vp = viewport || detectViewportForScreen(screenId)
   const buckets = getLocalBuckets(screenId)
-  // Count only viewport-specific local edits (not legacy alone after migration)
   return { ...(buckets[vp] || {}) }
 }
 
 export function getScreenOverridesCount(screenId: string, viewport?: FrameViewport): number {
-  return Object.keys(getLocalScreenOverrides(screenId, viewport)).length
+  if (viewport) {
+    return Object.keys(getLocalScreenOverrides(screenId, viewport)).length
+  }
+  const buckets = getLocalBuckets(screenId)
+  let sum = Object.keys(buckets._legacy || {}).length
+  for (const vp of VIEWPORTS) {
+    sum += Object.keys(buckets[vp] || {}).length
+  }
+  return sum
 }
 
 export function hasScreenOverrides(screenId: string, viewport?: FrameViewport): boolean {
@@ -490,40 +497,75 @@ export async function commitScreenOverridesToSource(
   screenId: string,
   viewport?: FrameViewport
 ): Promise<{ ok: boolean; count: number; error?: string; viewport?: FrameViewport }> {
-  const vp = viewport || detectViewportForScreen(screenId)
-  const local = getLocalScreenOverrides(screenId, vp)
-  const count = Object.keys(local).length
-  if (!screenId || count === 0) return { ok: true, count: 0, viewport: vp }
+  if (!screenId) return { ok: true, count: 0 }
+
+  if (viewport) {
+    const local = getLocalScreenOverrides(screenId, viewport)
+    const count = Object.keys(local).length
+    if (count === 0) return { ok: true, count: 0, viewport }
+
+    try {
+      const res = await fetch('/__save-overrides', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frameId: screenId, viewport, overrides: local })
+      })
+      if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        return { ok: false, count, error: text || `HTTP ${res.status}`, viewport }
+      }
+      const data = (await res.json().catch(() => null)) as {
+        overrides?: ElementOverrideMap | null
+      } | null
+
+      const prev = normalizeBuckets(runtimeDiskLayer[screenId])
+      prev[viewport] = {
+        ...(prev[viewport] || {}),
+        ...(data?.overrides || local)
+      }
+      runtimeDiskLayer[screenId] = prev
+
+      clearScreenOverrides(screenId, viewport)
+      return { ok: true, count, viewport }
+    } catch (e) {
+      return {
+        ok: false,
+        count,
+        error: e instanceof Error ? e.message : String(e),
+        viewport
+      }
+    }
+  }
+
+  // Commit ALL viewports & legacy for this screen
+  const buckets = getLocalBuckets(screenId)
+  let totalCount = Object.keys(buckets._legacy || {}).length
+  for (const vp of VIEWPORTS) {
+    totalCount += Object.keys(buckets[vp] || {}).length
+  }
+  if (totalCount === 0) return { ok: true, count: 0 }
 
   try {
     const res = await fetch('/__save-overrides', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ frameId: screenId, viewport: vp, overrides: local })
+      body: JSON.stringify({ frameId: screenId, allBuckets: buckets })
     })
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      return { ok: false, count, error: text || `HTTP ${res.status}`, viewport: vp }
+      return { ok: false, count: totalCount, error: text || `HTTP ${res.status}` }
     }
-    const data = (await res.json().catch(() => null)) as {
-      overrides?: ElementOverrideMap | null
-    } | null
 
     const prev = normalizeBuckets(runtimeDiskLayer[screenId])
-    prev[vp] = {
-      ...(prev[vp] || {}),
-      ...(data?.overrides || local)
-    }
-    runtimeDiskLayer[screenId] = prev
+    runtimeDiskLayer[screenId] = mergeBuckets(prev, buckets)
 
-    clearScreenOverrides(screenId, vp)
-    return { ok: true, count, viewport: vp }
+    clearScreenOverrides(screenId)
+    return { ok: true, count: totalCount }
   } catch (e) {
     return {
       ok: false,
-      count,
-      error: e instanceof Error ? e.message : String(e),
-      viewport: vp
+      count: totalCount,
+      error: e instanceof Error ? e.message : String(e)
     }
   }
 }
