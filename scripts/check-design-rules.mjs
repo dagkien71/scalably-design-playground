@@ -81,6 +81,29 @@ const RULES = [
     regex: /\b(from-purple-|from-indigo-|to-pink-|from-violet-)\b/g,
     message: 'Generic purple/indigo AI gradients are forbidden in Scalably core system palette.',
     severity: 'error'
+  },
+  {
+    id: 'MOBILE_HORIZONTAL_SCROLL',
+    name: 'Unconditional Horizontal Scroll',
+    regex: /\boverflow-x-(auto|scroll)\b/,
+    when: (line) => !/\b(isDesktop|!isMobile|sm:overflow-|md:overflow-|lg:overflow-)\b/.test(line),
+    message: 'Mobile UI forbids horizontal scrolling (overflow-x-auto/scroll). Use flex-wrap, vertical mobile cards, or gate behind isDesktop only.',
+    severity: 'error'
+  },
+  {
+    id: 'FIXED_WIDE_WIDTH_MOBILE',
+    name: 'Wide Fixed Width (>=400px)',
+    regex: /\b(?:min-w|w)-\[(?:[4-9]\d{2}|[1-9]\d{3,})px\]/,
+    when: (line) => !/\b(isDesktop|isTablet|!isMobile|sm:|md:|lg:|max-w-)\b/.test(line),
+    message: 'Fixed width >= 400px overflows mobile (390px). Use responsive classes or w-full max-w-[...].',
+    severity: 'warn'
+  },
+  {
+    id: 'WINDOW_BREAKPOINT_CLASS',
+    name: 'Browser Window Breakpoint on Artboard',
+    regex: /\b(?:sm|md|lg|xl):(?:flex-row|grid-cols-|w-|px-|py-|p-|hidden|block|flex)\b/,
+    message: 'Tailwind sm:/md:/lg: breakpoints track the desktop browser window, NOT the 390px mobile artboard (can cause mobile outbox). Prefer `isMobile`/`isTablet`/`isDesktop` from `useArtboardDevice()`.',
+    severity: 'warn'
   }
 ]
 
@@ -92,6 +115,18 @@ export function lintFile(filePath) {
   const lines = content.split('\n')
   const violations = []
 
+  if (!content.includes('useArtboardDevice')) {
+    violations.push({
+      file: filename,
+      line: 1,
+      ruleId: 'MISSING_ARTBOARD_DEVICE',
+      name: 'Missing useArtboardDevice Hook',
+      message: 'Responsive Lab frames must use `useArtboardDevice()` so 390px mobile artboards respond independently of the desktop browser window.',
+      severity: 'warn',
+      snippet: 'import { useArtboardDevice } from "../useArtboardDevice"'
+    })
+  }
+
   lines.forEach((lineText, idx) => {
     const lineNum = idx + 1
     const trimmed = lineText.trim()
@@ -100,7 +135,8 @@ export function lintFile(filePath) {
     }
 
     for (const rule of RULES) {
-      if (rule.regex.test(lineText)) {
+      rule.regex.lastIndex = 0
+      if (rule.regex.test(lineText) && (!rule.when || rule.when(lineText))) {
         violations.push({
           file: filename,
           line: lineNum,

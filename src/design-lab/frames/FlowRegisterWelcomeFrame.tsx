@@ -16,7 +16,7 @@ type Locale = LabLocale
 
 const I18N = {
   ja: {
-    badge: 'ステップ (5): LINE 公式アカウント',
+    badge: 'LINE 公式アカウント',
     accountName: '#ワンプロ ｜ キミの写真が曲になる',
     unverified: 'Unverified',
     friendsCount: 'Friends 53',
@@ -33,7 +33,7 @@ const I18N = {
     langLabel: '日本語'
   },
   en: {
-    badge: 'Step (5): LINE Official Account',
+    badge: 'LINE Official Account',
     accountName: '#OnePro | Turn Your Photos Into Music',
     unverified: 'Unverified',
     friendsCount: 'Friends 53',

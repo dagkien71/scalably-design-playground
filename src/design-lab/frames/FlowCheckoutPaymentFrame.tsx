@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
   CheckBox,
-  CheckIcon,
   DigitalCardIcon,
   InfoIcon,
   Input,
@@ -61,35 +60,28 @@ export default function FlowCheckoutPaymentFrame() {
           isMobile ? 'pb-28' : 'pb-16'
         }`}
       >
-        {/* Top Header */}
-        <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between">
+        {/* Title + Back in content — no sticky page header (web = sidebar-first) */}
+        <main className={`max-w-6xl mx-auto ${isMobile ? 'p-3 space-y-4' : 'px-4 sm:px-6 pt-6'}`}>
+          <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <Button
                 variant="outline"
                 size="sm"
                 data-demo="checkout-back-cart"
                 onClick={goBackToCart}
-                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 rounded-md border-slate-200"
+                className="inline-flex items-center gap-1 h-8 !px-0 !border-0 !border-transparent !shadow-none !ring-0 !bg-transparent hover:!bg-transparent hover:!border-transparent focus-visible:!ring-0 text-[14px] font-medium !text-[#232323] hover:!text-[#232323] shrink-0"
               >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Back to Cart</span>
+                <ArrowLeftIcon className="w-4 h-4 text-[#232323]" />
+                <span className="text-[#232323]">{isMobile ? 'Back' : 'Back to Cart'}</span>
               </Button>
-              <div className="h-3.5 w-px bg-slate-200 shrink-0" />
               <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0">
-                  L
-                </div>
-                <span className="text-xs font-semibold text-slate-700 truncate max-w-[90px] sm:max-w-none">
-                  Lumaris
-                </span>
-                <span className="text-slate-400 text-xs">/</span>
-                <span className="text-xs font-semibold text-[#36499B] truncate">
-                  {isMobile ? 'Payment' : 'Payment Processing'}
-                </span>
+                <span className="text-xs text-[#777E90] truncate">Lumaris</span>
+                <span className="text-[#777E90] text-xs">/</span>
+                <h1 className="text-[15px] font-medium text-[#232323] truncate">
+                  {isMobile ? 'Payment' : 'Payment'}
+                </h1>
               </div>
             </div>
-
             <div className="flex items-center gap-1.5 text-xs text-[#22BC4D] shrink-0">
               <ShieldIcon className="w-3.5 h-3.5" />
               <span className="font-medium text-[11px] sm:text-xs">
@@ -97,64 +89,6 @@ export default function FlowCheckoutPaymentFrame() {
               </span>
             </div>
           </div>
-        </header>
-
-        {/* Stepper Navigation */}
-        <div className="bg-white border-b border-[#E6E8EC] py-2 sm:py-3 shadow-2xs">
-          <div className="max-w-6xl mx-auto px-3 sm:px-6">
-            {isMobile ? (
-              /* Mobile Stepper: 66.6% progress line + Step label */
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#36499B] flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[10px]">
-                      2
-                    </span>
-                    <span>2. Payment Details</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-400">Step 2 of 3</span>
-                </div>
-                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#36499B] rounded-full" style={{ width: '66.6%' }} />
-                </div>
-              </div>
-            ) : (
-              /* Desktop & Tablet Stepper */
-              <div className="flex items-center justify-center max-w-xl mx-auto">
-                {/* Step 1: Cart (Done) */}
-                <div className="flex items-center gap-2 text-[#22BC4D]">
-                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#22BC4D] flex items-center justify-center text-xs font-bold">
-                    <CheckIcon className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </div>
-                  <span className="text-xs font-medium">1. Cart & Review</span>
-                </div>
-
-                <div className="flex-1 h-0.5 mx-3 bg-[#22BC4D]" />
-
-                {/* Step 2: Payment (Active) */}
-                <div className="flex items-center gap-2 text-[#36499B]">
-                  <div className="w-6 h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-xs font-bold ring-4 ring-[#36499B]/10">
-                    2
-                  </div>
-                  <span className="text-xs font-semibold tracking-tight">2. Payment</span>
-                </div>
-
-                <div className="flex-1 h-0.5 mx-3 bg-[#E6E8EC]" />
-
-                {/* Step 3: Success */}
-                <div className="flex items-center gap-2 text-slate-400">
-                  <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-medium">
-                    3
-                  </div>
-                  <span className="text-xs font-medium">3. Success</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Content Layout */}
-        <main className={`max-w-6xl mx-auto ${isMobile ? 'p-3 space-y-4' : 'px-4 sm:px-6 pt-6'}`}>
           {/* Mobile Order Summary Collapsible (Saves vertical space) */}
           {isMobile && (
             <div className="bg-white rounded-xl border border-[#E6E8EC] p-3 shadow-2xs">

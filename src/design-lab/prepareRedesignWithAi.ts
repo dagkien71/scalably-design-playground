@@ -57,7 +57,7 @@ export function defaultForkRedesignIntent(pageTitle: string): string {
     'Tokens: primary #36499B, link #2772F0, text #232323, muted #777E90, border #E6E8EC, page #F8FAFF.',
     'EN/JA via useLabLocale (no per-screen language toggle). Interactive controls on.',
     'One responsive frame with useArtboardDevice for desktop (~1280), tablet (~768), mobile (~390).',
-    'Mobile: single gutter, single unified sheet, no card-in-card, no font-bold 700, no rounded-xl/2xl.',
+    'Mobile (390px): zero horizontal scroll (vertical scroll only, no overflow-x-auto), zero content outbox/clipping, single gutter, single unified sheet, no card-in-card, no font-bold 700, no rounded-xl/2xl.',
     'No marketing hero, no purple AI gradients, no decorative emoji.'
   ].join(' ')
 }
@@ -67,7 +67,7 @@ export function dashboardDemoRedesignIntent(): string {
     'Redesign Creator Dashboard (auth-dashboard) after Fork to Lab.',
     'Dense product admin surface: keep stats strip, charts/tables, filters, date range, export, and primary CTAs — full parity.',
     'Restyle with Scalably tokens + @scalably/ui (Button, Card, Table, Tabs, Badge, StatusBadge, SearchInput, Avatar).',
-    'useArtboardDevice for 3 viewports; interactive; EN/JA; Lab frame in registry.',
+    'useArtboardDevice for 3 viewports (zero horizontal scroll & zero outbox/clipping on mobile 390px); interactive; EN/JA; Lab frame in registry.',
     'Stay close to Reference IA — presentation upgrade, not a new product scope.'
   ].join(' ')
 }

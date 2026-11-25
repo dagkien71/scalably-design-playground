@@ -22,7 +22,7 @@ const I18N = {
     alreadyAccount: 'すでに Scalably アカウントをお持ちですか？',
     terms: '利用規約',
     privacy: 'プライバシーポリシー',
-    badge: 'ステップ (2): メール登録',
+    badge: 'メール登録',
     langLabel: '日本語'
   },
   en: {
@@ -36,7 +36,7 @@ const I18N = {
     alreadyAccount: 'I already have a Scalably account',
     terms: 'Terms of Service',
     privacy: 'Privacy Policy',
-    badge: 'Step (2): Enter Email',
+    badge: 'Enter Email',
     langLabel: 'ENG'
   }
 }

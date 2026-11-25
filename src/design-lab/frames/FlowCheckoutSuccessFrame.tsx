@@ -43,22 +43,14 @@ export default function FlowCheckoutSuccessFrame() {
           isMobile ? 'pb-16' : 'pb-16'
         }`}
       >
-        {/* Top Header */}
-        <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#36499B] text-white flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0">
-                L
-              </div>
-              <span className="text-xs font-semibold text-slate-700 truncate max-w-[100px] sm:max-w-none">
-                Lumaris
-              </span>
-              <span className="text-slate-400 text-xs">/</span>
-              <span className="text-xs font-semibold text-[#22BC4D] truncate">
-                Order Confirmed
-              </span>
+        {/* Title in content — no sticky page header (web = sidebar-first) */}
+        <main className={`max-w-4xl mx-auto ${isMobile ? 'p-3 space-y-4' : 'px-4 sm:px-6 pt-8'}`}>
+          <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="text-xs text-[#777E90] truncate">Lumaris</span>
+              <span className="text-[#777E90] text-xs">/</span>
+              <h1 className="text-[15px] font-medium text-[#22BC4D] truncate">Order Confirmed</h1>
             </div>
-
             <Button
               variant="outline"
               size="sm"
@@ -70,64 +62,6 @@ export default function FlowCheckoutSuccessFrame() {
               <span className="hidden sm:inline">Store</span>
             </Button>
           </div>
-        </header>
-
-        {/* Stepper Navigation */}
-        <div className="bg-white border-b border-[#E6E8EC] py-2 sm:py-3 shadow-2xs">
-          <div className="max-w-6xl mx-auto px-3 sm:px-6">
-            {isMobile ? (
-              /* Mobile Stepper: 100% progress line + Step label */
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#22BC4D] flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-[#22BC4D] text-white flex items-center justify-center text-[10px]">
-                      ✓
-                    </span>
-                    <span>3. Order Confirmed</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-[#22BC4D]">Completed</span>
-                </div>
-                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#22BC4D] rounded-full" style={{ width: '100%' }} />
-                </div>
-              </div>
-            ) : (
-              /* Desktop & Tablet Stepper */
-              <div className="flex items-center justify-center max-w-xl mx-auto">
-                {/* Step 1: Cart (Done) */}
-                <div className="flex items-center gap-2 text-[#22BC4D]">
-                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#22BC4D] flex items-center justify-center text-xs font-medium">
-                    <CheckIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-xs font-medium">1. Cart & Review</span>
-                </div>
-
-                <div className="flex-1 h-0.5 mx-3 bg-[#22BC4D]" />
-
-                {/* Step 2: Payment (Done) */}
-                <div className="flex items-center gap-2 text-[#22BC4D]">
-                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-[#22BC4D] flex items-center justify-center text-xs font-medium">
-                    <CheckIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-xs font-medium">2. Payment</span>
-                </div>
-
-                <div className="flex-1 h-0.5 mx-3 bg-[#22BC4D]" />
-
-                {/* Step 3: Success (Active) */}
-                <div className="flex items-center gap-2 text-[#22BC4D]">
-                  <div className="w-6 h-6 rounded-full bg-[#22BC4D] text-white flex items-center justify-center text-xs font-medium ring-4 ring-[#22BC4D]/20">
-                    <CheckIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-xs font-semibold tracking-tight text-[#22BC4D]">3. Success</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Content Layout */}
-        <main className={`max-w-4xl mx-auto ${isMobile ? 'p-3 space-y-4' : 'px-4 sm:px-6 pt-8'}`}>
           <div className={`bg-white rounded-xl sm:rounded-2xl border border-[#E6E8EC] shadow-2xs text-center ${
             isMobile ? 'p-4 space-y-4' : 'p-8 md:p-10 space-y-6'
           }`}>

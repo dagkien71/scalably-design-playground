@@ -100,5 +100,64 @@
     "mobile": {
       "width": 390
     }
+  },
+  "gen-mwvkvy4p": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvkvy4p-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvkvy4p-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "flow-checkin-scan": {
+    "mobile": {
+      "height": 957
+    }
+  },
+  "gen-mwvnw1ku": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvnw1ku-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvnw1ku-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvofmfh": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvofmfh-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvofmfh-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
   }
 }

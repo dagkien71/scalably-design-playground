@@ -1,168 +1,35 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-24T18:16:57.967Z",
-  "flow": "redesign-page",
-  "intent": "Redesign Creator Dashboard (auth-dashboard) after Fork to Lab. Dense product admin surface: keep stats strip, charts/tables, filters, date range, export, and primary CTAs — full parity. Restyle with Scalably tokens + @scalably/ui (Button, Card, Table, Tabs, Badge, StatusBadge, SearchInput, Avatar). useArtboardDevice for 3 viewports; interactive; EN/JA; Lab frame in registry. Stay close to Reference IA — presentation upgrade, not a new product scope. Designer notes: Redesign Creator Dashboard via Antigravity — full parity restyle",
+  "updatedAt": "2026-11-25T05:22:01.770Z",
+  "flow": "new-screen",
+  "intent": "Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN oeau8: 1) Scan QR / nhập mã 2) Confirm guest + pass info 3) Done / ticket ready. UI Scalably product, @scalably/ui, EN/JA, primary #36499B. Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice. BẮT BUỘC tạo frameId MỚI (không đè màn demo cũ): flow-checkin-scan-oeau8, flow-checkin-confirm-oeau8, flow-checkin-done-oeau8. File component mới + đăng ký registry id mới. TUYỆT ĐỐI KHÔNG sửa/overwrite flow-checkin-scan / confirm / done (hay bất kỳ id check-in cũ nào). group: flow:check-in-oeau8. Không marketing hero, không gradient tím AI. Title/Back trong content (không sticky page header + Logo). Sidebar-first trên web. Không gắn stepper / STEP 1·2·3 / progress dots. Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る; không ghép cạnh Primary ở đáy.",
   "interactive": true,
   "viewports": [
     "desktop",
     "tablet",
     "mobile"
   ],
-  "screens": [],
+  "screens": [
+    "Check-in · Scan · oeau8",
+    "Check-in · Confirm · oeau8",
+    "Check-in · Done · oeau8"
+  ],
   "items": [
     {
-      "id": "frame_mwurqq4a_pq6uw",
-      "kind": "frame",
-      "frameId": "fork-auth-dashboard-mwur6i8x",
-      "title": "Creator Dashboard · fork",
-      "detail": "Base · Lab HTML fork",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "page_mwurqq4a_y3lo4",
-      "kind": "page",
-      "pageId": "auth-dashboard",
-      "title": "Creator Dashboard",
-      "route": "/en/community/147/dashboard",
-      "detail": "Reference base · fork then redesign",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_xnlf4",
       "kind": "color",
-      "hex": "#36499B",
-      "title": "Brand primary",
-      "role": "primary",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_gkwn9",
-      "kind": "color",
+      "title": "Info",
       "hex": "#2772F0",
-      "title": "Info / link",
       "role": "info",
-      "createdAt": "2026-11-24T14:07:06.682Z"
+      "id": "color_mwvofbb9_12equ",
+      "createdAt": "2026-11-25T05:22:01.605Z"
     },
     {
-      "id": "color_mwurqq4a_ydxyv",
-      "kind": "color",
-      "hex": "#232323",
-      "title": "Ink / text",
-      "role": "text",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_pfa18",
-      "kind": "color",
-      "hex": "#777E90",
-      "title": "Muted text",
-      "role": "muted",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_mdjlt",
-      "kind": "color",
-      "hex": "#E6E8EC",
-      "title": "Border",
-      "role": "border",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_77b2l",
-      "kind": "color",
-      "hex": "#F8FAFF",
-      "title": "Canvas soft",
-      "role": "surface",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_7frox",
-      "kind": "color",
-      "hex": "#FFFFFF",
-      "title": "White",
-      "role": "surface",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "color_mwurqq4a_akj5u",
-      "kind": "color",
-      "hex": "#22BC4D",
-      "title": "Success",
-      "role": "success",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_yw5sb",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Button",
-      "title": "Button",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_qbian",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Card",
-      "title": "Card",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_jj26x",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Table",
-      "title": "Table",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_je9yo",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Tabs",
-      "title": "Tabs",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_wn47j",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Badge",
-      "title": "Badge",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_s1v6c",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "StatusBadge",
-      "title": "StatusBadge",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_422fp",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "SearchInput",
-      "title": "SearchInput",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_cyegi",
       "kind": "component",
       "packageName": "@scalably/ui",
       "componentName": "Input",
       "title": "Input",
-      "createdAt": "2026-11-24T14:07:06.682Z"
-    },
-    {
-      "id": "comp_mwurqq4a_5yhxv",
-      "kind": "component",
-      "packageName": "@scalably/ui",
-      "componentName": "Avatar",
-      "title": "Avatar",
-      "createdAt": "2026-11-24T14:07:06.682Z"
+      "id": "component_mwvofbfu_ibhiw",
+      "createdAt": "2026-11-25T05:22:01.770Z"
     }
   ]
 }

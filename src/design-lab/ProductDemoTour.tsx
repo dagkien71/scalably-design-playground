@@ -13,12 +13,8 @@ import type { LabPresetId } from './presets'
 import type { LabFrameId } from './types'
 import {
   addArtboardSlot,
-  ensureSlotRow,
   findClearRowOrigin,
-  getActiveTargetSlot,
-  setActiveTargetSlotId,
-  slotCoversArtboard,
-  updateArtboardSlot
+  setActiveTargetSlotId
 } from './slots'
 import { setActiveWorkspaceId } from './workspaces'
 import {
@@ -46,17 +42,35 @@ export interface DemoTourActions {
   forkPageToLab?: (pageId: string, opts?: ForkToLabOptions) => string | null
 }
 
-const FLOW_SCREENS = ['Check-in · Scan', 'Check-in · Confirm', 'Check-in · Done'] as const
+/** Mỗi lần bấm Demo → tag riêng để không đè frameId/file của lần trước */
+let demoRunTag = ''
 
-const INTENT_NEW_FLOW = [
-  'Thiết kế flow Check-in Pass 3 màn (new-screen):',
-  '1) Scan QR / nhập mã',
-  '2) Confirm guest + pass info',
-  '3) Done / ticket ready.',
-  'UI Scalably product, @scalably/ui, EN/JA, primary #36499B.',
-  'Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice.',
-  'group: flow:check-in. Không marketing hero, không gradient tím AI.'
-].join(' ')
+function beginDemoRun() {
+  demoRunTag = Date.now().toString(36).slice(-5)
+}
+
+function demoFlowScreens(): string[] {
+  const t = demoRunTag || 'demo'
+  return [`Check-in · Scan · ${t}`, `Check-in · Confirm · ${t}`, `Check-in · Done · ${t}`]
+}
+
+function demoIntentNewFlow(): string {
+  const t = demoRunTag || 'demo'
+  return [
+    `Thiết kế flow Check-in Pass 3 màn (new-screen) — RUN ${t}:`,
+    '1) Scan QR / nhập mã',
+    '2) Confirm guest + pass info',
+    '3) Done / ticket ready.',
+    'UI Scalably product, @scalably/ui, EN/JA, primary #36499B.',
+    'Interactive, 3 viewport (desktop/tablet/mobile), useArtboardDevice.',
+    `BẮT BUỘC tạo frameId MỚI (không đè màn demo cũ): flow-checkin-scan-${t}, flow-checkin-confirm-${t}, flow-checkin-done-${t}.`,
+    'File component mới + đăng ký registry id mới. TUYỆT ĐỐI KHÔNG sửa/overwrite flow-checkin-scan / confirm / done (hay bất kỳ id check-in cũ nào).',
+    `group: flow:check-in-${t}. Không marketing hero, không gradient tím AI.`,
+    'Title/Back trong content (không sticky page header + Logo). Sidebar-first trên web.',
+    'Không gắn stepper / STEP 1·2·3 / progress dots.',
+    'Back: ghost text đen #232323, không border, ArrowLeftIcon + Back/戻る; không ghép cạnh Primary ở đáy.'
+  ].join(' ')
+}
 
 interface Scene {
   id: string
@@ -121,52 +135,114 @@ let demoWeakReason = 'QA mobile: hierarchy CTA chưa rõ'
 
 const INTENT_ELEMENT = 'Giảm padding CTA còn px-3, font-medium 13px, màu #36499B. Giữ nguyên chữ.'
 
-function placeUserSlot() {
-  const existing = getActiveTargetSlot()
-  if (existing) {
-    if (slotCoversArtboard(existing.x, existing.y, existing.width, existing.height, [existing.id])) {
-      const free = findClearRowOrigin(1, existing.width || 1280, existing.height || 800, [existing.id])
-      updateArtboardSlot(existing.id, { x: free.x, y: free.y })
-      return { ...existing, x: free.x, y: free.y }
-    }
-    return existing
-  }
-  const free = findClearRowOrigin(1, 1280, 800)
-  const slot = {
-    id: `slot-${Date.now()}`,
-    title: 'Slot',
-    x: free.x,
-    y: free.y,
-    width: 1280,
-    height: 800,
-    preset: 'desktop' as const,
-    createdAt: new Date().toISOString()
-  }
-  addArtboardSlot(slot)
-  return slot
+function panBoardToRect(rect: { x: number; y: number; width: number; height: number }) {
+  window.dispatchEvent(
+    new CustomEvent('scalably-lab-pan-to-rect', {
+      detail: rect
+    })
+  )
 }
 
-/** QA theo rule Lab: tràn ngang, font-bold, bo góc quá lớn. */
+/** Hàng slot mới ở CUỐI board — tạo từng ô, đủ chậm để nhìn thấy */
+async function placeDemoSlotRowVisible(
+  titles: string[],
+  hold: (ms: number) => Promise<void>
+) {
+  setActiveTargetSlotId(null)
+  const count = Math.max(1, titles.length)
+  const width = 1280
+  const height = 800
+  const gap = 80
+  const origin = findClearRowOrigin(count, width, height)
+  const created: { id: string; x: number; y: number; width: number; height: number }[] = []
+
+  // Zoom out + pan xuống vùng trống trước khi thả slot
+  panBoardToRect({
+    x: origin.x,
+    y: origin.y,
+    width: count * width + Math.max(0, count - 1) * gap,
+    height
+  })
+  await hold(900)
+
+  for (let i = 0; i < count; i++) {
+    const x = Math.round(origin.x + i * (width + gap))
+    const y = origin.y
+    const slot = {
+      id: `slot-${Date.now().toString(36)}-${i}`,
+      title: titles[i]?.trim() || `Screen ${i + 1}`,
+      x,
+      y,
+      width,
+      height,
+      preset: 'desktop' as const,
+      createdAt: new Date().toISOString()
+    }
+    addArtboardSlot(slot)
+    created.push(slot)
+    panBoardToRect(slot)
+    await hold(i === 0 ? 1100 : 850)
+  }
+
+  if (created[0]) setActiveTargetSlotId(created[0].id)
+  // Giữ góc nhìn cả hàng ở cuối
+  panBoardToRect({
+    x: origin.x,
+    y: origin.y,
+    width: count * width + Math.max(0, count - 1) * gap,
+    height
+  })
+  await hold(1200)
+  return created
+}
+
+/** QA theo rule Lab: tràn ngang, scroll ngang mobile, content outbox/bị cắt, font-bold, bo góc quá lớn. */
 function auditArtboard(): string[] {
   const root =
     document.querySelector('[data-lab-frame-root]') ||
     document.querySelector('.design-lab-root') ||
     document.querySelector('[data-frame-id]')
   if (!(root instanceof HTMLElement)) return []
-  const issues: string[] = []
-  if (root.scrollWidth > root.clientWidth + 8) issues.push('tràn ngang')
+  const issues = new Set<string>()
+  if (root.scrollWidth > root.clientWidth + 4) issues.add('tràn ngang')
+  const rootRect = root.getBoundingClientRect()
+  const isMobileArtboard = root.clientWidth > 0 && root.clientWidth <= 460
   let bold = 0
   root.querySelectorAll('*').forEach((node) => {
     if (!(node instanceof HTMLElement)) return
+    if (node.closest('[data-inspect-ui]')) return
+    const rect = node.getBoundingClientRect()
+    if (rect.width > 0 && rect.height > 0) {
+      const st = getComputedStyle(node)
+      if (st.position !== 'fixed') {
+        const isScrollableX = st.overflowX === 'auto' || st.overflowX === 'scroll'
+        if (isMobileArtboard && isScrollableX && node.scrollWidth > node.clientWidth + 4) {
+          issues.add('scroll ngang trên mobile')
+        }
+        if (!isScrollableX && rect.right > rootRect.right + 4) {
+          issues.add('content out khỏi màn hình')
+        }
+        const tag = node.tagName.toLowerCase()
+        if (
+          isMobileArtboard &&
+          st.overflowX === 'hidden' &&
+          st.textOverflow !== 'ellipsis' &&
+          ['p', 'span', 'h1', 'h2', 'h3', 'h4', 'button', 'a', 'label', 'td', 'th'].includes(tag) &&
+          node.scrollWidth > node.clientWidth + 4
+        ) {
+          issues.add('bị cắt nội dung ngang')
+        }
+      }
+    }
     const text = (node.childNodes.length === 1 && node.childNodes[0].nodeType === Node.TEXT_NODE
       ? node.textContent
       : '') || ''
     if (!text.trim()) return
     if (Number(getComputedStyle(node).fontWeight) >= 700) bold += 1
   })
-  if (bold >= 3) issues.push('font-bold')
-  if (root.querySelector('.rounded-xl, .rounded-2xl, .rounded-3xl')) issues.push('bo góc quá lớn')
-  return issues
+  if (bold >= 3) issues.add('font-bold')
+  if (root.querySelector('.rounded-xl, .rounded-2xl, .rounded-3xl')) issues.add('bo góc quá lớn')
+  return [...issues]
 }
 
 /** Step thật từ transcript Antigravity (toolSummary), không phải milestone skeleton */
@@ -325,6 +401,7 @@ function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
       holdMs: 1600,
       spotlight: '[data-demo="brief"]',
       act: async ({ actions, clearBrief, pointAnd, hold }) => {
+        beginDemoRun()
         demoFlowFrames = []
         demoWeakId = ''
         setActiveWorkspaceId('ws-demo')
@@ -354,18 +431,18 @@ function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
       }
     },
     {
-      id: 'place-slot',
-      tip: 'Đặt 1 Slot trên Board',
-      holdMs: 1200,
+      id: 'tool-slot-hint',
+      tip: 'Tool Slot — sẽ đặt ở cuối Board',
+      holdMs: 1600,
       spotlight: '[data-demo="tool-slot"]',
       act: async ({ actions, click, moveTo, hold }) => {
         actions.setViewMode('board')
-        actions.setZoom(28)
+        actions.setZoom(26)
         actions.closeBrief()
         await click(q('[data-demo="tool-slot"]'))
         await moveTo(q('[data-demo="canvas"]'))
-        placeUserSlot()
-        await hold(500)
+        // Chưa tạo slot ở đây — tạo chậm ở bước cuối hàng dưới
+        await hold(900)
       }
     },
     {
@@ -388,7 +465,7 @@ function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
       holdMs: 2200,
       spotlight: '[data-demo="brief-intent"]',
       act: async ({ typeIntent }) => {
-        await typeIntent(INTENT_NEW_FLOW)
+        await typeIntent(demoIntentNewFlow())
       }
     },
     {
@@ -397,7 +474,7 @@ function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
       holdMs: 1800,
       spotlight: '[data-demo="brief-screen-input"]',
       act: async ({ typeAndAddScreen, hold }) => {
-        for (const title of FLOW_SCREENS) {
+        for (const title of demoFlowScreens()) {
           await typeAndAddScreen(title)
           await hold(280)
         }
@@ -435,17 +512,15 @@ function buildScenes(pack: DemoTourPack = 'new-flow'): Scene[] {
     },
     {
       id: 'slot-row',
-      tip: '3 màn → 3 slot kế bên',
-      holdMs: 1400,
+      tip: '3 slot ở cuối Board — từng ô một',
+      holdMs: 4200,
       spotlight: '[data-artboard-slot="1"]',
       act: async ({ actions, hold }) => {
         actions.setViewMode('board')
         actions.closeBrief()
-        if (!getActiveTargetSlot()) placeUserSlot()
-        const row = ensureSlotRow(FLOW_SCREENS.length, [...FLOW_SCREENS])
-        if (row[0]) setActiveTargetSlotId(row[0].id)
-        actions.setZoom(26)
-        await hold(700)
+        actions.setZoom(24)
+        const screens = demoFlowScreens()
+        await placeDemoSlotRowVisible(screens, hold)
       }
     },
     {
@@ -902,7 +977,7 @@ export function ProductDemoTour({ open, onClose, actions, pack = 'new-flow' }: P
             )}
           </div>
           {tip ? (
-            <div className="absolute left-5 top-5 max-w-[280px] px-2 py-1 rounded-md bg-[#232323] text-white text-[11px] font-medium leading-snug shadow-md whitespace-normal">
+            <div className="absolute left-5 top-5 w-max min-w-[220px] max-w-[420px] px-3 py-1.5 rounded-md bg-[#232323] text-white text-[12px] font-medium leading-snug shadow-md whitespace-nowrap">
               {tip}
             </div>
           ) : null}

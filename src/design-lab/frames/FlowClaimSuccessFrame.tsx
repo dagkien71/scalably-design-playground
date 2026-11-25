@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import {
   Badge,
   Button,
-  CheckIcon,
   DigitalCardIcon,
   ScalablyUIProvider,
   StatusBadge,
@@ -30,7 +29,7 @@ export default function FlowClaimSuccessFrame() {
 
   const t = {
     ja: {
-      stepBadge: 'ステップ 3 / 3',
+      sectionBadge: '完了',
       headerTitle: 'パスの取得が完了しました！',
       headerDesc: 'おめでとうございます！Genesis VIP Pass があなたのアカウントに正常にミントされました。',
       passBadge: 'MINT COMPLETED · ON-CHAIN',
@@ -48,7 +47,7 @@ export default function FlowClaimSuccessFrame() {
       dashboardBtn: 'マイパス一覧へ'
     },
     en: {
-      stepBadge: 'STEP 3 / 3',
+      sectionBadge: 'Complete',
       headerTitle: 'Pass Claimed Successfully!',
       headerDesc: 'Congratulations! Your Genesis VIP Pass has been successfully minted to your wallet.',
       passBadge: 'MINT COMPLETED · ON-CHAIN',
@@ -70,40 +69,9 @@ export default function FlowClaimSuccessFrame() {
   return (
     <ScalablyUIProvider>
       <div className="min-h-screen bg-[#F8FAFF] text-[#232323] pb-16 font-sans select-none">
-        {/* Top Header / Stepper Completed */}
-        <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[#36499B] text-white flex items-center justify-center font-medium text-xs">
-                S
-              </div>
-              <span className="text-xs font-semibold text-[#232323]">Scalably Pass Portal</span>
-              <span className="text-[#777E90] text-xs">/</span>
-              <span className="text-xs text-[#22BC4D] font-medium">{t.stepBadge}</span>
-            </div>
-
-            {/* Step Indicators: All Completed */}
-            <div className="flex items-center gap-2 text-xs">
-              <span className="w-5 h-5 rounded-full bg-[#22BC4D] text-white flex items-center justify-center font-medium text-[10px]">
-                <CheckIcon className="w-3 h-3" />
-              </span>
-              <span className="text-xs font-medium text-[#777E90] hidden sm:inline">Select</span>
-              <div className="w-6 h-0.5 bg-[#22BC4D]" />
-              <span className="w-5 h-5 rounded-full bg-[#22BC4D] text-white flex items-center justify-center font-medium text-[10px]">
-                <CheckIcon className="w-3 h-3" />
-              </span>
-              <span className="text-xs font-medium text-[#777E90] hidden sm:inline">Confirm</span>
-              <div className="w-6 h-0.5 bg-[#22BC4D]" />
-              <span className="w-5 h-5 rounded-full bg-[#22BC4D] text-white flex items-center justify-center font-medium text-[10px]">
-                <CheckIcon className="w-3 h-3" />
-              </span>
-              <span className="text-xs font-medium text-[#22BC4D] hidden sm:inline">Success</span>
-            </div>
-          </div>
-        </header>
-
-        {/* Content Body */}
-        <main className="max-w-xl mx-auto px-6 pt-8 text-center">
+        {/* Title in content — no sticky page header (web = sidebar-first) */}
+        <main className="max-w-xl mx-auto px-6 pt-6 text-center">
+          <h1 className="text-[15px] font-medium text-[#232323] mb-3">{t.headerTitle}</h1>
           {/* Success Icon */}
           <div className="relative inline-block mb-3">
             <div className="w-16 h-16 rounded-3xl bg-[#DCFCE7] border border-[#22BC4D]/30 flex items-center justify-center text-[#16A34A] shadow-xs">
@@ -114,9 +82,6 @@ export default function FlowClaimSuccessFrame() {
             </span>
           </div>
 
-          <h1 className="text-2xl font-semibold text-[#232323] tracking-tight mb-1.5">
-            {t.headerTitle}
-          </h1>
           <p className="text-xs text-[#777E90] max-w-sm mx-auto mb-6 leading-relaxed">
             {t.headerDesc}
           </p>

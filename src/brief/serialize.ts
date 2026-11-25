@@ -181,8 +181,8 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '- Read AGENTS.md Product UI parity + Pattern anchoring before designing.',
     '- Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.',
     viewports.length > 1
-      ? `- Viewports ${viewports.join(' + ')}: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-3 to px-4, card p-3 to p-3.5) to avoid squishing content.`
-      : `- Viewport ${viewports[0] || 'desktop'}: layout optimized for this width (on mobile, avoid wide wrapper and heavy padding: use px-3/px-4 and card p-3/p-3.5).`,
+      ? `- Viewports ${viewports.join(' + ')}: 1 single responsive component per screen that works seamlessly across all viewports. MUST use 'useArtboardDevice' (src/design-lab/useArtboardDevice.ts) so layout responds to artboard width on Canvas (not window media queries). Multi-column/master-detail layouts must collapse to mobile drill-down with back button on mobile (~390px). Mobile wrapper MUST be w-full max-w-none; side padding must be compact (px-2 to px-3, card p-3 to p-3.5). STRICT MOBILE RULE (~390px): ZERO horizontal scroll (vertical scroll only — NEVER use overflow-x-auto/scroll for tables, tabs, or lists; convert tables to vertical cards and wrap tabs with flex-wrap) and ZERO content outbox or clipping (never mask overflow with overflow-hidden; use min-w-0, flex-wrap, truncate, break-words so 100% of content fits inside 390px width).`
+      : `- Viewport ${viewports[0] || 'desktop'}: layout optimized for this width (on mobile ~390px: avoid wide wrapper and heavy padding; use px-2/px-3 and card p-3/p-3.5; ZERO horizontal scroll and ZERO content outbox or hidden clipping — all content must fit cleanly inside 390px).`,
     '- One composition per screen (each Lab frame = one screen); follow playground frontend design rules.',
     '',
     '## Done',
@@ -196,8 +196,8 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
             ? `- Lab fork or frame exists for the base screen; UI matches ${matchLabel}; parity with base controls/copy.`
             : `- UI visible in Lab; matches ${matchLabel}; patterns anchored to Scalably UI.`,
     viewports.length > 1
-      ? `- Checked at listed viewports (${viewports.join(', ')}), not desktop-only.`
-      : `- Layout fits ${viewports[0] || 'desktop'}.`,
+      ? `- Checked at listed viewports (${viewports.join(', ')}), not desktop-only — verified Mobile (390px) has zero horizontal scroll (scrollWidth <= 390) and zero content outbox/clipping.`
+      : `- Layout fits ${viewports[0] || 'desktop'} with zero horizontal overflow or clipping.`,
     interactive
       ? '- Key controls demoable in Lab (not static-only chrome).'
       : '- Visual fidelity first; interaction optional.',

@@ -20,7 +20,7 @@ export default function FlowClaimSelectFrame() {
 
   const t = {
     ja: {
-      stepBadge: 'ステップ 1 / 3',
+      sectionBadge: 'メンバーシップ',
       headerTitle: 'メンバーシップパスを選択',
       headerDesc: 'Lumarisコミュニティに参加し、限定Perkやオンチェーン特典を受け取るためのパスを選択してください。',
       eligibilityHeader: 'Claim資格の確認',
@@ -54,7 +54,7 @@ export default function FlowClaimSelectFrame() {
       nextBtn: 'このパスをClaimする (次へ)'
     },
     en: {
-      stepBadge: 'STEP 1 / 3',
+      sectionBadge: 'Membership',
       headerTitle: 'Select Your Membership Pass',
       headerDesc: 'Choose your pass to join the Lumaris community and unlock exclusive ecosystem perks.',
       eligibilityHeader: 'Eligibility Checklist',
@@ -92,52 +92,17 @@ export default function FlowClaimSelectFrame() {
   return (
     <ScalablyUIProvider>
       <div className="min-h-screen bg-[#F8FAFF] text-slate-800 pb-16 font-sans">
-        {/* Top Header / Progress Stepper */}
-        <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[#36499B] text-white flex items-center justify-center font-bold text-xs">
-                S
-              </div>
-              <span className="text-xs font-bold text-slate-900">Scalably Pass Portal</span>
-              <span className="text-slate-300">/</span>
-              <span className="text-xs text-[#36499B] font-semibold">{t.stepBadge}</span>
-            </div>
-
-            {/* Step Indicators */}
-            <div className="flex items-center gap-2 text-xs">
-              <span className="w-5 h-5 rounded-full bg-[#36499B] text-white flex items-center justify-center font-bold text-[10px]">
-                1
+        {/* Title in content — no sticky page header (web = sidebar-first) */}
+        <main className="max-w-3xl mx-auto px-6 pt-6">
+          <div className="mb-6 max-w-xl">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#36499B]/10 text-[#36499B] text-[11px] font-medium shrink-0">
+                <Ticket className="w-3.5 h-3.5" />
+                {t.sectionBadge}
               </span>
-              <span className="text-xs font-semibold text-slate-900 hidden sm:inline">Select</span>
-              <div className="w-6 h-0.5 bg-slate-200" />
-              <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-[10px]">
-                2
-              </span>
-              <span className="text-xs text-slate-400 hidden sm:inline">Confirm</span>
-              <div className="w-6 h-0.5 bg-slate-200" />
-              <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-[10px]">
-                3
-              </span>
-              <span className="text-xs text-slate-400 hidden sm:inline">Success</span>
             </div>
-          </div>
-        </header>
-
-        {/* Content Body */}
-        <main className="max-w-3xl mx-auto px-6 pt-8">
-          {/* Title Block */}
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#36499B]/10 text-[#36499B] text-xs font-bold mb-2">
-              <Ticket className="w-3.5 h-3.5" />
-              <span>{t.stepBadge}</span>
-            </div>
-            <h1 className="text-2xl font-bold text-[#232323] tracking-tight mb-2">
-              {t.headerTitle}
-            </h1>
-            <p className="text-xs text-[#777E90] leading-relaxed">
-              {t.headerDesc}
-            </p>
+            <h1 className="text-[15px] font-medium text-[#232323] mb-1">{t.headerTitle}</h1>
+            <p className="text-xs text-[#777E90] leading-relaxed">{t.headerDesc}</p>
           </div>
 
           {/* Eligibility Banner */}

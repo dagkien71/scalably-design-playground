@@ -37,21 +37,32 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
 ## Composition habits (product screens)
 
 1. **One job per screen** — Settings = account management; list = browse/filter; detail = one entity.
-2. **Sticky compact header** (~56px) with context label (community / Account), not a marketing hero.
-3. **Page title block**: one H1 + one short support line — then content. No stat strips in the first fold.
+2. **Sidebar-first shell (web/desktop — thói quen cốt lõi, xem UI root)**:
+   - Product web **dùng sidebar nhiều hơn header**. Root layout (`LiveOriginalHome`, Dashboard, Settings, Admin): rail trái ~72–80px (avatar cộng đồng / collapse) + panel menu ~220–330px khi mở; logo Scalably nằm **đáy sidebar**, không phải top page chrome.
+   - **Desktop / tablet app screens**: mặc định `flex` sidebar + `flex-1` content. Title / actions nằm **trong vùng content** (H1 + subtitle + action cluster), **không** bọc sticky top bar `h-[56–64] border-b` trên mọi màn.
+   - **CẤM lạm dụng sticky page header** trên web: đừng gắn `sticky top-0 bg-white border-b` + Logo + title lên mỗi Lab frame. Sticky top bar chỉ khi Intent/Base clone thật sự có (hiếm), hoặc mobile-only thin bar (`lg:hidden`) kiểu guest lang/login.
+   - **Mobile**: drill-down dùng ghost Back + H1 trong content (hoặc thanh mỏng Back + title giữa **chỉ khi** clone checkout/detail yêu cầu). Không bịa strip Logo / desk badge.
+3. **Page title block (trong content, không phải sticky chrome)**: one H1 + one short support line — then content. No stat strips in the first fold.
 4. **White panels** with `1px` `#E6E8EC` borders — cards are for **interaction groups**, not decoration.
 5. **Row patterns** (Settings / lists): label + value + `Edit` / `Connect` outline button on the right.
 6. **Primary CTA** = filled `#36499B`; secondary = outline or primary-soft.
 7. **Tabs** via `@scalably/ui` `TabItem` / `Tabs` — underline/product tabs, not pill clusters.
-8. **Modals** = `LabModal` only (stay inside artboard). Confirm destructive actions.
-9. **Loading** = `LoadingSpinner` in the content area (not full-studio overlay).
-10. **Interactive Brief** → real state (search, pagination, toggles, forms). Visual-only if interactive=no.
-11. **Mobile padding & wrapper efficiency** — Mobile screens (~390px) có diện tích rất hạn hẹp. Tuyệt đối tránh sai wrapper và không dùng padding 2 bên quá nhiều:
-    - Wrapper: luôn dùng `w-full max-w-none` trên mobile (không dùng `max-w-6xl` hay fixed width).
-    - Outer padding: chỉ dùng `px-3` (12px) hoặc tối đa `px-4` (16px). CẤM dùng `px-6` hay `px-8`.
+8. **Back control (đồng bộ toàn product)**:
+   - **Vị trí**: **đầu vùng content / góc trái** (ngay trên H1) — không cần sticky header bar chỉ để chứa Back.
+   - **KHÔNG** đặt Back cạnh Primary CTA ở đáy form / action dock — đáy chỉ còn 1 primary (và secondary thật sự nếu cần: Export, Print…).
+   - **Hình thái (CỨNG — Back không border, màu đen)**: `ArrowLeftIcon` + chữ ngắn (`Back` / `戻る`). **Tuyệt đối không border**. Màu chữ + icon **đen** `#232323` (không primary blue `#36499B` / `#2772F0`). Class: `!border-0 !bg-transparent !text-[#232323]` + icon `text-[#232323]`. **Sát mép ngoài** content (`!px-0`).
+   - **Hành vi**: flow Lab phải gọi `navigateLabFlow(prevFrameId)` — không `alert()` giả.
+9. **Modals** = `LabModal` only (stay inside artboard). Confirm destructive actions.
+10. **Loading** = `LoadingSpinner` in the content area (not full-studio overlay).
+11. **Interactive Brief** → real state (search, pagination, toggles, forms). Visual-only if interactive=no.
+12. **Mobile padding, zero horizontal scroll & no content outbox/clipping** — Mobile screens (~390px) có diện tích rất hạn hẹp. Giao diện Mobile **chỉ cuộn dọc, tuyệt đối KHÔNG có scroll ngang và KHÔNG để content tràn/bị cắt**:
+    - Wrapper: luôn dùng `w-full max-w-none` trên mobile (không dùng `max-w-6xl` hay fixed width > 300px).
+    - Outer padding: chỉ dùng `px-2` đến `px-3` (8px–12px). CẤM dùng `px-6` hay `px-8`.
     - Inner card padding: `p-3` hoặc `p-3.5` (12px–14px). CẤM dùng `p-6` hay `p-8` trong card.
     - Tránh lồng Card trong Card gây mất diện tích nội dung lõi.
     - Gaps: giảm xuống `gap-2.5` – `gap-3.5` và `space-y-3`.
+    - **Zero Horizontal Scroll (Cấm scroll ngang trên Mobile)**: CẤM dùng `overflow-x-auto` / `overflow-x-scroll` trên Mobile (`390px`) cho bảng, tab bar, hay danh sách. Bảng ≥ 3 cột phải chuyển sang Mobile Card dọc; tabs/badge nhiều mục phải `flex-wrap`.
+    - **Zero Outbox & Zero Hidden Clipping**: Tuyệt đối không dùng `overflow-hidden` để giấu/cắt cụt nội dung bị tràn. Mọi thẻ con trong `flex` bắt buộc có `min-w-0`, text dài dùng `truncate` hoặc `break-words`, đảm bảo `scrollWidth <= clientWidth` và `child.right <= root.right`.
 
 ## Match live Scalably (reference clones)
 
@@ -69,6 +80,9 @@ When Base is a Reference page:
 - Emoji, neon glow, glassmorphism stacks, floating sticker badges on content.
 - Bare `Modal` from `@scalably/ui` in Lab (use `LabModal`).
 - Editing `src/cloned-pages/**`.
+- **Wizard steppers / “STEP 1 · 2 · 3” bars** — product screens almost never use multi-step chrome (progress dots, step counters, numbered rails). Prefer a plain page title + short subtitle; only add a stepper when Intent explicitly asks for a wizard.
+- **Sticky page-header bars on web / every Lab frame** — product web là **sidebar shell**, không phải top-app-bar app. Đừng mặc định `sticky top-0 border-b` + Logo trên mỗi màn. Logo thuộc sidebar; title/actions trong content.
+- **Fake logo/desk chrome** — không bịa strip Logo Scalably / “Desk #02” / status pill giả thay cho navigation thật (sidebar hoặc ghost Back).
 
 ## Implementation checklist
 
@@ -77,6 +91,7 @@ When Base is a Reference page:
 - [ ] `LabModal` for dialogs; `lockScroll={false}` already in LabModal
 - [ ] Registered in `registry.ts`; work under `src/design-lab/frames/`
 - [ ] Desktop + narrow artboard readable (container / stack)
+- [ ] Mobile (390px): ZERO horizontal scroll (vertical scroll only, no `overflow-x-auto` / `scrollWidth <= 390`) & ZERO content outbox/clipping (`child.right <= root.right`, no truncation by hidden overflow)
 - [ ] LIVE: `LAB_STATUS` generating → ready; HMR; no F5 ask
 
 ## After build — self-test

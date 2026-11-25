@@ -2,238 +2,212 @@ import React, { useState } from 'react'
 import {
   ScalablyUIProvider,
   Button,
-  Badge,
-  Logo,
-  ArrowLeftIcon,
-  CheckIcon,
-  CloseIcon,
-  CheckBox
+  CheckBox,
+  CheckIcon
 } from '@scalably/ui'
 import { useLabLocale } from '../labLocale'
 import { useArtboardDevice } from '../useArtboardDevice'
+import { navigateLabFlow } from '../labFlowNav'
+import {
+  CHECKIN_FLOW_FRAMES,
+  CheckinPageHeader,
+  loadCheckinFlowState,
+  saveCheckinFlowState
+} from '../checkinFlowShared'
 
 export default function FlowCheckinConfirmFrame() {
   const { containerRef, isMobile } = useArtboardDevice()
   const { locale } = useLabLocale()
+  const state = loadCheckinFlowState()
 
-  const [swagGiven, setSwagGiven] = useState(true)
-  const [notifyGuest, setNotifyGuest] = useState(true)
-  const [isCheckedIn, setIsCheckedIn] = useState(false)
+  const [swagGiven, setSwagGiven] = useState(state.swagGiven)
+  const [notifyGuest, setNotifyGuest] = useState(state.notifyGuest)
+  const [confirmed, setConfirmed] = useState(false)
 
   const t = {
     ja: {
-      stepper: 'ステップ 2 / 3',
-      stepTitle: '来場者 & パス情報の照合',
-      subTitle: 'パスの有効性と来場者身元を確認し、入場受付を完了させてください。',
-      passStatusValid: '有効なパス (未入場)',
-      passTier: 'VIP Founder Pass',
-      passId: 'ID: SCB-PASS-2026-VIP-088',
-      guestName: '田中 健司 (Tanaka Kenji)',
-      guestWallet: '0x7a83...4c9f',
-      guestRole: 'Genesis Contributor',
+      pageTitle: '入場情報の確認',
+      subTitle: 'パスの有効性と来場者情報を確認し、入場受付を確定してください。',
+      validBadge: '有効',
+      guestName: state.guestNameJa,
+      passIdLabel: 'ID',
       zoneLabel: '入場エリア / 座席',
-      zoneValue: 'VIP Zone A · Row A-14',
-      perkTitle: '付帯特典 (Perks):',
-      perk1: 'VIPラウンジ終日アクセス & 優先ドリンク',
-      perk2: 'オフィシャル限定Swag Bag (Tシャツ・バッジ)',
-      perk3: '公式アフターパーティー特別招待枠',
+      securityLabel: 'セキュリティコード',
+      perkTitle: '付帯特典',
+      perk1: 'VIPラウンジ終日アクセス & ドリンク',
+      perk2: '限定Swag Bag (Tシャツ・ピンバッジ)',
+      perk3: '公式アフターパーティー特別招待',
       optSwagLabel: '限定Swag Bagをお渡し済み',
-      optNotifyLabel: '来場者にチェックイン通知を送信',
-      confirmBtn: 'チェックインを確定する (入場受付)',
-      backBtn: '前の画面に戻る',
-      confirmedMsg: '受付が完了しました！ステップ3 (Done) へ進みます。'
+      optNotifyLabel: '来場者にチェックイン完了通知を送信',
+      confirmBtn: 'チェックインを確定する',
+      confirmedBadge: '受付完了 · パス発行へ移動しました',
+      eventName: 'Tokyo Web3 Summit 2026',
+      staffId: 'Staff #OP-882'
     },
     en: {
-      stepper: 'STEP 2 / 3',
-      stepTitle: 'Confirm Guest & Pass Info',
-      subTitle: 'Verify pass authenticity and guest identity to finalize check-in.',
-      passStatusValid: 'Valid Pass (Pending Entry)',
-      passTier: 'VIP Founder Pass',
-      passId: 'ID: SCB-PASS-2026-VIP-088',
-      guestName: 'Kenji Tanaka',
-      guestWallet: '0x7a83...4c9f',
-      guestRole: 'Genesis Contributor',
+      pageTitle: 'Confirm Guest & Pass',
+      subTitle: 'Verify pass validity and guest identity before issuing entry gate ticket.',
+      validBadge: 'Valid',
+      guestName: state.guestNameEn,
+      passIdLabel: 'ID',
       zoneLabel: 'Assigned Zone / Seat',
-      zoneValue: 'VIP Zone A · Row A-14',
-      perkTitle: 'Included Perks:',
+      securityLabel: 'Security Code',
+      perkTitle: 'Included Perks',
       perk1: 'All-day VIP Lounge & Complimentary Drinks',
-      perk2: 'Official Swag Bag (Limited Tee & Pin Set)',
+      perk2: 'Official Swag Bag (Limited Tee & Pin)',
       perk3: 'VIP Official Afterparty Access Pass',
       optSwagLabel: 'Welcome Swag Bag handed to guest',
       optNotifyLabel: 'Send check-in confirmation to guest',
       confirmBtn: 'Confirm Check-in & Allow Entry',
-      backBtn: 'Back to Scanner',
-      confirmedMsg: 'Guest successfully checked-in! Proceeding to Step 3 (Done).'
+      confirmedBadge: 'Checked in · Ticket issued',
+      eventName: 'Tokyo Web3 Summit 2026',
+      staffId: 'Staff #OP-882'
     }
   }[locale]
+
+  const handleConfirm = () => {
+    setConfirmed(true)
+    saveCheckinFlowState({
+      swagGiven,
+      notifyGuest,
+      checkedInCount: state.checkedInCount + 1
+    })
+    navigateLabFlow(CHECKIN_FLOW_FRAMES.done, { focus: true })
+  }
 
   return (
     <ScalablyUIProvider>
       <div
         ref={containerRef}
-        className={`w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans flex flex-col justify-between ${
-          isMobile ? 'px-2.5 py-3' : 'px-6 py-6'
-        }`}
+        className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] font-sans flex flex-col overflow-x-hidden"
       >
-        {/* Header Bar */}
-        <header className="w-full max-w-xl mx-auto flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Logo variant="app" className="h-6" />
-              <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-[#36499B]/10 text-[#36499B] border border-[#36499B]/20">
-                Verification Desk
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#22BC4D]/10 text-[#22BC4D] border border-[#22BC4D]/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22BC4D]" />
-              <span>{t.passStatusValid}</span>
+        <CheckinPageHeader
+          title={t.pageTitle}
+          isMobile={isMobile}
+          locale={locale}
+          onBack={() => navigateLabFlow(CHECKIN_FLOW_FRAMES.scan, { focus: true })}
+          rightSlot={
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#22BC4D]/10 text-[#15803D] border border-[#22BC4D]/30 shrink-0">
+              {t.validBadge}
             </span>
-          </div>
+          }
+        />
 
-          {/* Stepper Bar */}
-          <div className="flex items-center justify-between pt-2 border-t border-[#E6E8EC]">
-            <div>
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#36499B] font-medium">
-                {t.stepper}
-              </span>
-              <h1 className="text-lg md:text-xl font-medium tracking-tight text-[#232323]">
-                {t.stepTitle}
-              </h1>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="w-6 h-1.5 rounded-sm bg-[#36499B]" />
-              <span className="w-6 h-1.5 rounded-sm bg-[#36499B]" />
-              <span className="w-6 h-1.5 rounded-sm bg-[#E6E8EC]" />
-            </div>
-          </div>
-          <p className="text-xs text-[#777E90] leading-relaxed -mt-1">
-            {t.subTitle}
-          </p>
-        </header>
+        <main
+          className={`w-full max-w-2xl mx-auto flex-1 flex flex-col ${
+            isMobile ? 'px-2.5 py-3 gap-2.5' : 'px-6 py-6 gap-4'
+          }`}
+        >
+          <p className="text-xs text-[#777E90] leading-relaxed">{t.subTitle}</p>
 
-        {/* Main Content: Single Unified Sheet */}
-        <main className="w-full max-w-xl mx-auto my-3 flex-1 flex flex-col">
-          <div className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs divide-y divide-[#E6E8EC]">
-            {/* Section 1: Guest Identity & Pass Header */}
-            <div className="p-4 flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-lg bg-[#36499B] text-white flex items-center justify-center font-semibold text-sm shrink-0 shadow-xs">
+          {/* Single Unified Sheet */}
+          <div className="bg-white border border-[#E6E8EC] rounded-lg shadow-xs divide-y divide-[#E6E8EC] overflow-hidden">
+            {/* Section 1: Guest Identity & Pass Tier */}
+            <div
+              className={`${isMobile ? 'p-3 flex-col items-start gap-2.5' : 'p-4 flex-row items-center justify-between gap-3'} flex`}
+            >
+              <div className="flex items-center gap-3 min-w-0 w-full">
+                <div className="w-10 h-10 rounded-md bg-[#36499B] text-white flex items-center justify-center font-medium text-xs shrink-0">
                   KT
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#232323] truncate">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-medium text-[#232323] truncate">
                       {t.guestName}
                     </span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-medium bg-[#36499B]/10 text-[#36499B]">
-                      {t.guestRole}
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[#36499B]/10 text-[#36499B] shrink-0">
+                      {state.guestRole}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 mt-0.5 text-xs text-[#777E90]">
-                    <span className="font-mono">{t.guestWallet}</span>
+                  <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-mono text-[#777E90] flex-wrap">
+                    <span className="truncate max-w-[96px]">{state.guestWallet}</span>
                     <span>•</span>
-                    <span className="font-mono text-[#36499B]">{t.passId}</span>
+                    <span className="text-[#36499B] truncate max-w-[190px]">
+                      {t.passIdLabel}: {state.passId}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-700 border border-amber-500/30 shrink-0">
-                {t.passTier}
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0 ${
+                  isMobile ? 'self-start' : 'self-center'
+                }`}
+              >
+                {state.passTier}
               </span>
             </div>
 
-            {/* Section 2: Gate & Seating Specs */}
-            <div className="p-4 bg-[#F8FAFF]/50 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-[#777E90] block text-[11px] mb-0.5">
-                  {t.zoneLabel}
-                </span>
-                <span className="font-semibold text-sm text-[#232323]">
-                  {t.zoneValue}
+            {/* Section 2: Gate & Security Specs */}
+            <div
+              className={`${isMobile ? 'p-3' : 'p-4'} bg-[#F8FAFF]/60 flex items-center justify-between gap-2 text-xs`}
+            >
+              <div className="min-w-0">
+                <span className="text-[#777E90] block text-[11px] mb-0.5">{t.zoneLabel}</span>
+                <span className="font-medium text-[#232323] truncate block">
+                  {state.zoneValue}
                 </span>
               </div>
-              <div className="text-right">
-                <span className="text-[#777E90] block text-[11px] mb-0.5">
-                  Security Code
-                </span>
-                <span className="font-mono font-semibold text-xs text-[#36499B]">
-                  SEC-9921
+              <div className="text-right shrink-0">
+                <span className="text-[#777E90] block text-[11px] mb-0.5">{t.securityLabel}</span>
+                <span className="font-mono font-medium text-xs text-[#36499B]">
+                  {state.securityCode}
                 </span>
               </div>
             </div>
 
-            {/* Section 3: Included Perks List */}
-            <div className="p-4">
-              <span className="text-xs font-semibold text-[#232323] block mb-2">
-                {t.perkTitle}
-              </span>
+            {/* Section 3: Included Perks */}
+            <div className={`${isMobile ? 'p-3' : 'p-4'}`}>
+              <span className="text-xs font-medium text-[#232323] block mb-2">{t.perkTitle}</span>
               <ul className="space-y-2 text-xs text-[#232323]">
-                <li className="flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-full bg-[#22BC4D]/15 text-[#22BC4D] flex items-center justify-center shrink-0">
-                    <CheckIcon className="w-2.5 h-2.5" />
-                  </span>
-                  <span>{t.perk1}</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-full bg-[#22BC4D]/15 text-[#22BC4D] flex items-center justify-center shrink-0">
-                    <CheckIcon className="w-2.5 h-2.5" />
-                  </span>
-                  <span>{t.perk2}</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-full bg-[#22BC4D]/15 text-[#22BC4D] flex items-center justify-center shrink-0">
-                    <CheckIcon className="w-2.5 h-2.5" />
-                  </span>
-                  <span>{t.perk3}</span>
-                </li>
+                {[t.perk1, t.perk2, t.perk3].map((perk, idx) => (
+                  <li key={idx} className="flex items-start gap-2 min-w-0">
+                    <span className="w-4 h-4 rounded-full bg-[#22BC4D]/15 text-[#22BC4D] flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckIcon className="w-2.5 h-2.5" />
+                    </span>
+                    <span className="leading-snug min-w-0 break-words">{perk}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 
             {/* Section 4: Check-in Desk Checklist Toggles */}
-            <div className="p-4 space-y-2.5 bg-[#F8FAFF]/40 text-xs">
+            <div className={`${isMobile ? 'p-3' : 'p-4'} space-y-2.5 bg-[#F8FAFF]/40 text-xs`}>
               <CheckBox
                 checked={swagGiven}
-                onChange={(checked) => setSwagGiven(!!checked)}
+                onChange={(checked) => setSwagGiven(Boolean(checked))}
                 label={t.optSwagLabel}
               />
-
               <CheckBox
                 checked={notifyGuest}
-                onChange={(checked) => setNotifyGuest(!!checked)}
+                onChange={(checked) => setNotifyGuest(Boolean(checked))}
                 label={t.optNotifyLabel}
               />
             </div>
 
-            {/* Section 5: Action Buttons */}
-            <div className="p-4 flex flex-col sm:flex-row items-center gap-2.5">
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto h-10 px-4 text-xs font-medium rounded-md border border-[#E6E8EC] text-[#232323] hover:bg-slate-50 flex items-center justify-center gap-1.5"
-              >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-                <span>{t.backBtn}</span>
-              </Button>
-
+            {/* Section 5: Primary CTA ONLY (no Back button paired at bottom) */}
+            <div className={`${isMobile ? 'p-3' : 'p-4'}`}>
               <Button
                 variant="default"
-                onClick={() => {
-                  setIsCheckedIn(true)
-                  alert(t.confirmedMsg)
-                }}
-                className="w-full sm:flex-1 h-10 text-xs font-medium rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-white flex items-center justify-center gap-2 shadow-xs"
+                onClick={handleConfirm}
+                className="w-full h-10 text-xs font-medium rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-white flex items-center justify-center gap-2 shadow-xs"
               >
-                <CheckIcon className="w-4 h-4" />
-                <span>{t.confirmBtn}</span>
+                <CheckIcon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.confirmBtn}</span>
               </Button>
+              {confirmed && (
+                <div className="mt-2 text-center text-[11px] text-[#15803D] font-medium">
+                  {t.confirmedBadge}
+                </div>
+              )}
             </div>
           </div>
-        </main>
 
-        {/* Footer */}
-        <footer className="w-full max-w-xl mx-auto pt-2 border-t border-[#E6E8EC] flex items-center justify-between text-[11px] text-[#777E90]">
-          <span>Event: Tokyo Web3 Summit 2026</span>
-          <span className="font-mono text-[10px]">Staff ID: #OP-882</span>
-        </footer>
+          <footer className="pt-2 border-t border-[#E6E8EC] flex items-center justify-between gap-2 text-[11px] text-[#777E90]">
+            <span className="truncate">{t.eventName}</span>
+            <span className="font-mono shrink-0">{t.staffId}</span>
+          </footer>
+        </main>
       </div>
     </ScalablyUIProvider>
   )

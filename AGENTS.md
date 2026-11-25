@@ -100,18 +100,20 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
                      - Không đặt Card trong Card trên Mobile vì mỗi tầng lại gặm thêm 10px–14px mỗi bên, bóp nghẹt diện tích lõi.
                   5. **Gaps & Khoảng cách dọc**:
                      - Giảm `gap-6`/`space-y-6` xuống `gap-2.5`–`gap-3`, `space-y-2.5`–`space-y-3` trên Mobile để nội dung vừa vặn màn hình mà không phải cuộn quá dài.
-              - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs cuộn ngang. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
+              - Với màn hình dạng 2 cột / Master-Detail (như Settings, Admin, Dashboard, File Explorer): Ở mobile, chuyển sang cấu trúc **Drill-down chuẩn Mobile** (Trang danh mục -> Chọn mục thì mở màn hình chi tiết kèm thanh điều hướng `← Quay lại` ở trên đầu) hoặc thanh Tabs tự xuống dòng (`flex-wrap`) / Select dropdown — **TUYỆT ĐỐI KHÔNG dùng thanh Tabs cuộn ngang hay bất kỳ UI nào phải scroll ngang trên Mobile**. Tuyệt đối không ép 2 cột nằm ngang làm đè bẹp nội dung!
               - Header tinh gọn (thu nhỏ nút, ẩn bớt text phụ, nút Log Out chuyển thành icon button), các nút CTA dài chuyển thành full-width hoặc Sticky Action Dock ở đáy màn hình, form inputs giãn 100% chiều rộng.
-              - **QUY TẮC CỐT TỬ: CHỐNG CONTENT OUTBOX & CHỐNG VỠ LAYOUT TRÊN MOBILE (ZERO OUTBOX & ZERO SQUISHED LAYOUT)**:
-                - *Khái niệm Content Outbox*: Là hiện tượng phần tử con (text dài, địa chỉ ví, mã ID, hình ảnh, cụm button, icon) bị chồi/văng vượt ra ngoài khung viền (`bounding box`) của Card/Panel hoặc văng ra ngoài mép màn hình Mobile, khiến giao diện bị rách nát hoặc mất thông tin.
-                - *Nguyên tắc chống Outbox*:
+              - **QUY TẮC CỐT TỬ: KHÔNG SCROLL NGANG, KHÔNG CHE CẮT & CHỐNG CONTENT OUTBOX TRÊN MOBILE (ZERO HORIZONTAL SCROLL, ZERO CLIPPING & ZERO OUTBOX)**:
+                - *Chỉ cuộn dọc trên Mobile (`390px`)*: Ở viewport Mobile, UI **CHỈ ĐƯỢC PHÉP SCROLL DỌC**. Tuyệt đối **CẤM dùng `overflow-x-auto` / `overflow-x-scroll`** trên Mobile cho bảng biểu, danh sách, tabs, hay card để né lỗi tràn — người dùng mobile không được phép phải cuộn ngang.
+                - *Cấm che/giấu lỗi tràn bằng `overflow-hidden`*: Không dùng `overflow-hidden` / `overflow-x-hidden` để cắt cụt phần chữ, badge, nút bấm bị lòi ra khỏi khung 390px. Phải xử lý cấu trúc thực sự để **100% nội dung nhìn thấy đầy đủ trong `390px`** (`scrollWidth <= clientWidth` và `child.right <= root.right`).
+                - *Khái niệm Content Outbox*: Là hiện tượng phần tử con (text dài, địa chỉ ví, mã ID, hình ảnh, cụm button, icon) bị chồi/văng vượt ra ngoài khung viền (`bounding box`) của Card/Panel hoặc văng ra ngoài mép màn hình Mobile, khiến giao diện bị rách nát hoặc bị cắt mất thông tin.
+                - *Nguyên tắc chống Outbox & Chống Scroll Ngang*:
                   1. Mọi thẻ cha dạng `flex` chứa text bắt buộc phải có `min-w-0` ở thẻ con để trình duyệt kích hoạt tính năng co giãn (`flex-shrink`). Thiếu `min-w-0` là nguyên nhân hàng đầu gây Content Outbox trong CSS Flexbox!
                   2. Mọi đoạn text có nguy cơ tràn (tiêu đề, địa chỉ ví, email, ID, URL) BẮT BUỘC phải có `truncate` hoặc `break-all` / `break-words`.
-                  3. Không đặt `min-w-[...]` hay `w-[...]` cố định lớn hơn 300px trên Mobile.
-                  4. Các Card/Panel bọc nội dung phức tạp nên có `overflow-hidden` để kiểm soát chặt chẽ biên viền.
+                  3. Không đặt `min-w-[...]` hay `w-[...]` cố định lớn hơn 300px trên Mobile (phải dùng `w-full max-w-[...]`).
+                  4. Mọi hàng nút CTA / badge / tabs trên Mobile bắt buộc dùng `flex-col` hoặc `flex-wrap` để tự xuống dòng thay vì chòi ra ngoài hoặc cuộn ngang.
                 - *Nguyên tắc chống Vỡ Layout (Zero Squished Layout)*:
                   1. Cấm xếp hàng ngang nhiều nút CTA dài trên Mobile mà không có `flex-wrap` hoặc chuyển sang `flex-col` / full-width.
-                  2. Bảng dữ liệu từ 3 cột trở lên BẮT BUỘC phải chuyển sang dạng thẻ dọc Mobile Card (`divide-y divide-[#E6E8EC]`), tuyệt đối không cố ép nguyên bảng `<table>` gây vỡ chữ thành 1-2 ký tự/dòng.
+                  2. Bảng dữ liệu từ 3 cột trở lên BẮT BUỘC phải chuyển sang dạng thẻ dọc Mobile Card (`divide-y divide-[#E6E8EC]`), tuyệt đối không cố ép nguyên bảng `<table>` gây scroll ngang hoặc vỡ chữ thành 1-2 ký tự/dòng.
             - **Tablet (~768px, `isTablet === true`)**:
               - Bố cục 2 cột gọn gàng (sidebar thu hẹp 220px–260px, padding vừa phải `p-4` đến `p-5`).
             - **Desktop (~1280px, `isDesktop === true`)**:
@@ -123,8 +125,8 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 13. **Visual QA & Screenshot Evaluation (QUY TẮC CHỤP ẢNH & THẨM ĐỊNH LAYOUT BẮT BUỘC)**:
     - **Bắt buộc chụp ảnh thực tế sau khi design**: Trước khi đánh dấu `ready` hoặc phản hồi xong, Agent **BẮT BUỘC 100%** phải chạy script chụp ảnh màn hình (Puppeteer) frame vừa tạo/sửa ở các kích thước chuẩn (Mobile 390px và Desktop 1280px), lưu ảnh tạm để kiểm tra.
     - **Tự thẩm định trực quan (Visual Self-Audit Checklist)**:
-      1. *Tràn ngang (Horizontal Overflow)*: Đảm bảo không có thanh cuộn ngang ngoài ý muốn trên Mobile (`scrollWidth <= innerWidth`).
-      2. *Chống Content Outbox*: Tuyệt đối không có phần tử con, text dài, địa chỉ ví hay button chồi ra ngoài mép thẻ Card/Panel bao bọc (`child.right <= parent.right`).
+      1. *Không scroll ngang & Không che cắt trên Mobile (`scrollWidth <= clientWidth`)*: Giao diện Mobile (`390px`) **CHỈ cuộn dọc**, tuyệt đối KHÔNG có thanh scroll ngang (cấm dùng `overflow-x-auto`/`overflow-x-scroll` cho bảng, tabs hay card trên Mobile) và KHÔNG được dùng `overflow-hidden` để cắt cụt/giấu chữ tràn.
+      2. *Chống Content Outbox*: Tuyệt đối không có phần tử con, text dài, địa chỉ ví hay button chồi ra ngoài mép màn hình Mobile hoặc thẻ Card/Panel bao bọc (`child.right <= root.right`, không bị cắt mất nội dung).
       3. *Chống Vỡ Layout (Zero Squished Layout)*: Tiêu đề, badges, nút bấm, metrics không bị đè chồng, không bị ép co rúm 1-2 từ trên dòng ngắn, các nhóm nút trên mobile phải xếp dọc hoặc wrap hợp lý.
       4. *Chống lạm dụng Box & Wrapper (Zero Container Fatigue / Single Unified Sheet)*:
          - **CẤM CHIA CẮT MÀN HÌNH THÀNH 4-5 KHỐI HỘP TRÔI NỔI**: Trên Mobile (390px), tuyệt đối không bọc từng trường nhập/từng section nhỏ thành một thẻ Card riêng biệt (`bg-white border rounded-xl shadow`). Việc xếp chồng 4-5 khối hộp trôi nổi làm giao diện bị đứt gãy, ngột ngạt và lãng phí diện tích viền.
@@ -198,11 +200,13 @@ All Lab designs must strictly conform to Scalably's visual system:
    - **QUY TẮC VỊ TRÍ CÀI ĐẶT NGÔN NGỮ (GLOBAL PROFILE ONLY - ZERO HEADER CLUTTER)**:
      - Ngôn ngữ (Language Switcher) là một thiết lập toàn cục của người dùng (Global User Preference), **CHỈ ĐẶT TRONG PROFILE / SETTINGS HOẶC GLOBAL NAVBAR**.
      - **TUYỆT ĐỐI CẤM đưa cụm nút toggle `[EN | JA]` vào Header của từng màn hình con lẻ**. Việc lặp lại nút đổi ngôn ngữ trên mọi màn hình vừa làm rác header, vừa chiếm dụng diện tích quý giá trên Mobile, vừa phản trực giác với quy chuẩn sản phẩm thực tế.
-     - Header của từng màn hình chỉ dành riêng cho các hành động ngữ cảnh của trang đó (Back, Export CSV, Primary Action). Toàn bộ nội dung trang tự động phản hồi theo locale toàn cục.
+     - Action cluster trong **content** (không sticky top bar) chỉ dành cho hành động ngữ cảnh trang (Back, Export CSV, Primary Action). Toàn bộ nội dung trang tự động phản hồi theo locale toàn cục.
 6. **Forbidden (Common AI Drift)**:
    - NO generic purple/indigo AI gradients or terracotta themes. Tuyệt đối không dùng các màu lạ ngoài bảng màu hệ thống trừ khi Brief chỉ định rõ.
    - NO marketing landing heroes on product/settings/admin screens.
    - NO decorative emoji or floating sticker badges.
+   - **Ít dùng Stepper / wizard chrome**: Sản phẩm Scalably gần như không dùng thanh `STEP 1 / 2 / 3`, progress dots hay numbered step rail. Mặc định chỉ H1 + subtitle ngắn. Chỉ gắn stepper khi Intent/Brief **yêu cầu rõ** wizard.
+   - **Sidebar-first, ít dùng sticky page header (xem UI root)**: Web/desktop product dùng **sidebar** (rail ~72–80px + menu panel) làm chrome chính; logo ở đáy sidebar. Title / actions nằm **trong content** (H1 + subtitle + action cluster). **CẤM** mặc định gắn sticky top bar `h-[56–64] border-b` + Logo lên mọi màn Lab. Sticky/mobile thin bar chỉ khi Base clone thật sự có. **CẤM** bịa strip Logo / desk badge thay navigation.
 
 ## Design Consistency Standards (Quy tắc Tính Đồng Nhất Toàn Diện trong Thiết Kế)
 
@@ -225,12 +229,14 @@ Mọi thiết kế Lab bắt buộc phải tuân thủ 4 trụ cột đồng nh�
   - Luôn sử dụng bước nhảy không gian chuẩn: 4px (`gap-1`), 8px (`gap-2`), 12px (`gap-3` / `p-3`), 16px (`gap-4` / `p-4`), 24px (`gap-6`).
 
 ### 2. Structural & Layout Consistency (Đồng nhất Cấu trúc & Bố cục)
-- **Cấu trúc Header Trang chuẩn mực (Standard Page Header Blueprint)**:
-  - Mọi màn hình chính đều phải có cấu trúc Header 4 tầng đồng nhất:
-    1. *Tag phân hệ / Breadcrumbs*: `[CATEGORY BADGE]` in hoa + `/ Section Name` màu `#777E90`.
+- **Shell Sidebar trước, Title block trong content (Standard App Shell — khớp UI root)**:
+  - **Desktop / tablet app screens** (Dashboard, Settings, Admin, lists): bố cục `sidebar | content`. Sidebar = community rail + nav menu; **không** thêm sticky top page header chồng lên shell.
+  - **Vùng content title (không phải sticky chrome)** — 4 tầng nằm trong main:
+    1. *Tag phân hệ / Breadcrumbs* (tuỳ chọn): `[CATEGORY BADGE]` in hoa + `/ Section Name` màu `#777E90`.
     2. *Tiêu đề H1*: Tên màn hình rõ ràng kèm Status Badge (nếu có).
     3. *Mô tả phụ (Subtitle)*: 1-2 dòng tóm tắt mục đích trang (`line-clamp-2`, text `#777E90`).
-    4. *Cụm công cụ (Action Cluster)*: Luôn nằm bên phải (Desktop) hoặc xếp ngang/full-width (Mobile), gồm các hành động ngữ cảnh của trang: Nút Secondary/Export $\rightarrow$ Nút Primary Action (tuyệt đối không đưa nút đổi ngôn ngữ vào đây vì ngôn ngữ thuộc phạm vi cài đặt toàn cục trong Profile).
+    4. *Cụm công cụ (Action Cluster)*: Bên phải hàng title (Desktop) hoặc full-width (Mobile): Secondary/Export → Primary Action. **Không** đặt Language switcher ở đây.
+  - **Flow / checkout / focused journeys** (không có sidebar full app): ghost Back + H1 trong content; tránh sticky bar + Logo trừ khi clone gốc có.
 - **Cấu trúc Dải Thống kê (Unified Metric / Stats Bar)**:
   - Khi hiển thị chỉ số, luôn tuân thủ phân cấp: Nhãn nhỏ phía trên (`text-[10px]–text-[11px]` font-medium `#777E90`) -> Con số lớn trung tâm (`text-lg`–`text-2xl` font-semibold/bold) -> Dấu hiệu xu hướng/delta ở chân (`text-[10px]` xanh/đỏ/thứ cấp).
 - **Quy chuẩn chuyển đổi Bảng biểu sang Mobile Card**:
@@ -243,7 +249,7 @@ Mọi thiết kế Lab bắt buộc phải tuân thủ 4 trụ cột đồng nh�
   - *Secondary / Outline Button*: Dùng cho hành động bổ trợ (Export CSV, Draft, Edit, Filter, Back).
   - *Destructive Button* (`#EA3540`): Dùng riêng cho hành động huỷ, xoá, từ chối quyền.
 - **Vị trí Controls có tính phản xạ (Predictable Control Placements)**:
-  - Nút quay lại (`← Back`): Luôn nằm ở đầu trang hoặc góc trái thanh điều hướng.
+  - Nút quay lại (`← Back`): **Luôn ở đầu content / góc trái sát mép ngoài**. `ArrowLeftIcon` + chữ ngắn (`Back` / `戻る`). **CỨNG: không border + màu đen** — chữ và icon `#232323` (không primary blue); class `!border-0 !bg-transparent !text-[#232323]` + icon `text-[#232323]`. **CẤM** ghép Back cạnh Primary ở đáy. Flow Lab: `navigateLabFlow` về màn trước.
   - Nút đóng Dialog (`CloseIcon`): Luôn nằm góc trên cùng bên phải của modal.
   - Vùng chạm ngón cái trên Mobile (Thumb Zone): Các nút CTA dài hoặc hành động quan trọng phải trải full-width hoặc đặt ở Action Dock chân màn hình để dễ chạm một tay.
 

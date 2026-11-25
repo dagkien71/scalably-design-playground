@@ -910,7 +910,7 @@ function AiPromptSection({
             userText ||
               'Please refine and restyle all selected elements following the attached image reference and Scalably tokens.',
             '',
-            'Apply this instruction to **every** target element above. Update each in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Keep product UI parity — do not drop unrelated siblings.'
+            'Apply this instruction to **every** target element above. Update each in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Keep product UI parity — do not drop unrelated siblings. Mobile (~390px) rule: ZERO horizontal scroll (no overflow-x-auto) and ZERO content outbox/clipping (fit 100% inside 390px).'
           ]
             .filter(Boolean)
             .join('\n')
@@ -943,7 +943,7 @@ function AiPromptSection({
             userText ||
               'Please refine and restyle this element following the attached image reference and Scalably tokens.',
             '',
-            'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
+            'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Mobile (~390px) rule: ZERO horizontal scroll (no overflow-x-auto) and ZERO content outbox/clipping (fit 100% inside 390px).'
           ]
             .filter(Boolean)
             .join('\n')

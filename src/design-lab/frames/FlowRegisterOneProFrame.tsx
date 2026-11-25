@@ -15,14 +15,14 @@ const I18N = {
     title: 'OnePro',
     subtitle: 'グループに接続し、コンテンツを探索するためにログインしてください。',
     lineBtn: 'LINE で続ける',
-    badge: 'ステップ (1): LINE 連携',
+    badge: 'LINE 連携',
     langLabel: '日本語'
   },
   en: {
     title: 'OnePro',
     subtitle: 'Login to explore and connect with the Group.',
     lineBtn: 'Continue with LINE',
-    badge: 'Step (1): Continue with LINE',
+    badge: 'Continue with LINE',
     langLabel: 'ENG'
   }
 }

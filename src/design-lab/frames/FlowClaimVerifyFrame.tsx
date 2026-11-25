@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   Badge,
   Button,
   CheckBox,
@@ -11,14 +13,13 @@ import {
   WalletIcon
 } from '@scalably/ui'
 import {
-  ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Loader2,
   ShieldCheck,
   Zap
 } from 'lucide-react'
 import { useLabLocale } from '../labLocale'
+import { navigateLabFlow } from '../labFlowNav'
 
 const PRIMARY = '#36499B'
 const INFO = '#2772F0'
@@ -34,7 +35,7 @@ export default function FlowClaimVerifyFrame() {
 
   const t = {
     ja: {
-      stepBadge: 'ステップ 2 / 3',
+      sectionBadge: '確認',
       headerTitle: 'Claim内容の確認と署名',
       headerDesc: '以下の発行情報およびトランザクション内容を確認し、ウォレットで署名を行ってください。',
       summaryTitle: '選択中のパス',
@@ -55,7 +56,7 @@ export default function FlowClaimVerifyFrame() {
       confirmedBtn: '署名完了 · 発行中'
     },
     en: {
-      stepBadge: 'STEP 2 / 3',
+      sectionBadge: 'Verification',
       headerTitle: 'Review & Sign Transaction',
       headerDesc: 'Review the mint parameters below and sign with your connected wallet.',
       summaryTitle: 'Selected Pass',
@@ -82,7 +83,7 @@ export default function FlowClaimVerifyFrame() {
     setTimeout(() => {
       setSigningState('confirmed')
       setTimeout(() => {
-        alert('Transaction Confirmed! Redirecting to Step 3: Success Screen.')
+        navigateLabFlow('flow-claim-success')
       }, 800)
     }, 1500)
   }
@@ -90,52 +91,20 @@ export default function FlowClaimVerifyFrame() {
   return (
     <ScalablyUIProvider>
       <div className="min-h-screen bg-[#F8FAFF] text-[#232323] pb-16 font-sans select-none">
-        {/* Top Header / Progress Stepper */}
-        <header className="bg-white border-b border-[#E6E8EC] sticky top-0 z-20">
-          <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[#36499B] text-white flex items-center justify-center font-medium text-xs">
-                S
-              </div>
-              <span className="text-xs font-semibold text-[#232323]">Scalably Pass Portal</span>
-              <span className="text-[#777E90] text-xs">/</span>
-              <span className="text-xs text-[#36499B] font-medium">{t.stepBadge}</span>
-            </div>
-
-            {/* Step Indicators */}
-            <div className="flex items-center gap-2 text-xs">
-              <span className="w-5 h-5 rounded-full bg-[#22BC4D] text-white flex items-center justify-center font-medium text-[10px]">
-                <CheckIcon className="w-3 h-3" />
-              </span>
-              <span className="text-xs font-medium text-[#777E90] hidden sm:inline">Select</span>
-              <div className="w-6 h-0.5 bg-[#22BC4D]" />
-              <span className="w-5 h-5 rounded-full bg-[#36499B] text-white flex items-center justify-center font-medium text-[10px]">
-                2
-              </span>
-              <span className="text-xs font-semibold text-[#232323] hidden sm:inline">Confirm</span>
-              <div className="w-6 h-0.5 bg-[#E6E8EC]" />
-              <span className="w-5 h-5 rounded-full bg-[#E6E8EC] text-[#777E90] flex items-center justify-center font-medium text-[10px]">
-                3
-              </span>
-              <span className="text-xs text-[#777E90] hidden sm:inline">Success</span>
-            </div>
-          </div>
-        </header>
-
-        {/* Content Body */}
-        <main className="max-w-2xl mx-auto px-6 pt-8">
-          {/* Title Block */}
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E1EAF8] text-[#36499B] text-xs font-medium mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{t.stepBadge}</span>
-            </div>
-            <h1 className="text-2xl font-semibold text-[#232323] tracking-tight mb-2">
-              {t.headerTitle}
-            </h1>
-            <p className="text-xs text-[#777E90] leading-relaxed">
-              {t.headerDesc}
-            </p>
+        {/* Title + Back in content — no sticky page header (web = sidebar-first) */}
+        <main className="max-w-2xl mx-auto px-6 pt-6">
+          <div className="mb-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateLabFlow('flow-claim-select')}
+              className="inline-flex items-center gap-1 h-8 !px-0 !border-0 !border-transparent !shadow-none !ring-0 !bg-transparent hover:!bg-transparent hover:!border-transparent focus-visible:!ring-0 text-[14px] font-medium !text-[#232323] hover:!text-[#232323] shrink-0 mb-2"
+            >
+              <ArrowLeftIcon className="w-4 h-4 text-[#232323]" />
+              <span className="text-[#232323]">{t.backBtn}</span>
+            </Button>
+            <h1 className="text-[15px] font-medium text-[#232323] mb-1">{t.headerTitle}</h1>
+            <p className="text-xs text-[#777E90] leading-relaxed">{t.headerDesc}</p>
           </div>
 
           {/* Pass Summary Card — Redesigned with Scalably Light Tokens (No Dark Colors) */}
@@ -220,21 +189,13 @@ export default function FlowClaimVerifyFrame() {
             />
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#E6E8EC]">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => alert('Going back to Step 1: Pass Selection')}
-            >
-              <ArrowLeft className="w-4 h-4 mr-1.5" />
-              <span>{t.backBtn}</span>
-            </Button>
-
+          {/* Primary only — Back is top-left */}
+          <div className="pt-4 border-t border-[#E6E8EC]">
             <Button
               variant="default"
               disabled={!agreed || signingState !== 'idle'}
               onClick={handleSign}
+              className="w-full"
             >
               {signingState === 'signing' ? (
                 <>
@@ -249,7 +210,7 @@ export default function FlowClaimVerifyFrame() {
               ) : (
                 <>
                   <span>{t.signBtn}</span>
-                  <ArrowRight className="w-4 h-4 ml-1.5" />
+                  <ArrowRightIcon className="w-4 h-4 ml-1.5" />
                 </>
               )}
             </Button>

@@ -592,31 +592,32 @@ export function BoardCanvas({
     }
   }, [deleteTarget, labFrames, onSelectFrame, selectedFrameId])
 
+  const panToWorldRect = useCallback((target: { x: number; y: number; width: number; height: number }) => {
+    if (!viewportRef.current) return
+    const rect = viewportRef.current.getBoundingClientRect()
+    const currentScale = zoomRef.current / 100
+    const targetX = rect.width / 2 - (target.x + target.width / 2) * currentScale
+    const targetY = rect.height / 2 - (target.y + Math.min(target.height, 800) / 2) * currentScale
+    cameraGestureRef.current = false
+    setPanSmooth(true)
+    const nextPan = { x: targetX, y: targetY }
+    panRef.current = nextPan
+    setPan(nextPan)
+    saveBoardCameraPan(nextPan)
+    window.setTimeout(() => setPanSmooth(false), 380)
+  }, [])
+
   const panToFrame = useCallback(
     (frameId: string) => {
-      if (!viewportRef.current || !layoutsById.size) return
+      if (!layoutsById.size) return
       const target = layoutsById.get(frameId)
       if (!target) return
-
-      const rect = viewportRef.current.getBoundingClientRect()
-      const currentScale = zoomRef.current / 100
-
-      // Center the target artboard in the viewport
-      const targetX = rect.width / 2 - (target.x + target.width / 2) * currentScale
-      const targetY = rect.height / 2 - (target.y + Math.min(target.height, 800) / 2) * currentScale
-
-      cameraGestureRef.current = false
-      setPanSmooth(true)
-      const nextPan = { x: targetX, y: targetY }
-      panRef.current = nextPan
-      setPan(nextPan)
-      saveBoardCameraPan(nextPan)
-      window.setTimeout(() => setPanSmooth(false), 380)
+      panToWorldRect(target)
     },
-    [layoutsById]
+    [layoutsById, panToWorldRect]
   )
 
-  // Listen for explicit pan-to-frame commands from ScreenSearchPicker or external
+  // Listen for explicit pan-to-frame / pan-to-rect commands (demo, search, slots)
   useEffect(() => {
     const handlePanEvent = (e: Event) => {
       const detail = (e as CustomEvent<{ frameId: string }>).detail
@@ -624,10 +625,25 @@ export function BoardCanvas({
         panToFrame(detail.frameId)
       }
     }
+    const handlePanRect = (e: Event) => {
+      const detail = (e as CustomEvent<{ x: number; y: number; width: number; height: number }>).detail
+      if (detail && Number.isFinite(detail.x) && Number.isFinite(detail.y)) {
+        panToWorldRect({
+          x: detail.x,
+          y: detail.y,
+          width: detail.width || 1280,
+          height: detail.height || 800
+        })
+      }
+    }
 
     window.addEventListener('scalably-lab-pan-to-frame', handlePanEvent)
-    return () => window.removeEventListener('scalably-lab-pan-to-frame', handlePanEvent)
-  }, [panToFrame])
+    window.addEventListener('scalably-lab-pan-to-rect', handlePanRect)
+    return () => {
+      window.removeEventListener('scalably-lab-pan-to-frame', handlePanEvent)
+      window.removeEventListener('scalably-lab-pan-to-rect', handlePanRect)
+    }
+  }, [panToFrame, panToWorldRect])
 
   /** Smoothly fly camera to selected artboard when selection changes */
   useEffect(() => {

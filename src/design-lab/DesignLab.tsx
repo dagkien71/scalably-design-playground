@@ -29,9 +29,8 @@ import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import { FigmaExportMenu } from './FigmaExportMenu'
-import { ProductDemoTour, type DemoTourActions, type DemoTourPack } from './ProductDemoTour'
+import { ProductDemoTour, type DemoTourActions } from './ProductDemoTour'
 import { useLabBridge } from './LabBridgeContext'
-import { DEMO_COMPLEX_PAGE_ID } from './prepareRedesignWithAi'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { LAB_FLOW_NAV, type LabFlowNavDetail } from './labFlowNav'
 import { filterFramesByWorkspace, pickFrameInWorkspace } from './workspaces'
@@ -247,8 +246,6 @@ function DesignLabInner({
   const [commentMode, setCommentMode] = useState(false)
   const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
-  const [demoPack, setDemoPack] = useState<DemoTourPack>('new-flow')
-  const [demoMenuOpen, setDemoMenuOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('scalably-lab-inspector-open') !== '0'
@@ -373,23 +370,11 @@ function DesignLabInner({
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedElements([])
-        setDemoMenuOpen(false)
       }
     }
     window.addEventListener('keydown', handleGlobalKeyDown)
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [])
-
-  useEffect(() => {
-    if (!demoMenuOpen) return
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as HTMLElement | null
-      if (t?.closest?.('[data-demo="tour-btn"]')) return
-      setDemoMenuOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [demoMenuOpen])
 
   const toggleInspector = () => {
     setInspectorOpen((cur) => {
@@ -759,55 +744,21 @@ function DesignLabInner({
 
             <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0 self-center">|</span>
 
-            {/* Product Demo Tour — packs: new-flow | fork-redesign */}
-            <div className="relative shrink-0" data-demo="tour-btn">
-              <button
-                type="button"
-                onClick={() => setDemoMenuOpen((v) => !v)}
-                className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border ${
-                  demoOpen || demoMenuOpen
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                }`}
-                title="Demo packs · New flow or Fork → AI redesign"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Demo</span>
-              </button>
-              {demoMenuOpen && (
-                <div className="absolute top-full right-0 mt-1 z-50 w-[240px] rounded-lg border border-[#E6E8EC] bg-white shadow-[0_8px_24px_rgba(3,7,18,0.12)] p-1">
-                  <button
-                    type="button"
-                    className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#F8FAFF] cursor-pointer"
-                    onClick={() => {
-                      setDemoPack('new-flow')
-                      setDemoMenuOpen(false)
-                      setDemoOpen(true)
-                    }}
-                  >
-                    <div className="text-[11px] font-semibold text-[#232323]">New flow · Check-in</div>
-                    <div className="text-[10px] text-[#777E90] mt-0.5">Brief → Run AI (multi-screen)</div>
-                  </button>
-                  <button
-                    type="button"
-                    data-demo="tour-fork-redesign"
-                    className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#F8FAFF] cursor-pointer"
-                    onClick={() => {
-                      setDemoPack('fork-redesign')
-                      setDemoMenuOpen(false)
-                      setDemoOpen(true)
-                    }}
-                  >
-                    <div className="text-[11px] font-semibold text-[#232323]">
-                      Fork → Redesign · Dashboard
-                    </div>
-                    <div className="text-[10px] text-[#777E90] mt-0.5">
-                      {DEMO_COMPLEX_PAGE_ID} → Lab Brief (stops at Run AI)
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Product Demo Tour — New flow (default) */}
+            <button
+              type="button"
+              data-demo="tour-btn"
+              onClick={() => setDemoOpen(true)}
+              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border shrink-0 ${
+                demoOpen
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              }`}
+              title="Demo · New flow Check-in (Brief → Run AI)"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Demo</span>
+            </button>
 
             {/* Export to Figma Menu */}
             <div data-demo="export" className="inline-flex h-8 items-center">
@@ -1092,7 +1043,6 @@ function DesignLabInner({
         onClose={() => setDemoOpen(false)}
         actions={demoActions}
         preferredFrameId={demoPreferredFrame}
-        pack={demoPack}
       />
     </div>
   )

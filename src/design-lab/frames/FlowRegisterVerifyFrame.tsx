@@ -3,39 +3,35 @@ import {
   ScalablyUIProvider,
   Button,
   OtpInput,
-  ArrowLeftIcon,
-  FlagEnIcon,
-  FlagJaIcon
+  ArrowLeftIcon
 } from '@scalably/ui'
 import { useLabLocale, type LabLocale } from '../labLocale'
-
-type Locale = LabLocale
 
 const I18N = {
   ja: {
     title: 'Verify Email',
     subtitle: 'アカウントが存在する場合、リクエストを送信しました',
     resendTimer: 'Resend after: 01:59',
-    backBtn: 'Back to Edit Email',
+    backBtn: '戻る',
     expiresLabel: 'Verification expires after: 59:59',
-    badge: 'ステップ (3): コード入力',
+    badge: 'コード入力',
     langLabel: '日本語',
-    flowHint: '💡 正しいコードを入力するとLINE公式アカウントへ自動遷移します'
+    flowHint: '正しいコードを入力するとLINE公式アカウントへ自動遷移します'
   },
   en: {
     title: 'Verify Email',
     subtitle: "If this account exists, we've sent a request",
     resendTimer: 'Resend after: 01:59',
-    backBtn: 'Back to Edit Email',
+    backBtn: 'Back',
     expiresLabel: 'Verification expires after: 59:59',
-    badge: 'Step (3): Enter Code',
+    badge: 'Enter Code',
     langLabel: 'ENG',
-    flowHint: '💡 Valid code immediately redirects to LINE Official Account'
+    flowHint: 'Valid code immediately redirects to LINE Official Account'
   }
 }
 
 export function FlowRegisterVerifyFrame() {
-  const { locale, setLocale } = useLabLocale()
+  const { locale } = useLabLocale()
   const t = I18N[locale]
 
   const [otp, setOtp] = useState('')
@@ -46,27 +42,20 @@ export function FlowRegisterVerifyFrame() {
         {/* Device Canvas Frame (390px mobile preset width) */}
         <div className="relative w-full max-w-[390px] min-h-[740px] bg-white rounded-xl border border-[#E6E8EC] shadow-sm flex flex-col justify-between overflow-hidden">
           
-          {/* Top Header / Language Switcher */}
-          <div className="w-full px-5 pt-5 flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#777E90] bg-[#F8FAFF] px-2.5 py-1 rounded-full border border-[#E6E8EC]">
-              {t.badge}
-            </span>
-
-            {/* Language Switcher */}
+          {/* Top — Back left (product habit); badge right */}
+          <div className="w-full pl-3 pr-5 pt-5 flex items-center justify-between gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setLocale(locale === 'ja' ? 'en' : 'ja')}
-              className="h-7 px-2.5 text-xs font-medium gap-1.5 text-[#232323] border-[#E6E8EC] shadow-2xs hover:bg-[#F8FAFF]"
+              onClick={() => {}}
+              className="inline-flex items-center gap-1 h-8 !px-0 !border-0 !border-transparent !shadow-none !ring-0 !bg-transparent hover:!bg-transparent hover:!border-transparent focus-visible:!ring-0 text-[14px] font-medium !text-[#232323] hover:!text-[#232323] shrink-0"
             >
-              {locale === 'ja' ? (
-                <FlagJaIcon className="w-3.5 h-3.5 rounded-xs" />
-              ) : (
-                <FlagEnIcon className="w-3.5 h-3.5 rounded-xs" />
-              )}
-              <span>{t.langLabel}</span>
-              <span className="text-[10px] text-[#777E90]">▾</span>
+              <ArrowLeftIcon className="w-4 h-4 text-[#232323]" />
+              <span className="text-[#232323]">{t.backBtn}</span>
             </Button>
+            <span className="text-[11px] font-medium text-[#777E90] bg-[#F8FAFF] px-2.5 py-1 rounded border border-[#E6E8EC]">
+              {t.badge}
+            </span>
           </div>
 
           {/* Centered Main Form Area */}
@@ -91,25 +80,13 @@ export function FlowRegisterVerifyFrame() {
               </div>
             </div>
 
-            {/* Flow Actions */}
-            <div className="w-full mt-7 space-y-3">
-              {/* Secondary Disabled Action Button: Resend timer */}
+            <div className="w-full mt-7">
               <Button
                 variant="secondary"
                 disabled
                 className="w-full h-11 bg-[#9CA3AF]/20 text-[#6B7280] cursor-not-allowed text-xs font-medium rounded-md shadow-2xs"
               >
                 {t.resendTimer}
-              </Button>
-
-              {/* Outline Back Button: Back to Edit Email */}
-              <Button
-                variant="outline"
-                className="w-full h-11 bg-white hover:bg-[#F9FAFB] border-[#D1D5DB] text-[#232323] text-xs font-medium rounded-md flex items-center justify-center gap-2 shadow-2xs"
-                onClick={() => {}}
-              >
-                <ArrowLeftIcon className="w-4 h-4 text-[#777E90]" />
-                <span>{t.backBtn}</span>
               </Button>
             </div>
 

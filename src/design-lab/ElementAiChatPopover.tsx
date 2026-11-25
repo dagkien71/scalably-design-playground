@@ -268,7 +268,7 @@ export function ElementAiChatPopover({
       '## Designer Instruction:',
       instruction,
       '',
-      'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens.'
+      'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Mobile (~390px) rule: ZERO horizontal scroll (no overflow-x-auto) and ZERO content outbox or hidden clipping (all children must wrap/truncate via min-w-0 inside 390px width).'
     ]
       .filter(Boolean)
       .join('\n')
