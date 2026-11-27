@@ -42,6 +42,9 @@ import FlowCheckinDoneFrame from './frames/FlowCheckinDoneFrame'
 import FlowCheckinScanRf5duFrame from './frames/FlowCheckinScanRf5duFrame'
 import FlowCheckinConfirmRf5duFrame from './frames/FlowCheckinConfirmRf5duFrame'
 import FlowCheckinDoneRf5duFrame from './frames/FlowCheckinDoneRf5duFrame'
+import FlowCheckinScanFrlhiFrame from './frames/FlowCheckinScanFrlhiFrame'
+import FlowCheckinConfirmFrlhiFrame from './frames/FlowCheckinConfirmFrlhiFrame'
+import FlowCheckinDoneFrlhiFrame from './frames/FlowCheckinDoneFrlhiFrame'
 import YoutubeWatchFrame from './frames/YoutubeWatchFrame'
 import FcOnlineLobbyFrame from './frames/FcOnlineLobbyFrame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
@@ -558,6 +561,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'standalone',
     notes: 'EA Sports FC Online lobby matching pasted stadium screenshot (modes, top club bar, Rüdiger card, Sổ tay HLV promo, bottom dock)',
     Component: FcOnlineLobbyFrame
+  },
+  {
+    id: 'flow-checkin-scan-frlhi',
+    title: 'Check-in · (1) Scan & Lookup · frlhi',
+    shortLabel: 'Check-in · Scan · frlhi',
+    version: 'v1',
+    group: 'flow:check-in-frlhi',
+    notes: 'Fresh frlhi run Screen (1): Sidebar-first gate workbench with optical QR / 6-digit CodeInput lookup, matched guest snapshot, and arrival ledger',
+    Component: FlowCheckinScanFrlhiFrame
+  },
+  {
+    id: 'flow-checkin-confirm-frlhi',
+    title: 'Check-in · (2) Verify & Clear · frlhi',
+    shortLabel: 'Check-in · Confirm · frlhi',
+    version: 'v1',
+    group: 'flow:check-in-frlhi',
+    notes: 'Fresh frlhi run Screen (2): Ghost black top-left Back, asymmetric holder dossier, clearance checkboxes, gate routing select, and Flag Issue LabModal',
+    Component: FlowCheckinConfirmFrlhiFrame
+  },
+  {
+    id: 'flow-checkin-done-frlhi',
+    title: 'Check-in · (3) Gate Pass Ready · frlhi',
+    shortLabel: 'Check-in · Done · frlhi',
+    version: 'v1',
+    group: 'flow:check-in-frlhi',
+    notes: 'Fresh frlhi run Screen (3): Ghost black Back, perforated horizontal ticket stub with deterministic QR/barcode, print badge modal, and audit dispatch log',
+    Component: FlowCheckinDoneFrlhiFrame
   }
 ]
 
