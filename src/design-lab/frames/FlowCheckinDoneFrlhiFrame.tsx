@@ -66,7 +66,7 @@ export default function FlowCheckinDoneFrlhiFrame() {
   })
 
   const ticketLeftMain = (
-    <div className={`space-y-3 min-w-0 ${isMobile ? 'p-3' : 'p-5 flex-1'}`}>
+    <div className={`space-y-3 min-w-0 ${isMobile ? 'px-2.5 py-2.5' : 'p-5 flex-1'}`}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <DigitalCardIcon className="w-4 h-4 text-[#36499B] shrink-0" />
@@ -260,7 +260,7 @@ export default function FlowCheckinDoneFrlhiFrame() {
           {/* Dispatch Actions + Operational Audit Trail */}
           {isMobile ? (
             <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC]">
-              <div className="p-3 space-y-2.5">
+              <div className="px-2.5 py-2.5 space-y-2.5">
                 <h3 className="text-[13px] font-medium text-[#232323]">
                   {isJa ? 'バッジ印刷・パス送信' : 'Badge Print & Digital Dispatch'}
                 </h3>
@@ -303,7 +303,7 @@ export default function FlowCheckinDoneFrlhiFrame() {
                 )}
               </div>
 
-              <div className="p-3 space-y-2">
+              <div className="px-2.5 py-2.5 space-y-2">
                 <h3 className="text-[13px] font-medium text-[#232323]">
                   {isJa ? 'チェックイン履歴ログ' : 'Verification Audit Log'}
                 </h3>

@@ -364,8 +364,8 @@ export default function FlowCheckinConfirmFrlhiFrame() {
           {/* Body: Unified Sheet on Mobile vs Asymmetric 2-Panel Dossier on Desktop/Tablet */}
           {isMobile ? (
             <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC]">
-              <div className="p-3">{dossierSection}</div>
-              <div className="p-3">{clearanceSection}</div>
+              <div className="px-2.5 py-2.5">{dossierSection}</div>
+              <div className="px-2.5 py-2.5">{clearanceSection}</div>
             </div>
           ) : (
             <div

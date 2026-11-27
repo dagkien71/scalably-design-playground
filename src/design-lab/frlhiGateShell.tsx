@@ -181,7 +181,7 @@ export function FrlhiGateShell({ activeFrame, isMobile, isTablet, children }: Pr
 
   return (
     <div
-      className="w-full min-h-screen bg-[#F8FAFF] text-[#232323] flex"
+      className="w-full max-w-full min-w-0 min-h-screen bg-[#F8FAFF] text-[#232323] flex"
       style={{ fontFamily: 'Poppins, "Noto Sans JP", sans-serif' }}
     >
       {/* Desktop / Tablet Sidebar-First Shell */}
@@ -256,10 +256,10 @@ export function FrlhiGateShell({ activeFrame, isMobile, isTablet, children }: Pr
       )}
 
       {/* Main Content Workspace (No Sticky Top Bar!) */}
-      <main className="flex-1 min-w-0 flex flex-col">
+      <main className="flex-1 min-w-0 max-w-full flex flex-col">
         <div
-          className={`w-full flex-1 ${
-            isMobile ? 'px-2.5 py-2.5 max-w-none' : isTablet ? 'px-4 py-4' : 'px-6 py-5 max-w-6xl'
+          className={`w-full max-w-full min-w-0 flex-1 ${
+            isMobile ? 'px-2 py-2' : isTablet ? 'px-4 py-4' : 'px-6 py-5 max-w-6xl'
           }`}
         >
           {/* Compact Mobile Utility Strip (Drawer toggle only — no sticky bar, no fake logo/desk chrome) */}

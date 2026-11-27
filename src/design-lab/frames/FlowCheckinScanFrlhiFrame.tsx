@@ -154,7 +154,7 @@ export default function FlowCheckinScanFrlhiFrame() {
 
   /* Entry Workbench Section (Optical QR vs 6-Digit Code Input) */
   const workbenchPane = (
-    <div className="space-y-3 min-w-0">
+    <div className="space-y-2.5 min-w-0 w-full">
       <Tabs
         value={state.scanMode}
         onValueChange={(v) =>
@@ -162,7 +162,7 @@ export default function FlowCheckinScanFrlhiFrame() {
         }
         variant="line"
       >
-        <TabsList className="w-full justify-start border-b border-[#E6E8EC]">
+        <TabsList className="w-full flex-wrap justify-start border-b border-[#E6E8EC]">
           <TabsTrigger value="camera" className="text-[13px] font-medium">
             {isJa ? 'QR カメラ読取' : 'Optical QR Scan'}
           </TabsTrigger>
@@ -171,11 +171,11 @@ export default function FlowCheckinScanFrlhiFrame() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="camera" className="pt-3 space-y-3">
+        <TabsContent value="camera" className="pt-2.5 space-y-2.5 min-w-0">
           {/* Optical Viewfinder Frame */}
-          <div className="rounded-lg border border-[#E6E8EC] bg-[#161B26] p-3 text-white space-y-2.5">
+          <div className="rounded-lg border border-[#E6E8EC] bg-[#161B26] p-2.5 text-white space-y-2 min-w-0 w-full">
             <div className="flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
                 <CameraIcon className="w-4 h-4 text-[#E1EAF8] shrink-0" />
                 <span className="text-[12px] font-medium truncate">
                   {state.cameraSource === 'desk-cam-a'
@@ -193,6 +193,7 @@ export default function FlowCheckinScanFrlhiFrame() {
                 onClick={() =>
                   update((prev) => ({ ...prev, scannerActive: !prev.scannerActive }))
                 }
+                style={{ minHeight: 28 }}
                 className="!h-7 !px-2.5 !text-[11px] !bg-white/10 !text-white !border-white/20 hover:!bg-white/20 rounded-md shrink-0"
               >
                 {state.scannerActive
@@ -207,19 +208,19 @@ export default function FlowCheckinScanFrlhiFrame() {
 
             {/* Clean Architectural Scan Reticle */}
             <div
-              className={`relative rounded-md border border-white/15 bg-[#0F131C] flex flex-col items-center justify-center ${
-                isMobile ? 'h-[156px]' : 'h-[188px]'
+              className={`relative rounded-md border border-white/15 bg-[#0F131C] flex flex-col items-center justify-center w-full ${
+                isMobile ? 'h-[144px]' : 'h-[184px]'
               }`}
             >
-              <div className="w-28 h-28 relative flex items-center justify-center">
-                <span className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#2772F0]" />
-                <span className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#2772F0]" />
-                <span className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#2772F0]" />
-                <span className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#2772F0]" />
+              <div className="w-28 h-24 relative flex items-center justify-center">
+                <span className="absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-[#2772F0]" />
+                <span className="absolute top-0 right-0 w-3.5 h-3.5 border-t-2 border-r-2 border-[#2772F0]" />
+                <span className="absolute bottom-0 left-0 w-3.5 h-3.5 border-b-2 border-l-2 border-[#2772F0]" />
+                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[#2772F0]" />
 
                 {state.scannerActive ? (
                   <div className="text-center px-2">
-                    <DigitalCardIcon className="w-7 h-7 text-[#E1EAF8] mx-auto mb-1 opacity-90" />
+                    <DigitalCardIcon className="w-6 h-6 text-[#E1EAF8] mx-auto mb-1 opacity-90" />
                     <p className="text-[11px] text-[#E1EAF8]/80">
                       {isJa ? 'QRをかざしてください' : 'Align pass QR code'}
                     </p>
@@ -231,60 +232,65 @@ export default function FlowCheckinScanFrlhiFrame() {
                 )}
               </div>
               {state.scannerActive && (
-                <div className="w-32 h-[1.5px] bg-[#22BC4D] opacity-80 mt-1" />
+                <div className="w-28 h-[1.5px] bg-[#22BC4D] opacity-85 mt-1" />
               )}
             </div>
 
-            {/* Quick Camera & Sample Scan Simulation Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className={isMobile ? 'w-full' : 'w-48'}>
-                <Select
-                  size="sm"
-                  value={state.cameraSource}
-                  onChange={(v) =>
-                    update((prev) => ({
-                      ...prev,
-                      cameraSource: v === 'handheld-usb' ? 'handheld-usb' : 'desk-cam-a'
-                    }))
-                  }
-                  options={cameraOptions}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {state.attendees.slice(0, 3).map((sample) => (
-                  <Button
-                    key={sample.id}
-                    variant="outline"
+            {/* Camera Source & Quick Pass Simulation Controls */}
+            <div className="flex flex-col gap-2 pt-0.5 min-w-0">
+              <div className={isMobile ? 'w-full min-w-0' : 'w-full flex items-center justify-between gap-2 min-w-0'}>
+                <div className={isMobile ? 'w-full' : 'w-48 shrink-0'}>
+                  <Select
                     size="sm"
-                    onClick={() => handleSelectAttendee(sample.id, sample.passCode)}
-                    className="!h-7 !px-2 !text-[11px] !bg-white/10 !text-white !border-white/20 hover:!bg-[#36499B] rounded-md"
-                  >
-                    #{sample.passCode}
-                  </Button>
-                ))}
+                    value={state.cameraSource}
+                    onChange={(v) =>
+                      update((prev) => ({
+                        ...prev,
+                        cameraSource: v === 'handheld-usb' ? 'handheld-usb' : 'desk-cam-a'
+                      }))
+                    }
+                    options={cameraOptions}
+                    className="w-full"
+                  />
+                </div>
+
+                <div className={`flex flex-wrap items-center gap-1.5 ${isMobile ? 'pt-1.5' : ''}`}>
+                  {state.attendees.slice(0, 3).map((sample) => (
+                    <Button
+                      key={sample.id}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSelectAttendee(sample.id, sample.passCode)}
+                      className="!h-7 !px-2 !text-[11px] !bg-white/10 !text-white !border-white/20 hover:!bg-[#36499B] rounded-md shrink-0"
+                    >
+                      #{sample.passCode}
+                    </Button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </TabsContent>
 
-        <TabsContent value="code" className="pt-3 space-y-3">
-          <div className="space-y-2">
+        <TabsContent value="code" className="pt-2.5 space-y-2.5 min-w-0">
+          <div className="space-y-2 min-w-0">
             <label className="block text-[12px] font-medium text-[#232323]">
               {isJa ? '6桁チケットコードを入力' : 'Enter 6-Digit Pass Code'}
             </label>
-            <CodeInput
-              length={6}
-              value={codeDraft}
-              onChange={handleCodeMatch}
-            />
-            <p className="text-[11px] text-[#777E90]">
+            <div className="w-full max-w-full min-w-0">
+              <CodeInput
+                length={6}
+                size={isMobile ? 'sm' : 'md'}
+                value={codeDraft}
+                onChange={handleCodeMatch}
+              />
+            </div>
+            <p className="text-[11px] text-[#777E90] break-words">
               {isJa
                 ? 'クイックテスト: 882410 (VIP) · 319204 (登壇者) · 550192 (一般)'
                 : 'Quick fill: 882410 (VIP) · 319204 (Speaker) · 550192 (General)'}
             </p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {state.attendees.slice(0, 4).map((sample) => (
                 <Button
                   key={sample.id}
@@ -311,13 +317,13 @@ export default function FlowCheckinScanFrlhiFrame() {
 
   /* Matched Attendee Snapshot Pane */
   const snapshotPane = (
-    <div className="flex flex-col justify-between gap-3 h-full min-w-0">
+    <div className="flex flex-col justify-between gap-3 h-full min-w-0 w-full">
       <div className="space-y-2.5 min-w-0">
         <div className="flex items-center justify-between gap-2 min-w-0">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#777E90]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#777E90] truncate">
             {isJa ? '照合済み来場者' : 'Active Lookup Match'}
           </span>
-          {renderStatus(selectedAttendee.status)}
+          <div className="shrink-0">{renderStatus(selectedAttendee.status)}</div>
         </div>
 
         <div className="flex items-center gap-2.5 min-w-0 pt-0.5">
@@ -336,28 +342,28 @@ export default function FlowCheckinScanFrlhiFrame() {
           </div>
         </div>
 
-        {/* Hairline Spec Sheet (No nested grey cards!) */}
-        <div className="border-t border-b border-[#E6E8EC] divide-y divide-[#E6E8EC] text-[12px]">
+        {/* Hairline Spec Sheet (Single surface, zero Card-in-Card) */}
+        <div className="border-t border-b border-[#E6E8EC] divide-y divide-[#E6E8EC] text-[12px] min-w-0">
           <div className="py-1.5 flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[#777E90]">{isJa ? 'パス番号' : 'Pass Serial'}</span>
+            <span className="text-[#777E90] shrink-0">{isJa ? 'パス番号' : 'Pass Serial'}</span>
             <span className="font-mono font-medium text-[#232323] truncate">
               {selectedAttendee.serialNumber}
             </span>
           </div>
           <div className="py-1.5 flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[#777E90]">{isJa ? 'パス種別' : 'Access Tier'}</span>
+            <span className="text-[#777E90] shrink-0">{isJa ? 'パス種別' : 'Access Tier'}</span>
             <span className="inline-block px-2 py-0.5 rounded bg-[#E1EAF8] text-[#36499B] text-[11px] font-medium whitespace-nowrap">
               {isJa ? selectedAttendee.tierJa : selectedAttendee.tier}
             </span>
           </div>
           <div className="py-1.5 flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[#777E90]">{isJa ? 'ゲート・座席' : 'Gate & Seat'}</span>
+            <span className="text-[#777E90] shrink-0">{isJa ? 'ゲート・座席' : 'Gate & Seat'}</span>
             <span className="font-medium text-[#232323] truncate">
               {selectedAttendee.gate} · {selectedAttendee.seat}
             </span>
           </div>
           <div className="py-1.5 flex items-center justify-between gap-2 min-w-0">
-            <span className="text-[#777E90]">{isJa ? 'ウォレット' : 'Wallet'}</span>
+            <span className="text-[#777E90] shrink-0">{isJa ? 'ウォレット' : 'Wallet'}</span>
             <span className="font-mono text-[11px] text-[#777E90] truncate">
               {selectedAttendee.wallet}
             </span>
@@ -370,6 +376,7 @@ export default function FlowCheckinScanFrlhiFrame() {
         variant="default"
         onClick={() => openVerifyScreen()}
         rightIcon={<ArrowRightIcon className="w-4 h-4 text-white" />}
+        style={{ minHeight: 40 }}
         className="w-full !h-10 !bg-[#36499B] hover:!bg-[#2E3E84] !text-white rounded-md text-[13px] font-medium"
       >
         {isJa ? '本人確認へ進む' : 'Inspect & Verify Pass'}
@@ -378,28 +385,28 @@ export default function FlowCheckinScanFrlhiFrame() {
   )
 
   return (
-    <div ref={containerRef} className="w-full">
+    <div ref={containerRef} className="w-full max-w-full min-w-0">
       <FrlhiGateShell
         activeFrame="flow-checkin-scan-frlhi"
         isMobile={isMobile}
         isTablet={isTablet}
       >
-        <div className={isMobile ? 'space-y-3' : 'space-y-4'}>
+        <div className={isMobile ? 'space-y-2.5 min-w-0' : 'space-y-4 min-w-0'}>
           {/* Page Title Block inside Content (No sticky top bar!) */}
           <div
-            className={`flex gap-2.5 min-w-0 ${
+            className={`flex gap-2 min-w-0 ${
               isMobile ? 'flex-col' : 'items-end justify-between'
             }`}
           >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1
-                className={`font-medium tracking-tight text-[#232323] ${
+                className={`font-medium tracking-tight text-[#232323] break-words ${
                   isMobile ? 'text-[18px]' : 'text-[20px]'
                 }`}
               >
                 {isJa ? '入場パス スキャン・受付' : 'Gate Check-in & Pass Scanner'}
               </h1>
-              <p className="text-[12px] text-[#777E90] mt-0.5">
+              <p className="text-[12px] text-[#777E90] mt-0.5 break-words">
                 {isJa
                   ? 'QRスキャンまたは6桁コード入力で来場者を照合し、入場確認へ進みます。'
                   : 'Scan an attendee QR code or enter a 6-digit pass code to launch verification.'}
@@ -441,18 +448,16 @@ export default function FlowCheckinScanFrlhiFrame() {
             )}
           </div>
 
-          {/* Primary Top Surface: Single Unified Sheet on Mobile vs 2-Pane Desk Workbench on Desktop */}
+          {/* Primary Top Surface: Single Unified Sheet on Mobile (single gutter px-2.5) vs Split Desk Workbench on Desktop */}
           {isMobile ? (
-            <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC]">
-              <div className="p-3">{workbenchPane}</div>
-              <div className="p-3">{snapshotPane}</div>
+            <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC] w-full min-w-0">
+              <div className="px-2.5 py-2.5 min-w-0">{snapshotPane}</div>
+              <div className="px-2.5 py-2.5 min-w-0">{workbenchPane}</div>
             </div>
           ) : (
             <Card className="!bg-white !border !border-[#E6E8EC] !rounded-lg !p-4 shadow-xs">
               <div className="grid grid-cols-12 gap-5 items-stretch">
-                <div className={isTablet ? 'col-span-7 min-w-0' : 'col-span-7 min-w-0'}>
-                  {workbenchPane}
-                </div>
+                <div className="col-span-7 min-w-0">{workbenchPane}</div>
                 <div className="col-span-5 border-l border-[#E6E8EC] pl-5 min-w-0">
                   {snapshotPane}
                 </div>
@@ -461,11 +466,11 @@ export default function FlowCheckinScanFrlhiFrame() {
           )}
 
           {/* Lower Section: Arrival Queue Ledger */}
-          <div className="bg-white border border-[#E6E8EC] rounded-lg">
+          <div className="bg-white border border-[#E6E8EC] rounded-lg w-full min-w-0">
             {/* Search & Status Filter Toolbar */}
             <div
-              className={`border-b border-[#E6E8EC] flex gap-2.5 min-w-0 ${
-                isMobile ? 'flex-col p-3' : 'flex-row items-center justify-between px-4 py-3'
+              className={`border-b border-[#E6E8EC] flex gap-2 min-w-0 ${
+                isMobile ? 'flex-col px-2.5 py-2.5' : 'flex-row items-center justify-between px-4 py-3'
               }`}
             >
               <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -486,7 +491,8 @@ export default function FlowCheckinScanFrlhiFrame() {
                       onClick={() =>
                         update((prev) => ({ ...prev, statusFilter: item.key }))
                       }
-                      className={`!h-7 !px-2.5 !text-[12px] rounded-md !border ${
+                      style={{ minHeight: 28 }}
+                      className={`!h-7 !px-2 !text-[12px] rounded-md !border shrink-0 ${
                         isAct
                           ? '!bg-[#E1EAF8] !text-[#36499B] !border-[#36499B]/30 !font-medium'
                           : '!bg-white !text-[#777E90] !border-[#E6E8EC] hover:!text-[#232323]'
@@ -498,7 +504,7 @@ export default function FlowCheckinScanFrlhiFrame() {
                 })}
               </div>
 
-              <div className={isMobile ? 'w-full' : 'w-64 shrink-0'}>
+              <div className={isMobile ? 'w-full min-w-0' : 'w-64 shrink-0'}>
                 <SearchInput
                   value={state.searchQuery}
                   onChange={(e) =>
@@ -508,6 +514,7 @@ export default function FlowCheckinScanFrlhiFrame() {
                     update((prev) => ({ ...prev, searchQuery: val }))
                   }
                   placeholder={isJa ? '氏名・コード検索...' : 'Search guest or serial...'}
+                  containerClassName="w-full min-w-0"
                   clearable
                 />
               </div>
@@ -515,30 +522,30 @@ export default function FlowCheckinScanFrlhiFrame() {
 
             {/* Responsive Queue Rendering: Vertical Unified Sheet on Mobile, @scalably/ui Table on Tablet/Desktop */}
             {filteredAttendees.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-[#777E90]">
+              <div className="p-5 text-center text-[12px] text-[#777E90]">
                 {isJa
                   ? '条件に一致する来場者が見つかりません。'
                   : 'No attendees match your active lane or search query.'}
               </div>
             ) : isMobile ? (
-              <div className="divide-y divide-[#E6E8EC]">
+              <div className="divide-y divide-[#E6E8EC] min-w-0">
                 {filteredAttendees.map((row) => {
                   const isSel = row.id === selectedAttendee.id
                   return (
                     <div
                       key={row.id}
-                      className={`px-3 py-2.5 flex flex-col gap-1.5 min-w-0 ${
+                      className={`px-2.5 py-2.5 flex flex-col gap-1.5 min-w-0 ${
                         isSel ? 'bg-[#F8FAFF]' : 'bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <Avatar className="h-7 w-7 shrink-0">
                             <AvatarFallback className="bg-[#E1EAF8] text-[#36499B] text-[10px] font-medium">
                               {row.initials}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-[13px] font-medium text-[#232323] truncate">
                               {isJa ? row.nameJa : row.nameEn}
                             </p>
@@ -551,7 +558,7 @@ export default function FlowCheckinScanFrlhiFrame() {
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
-                        <div className="text-[11px] text-[#777E90] truncate">
+                        <div className="text-[11px] text-[#777E90] truncate flex-1 min-w-0">
                           <span className="font-mono text-[#232323]">{row.passCode}</span>
                           {' · '}
                           <span>{isJa ? row.tierJa : row.tier}</span>
@@ -562,6 +569,7 @@ export default function FlowCheckinScanFrlhiFrame() {
                           variant={isSel ? 'default' : 'outline'}
                           size="sm"
                           onClick={() => openVerifyScreen(row.id)}
+                          style={{ minHeight: 28 }}
                           className={`!h-7 !px-2.5 !text-[11px] rounded-md shrink-0 ${
                             isSel
                               ? '!bg-[#36499B] !text-white'
