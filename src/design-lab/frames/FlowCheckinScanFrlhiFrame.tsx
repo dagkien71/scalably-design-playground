@@ -8,7 +8,6 @@ import {
   CameraIcon,
   Card,
   CodeInput,
-  DigitalCardIcon,
   ResetIcon,
   SearchInput,
   Select,
@@ -38,6 +37,56 @@ export default function FlowCheckinScanFrlhiFrame() {
 
   const [codeDraft, setCodeDraft] = useState(selectedAttendee.passCode)
   const [scanToast, setScanToast] = useState<string | null>(null)
+
+  const qrCells = useMemo(() => {
+    const size = 21
+    const cells: Array<{ x: number; y: number }> = []
+    const inFinder = (r: number, c: number, top: number, left: number) => {
+      const dr = r - top
+      const dc = c - left
+      if (dr < 0 || dr > 6 || dc < 0 || dc > 6) return null
+      if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true
+      if (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4) return true
+      return false
+    }
+    const seedStr = `${selectedAttendee.id}-${selectedAttendee.passCode}`
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const f1 = inFinder(r, c, 0, 0)
+        const f2 = inFinder(r, c, 0, size - 7)
+        const f3 = inFinder(r, c, size - 7, 0)
+        if (f1 !== null) {
+          if (f1) cells.push({ x: c, y: r })
+          continue
+        }
+        if (f2 !== null) {
+          if (f2) cells.push({ x: c, y: r })
+          continue
+        }
+        if (f3 !== null) {
+          if (f3) cells.push({ x: c, y: r })
+          continue
+        }
+        const sep =
+          (r === 7 && c <= 7) ||
+          (c === 7 && r <= 7) ||
+          (r === 7 && c >= size - 8) ||
+          (c === size - 8 && r <= 7) ||
+          (r === size - 8 && c <= 7) ||
+          (c === 7 && r >= size - 8)
+        if (sep) continue
+        if (r === 6 || c === 6) {
+          if ((r + c) % 2 === 0) cells.push({ x: c, y: r })
+          continue
+        }
+        const ch = seedStr.charCodeAt((r * size + c) % seedStr.length)
+        if (((ch * 17 + r * 31 + c * 13) % 5) < 2 || (r === 16 && c === 16)) {
+          cells.push({ x: c, y: r })
+        }
+      }
+    }
+    return cells
+  }, [selectedAttendee.id, selectedAttendee.passCode])
 
   const laneOptions = useMemo(
     () => [
@@ -219,11 +268,26 @@ export default function FlowCheckinScanFrlhiFrame() {
                 <span className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[#2772F0]" />
 
                 {state.scannerActive ? (
-                  <div className="text-center px-2">
-                    <DigitalCardIcon className="w-6 h-6 text-[#E1EAF8] mx-auto mb-1 opacity-90" />
-                    <p className="text-[11px] text-[#E1EAF8]/80">
-                      {isJa ? 'QRをかざしてください' : 'Align pass QR code'}
-                    </p>
+                  <div className="relative bg-white p-1.5 rounded-[4px] shadow-xs flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 21 21"
+                      className="w-[68px] h-[68px] block"
+                      shapeRendering="crispEdges"
+                      aria-label={`QR Code ${selectedAttendee.passCode}`}
+                    >
+                      <rect width="21" height="21" fill="#FFFFFF" />
+                      {qrCells.map((cell, idx) => (
+                        <rect
+                          key={idx}
+                          x={cell.x}
+                          y={cell.y}
+                          width="1"
+                          height="1"
+                          fill="#232323"
+                        />
+                      ))}
+                    </svg>
+                    <div className="absolute inset-x-0.5 top-1/2 -translate-y-1/2 h-[2px] bg-[#22BC4D]/85 shadow-2xs pointer-events-none" />
                   </div>
                 ) : (
                   <p className="text-[11px] text-[#777E90]">
@@ -231,9 +295,15 @@ export default function FlowCheckinScanFrlhiFrame() {
                   </p>
                 )}
               </div>
-              {state.scannerActive && (
-                <div className="w-28 h-[1.5px] bg-[#22BC4D] opacity-85 mt-1" />
-              )}
+              <p className="text-[11px] text-[#E1EAF8]/80 font-mono mt-1.5">
+                {state.scannerActive
+                  ? isJa
+                    ? `QR #${selectedAttendee.passCode} 読取中`
+                    : `QR #${selectedAttendee.passCode}`
+                  : isJa
+                    ? 'スキャン停止中'
+                    : 'Camera paused'}
+              </p>
             </div>
 
             {/* Camera Source & Quick Pass Simulation Controls */}
