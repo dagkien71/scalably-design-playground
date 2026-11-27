@@ -342,17 +342,34 @@ export default function FlowCheckinScanFrlhiFrame() {
           </div>
         </TabsContent>
 
-        <TabsContent value="code" className="pt-2.5 space-y-2.5 min-w-0">
-          <div className="space-y-2 min-w-0">
-            <label className="block text-[12px] font-medium text-[#232323]">
-              {isJa ? '6桁チケットコードを入力' : 'Enter 6-Digit Pass Code'}
-            </label>
+        <TabsContent value="code" className="pt-3 space-y-3 min-w-0">
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <label className="block text-[12px] font-medium text-[#232323] truncate">
+                {isJa ? '6桁パスコードを入力' : 'Enter 6-Digit Pass Code'}
+              </label>
+              <span className="text-[11px] font-mono text-[#36499B] shrink-0">
+                #{selectedAttendee.passCode}
+              </span>
+            </div>
             <div className="w-full max-w-full min-w-0">
               <CodeInput
+                variant="inline"
                 length={6}
                 size={isMobile ? 'sm' : 'md'}
                 value={codeDraft}
                 onChange={handleCodeMatch}
+                onComplete={(code) => state.attendees.some((a) => a.passCode === code)}
+                clearOnError={false}
+                resendCountdown={false}
+                message={null}
+                className="!p-0 !border-0 !bg-transparent !shadow-none !max-w-full w-full"
+                rowClassName="!justify-start !gap-1.5"
+                cellClassName={
+                  isMobile
+                    ? '!w-10 !h-11 !rounded-md !text-[18px] !font-semibold'
+                    : '!w-11 !h-12 !rounded-md !text-[20px] !font-semibold'
+                }
               />
             </div>
             <p className="text-[11px] text-[#777E90] break-words">
@@ -360,13 +377,14 @@ export default function FlowCheckinScanFrlhiFrame() {
                 ? 'クイックテスト: 882410 (VIP) · 319204 (登壇者) · 550192 (一般)'
                 : 'Quick fill: 882410 (VIP) · 319204 (Speaker) · 550192 (General)'}
             </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5 min-w-0">
               {state.attendees.slice(0, 4).map((sample) => (
                 <Button
                   key={sample.id}
                   variant="outline"
                   size="sm"
                   onClick={() => handleCodeMatch(sample.passCode)}
+                  style={{ minHeight: 28 }}
                   className="!h-7 !px-2.5 !text-[11px] rounded-md border-[#E6E8EC] text-[#232323]"
                 >
                   {sample.passCode} · {sample.tier}
