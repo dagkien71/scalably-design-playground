@@ -45,6 +45,9 @@ import FlowCheckinDoneRf5duFrame from './frames/FlowCheckinDoneRf5duFrame'
 import FlowCheckinScanFrlhiFrame from './frames/FlowCheckinScanFrlhiFrame'
 import FlowCheckinConfirmFrlhiFrame from './frames/FlowCheckinConfirmFrlhiFrame'
 import FlowCheckinDoneFrlhiFrame from './frames/FlowCheckinDoneFrlhiFrame'
+import FlowStoreLoginFrame from './frames/FlowStoreLoginFrame'
+import FlowStoreCatalogFrame from './frames/FlowStoreCatalogFrame'
+import FlowStoreDetailFrame from './frames/FlowStoreDetailFrame'
 import YoutubeWatchFrame from './frames/YoutubeWatchFrame'
 import FcOnlineLobbyFrame from './frames/FcOnlineLobbyFrame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
@@ -588,6 +591,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:check-in-frlhi',
     notes: 'Fresh frlhi run Screen (3): Ghost black Back, perforated horizontal ticket stub with deterministic QR/barcode, print badge modal, and audit dispatch log',
     Component: FlowCheckinDoneFrlhiFrame
+  },
+  {
+    id: 'flow-store-login',
+    title: 'Store Flow · (1) Member Login',
+    shortLabel: 'Login',
+    version: 'v1',
+    group: 'flow:store-journey',
+    notes: 'Screen (1): Scalably member login (Email/Password + LINE/Google/Discord) leading into Store Catalog',
+    Component: FlowStoreLoginFrame
+  },
+  {
+    id: 'flow-store-catalog',
+    title: 'Store Flow · (2) Store Product Catalog',
+    shortLabel: 'Store',
+    version: 'v1',
+    group: 'flow:store-journey',
+    notes: 'Screen (2): Sidebar-first product catalog with search, category filters, wishlist, cart drawer, and click-through to Product Detail',
+    Component: FlowStoreCatalogFrame
+  },
+  {
+    id: 'flow-store-detail',
+    title: 'Store Flow · (3) Product Detail',
+    shortLabel: 'Detail',
+    version: 'v1',
+    group: 'flow:store-journey',
+    notes: 'Screen (3): Product gallery angles, variant selector, QuantityInput, Add to Cart, Express Buy modal, and Specs tabs',
+    Component: FlowStoreDetailFrame
   }
 ]
 
