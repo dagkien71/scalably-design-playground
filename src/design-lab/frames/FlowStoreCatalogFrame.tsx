@@ -1,14 +1,12 @@
 import React, { useMemo } from 'react'
 import {
-  ArrowRightIcon,
   Button,
   Card,
   CartIcon,
   LikeIcon,
   SearchInput,
   Select,
-  StarIcon,
-  StatusBadge
+  StarIcon
 } from '@scalably/ui'
 import { useArtboardDevice } from '../useArtboardDevice'
 import { useLabLocale } from '../labLocale'
@@ -233,133 +231,58 @@ export default function FlowStoreCatalogFrame() {
             </div>
           </div>
 
-          {/* Product List Rendering: Single Unified Sheet on Mobile vs Grid Cards on Tablet/Desktop */}
+          {/* Product Grid: Authentic Scalably Item Card Format */}
           {filteredProducts.length === 0 ? (
             <div className="bg-white border border-[#E6E8EC] rounded-lg p-6 text-center text-[13px] text-[#777E90]">
               {isJa
                 ? '条件に一致する商品は見つかりませんでした。'
                 : 'No products matched your search or category filter.'}
             </div>
-          ) : isMobile ? (
-            /* Mobile: Single Unified Sheet — compact horizontal media rows */
-            <div className="bg-white border border-[#E6E8EC] rounded-lg divide-y divide-[#E6E8EC] min-w-0">
+          ) : (
+            <div
+              className={`grid ${
+                isMobile
+                  ? 'grid-cols-2 gap-x-2.5 gap-y-4'
+                  : isTablet
+                    ? 'grid-cols-2 gap-x-4 gap-y-6'
+                    : 'grid-cols-3 gap-x-4 gap-y-6'
+              }`}
+            >
               {filteredProducts.map((product) => {
                 const isLiked = state.likedIds.includes(product.id)
+                const titleText = isJa ? product.nameJa : product.nameEn
                 return (
                   <div
                     key={product.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openProductDetail(product.id)}
-                    onKeyDown={(e) =>
-                      e.key === 'Enter' && openProductDetail(product.id)
-                    }
-                    className="px-2.5 py-2.5 flex items-start gap-2.5 cursor-pointer hover:bg-[#F8FAFF] transition-colors min-w-0"
+                    className={`flex flex-col justify-between h-full min-w-0 ${
+                      isMobile ? 'gap-2' : 'gap-2.5'
+                    }`}
                   >
-                    {/* Thumbnail */}
-                    <div className="w-20 h-20 rounded-md bg-[#F2F6FC] border border-[#E6E8EC] shrink-0 overflow-hidden">
-                      <img
-                        src={product.imageUrl}
-                        alt={isJa ? product.nameJa : product.nameEn}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-
-                    {/* Text & Price & Action */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-1.5 min-w-0">
-                        <span className="text-[10px] font-medium text-[#36499B] bg-[#E1EAF8] px-1.5 py-0.5 rounded truncate">
-                          {isJa ? product.categoryJa : product.categoryEn}
-                        </span>
-                        <span className="flex items-center gap-0.5 text-[11px] text-[#232323] shrink-0">
-                          <StarIcon className="w-3 h-3 text-[#F59E0B]" />
-                          {product.rating.toFixed(1)}
-                        </span>
-                      </div>
-
-                      <h2 className="text-[13px] font-medium text-[#232323] line-clamp-1">
-                        {isJa ? product.nameJa : product.nameEn}
-                      </h2>
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
-                        <div className="flex items-baseline gap-1.5 min-w-0">
-                          <span className="text-[14px] font-medium text-[#232323]">
-                            ¥{product.memberPrice.toLocaleString()}
-                          </span>
-                          <span className="text-[11px] text-[#777E90] line-through">
-                            ¥{product.price.toLocaleString()}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            variant="text"
-                            size="sm"
-                            aria-label="Wishlist"
-                            onClick={(e) => toggleLike(product.id, e)}
-                            style={{ minHeight: 28, minWidth: 28 }}
-                            className="!h-7 !w-7 !p-0 !border-0"
-                          >
-                            <LikeIcon
-                              className={`w-3.5 h-3.5 ${
-                                isLiked ? 'text-[#EA3540]' : 'text-[#777E90]'
-                              }`}
-                            />
-                          </Button>
-                          <Button
-                            variant="default"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              openProductDetail(product.id)
-                            }}
-                            style={{ minHeight: 28 }}
-                            className="!h-7 !px-2.5 !text-[11px] !bg-[#36499B] !text-white rounded-md font-medium"
-                          >
-                            {isJa ? '詳細' : 'View'}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            /* Tablet (2-col) & Desktop (3-col) Product Card Grid */
-            <div className={`grid gap-4 ${isTablet ? 'grid-cols-2' : 'grid-cols-3'}`}>
-              {filteredProducts.map((product) => {
-                const isLiked = state.likedIds.includes(product.id)
-                return (
-                  <Card
-                    key={product.id}
-                    className="!bg-white !border !border-[#E6E8EC] hover:!border-[#36499B]/45 !rounded-lg !p-0 shadow-xs overflow-hidden flex flex-col justify-between transition-all cursor-pointer min-w-0"
-                    onClick={() => openProductDetail(product.id)}
-                  >
-                    <div className="min-w-0">
-                      <div className="relative h-44 bg-[#F2F6FC] border-b border-[#E6E8EC] overflow-hidden">
+                    {/* Scalably Portrait Card Shell */}
+                    <Card
+                      padding="none"
+                      className="w-full relative !bg-white !border !border-[#E6E8EC] hover:!border-[#36499B]/45 !rounded-[6px] !p-0 shadow-xs hover:shadow-md overflow-hidden flex flex-col justify-between transition-all duration-200 cursor-pointer min-w-0 group"
+                      onClick={() => openProductDetail(product.id)}
+                    >
+                      {/* Portrait Image Container */}
+                      <div className="relative w-full aspect-[4/5] shrink-0 overflow-hidden bg-[#F2F6FC] border-b border-[#E6E8EC] flex items-center justify-center">
                         <img
                           src={product.imageUrl}
-                          alt={isJa ? product.nameJa : product.nameEn}
-                          className="w-full h-full object-cover"
+                          alt={titleText}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
-                        <div className="absolute top-2.5 left-2.5">
-                          <StatusBadge
-                            status={product.stock <= 15 ? 'warning' : 'info'}
-                            variant="soft"
-                            size="sm"
-                            className="!bg-white/95 !border !border-[#E6E8EC] shadow-2xs"
-                          >
-                            {isJa ? product.badgeJa : product.badgeEn}
-                          </StatusBadge>
-                        </div>
-                        <div className="absolute top-2.5 right-2.5">
+                        <div
+                          className={`absolute ${
+                            isMobile ? 'top-1.5 right-1.5' : 'top-2.5 right-2.5'
+                          }`}
+                        >
                           <Button
                             variant="text"
                             size="icon"
                             aria-label="Toggle wishlist"
                             onClick={(e) => toggleLike(product.id, e)}
-                            className="!h-7 !w-7 !p-0 !bg-white/90 !border !border-[#E6E8EC] rounded-md"
+                            style={{ minHeight: 28, minWidth: 28 }}
+                            className="!h-7 !w-7 !p-0 !bg-white/90 !border !border-[#E6E8EC] !rounded-[6px]"
                           >
                             <LikeIcon
                               className={`w-3.5 h-3.5 ${
@@ -370,64 +293,104 @@ export default function FlowStoreCatalogFrame() {
                         </div>
                       </div>
 
-                      <div className="p-3.5 space-y-1.5 min-w-0">
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-medium text-[#36499B]">
-                            {isJa ? product.categoryJa : product.categoryEn}
-                          </span>
-                          <span className="flex items-center gap-1 text-[#232323]">
-                            <StarIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                            {product.rating.toFixed(1)} ({product.reviews})
-                          </span>
-                        </div>
-
-                        <h2 className="text-[14px] font-medium text-[#232323] line-clamp-1">
-                          {isJa ? product.nameJa : product.nameEn}
+                      {/* Card Body: Title + Primary Price & Tax Note */}
+                      <div
+                        className={`w-full flex flex-col justify-center min-w-0 bg-white ${
+                          isMobile ? 'px-2.5 py-2 gap-1' : 'px-3 py-3 gap-1.5'
+                        }`}
+                      >
+                        <h2
+                          title={titleText}
+                          className={`font-medium text-[#232323] group-hover:text-[#36499B] transition-colors truncate ${
+                            isMobile
+                              ? 'text-[13px] leading-[18px]'
+                              : 'text-[15px] leading-[22px]'
+                          }`}
+                        >
+                          {titleText}
                         </h2>
 
-                        <p className="text-[12px] text-[#777E90] line-clamp-2 leading-relaxed">
-                          {isJa ? product.summaryJa : product.summaryEn}
-                        </p>
+                        <div className="flex items-baseline gap-1 min-w-0">
+                          <span
+                            className={`whitespace-nowrap leading-none font-medium shrink-0 text-[#36499B] ${
+                              isMobile ? 'text-[15px]' : 'text-[18px]'
+                            }`}
+                          >
+                            ¥{product.memberPrice.toLocaleString()}
+                          </span>
+                          <span className="truncate text-[11px] leading-none font-normal text-[#777E90]">
+                            {isJa ? '(税込)' : '(Tax Inc.)'}
+                          </span>
+                        </div>
                       </div>
+                    </Card>
+
+                    {/* Scalably Below-Card Key-Value Spec Rows */}
+                    <div className="flex flex-col gap-1 px-0.5 min-w-0 flex-1 justify-start">
+                      {isMobile ? (
+                        <div className="flex items-center justify-between gap-1 text-[11px] text-[#777E90] min-w-0">
+                          <span className="truncate">
+                            {isJa ? `在庫 ${product.stock}` : `Stock ${product.stock}`}
+                          </span>
+                          <span className="flex items-center gap-0.5 text-[#232323] font-medium shrink-0">
+                            <StarIcon className="w-3 h-3 text-[#F59E0B]" />
+                            {product.rating.toFixed(1)}
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#777E90] min-w-0">
+                            <span>{isJa ? '在庫' : 'Stock'}</span>
+                            <span className="text-[#232323] font-medium shrink-0">
+                              {product.stock}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#777E90] min-w-0">
+                            <span>{isJa ? 'カテゴリ' : 'Category'}</span>
+                            <span className="text-[#232323] font-medium truncate">
+                              {isJa ? product.categoryJa : product.categoryEn}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#777E90] min-w-0">
+                            <span>{isJa ? '評価' : 'Rating'}</span>
+                            <span className="flex items-center gap-1 text-[#232323] font-medium shrink-0">
+                              <StarIcon className="w-3 h-3 text-[#F59E0B]" />
+                              {product.rating.toFixed(1)} ({product.reviews})
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <div className="px-3.5 py-3 border-t border-[#E6E8EC] flex items-center justify-between gap-2 bg-[#F8FAFF]/60">
-                      <div className="min-w-0">
-                        <span className="text-[15px] font-medium text-[#232323]">
-                          ¥{product.memberPrice.toLocaleString()}
-                        </span>
-                        <span className="ml-1.5 text-[11px] text-[#777E90] line-through">
-                          ¥{product.price.toLocaleString()}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
+                    {/* Scalably Full-Width Primary CTA + Quick-Add */}
+                    <div className="flex items-center gap-1.5 mt-auto min-w-0">
+                      <Button
+                        variant="default"
+                        size={isMobile ? 'sm' : 'md'}
+                        onClick={() => openProductDetail(product.id)}
+                        style={{ minHeight: isMobile ? 32 : 40 }}
+                        className={`flex-1 min-w-0 !bg-[#36499B] hover:!bg-[#2E3E84] !text-white !rounded-[6px] font-medium ${
+                          isMobile ? '!h-8 !text-[12px]' : '!h-10 !text-[13px]'
+                        }`}
+                      >
+                        {isJa ? '今すぐ購入' : 'Get Now'}
+                      </Button>
+                      {!isMobile && (
                         <Button
                           variant="outline"
-                          size="sm"
+                          size="md"
                           aria-label="Quick add to cart"
                           onClick={(e) =>
                             quickAddToCart(product.id, product.variants[0], e)
                           }
-                          className="!h-8 !w-8 !p-0 rounded-md border-[#E6E8EC] text-[#36499B]"
+                          style={{ minHeight: 40, minWidth: 40 }}
+                          className="!h-10 !w-10 !p-0 !bg-white !border !border-[#E6E8EC] !rounded-[6px] text-[#36499B] hover:!bg-[#F8FAFF] shrink-0"
                         >
-                          <CartIcon className="w-3.5 h-3.5" />
+                          <CartIcon className="w-4 h-4" />
                         </Button>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openProductDetail(product.id)
-                          }}
-                          rightIcon={<ArrowRightIcon className="w-3.5 h-3.5 text-white" />}
-                          className="!h-8 !px-3 !text-[12px] !bg-[#36499B] hover:!bg-[#2E3E84] !text-white rounded-md font-medium"
-                        >
-                          {isJa ? '詳細' : 'Details'}
-                        </Button>
-                      </div>
+                      )}
                     </div>
-                  </Card>
+                  </div>
                 )
               })}
             </div>
