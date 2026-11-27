@@ -45,6 +45,8 @@ interface Props {
   zoom: number
   onZoomChange: (zoom: number) => void
   onPresetChange?: (width: number, label: string) => void
+  /** Studio device toolbar — components keep Desktop stage; this previews the shell only. */
+  previewDevice?: 'mobile' | 'tablet' | 'desktop'
   inspectMode: boolean
   commentMode: boolean
   profile: LabProfile
@@ -95,6 +97,7 @@ export default function FocusCanvas({
   zoom,
   onZoomChange,
   onPresetChange,
+  previewDevice = 'desktop',
   inspectMode,
   commentMode,
   profile,
@@ -610,6 +613,7 @@ export default function FocusCanvas({
         <div
           ref={setPortalEl}
           data-export-frame-id={frame.id}
+          data-lab-preview-device={previewDevice}
           className="design-lab-root shadow-2xl rounded-xl border bg-white overflow-hidden pointer-events-auto transition-shadow"
           style={{
             width: artboardWidth,
@@ -783,9 +787,10 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(390, 'Mobile')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 390 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              title="Mobile ~390px"
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                previewDevice === 'mobile' ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Mobile ~390px (component: shell only)"
             >
               <Smartphone className="w-3 h-3" />
               <span>390</span>
@@ -793,9 +798,10 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(768, 'Tablet')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 768 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              title="Tablet ~768px"
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                previewDevice === 'tablet' ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Tablet ~768px (component: shell only)"
             >
               <Tablet className="w-3 h-3" />
               <span>768</span>
@@ -803,8 +809,9 @@ export default function FocusCanvas({
             <button
               type="button"
               onClick={() => onPresetChange(1280, 'Desktop')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${artboardWidth === 1280 ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
-                }`}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                previewDevice === 'desktop' ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+              }`}
               title="Desktop ~1280px"
             >
               <Monitor className="w-3 h-3" />

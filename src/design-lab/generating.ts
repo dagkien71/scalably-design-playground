@@ -25,6 +25,8 @@ export interface GeneratingSession {
   isNewGroup?: boolean
   /** Workspace active when Run AI started — ready frames stay in this project. */
   workspaceId?: WorkspaceId
+  /** Prompt history id — isolates parallel Run AI packs on the board. */
+  promptId?: string
 }
 
 export type LabWorkStatus = {
@@ -35,6 +37,11 @@ export type LabWorkStatus = {
   frameId?: string
   /** Multi-screen new-flow pack — all Lab frame ids created for this Brief. */
   frameIds?: string[]
+  /** Skeleton ids belonging only to this job (parallel-safe). */
+  jobFrameIds?: string[]
+  /** Prompt history / job id for parallel Run AI. */
+  promptId?: string
+  dispatchMode?: 'primary' | 'parallel'
   /** Optional Board flow arrows — prefer element anchors (frameId + selector + xPct/yPct). */
   connectors?: Array<{
     from: string | { frameId: string; selector?: string; xPct?: number; yPct?: number; hint?: string }
@@ -145,6 +152,9 @@ export function createGeneratingSessionsPack(input: {
   group?: string
   /** Whether to place in a new group at the bottom */
   isNewGroup?: boolean
+  /** Keep other parallel packs; append this job's skeletons */
+  append?: boolean
+  promptId?: string
 }): GeneratingSession[] {
   const targetIds =
     input.targetFrameIds && input.targetFrameIds.length > 0
@@ -174,15 +184,18 @@ export function createGeneratingSessionsPack(input: {
   })
 
   const existing = loadGeneratingSessions()
+  const samePack = existing.filter(
+    (s) => s.id === baseId || s.id.startsWith(`${baseId}-`) || (input.promptId && s.promptId === input.promptId)
+  )
   const alreadyPack =
-    existing.length === titles.length &&
-    existing[0]?.id === baseId &&
-    existing.every((s) => s.phase !== 'revealing')
+    samePack.length === titles.length &&
+    samePack[0]?.id === baseId &&
+    samePack.every((s) => s.phase !== 'revealing')
 
   const workspaceId = loadActiveWorkspaceId()
 
   if (alreadyPack) {
-    const refreshed = existing.map((s, i) => ({
+    const refreshedSame = samePack.map((s, i) => ({
       ...s,
       title: titles[i] || s.title,
       intent: input.intent.trim() || s.intent,
@@ -193,17 +206,22 @@ export function createGeneratingSessionsPack(input: {
       targetFrameId: targetIds[i] || (i === 0 ? (input.targetFrameId || s.targetFrameId) : s.targetFrameId),
       group: input.group || s.group,
       isNewGroup: input.isNewGroup !== undefined ? input.isNewGroup : s.isNewGroup,
-      workspaceId: s.workspaceId || workspaceId
+      workspaceId: s.workspaceId || workspaceId,
+      promptId: input.promptId || s.promptId
     }))
+    const others = existing.filter((s) => !samePack.some((x) => x.id === s.id))
+    const refreshed = input.append ? [...others, ...refreshedSame] : refreshedSame
     saveGeneratingSessions(refreshed)
     void writeLabStatus({
       status: 'generating',
-      frameId: refreshed[0].id,
+      frameId: refreshedSame[0].id,
       frameIds: refreshed.map((s) => s.id),
+      jobFrameIds: refreshedSame.map((s) => s.id),
+      promptId: input.promptId,
       message: titles.join(' · '),
       updatedAt: new Date().toISOString()
     })
-    return refreshed
+    return refreshedSame
   }
 
   const now = new Date().toISOString()
@@ -217,19 +235,38 @@ export function createGeneratingSessionsPack(input: {
     group: input.group,
     isNewGroup: input.isNewGroup,
     workspaceId,
+    promptId: input.promptId,
     createdAt: now,
     progress: 6,
     phase: 'generating'
   }))
-  saveGeneratingSessions(sessions)
+  const merged =
+    input.append && existing.length
+      ? [...existing.filter((s) => !sessions.some((n) => n.id === s.id)), ...sessions]
+      : sessions
+  saveGeneratingSessions(merged)
   void writeLabStatus({
     status: 'generating',
     frameId: sessions[0].id,
-    frameIds: sessions.map((s) => s.id),
+    frameIds: merged.map((s) => s.id),
+    jobFrameIds: sessions.map((s) => s.id),
+    promptId: input.promptId,
+    dispatchMode: input.append ? 'parallel' : 'primary',
     message: titles.join(' · '),
     updatedAt: now
   })
   return sessions
+}
+
+/** Drop only the sessions that belong to one finished parallel/primary pack. */
+export function removeGeneratingSessionsByIds(ids: string[]) {
+  const drop = new Set(ids.filter(Boolean))
+  if (!drop.size) {
+    clearGeneratingSessions()
+    return
+  }
+  const next = loadGeneratingSessions().filter((s) => !drop.has(s.id))
+  saveGeneratingSessions(next)
 }
 
 export function setGeneratingProgress(progress: number) {
@@ -250,18 +287,33 @@ export function beginGeneratingReveal(revealFrameId: string): GeneratingSession 
 }
 
 /** Pair each skeleton with a ready frame id (same index = same board slot). */
-export function beginGeneratingRevealPack(revealFrameIds: string[]): GeneratingSession[] {
+export function beginGeneratingRevealPack(
+  revealFrameIds: string[],
+  opts?: { sessionIds?: string[]; promptId?: string }
+): GeneratingSession[] {
   const sessions = loadGeneratingSessions()
   if (!sessions.length) return []
-  const next = sessions.map((s, i) => ({
-    ...s,
-    phase: 'revealing' as const,
-    progress: 100,
-    revealFrameId: revealFrameIds[i] || revealFrameIds[0],
-    shortLabel: 'Ready'
-  }))
+  const targetIds = new Set(opts?.sessionIds?.filter(Boolean) || [])
+  const pack = sessions.filter((s) => {
+    if (opts?.promptId && s.promptId === opts.promptId) return true
+    if (targetIds.size) return targetIds.has(s.id)
+    return !opts?.sessionIds && !opts?.promptId
+  })
+  const packIds = new Set((pack.length ? pack : sessions).map((s) => s.id))
+  const revealSource = pack.length ? pack : sessions
+  const next = sessions.map((s) => {
+    if (!packIds.has(s.id)) return s
+    const idx = revealSource.findIndex((x) => x.id === s.id)
+    return {
+      ...s,
+      phase: 'revealing' as const,
+      progress: 100,
+      revealFrameId: revealFrameIds[idx] || revealFrameIds[0],
+      shortLabel: 'Ready'
+    }
+  })
   saveGeneratingSessions(next)
-  return next
+  return next.filter((s) => packIds.has(s.id))
 }
 
 export function clearGeneratingSessions() {

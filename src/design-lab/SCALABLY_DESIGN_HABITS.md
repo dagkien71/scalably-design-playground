@@ -85,11 +85,26 @@ When Base is a Reference page:
 - **Sticky page-header bars on web / every Lab frame** — product web là **sidebar shell**, không phải top-app-bar app. Đừng mặc định `sticky top-0 border-b` + Logo trên mỗi màn. Logo thuộc sidebar; title/actions trong content.
 - **Fake logo/desk chrome** — không bịa strip Logo Scalably / “Desk #02” / status pill giả thay cho navigation thật (sidebar hoặc ghost Back).
 
+## UI Component showcase (`ui-component` / `group: 'components'`)
+
+Use shared stage: `LabComponentStage` (`src/design-lab/LabComponentStage.tsx`).
+
+Studio keeps the **artboard at Desktop (~1280)** for every component frame. The Mobile / Tablet / Desktop toolbar only sets `data-lab-preview-device`, which resizes the **inner shell** — not the whole stage.
+
+| Rule | Do | Don’t |
+|------|----|-------|
+| Canvas | Artboard **Desktop (~1280)**; stage = centered `#F8FAFF` | Fake full app / dashboard chrome; shrink stage to 390/500 |
+| Device presets | Shell only via `width={{ mobile, tablet, desktop }}` | Stretch `w-full` to artboard; rebuild as a mobile page |
+| Width | Fixed intrinsic (toast ~360–380, card ~400–420, modal ~480–560, split ~620) | `w-full` / `max-w-none` / fluid grow with screen |
+| Scroll | Short component → **no page scroll**; stage `h-full` + center | `min-h-screen` + short content forcing empty scroll |
+| Padding | Stage `px-3…5` / `py-4…5`; inner `px-3 py-3` | Outer `p-6`/`p-8` eating component width |
+
 ## Implementation checklist
 
 - [ ] CSS variables from `.design-lab-root` / `tokens.css` (or Brief colors mapped onto them)
 - [ ] `@scalably/ui` components listed in Brief Items
 - [ ] `LabModal` for dialogs; `lockScroll={false}` already in LabModal
+- [ ] `ui-component` → wrap with `LabComponentStage` + fixed shell width
 - [ ] Registered in `registry.ts`; work under `src/design-lab/frames/`
 - [ ] Desktop + narrow artboard readable (container / stack)
 - [ ] Mobile (390px): ZERO horizontal scroll (vertical scroll only, no `overflow-x-auto` / `scrollWidth <= 390`) & ZERO content outbox/clipping (`child.right <= root.right`, no truncation by hidden overflow)

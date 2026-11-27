@@ -7,7 +7,7 @@ import {
   writeLabStatus,
   type GeneratingSession
 } from '../generating'
-import { getLabFrame } from '../registry'
+import { getLabFrame, LAB_FRAMES } from '../registry'
 import { useArtboardDevice } from '../useArtboardDevice'
 
 /**
@@ -47,10 +47,15 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
 
   const progress = Math.round(session?.progress ?? 8)
   const revealing = session?.phase === 'revealing'
-  const Reveal =
-    revealing && session?.revealFrameId
-      ? getLabFrame(session.revealFrameId).Component
-      : null
+  // Don't crossfade until the ready frame is actually registered (HMR lag = blank flash)
+  const revealId = session?.revealFrameId
+  const revealRegistered = Boolean(
+    revealId &&
+      (LAB_FRAMES.some((f) => f.id === revealId) ||
+        getLabFrame(revealId)?.id === revealId)
+  )
+  const canReveal = revealing && revealRegistered
+  const Reveal = canReveal && revealId ? getLabFrame(revealId).Component : null
 
   // Live milestone status text (with concise mobile variants)
   const currentStage = useMemo(() => {
@@ -124,13 +129,13 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
         }
       `}</style>
 
-      {/* Progress Skeleton Screen */}
+      {/* Progress Skeleton Screen — stay opaque until ready frame is registered */}
       <div
         className="gen-fade absolute inset-0 flex flex-col pointer-events-auto"
         style={{
-          opacity: revealing ? 0 : 1,
-          transform: revealing ? 'scale(0.99) translateY(-6px)' : 'none',
-          pointerEvents: revealing ? 'none' : 'auto',
+          opacity: canReveal ? 0 : 1,
+          transform: canReveal ? 'scale(0.99) translateY(-6px)' : 'none',
+          pointerEvents: canReveal ? 'none' : 'auto',
           zIndex: 2
         }}
       >
@@ -277,13 +282,13 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
       <div
         className="gen-fade relative min-h-full"
         style={{
-          opacity: revealing ? 1 : 0,
-          transform: revealing ? 'none' : 'scale(1.01) translateY(8px)',
-          zIndex: revealing ? 3 : 1,
-          pointerEvents: revealing ? 'auto' : 'none'
+          opacity: canReveal ? 1 : 0,
+          transform: canReveal ? 'none' : 'scale(1.01) translateY(8px)',
+          zIndex: canReveal ? 3 : 1,
+          pointerEvents: canReveal ? 'auto' : 'none'
         }}
       >
-        {Reveal ? <Reveal /> : <div className="min-h-[720px]" />}
+        {Reveal ? <Reveal /> : <div className="min-h-[720px] bg-[#F8FAFF]" />}
       </div>
     </div>
   )

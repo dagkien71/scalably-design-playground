@@ -1982,6 +1982,280 @@ export async function copyFigmaSvgToClipboard(
   return res
 }
 
+/** Marker consumed by `figma-plugin/scalably-lab-component` */
+export const FIGMA_COMPONENT_PAYLOAD_KIND = 'scalably-lab-figma-component'
+/** Full screen + nested Instances of existing Figma Mains */
+export const FIGMA_SCREEN_PAYLOAD_KIND = 'scalably-lab-figma-screen'
+
+export type FigmaComponentPayload = {
+  v: 1
+  kind: typeof FIGMA_COMPONENT_PAYLOAD_KIND
+  name: string
+  frameId?: string
+  width: number
+  height: number
+  asComponent: true
+  /** Prefer Instance of existing Main (sync) over SVG→new Component */
+  syncMode?: 'instance' | 'create'
+  /** Published library key — importComponentByKeyAsync */
+  componentKey?: string | null
+  /** Local Main Component node id in the same Figma file (e.g. "6:20") */
+  componentNodeId?: string | null
+  /** Exact Main Component name for fallback find */
+  componentName?: string | null
+  figmaFileKey?: string | null
+  svg: string
+  exportedAt: string
+}
+
+export type FigmaScreenInstanceSlot = {
+  componentName: string
+  componentNodeId?: string | null
+  componentKey?: string | null
+  x: number
+  y: number
+  width: number
+  height: number
+  /** Optional text override for the Instance’s first TEXT node */
+  label?: string | null
+}
+
+export type FigmaScreenPayload = {
+  v: 1
+  kind: typeof FIGMA_SCREEN_PAYLOAD_KIND
+  name: string
+  frameId?: string
+  width: number
+  height: number
+  /** Screen chrome as SVG (mapped components hidden so Instances aren’t duplicated) */
+  svg: string
+  instances: FigmaScreenInstanceSlot[]
+  figmaFileKey?: string | null
+  exportedAt: string
+}
+
+export type FigmaPluginPayload = FigmaComponentPayload | FigmaScreenPayload
+
+/**
+ * Prefer the intrinsic component shell when present (ui-component stage),
+ * so Figma Component is the widget — not the full Desktop artboard chrome.
+ */
+export function resolveFigmaExportTarget(root: HTMLElement): HTMLElement {
+  const shell = root.querySelector('[data-lab-component-shell]') as HTMLElement | null
+  return shell || root
+}
+
+const FIGMA_SLOT_SELECTOR = '[data-figma-component], [data-figma-sync-target]'
+
+function readFigmaSlotName(el: Element): string {
+  return (
+    el.getAttribute('data-figma-component') ||
+    el.getAttribute('data-figma-sync-target') ||
+    ''
+  ).trim()
+}
+
+function readFigmaSlotLabel(el: Element): string | null {
+  const explicit = el.getAttribute('data-figma-label')
+  if (explicit && explicit.trim()) return explicit.trim()
+  const text = (el.textContent || '').replace(/\s+/g, ' ').trim()
+  return text ? text.slice(0, 48) : null
+}
+
+/**
+ * Map a DOMRect into the same artboard space as `exportElementToFigmaSvg`
+ * (undo Board zoom via scaleX/scaleY + scroll). Wrong math = floating Instances.
+ */
+function toExportArtboardBox(root: HTMLElement, r: DOMRect): {
+  x: number
+  y: number
+  w: number
+  h: number
+} {
+  const rootRect = root.getBoundingClientRect()
+  const baseW = root.offsetWidth || root.clientWidth || Math.round(rootRect.width) || 1
+  const baseH = root.offsetHeight || root.clientHeight || Math.round(rootRect.height) || 1
+  const scaleX = baseW > 0 && rootRect.width > 0 ? rootRect.width / baseW : 1
+  const scaleY = baseH > 0 && rootRect.height > 0 ? rootRect.height / baseH : 1
+  return {
+    x: (r.left - rootRect.left) / scaleX + root.scrollLeft,
+    y: (r.top - rootRect.top) / scaleY + root.scrollTop,
+    w: r.width / scaleX,
+    h: r.height / scaleY
+  }
+}
+
+/** Collect artboard-space slots for every marked Figma component host. */
+export function collectFigmaInstanceSlots(root: HTMLElement): FigmaScreenInstanceSlot[] {
+  const nodes = Array.from(root.querySelectorAll(FIGMA_SLOT_SELECTOR))
+  const slots: FigmaScreenInstanceSlot[] = []
+
+  for (const node of nodes) {
+    if (!(node instanceof HTMLElement)) continue
+    // Skip nested markers (parent already owns the Instance)
+    if (node.parentElement?.closest(FIGMA_SLOT_SELECTOR)) continue
+    const componentName = readFigmaSlotName(node)
+    if (!componentName) continue
+    const box = toExportArtboardBox(root, node.getBoundingClientRect())
+    slots.push({
+      componentName,
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      width: Math.max(1, Math.round(box.w)),
+      height: Math.max(1, Math.round(box.h)),
+      label: readFigmaSlotLabel(node)
+    })
+  }
+  return slots
+}
+
+async function writeClipboardText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  document.execCommand('copy')
+  ta.remove()
+}
+
+/**
+ * Export a full Lab screen: SVG chrome + Instance slots for every
+ * `[data-figma-component]` / `[data-figma-sync-target]`.
+ * Plugin pastes → Frame + createInstance(Main) at each slot (synced).
+ */
+export async function copyFigmaScreenWithInstancesPayload(
+  root: HTMLElement,
+  options: FigmaExportOptions & { frameId?: string }
+): Promise<{ payload: FigmaScreenPayload; result: FigmaExportResult }> {
+  const { getFigmaComponentByName } = await import('./figmaComponentMap')
+  const target = resolveFigmaExportTarget(root)
+
+  const rawSlots = collectFigmaInstanceSlots(target)
+  const instances: FigmaScreenInstanceSlot[] = rawSlots.map((slot) => {
+    const binding = getFigmaComponentByName(slot.componentName)
+    const nodeId = (binding?.componentNodeId || '').trim() || null
+    return {
+      ...slot,
+      componentNodeId: nodeId,
+      componentKey: binding?.componentKey ?? null,
+      componentName: binding?.componentName || slot.componentName
+    }
+  })
+
+  // Hide mapped hosts so SVG doesn’t flatten them (Instances replace them in Figma)
+  const hidden: Array<{ el: HTMLElement; prev: string }> = []
+  for (const node of Array.from(target.querySelectorAll(FIGMA_SLOT_SELECTOR))) {
+    if (!(node instanceof HTMLElement)) continue
+    if (node.parentElement?.closest(FIGMA_SLOT_SELECTOR)) continue
+    hidden.push({ el: node, prev: node.getAttribute('data-export-ignore') || '' })
+    node.setAttribute('data-export-ignore', '1')
+  }
+
+  let res: FigmaExportResult
+  try {
+    res = await exportElementToFigmaSvg(target, options)
+  } finally {
+    for (const { el, prev } of hidden) {
+      if (prev) el.setAttribute('data-export-ignore', prev)
+      else el.removeAttribute('data-export-ignore')
+    }
+  }
+
+  const payload: FigmaScreenPayload = {
+    v: 1,
+    kind: FIGMA_SCREEN_PAYLOAD_KIND,
+    name: options.name || 'Lab Screen',
+    frameId: options.frameId,
+    width: res.width,
+    height: res.height,
+    svg: res.svg,
+    instances,
+    figmaFileKey: instances[0]
+      ? getFigmaComponentByName(instances[0].componentName)?.figmaFileKey ?? null
+      : null,
+    exportedAt: new Date().toISOString()
+  }
+
+  await writeClipboardText(JSON.stringify(payload))
+  return { payload, result: res }
+}
+
+/** Build + copy Lab → Figma Component demo payload (JSON with embedded SVG). */
+export async function copyFigmaComponentPayload(
+  root: HTMLElement,
+  options: FigmaExportOptions & {
+    frameId?: string
+    componentKey?: string | null
+    componentNodeId?: string | null
+    componentName?: string | null
+    figmaFileKey?: string | null
+    syncMode?: 'instance' | 'create'
+  }
+): Promise<{ payload: FigmaPluginPayload; result: FigmaExportResult }> {
+  // Lazy import avoids circular deps with frames/registry
+  const { getFigmaComponentBinding } = await import('./figmaComponentMap')
+  const target = resolveFigmaExportTarget(root)
+
+  // Prefer Screen + nested Instances when the DOM marks component hosts
+  const slotCount = collectFigmaInstanceSlots(target).length
+  if (slotCount > 0) {
+    return copyFigmaScreenWithInstancesPayload(root, options)
+  }
+
+  const binding = getFigmaComponentBinding(options.frameId)
+  const syncMode = options.syncMode ?? binding?.syncMode ?? 'create'
+
+  // Instance sync only needs nodeId/name — skip heavy SVG so clipboard paste into the plugin works.
+  // (Figma canvas Ctrl+V still cannot accept JSON; use the plugin UI.)
+  let width = Math.round(target.getBoundingClientRect().width) || 0
+  let height = Math.round(target.getBoundingClientRect().height) || 0
+  let svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+
+  let res: FigmaExportResult | null = null
+  if (syncMode !== 'instance') {
+    res = await exportElementToFigmaSvg(target, options)
+    width = res.width
+    height = res.height
+    svg = res.svg
+  }
+
+  const payload: FigmaComponentPayload = {
+    v: 1,
+    kind: FIGMA_COMPONENT_PAYLOAD_KIND,
+    name: binding?.componentName || options.name || 'Lab Component',
+    frameId: options.frameId,
+    width,
+    height,
+    asComponent: true,
+    syncMode,
+    componentKey: options.componentKey ?? binding?.componentKey ?? null,
+    componentNodeId: options.componentNodeId ?? binding?.componentNodeId ?? null,
+    componentName: options.componentName ?? binding?.componentName ?? null,
+    figmaFileKey: options.figmaFileKey ?? binding?.figmaFileKey ?? null,
+    svg,
+    exportedAt: new Date().toISOString()
+  }
+  await writeClipboardText(JSON.stringify(payload))
+  const result: FigmaExportResult =
+    res ??
+    ({
+      svg,
+      width,
+      height,
+      filename: `${(options.name || 'lab-component').replace(/\s+/g, '-')}.svg`,
+      stats: { layers: 0, texts: 0, images: 0, vectors: 0 }
+    } satisfies FigmaExportResult)
+
+  return { payload, result }
+}
+
 export async function downloadPngFromSvg(
   root: HTMLElement,
   options: FigmaExportOptions,

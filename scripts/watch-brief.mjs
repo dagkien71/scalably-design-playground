@@ -1,12 +1,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
+import { markJobDone, readJobs, upsertJob } from './prompt-jobs.mjs'
 
 const latestFile = path.resolve(process.cwd(), 'brief-active/PROMPT_LATEST.json')
 const historyFile = path.resolve(process.cwd(), 'brief-active/PROMPT_HISTORY.json')
 const ackFile = path.resolve(process.cwd(), 'brief-active/AI_DISPATCH_ACK.json')
 
-let isDispatching = false
+/** promptIds currently being handed to Antigravity CLI */
+const inFlight = new Set()
+/** promptIds already delivered this watcher lifetime */
+const delivered = new Set()
 
 function readLatest() {
   try {
@@ -26,11 +30,21 @@ function readHistory() {
   }
 }
 
-function writeAck(id, ok, message = '') {
+function writeAck(id, ok, message = '', extras = {}) {
   try {
     fs.writeFileSync(
       ackFile,
-      JSON.stringify({ id, ok, message, dispatchedAt: new Date().toISOString() }, null, 2),
+      JSON.stringify(
+        {
+          id,
+          ok,
+          message,
+          ...extras,
+          dispatchedAt: new Date().toISOString()
+        },
+        null,
+        2
+      ),
       'utf8'
     )
   } catch {
@@ -38,14 +52,22 @@ function writeAck(id, ok, message = '') {
   }
 }
 
-function triggerAntigravity(prompt, promptId) {
+/**
+ * @param {string} prompt
+ * @param {string} promptId
+ * @param {{ parallel?: boolean }} opts
+ * parallel=false → reuse last Antigravity window (-r)
+ * parallel=true  → new chat session (no -r) so main agent keeps working
+ */
+function triggerAntigravity(prompt, promptId, opts = {}) {
   if (!prompt || typeof prompt !== 'string') return
-  if (isDispatching) {
-    console.log(`[watch-brief] Already dispatching prompt ${promptId}, skipping concurrent spawn.`)
+  if (inFlight.has(promptId) || delivered.has(promptId)) {
     return
   }
 
-  isDispatching = true
+  const parallel = Boolean(opts.parallel)
+  inFlight.add(promptId)
+
   const isWin = process.platform === 'win32'
   let proc
 
@@ -58,13 +80,17 @@ function triggerAntigravity(prompt, promptId) {
         'bin',
         'antigravity-ide.cmd'
       )
-      const fullCmd = `""${localApp}" chat -r --mode agent -"`
+      const reuseFlag = parallel ? '' : ' -r'
+      const fullCmd = `""${localApp}" chat${reuseFlag} --mode agent -"`
       proc = spawn('cmd.exe', ['/d', '/s', '/c', fullCmd], {
         windowsVerbatimArguments: true,
         stdio: ['pipe', 'pipe', 'pipe']
       })
     } else {
-      proc = spawn('antigravity-ide', ['chat', '-r', '--mode', 'agent', '-'], {
+      const args = parallel
+        ? ['chat', '--mode', 'agent', '-']
+        : ['chat', '-r', '--mode', 'agent', '-']
+      proc = spawn('antigravity-ide', args, {
         stdio: ['pipe', 'pipe', 'pipe']
       })
     }
@@ -75,62 +101,130 @@ function triggerAntigravity(prompt, promptId) {
     })
 
     proc.on('error', (err) => {
-      isDispatching = false
+      inFlight.delete(promptId)
       console.error('[watch-brief] Subprocess spawn error:', err)
-      writeAck(promptId, false, String(err))
+      writeAck(promptId, false, String(err), { parallel })
     })
 
     proc.on('close', (code) => {
-      isDispatching = false
+      inFlight.delete(promptId)
       if (code === 0) {
-        console.log(`\x1b[32m[watch-brief] Antigravity IDE received prompt ${promptId} successfully.\x1b[0m`)
-        writeAck(promptId, true, 'Delivered to Antigravity IDE')
+        delivered.add(promptId)
+        console.log(
+          `\x1b[32m[watch-brief] Antigravity IDE received prompt ${promptId} (${parallel ? 'parallel/new chat' : 'primary/reuse'}).\x1b[0m`
+        )
+        writeAck(promptId, true, parallel ? 'Delivered as parallel chat' : 'Delivered to primary chat', {
+          parallel
+        })
+        upsertJob({
+          id: promptId,
+          mode: parallel ? 'parallel' : 'primary',
+          status: 'active',
+          dispatchedAt: new Date().toISOString()
+        })
       } else {
         console.warn(`[watch-brief] CLI exited with code ${code}:`, stderr)
-        writeAck(promptId, false, stderr || `Exit code ${code}`)
+        writeAck(promptId, false, stderr || `Exit code ${code}`, { parallel })
       }
     })
 
-    proc.stdin?.write(prompt)
+    const banner = parallel
+      ? `[PARALLEL_JOB] PROMPT_ID: ${promptId}\nThis is a PARALLEL Studio Run AI job. Do NOT wait on other agents. Use a unique Lab frameId. When done write LAB_STATUS ready with promptId \"${promptId}\".\n\n`
+      : `[PRIMARY_JOB] PROMPT_ID: ${promptId}\n\n`
+
+    proc.stdin?.write(banner + prompt)
     proc.stdin?.end()
   } catch (err) {
-    isDispatching = false
+    inFlight.delete(promptId)
     console.error('[watch-brief] Error writing prompt to CLI:', err)
-    writeAck(promptId, false, String(err))
+    writeAck(promptId, false, String(err), { parallel })
   }
 }
 
-// Initial state: record existing head task so we only trigger on fresh tasks
+function resolveEntryPrompt(entry) {
+  if (entry?.prompt) return entry.prompt
+  const hist = readHistory()
+  const found = hist?.entries?.find((e) => e.id === entry?.id)
+  return found?.prompt || ''
+}
+
+function shouldParallel(entry) {
+  if (!entry) return false
+  // Explicit mode from /__run-ai wins (element can be parallel while a screen job is busy)
+  if (entry.dispatchMode === 'parallel') return true
+  if (entry.dispatchMode === 'primary') return false
+  const jobs = readJobs()
+  return jobs.jobs.some(
+    (j) =>
+      j.id !== entry.id &&
+      j.status === 'active' &&
+      j.scope !== 'element' &&
+      (j.mode === 'primary' || j.mode === 'parallel')
+  )
+}
+
+function considerEntry(entry) {
+  if (!entry?.id) return
+  if (!(entry.status === 'active' || entry.status === 'queued')) return
+  if (delivered.has(entry.id) || inFlight.has(entry.id)) return
+
+  const fullPrompt = resolveEntryPrompt(entry)
+  if (!fullPrompt) return
+
+  const parallel = shouldParallel(entry)
+  console.log(
+    `\n\x1b[35m[AI TRIGGER]\x1b[0m ${entry.id} (${entry.intent || 'Element Inspect'}) → ${parallel ? 'PARALLEL new chat' : 'PRIMARY reuse'}`
+  )
+  triggerAntigravity(fullPrompt, entry.id, { parallel })
+}
+
+// Seed delivered with EVERY known id at boot — never re-fire stale history
 const initial = readLatest()
-let lastSeenId = initial?.id ?? null
+if (initial?.id) delivered.add(initial.id)
+const bootHist = readHistory()
+for (const e of bootHist?.entries || []) {
+  if (e?.id) delivered.add(e.id)
+}
+const bootJobs = readJobs()
+for (const j of bootJobs.jobs) {
+  if (j?.id) delivered.add(j.id)
+}
 
-console.log('\x1b[36m[AI WATCHER]\x1b[0m Continuous Brief & Inspect Hook started. Listening for prompts...')
+console.log(
+  `\x1b[36m[AI WATCHER]\x1b[0m Continuous Brief & Inspect Hook started (primary + parallel). Ignoring ${delivered.size} existing prompt id(s)...`
+)
 
-// Persistent polling loop — runs continuously alongside Vite dev server
 setInterval(() => {
-  const current = readLatest()
-  if (!current) return
+  const hist = readHistory()
+  const latest = readLatest()
 
-  // Detect fresh task triggered by "Run AI"
-  if (
-    (current.status === 'active' || current.status === 'queued') &&
-    current.id &&
-    current.id !== lastSeenId
-  ) {
-    lastSeenId = current.id
-    console.log(`\n\x1b[35m[AI TRIGGER]\x1b[0m New prompt detected: ${current.id} (${current.intent || 'Element Inspect'})`)
-
-    // Extract full prompt from history if not present in latest
-    let fullPrompt = current.prompt
-    if (!fullPrompt) {
-      const hist = readHistory()
-      const entry = hist?.entries?.find((e) => e.id === current.id)
-      fullPrompt = entry?.prompt
-    }
-
-    if (fullPrompt) {
-      console.log(`\x1b[36m[AI TRIGGER]\x1b[0m Sending prompt to Antigravity IDE agent session...`)
-      triggerAntigravity(fullPrompt, current.id)
-    }
+  // Prefer history active entries so parallel jobs aren't lost when LATEST moves
+  const actives = (hist?.entries || []).filter(
+    (e) => e && (e.status === 'active' || e.status === 'queued') && e.id && !delivered.has(e.id)
+  )
+  if (actives.length) {
+    // Oldest first so the first Run AI stays primary when both appear in same tick
+    const ordered = [...actives].sort((a, b) => String(a.at).localeCompare(String(b.at)))
+    for (const entry of ordered) considerEntry(entry)
+    return
   }
+
+  if (latest?.id && !delivered.has(latest.id)) considerEntry(latest)
 }, 500)
+
+// Optional: if a job is marked done via LAB_STATUS path elsewhere, keep ledger tidy
+setInterval(() => {
+  try {
+    const statusPath = path.resolve(process.cwd(), 'brief-active/LAB_STATUS.json')
+    if (!fs.existsSync(statusPath)) return
+    const status = JSON.parse(fs.readFileSync(statusPath, 'utf8'))
+    if (status?.status === 'ready' && status.promptId) {
+      markJobDone(status.promptId, {
+        labFrameId: status.frameId,
+        message: status.message
+      })
+    }
+  } catch {
+    /* ignore */
+  }
+}, 2000)

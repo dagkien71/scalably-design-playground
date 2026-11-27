@@ -399,10 +399,12 @@ export function BriefTray({
   }, [compQuery])
 
   const handleRunAI = async () => {
-    if (runningAI || isAiGenerating) return
+    // Allow another Run while AI is busy → server marks dispatchMode=parallel
+    if (runningAI) return
     setRunningAI(true)
     const reservedGenId = `gen-${Date.now().toString(36)}`
     const promptHistoryId = newPromptHistoryId()
+    const parallel = isAiGenerating
     await syncNow()
     const images = await exportBriefImagesPayload(brief.items)
 
@@ -432,14 +434,17 @@ export function BriefTray({
           images
         })
       })
-      const data = (await res.json()) as { ok?: boolean }
+      const data = (await res.json()) as { ok?: boolean; parallel?: boolean; dispatchMode?: string }
       if (data.ok) {
         setAiStarted(true)
-        window.setTimeout(() => setAiStarted(false), 2000)
+        window.setTimeout(() => setAiStarted(false), 2200)
+        if (data.parallel || parallel) {
+          console.info('[Brief] Parallel Run AI dispatched', promptHistoryId)
+        }
       }
     } catch (err) {
       console.error('Run AI failed:', err)
-      setIsAiGenerating(false)
+      if (!parallel) setIsAiGenerating(false)
     } finally {
       setRunningAI(false)
     }
@@ -1106,27 +1111,29 @@ export function BriefTray({
             data-demo="brief-run-ai"
             className="brief-primary brief-run-btn"
             onClick={handleRunAI}
-            disabled={runningAI || isAiGenerating}
+            disabled={runningAI}
             title={
               isAiGenerating
-                ? 'AI is currently designing. Please wait until generation is complete.'
+                ? 'AI is busy — click to start a PARALLEL Antigravity chat for this Brief'
                 : 'Trigger AI CLI prompt and open Lab skeleton'
             }
           >
             {aiStarted ? (
               <Check className="w-3.5 h-3.5" />
-            ) : isAiGenerating || runningAI ? (
+            ) : runningAI ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
             {aiStarted
-              ? 'AI Started!'
-              : isAiGenerating
-              ? 'AI is Designing…'
+              ? isAiGenerating
+                ? 'Parallel Started!'
+                : 'AI Started!'
               : runningAI
-              ? 'Starting AI...'
-              : 'Run AI'}
+                ? 'Starting AI...'
+                : isAiGenerating
+                  ? 'Run Parallel AI'
+                  : 'Run AI'}
           </button>
           <div className="brief-footer-subrow">
             <button

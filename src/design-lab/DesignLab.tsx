@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
 import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, PanelLeft, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
-import { layoutBoardArtboards } from './boardLayout'
+import { isComponentLabFrame, layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
 import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
@@ -71,7 +71,6 @@ function DesignLabInner({
   const { locale, setLocale, t } = useLabLocale()
   const labBridge = useLabBridge()
   const { frames: labFrames, frame } = useLabFrames(frameId)
-  const FrameComponent = frame.Component
   const [focusPortalEl, setFocusPortalEl] = useState<HTMLElement | null>(null)
 
   const [viewMode, setViewMode] = useState<LabViewMode>(() => {
@@ -506,25 +505,45 @@ function DesignLabInner({
   const parsedCustom = Number.parseInt(customWidth, 10)
   const useCustom = Number.isFinite(parsedCustom) && parsedCustom >= 280 && parsedCustom <= 1920
 
+  const isComponentFrame = isComponentLabFrame(frame)
+
   const artboard = useMemo(() => {
-    const saved = getFrameDimensions(frame.id, activeViewport)
-    const width = useCustom ? parsedCustom : saved?.width ?? preset.width
-    const minHeight = saved?.height ?? preset.minHeight
+    // UI components: stage stays Desktop (~1280). Toolbar device only previews the inner shell.
+    const sizeViewport: FrameViewport = isComponentFrame ? 'desktop' : activeViewport
+    const saved = getFrameDimensions(frame.id, sizeViewport)
+    const desktopFallbackW = 1280
+    const desktopFallbackH = 800
+    let width = useCustom
+      ? parsedCustom
+      : saved?.width ?? (isComponentFrame ? desktopFallbackW : preset.width)
+    if (isComponentFrame && !useCustom && width < 1024) width = desktopFallbackW
+    const minHeight =
+      saved?.height ?? (isComponentFrame ? desktopFallbackH : preset.minHeight)
     const radius =
       saved?.radius ??
-      (useCustom ? (parsedCustom <= 500 ? 24 : 12) : preset.radius)
+      (useCustom ? (parsedCustom <= 500 ? 24 : 12) : isComponentFrame ? 12 : preset.radius)
     return {
       width,
       minHeight,
-      maxHeight: preset.device ? minHeight + 40 : preset.maxHeight,
+      maxHeight: isComponentFrame
+        ? Math.max(minHeight + 40, 820)
+        : preset.device
+          ? minHeight + 40
+          : preset.maxHeight,
       radius,
       label: useCustom
         ? `Custom ${parsedCustom}`
-        : saved?.width && saved.width !== preset.width
-          ? `${preset.shortLabel} · saved`
-          : preset.label
+        : isComponentFrame
+          ? `Component stage · ${activeViewport}`
+          : saved?.width && saved.width !== preset.width
+            ? `${preset.shortLabel} · saved`
+            : preset.label
     }
-  }, [preset, useCustom, parsedCustom, frame.id, activeViewport])
+  }, [preset, useCustom, parsedCustom, frame.id, activeViewport, isComponentFrame])
+
+  useEffect(() => {
+    window.dispatchEvent(new Event('scalably-lab-preview-device'))
+  }, [activeViewport])
 
   const isForkFrame = String(frame.id).startsWith('fork-')
 
@@ -764,6 +783,7 @@ function DesignLabInner({
             <div data-demo="export" className="inline-flex h-8 items-center">
               <FigmaExportMenu
                 targetName={`${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`}
+                frameId={frame.id}
                 getTargetElement={() => findLabFrameRootElement(frame.id)}
               />
             </div>
@@ -953,6 +973,7 @@ function DesignLabInner({
               }}
               zoom={zoom}
               onZoomChange={handleZoomChange}
+              previewDevice={activeViewport}
               onPresetChange={(w) => {
                 if (w === 390) selectPreset('mobile-390')
                 else if (w === 768) selectPreset('tablet-768')

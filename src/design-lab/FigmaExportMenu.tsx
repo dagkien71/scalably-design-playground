@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, ClipboardCopy, Download, FileCode2, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, ClipboardCopy, Component, Download, FileCode2, Image as ImageIcon, Loader2 } from 'lucide-react'
 import {
+  copyFigmaComponentPayload,
   copyFigmaSvgToClipboard,
   downloadFigmaSvg,
   downloadPngFromSvg
@@ -10,15 +11,17 @@ import { showPlaygroundToast } from '../utils/toast'
 interface Props {
   /** Human-readable name of the current screen/frame */
   targetName: string
+  /** Optional Lab frame id (stored in component payload for mapping demos) */
+  frameId?: string
   /** Resolves the live DOM root element to capture */
   getTargetElement: () => HTMLElement | null
   /** Optional dark-bar styling (used inside StudioTopNav for Web UI Reference mode) */
   variant?: 'lab' | 'dark-nav'
 }
 
-export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' }: Props) {
+export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant = 'lab' }: Props) {
   const [open, setOpen] = useState(false)
-  const [busyAction, setBusyAction] = useState<'svg' | 'copy' | 'png' | null>(null)
+  const [busyAction, setBusyAction] = useState<'svg' | 'copy' | 'png' | 'component' | null>(null)
   const [fullHeight, setFullHeight] = useState(true)
   const [justCopied, setJustCopied] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -41,7 +44,7 @@ export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' 
     }
   }, [open])
 
-  const runExport = async (action: 'svg' | 'copy' | 'png') => {
+  const runExport = async (action: 'svg' | 'copy' | 'png' | 'component') => {
     if (busyAction) return
     const el = getTargetElement()
     if (!el) {
@@ -72,6 +75,24 @@ export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' 
         setTimeout(() => setJustCopied(false), 1800)
         showPlaygroundToast(
           `Đã copy SVG (${res.width}×${res.height}) — mở Figma và bấm Ctrl+V để dán trực tiếp!`,
+          'success'
+        )
+        setOpen(false)
+      } else if (action === 'component') {
+        const { payload } = await copyFigmaComponentPayload(el, {
+          ...opts,
+          frameId
+        })
+        setJustCopied(true)
+        setTimeout(() => setJustCopied(false), 1800)
+        const syncHint =
+          payload.kind === 'scalably-lab-figma-screen'
+            ? `Screen + ${payload.instances.length} Instance(s)`
+            : payload.syncMode === 'instance' && (payload.componentNodeId || payload.componentName)
+              ? `Instance → ${payload.componentName || payload.componentNodeId}`
+              : 'new Component from SVG'
+        showPlaygroundToast(
+          `Đã copy JSON (${syncHint}). Mở plugin → Paste from clipboard → Create Screen / Instance (KHÔNG Ctrl+V lên canvas).`,
           'success'
         )
         setOpen(false)
@@ -118,7 +139,7 @@ export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-1.5 w-[276px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#161B26] text-[#232323] dark:text-slate-100 shadow-2xl z-[200] overflow-hidden"
+          className="absolute right-0 mt-1.5 w-[300px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#161B26] text-[#232323] dark:text-slate-100 shadow-2xl z-[200] overflow-hidden"
         >
           {/* Header */}
           <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFF] dark:bg-slate-900/60">
@@ -132,6 +153,30 @@ export function FigmaExportMenu({ targetName, getTargetElement, variant = 'lab' 
 
           {/* Actions */}
           <div className="p-1.5 space-y-0.5">
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!!busyAction}
+              onClick={() => runExport('component')}
+              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+            >
+              <span className="mt-0.5 w-7 h-7 rounded-md bg-[#22BC4D]/12 dark:bg-[#22BC4D]/20 text-[#22BC4D] flex items-center justify-center shrink-0">
+                {busyAction === 'component' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Component className="w-3.5 h-3.5" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
+                  Copy Screen + Instances (plugin)
+                </span>
+                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
+                  Cả màn + Button map Figma Main → dán trong plugin (không Ctrl+V canvas).
+                </span>
+              </span>
+            </button>
+
             <button
               type="button"
               role="menuitem"

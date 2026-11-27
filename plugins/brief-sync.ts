@@ -117,6 +117,7 @@ export function briefSyncPlugin(): Plugin {
   const statusPath = () => path.join(outDir(), 'LAB_STATUS.json')
   const historyPath = () => path.join(outDir(), 'PROMPT_HISTORY.json')
   const latestPath = () => path.join(outDir(), 'PROMPT_LATEST.json')
+  const jobsPath = () => path.join(outDir(), 'PROMPT_JOBS.json')
 
   type HistoryEntry = {
     id: string
@@ -131,6 +132,103 @@ export function briefSyncPlugin(): Plugin {
     labFrameId?: string
     message?: string
     imagePaths?: string[]
+    /** primary = reuse Antigravity chat; parallel = new chat while busy */
+    dispatchMode?: 'primary' | 'parallel'
+    scope?: 'screen' | 'element'
+  }
+
+  type PromptJob = {
+    id: string
+    mode: 'primary' | 'parallel'
+    status: 'active' | 'done'
+    scope?: 'screen' | 'element'
+    generatingFrameId?: string
+    intent?: string
+    labFrameId?: string
+    message?: string
+    dispatchedAt?: string
+    updatedAt?: string
+  }
+
+  type PromptJobsFile = {
+    version: 1
+    primaryId: string | null
+    jobs: PromptJob[]
+    updatedAt: string
+  }
+
+  const emptyJobs = (): PromptJobsFile => ({
+    version: 1,
+    primaryId: null,
+    jobs: [],
+    updatedAt: new Date().toISOString()
+  })
+
+  const readJobs = (): PromptJobsFile => {
+    try {
+      if (!fs.existsSync(jobsPath())) return emptyJobs()
+      const parsed = JSON.parse(fs.readFileSync(jobsPath(), 'utf8')) as PromptJobsFile
+      if (!parsed || !Array.isArray(parsed.jobs)) return emptyJobs()
+      return {
+        version: 1,
+        primaryId: parsed.primaryId ?? null,
+        jobs: parsed.jobs,
+        updatedAt: parsed.updatedAt || new Date().toISOString()
+      }
+    } catch {
+      return emptyJobs()
+    }
+  }
+
+  const writeJobs = (file: PromptJobsFile) => {
+    fs.mkdirSync(outDir(), { recursive: true })
+    const next: PromptJobsFile = {
+      version: 1,
+      primaryId: file.primaryId ?? null,
+      jobs: file.jobs || [],
+      updatedAt: new Date().toISOString()
+    }
+    fs.writeFileSync(jobsPath(), JSON.stringify(next, null, 2), 'utf8')
+    return next
+  }
+
+  const hasActiveScreenJob = () =>
+    readJobs().jobs.some(
+      (j) =>
+        j.status === 'active' &&
+        j.scope !== 'element' &&
+        (j.mode === 'primary' || j.mode === 'parallel')
+    )
+
+  const upsertJob = (job: PromptJob) => {
+    const file = readJobs()
+    const rest = file.jobs.filter((j) => j.id !== job.id)
+    const nextJob: PromptJob = { ...job, updatedAt: new Date().toISOString() }
+    const jobs = [nextJob, ...rest].slice(0, 40)
+    let primaryId = file.primaryId
+    if (nextJob.mode === 'primary' && nextJob.status === 'active') primaryId = nextJob.id
+    if (nextJob.status === 'done' && primaryId === nextJob.id) {
+      primaryId =
+        jobs.find((j) => j.status === 'active' && j.mode === 'primary' && j.scope !== 'element')
+          ?.id ?? null
+    }
+    return writeJobs({ version: 1, primaryId, jobs, updatedAt: new Date().toISOString() })
+  }
+
+  const markJobDone = (id: string, extras: Partial<PromptJob> = {}) => {
+    const file = readJobs()
+    const jobs = file.jobs.map((j) =>
+      j.id === id
+        ? { ...j, ...extras, status: 'done' as const, updatedAt: new Date().toISOString() }
+        : j
+    )
+    let primaryId = file.primaryId
+    if (primaryId === id) {
+      primaryId =
+        jobs.find((j) => j.status === 'active' && j.mode === 'primary' && j.scope !== 'element')
+          ?.id ?? null
+    }
+    return writeJobs({ version: 1, primaryId, jobs, updatedAt: new Date().toISOString() })
   }
 
   type HistoryFile = {
@@ -176,6 +274,8 @@ export function briefSyncPlugin(): Plugin {
               labFrameId: latest.labFrameId,
               message: latest.message,
               imagePaths: latest.imagePaths,
+              dispatchMode: latest.dispatchMode,
+              scope: latest.scope,
               updatedAt: new Date().toISOString()
             }
           : { id: null, status: 'idle', updatedAt: new Date().toISOString() },
@@ -273,6 +373,25 @@ export function briefSyncPlugin(): Plugin {
           res.statusCode = 500
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.end(JSON.stringify({ latest: null, steps: [], error: String(e) }))
+        }
+      })
+
+      server.middlewares.use('/__prompt-jobs', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method !== 'GET') {
+          next()
+          return
+        }
+        try {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify(readJobs()))
+        } catch (e) {
+          res.statusCode = 500
+          res.end(JSON.stringify({ version: 1, primaryId: null, jobs: [], error: String(e) }))
         }
       })
 
@@ -945,9 +1064,19 @@ export function briefSyncPlugin(): Plugin {
 
             if (body.status === 'ready') {
               const file = readHistory()
-              if (file.latestId) {
+              const readyPromptId =
+                (typeof body.promptId === 'string' && body.promptId) ||
+                (typeof body.jobId === 'string' && body.jobId) ||
+                ''
+              const matchId =
+                readyPromptId ||
+                (typeof body.generatingFrameId === 'string'
+                  ? file.entries.find((e) => e.generatingFrameId === body.generatingFrameId)?.id
+                  : '') ||
+                file.latestId
+              if (matchId) {
                 const entries = file.entries.map((e) =>
-                  e.id === file.latestId
+                  e.id === matchId
                     ? {
                         ...e,
                         status: 'done',
@@ -956,7 +1085,17 @@ export function briefSyncPlugin(): Plugin {
                       }
                     : e
                 )
-                writeHistory({ version: 1, latestId: file.latestId, entries })
+                // Keep latestId on newest still-active job if any; else the completed one
+                const stillActive = entries.find((e) => e.status === 'active')
+                writeHistory({
+                  version: 1,
+                  latestId: stillActive?.id ?? matchId,
+                  entries
+                })
+                markJobDone(matchId, {
+                  labFrameId: body.frameId as string | undefined,
+                  message: body.message as string | undefined
+                })
               }
             }
 
@@ -1162,13 +1301,18 @@ export function briefSyncPlugin(): Plugin {
             const promptId = body.id || `ph-${Date.now()}`
             const reservedGenId = body.generatingFrameId || `gen-${Date.now().toString(36)}`
             const isElementEdit = body.scope === 'element'
+            // Busy screen/Brief job → parallel chat (including Inspector element prompts).
+            // Idle → primary reuse. Element parallel still skips Lab skeleton (below).
+            const dispatchMode: 'primary' | 'parallel' = hasActiveScreenJob()
+              ? 'parallel'
+              : 'primary'
 
             // Save any pasted/attached images directly to brief-active/images/
             const savedImages = saveImagesToDisk(body.images, 'inspect')
             const imagePaths = savedImages.map((s) => s.workspacePath)
 
             // 1. Only write LAB_STATUS.json when generating a new screen or full page redesign.
-            // DO NOT write LAB_STATUS.json for scoped element edits (so no phantom screen skeletons are created on the board)!
+            // Parallel jobs MERGE frameIds so existing skeletons stay visible.
             if (!isElementEdit) {
               fs.mkdirSync(outDir(), { recursive: true })
               let genFrameIds = [reservedGenId]
@@ -1190,14 +1334,26 @@ export function briefSyncPlugin(): Plugin {
                 /* ignore */
               }
 
+              // Only keep gens from still-active jobs (+ this request). Do not accumulate stale smoke ids.
+              const activeJobGens = readJobs()
+                .jobs.filter((j) => j.status === 'active' && j.generatingFrameId)
+                .map((j) => j.generatingFrameId as string)
+              const mergedFrameIds = [...new Set([...activeJobGens, ...genFrameIds])]
+
               fs.writeFileSync(
                 statusPath(),
                 JSON.stringify(
                   {
                     status: 'generating',
                     frameId: reservedGenId,
-                    frameIds: genFrameIds,
-                    message: `AI agent is updating ${body.scope === 'screen' ? 'screen' : 'UI'}...`,
+                    frameIds: mergedFrameIds,
+                    promptId,
+                    dispatchMode,
+                    jobFrameIds: genFrameIds,
+                    message:
+                      dispatchMode === 'parallel'
+                        ? `Parallel AI job ${promptId}…`
+                        : `AI agent is updating ${body.scope === 'screen' ? 'screen' : 'UI'}...`,
                     updatedAt: new Date().toISOString()
                   },
                   null,
@@ -1208,37 +1364,61 @@ export function briefSyncPlugin(): Plugin {
             }
 
             // 2. Append to prompt history as active (include saved disk image paths universally for all web inputs)
+            const parallelHint =
+              dispatchMode === 'parallel'
+                ? isElementEdit
+                  ? `\n\n[PARALLEL_JOB][ELEMENT] PROMPT_ID: ${promptId}\nMain agent is busy — you are a PARALLEL Antigravity chat for an ELEMENT edit. Edit the target element/frame in place. Do NOT spawn a new Lab skeleton/screen. When done mark prompt ${promptId} done (LAB_STATUS scope element / ready with promptId if needed).\n`
+                  : `\n\n[PARALLEL_JOB] PROMPT_ID: ${promptId} · generatingFrameId: ${reservedGenId}\nMain agent is already busy — you are a PARALLEL Antigravity chat. Use unique Lab frameId(s). When done write LAB_STATUS ready with promptId \"${promptId}\".\n`
+                : `\n\n[PRIMARY_JOB] PROMPT_ID: ${promptId} · generatingFrameId: ${reservedGenId}\n`
             const promptWithImages =
               imagePaths.length > 0 && !String(body.prompt || '').includes('brief-active/images/')
                 ? `${body.prompt || ''}\n\n[ATTACHED_IMAGE_FILES — Read with read_file and design matching the image(s)]:\n${imagePaths
                     .map((p) => `- ${p}`)
                     .join('\n')}`
                 : body.prompt || ''
+            const finalPrompt = `${promptWithImages}${parallelHint}`
             const file = readHistory()
             const entry: HistoryEntry = {
               id: promptId,
               at: new Date().toISOString(),
-              source: isElementEdit ? 'inspect-element' : (body.scope === 'screen' ? 'inspect-screen' : 'brief-run-btn'),
+              source: isElementEdit
+                ? 'inspect-element'
+                : body.scope === 'screen'
+                  ? 'inspect-screen'
+                  : 'brief-run-btn',
               signal: 'active',
-              generatingFrameId: isElementEdit ? undefined : reservedGenId,
+              generatingFrameId: reservedGenId,
               intent: body.intent || '',
               status: 'active',
-              prompt: promptWithImages,
-              promptPreview: promptWithImages.slice(0, 120),
+              prompt: finalPrompt,
+              promptPreview: finalPrompt.slice(0, 120),
+              dispatchMode,
+              scope: isElementEdit ? 'element' : 'screen',
               ...(imagePaths.length > 0 ? { imagePaths } : {})
             }
             const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
             writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })
 
-            // 3. Prompt file is written — watch-brief daemon handles single-owner CLI dispatch
-            // (Avoiding duplicate CLI spawn collision between Vite server and background daemon)
+            upsertJob({
+              id: promptId,
+              mode: dispatchMode,
+              status: 'active',
+              scope: isElementEdit ? 'element' : 'screen',
+              generatingFrameId: isElementEdit ? undefined : reservedGenId,
+              intent: body.intent || '',
+              updatedAt: new Date().toISOString()
+            })
+
+            // 3. watch-brief daemon dispatches: primary → chat -r, parallel → new chat
 
             res.setHeader('Content-Type', 'application/json')
             res.end(
               JSON.stringify({
                 ok: true,
                 id: promptId,
-                generatingFrameId: reservedGenId
+                generatingFrameId: reservedGenId,
+                dispatchMode,
+                parallel: dispatchMode === 'parallel'
               })
             )
           } catch (e) {

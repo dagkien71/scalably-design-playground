@@ -10,6 +10,7 @@ import {
   ShieldIcon,
   ExternalLinkIcon
 } from '@scalably/ui'
+import { LabComponentStage } from '../LabComponentStage'
 import { useLabLocale } from '../labLocale'
 
 export default function ClaimPassMinimalFrame() {
@@ -54,12 +55,13 @@ export default function ClaimPassMinimalFrame() {
 
   return (
     <ScalablyUIProvider>
-      <div className="relative min-h-[720px] bg-[#F8FAFF] flex flex-col font-sans select-none overflow-hidden items-center justify-center p-6">
+      <LabComponentStage width={{ mobile: 360, tablet: 560, desktop: 620 }} className="font-sans select-none">
+        <div className="relative w-full flex flex-col items-stretch gap-3">
         {/* Component Header Tag */}
-        <div className="absolute top-4 inset-x-6 flex items-center justify-between pointer-events-auto">
-          <Badge variant="standard" className="px-3 py-1 text-xs font-semibold gap-1.5">
-            <ShieldIcon className="w-3.5 h-3.5 text-[#22BC4D]" />
-            {t.tag}
+        <div className="flex items-center justify-between gap-2 pointer-events-auto min-w-0">
+          <Badge variant="standard" className="px-2.5 py-1 text-[11px] font-medium gap-1.5 max-w-[70%] truncate">
+            <ShieldIcon className="w-3.5 h-3.5 text-[#22BC4D] shrink-0" />
+            <span className="truncate">{t.tag}</span>
           </Badge>
 
           {!isOpen && (
@@ -67,7 +69,7 @@ export default function ClaimPassMinimalFrame() {
               variant="default"
               size="sm"
               onClick={() => setIsOpen(true)}
-              className="gap-1.5 text-xs bg-[#36499B] text-white"
+              className="gap-1.5 text-xs bg-[#36499B] text-white shrink-0"
             >
               <RotateLeftIcon className="w-3.5 h-3.5" />
               {t.reopen}
@@ -77,7 +79,7 @@ export default function ClaimPassMinimalFrame() {
 
         {/* Horizontal Split Modal Popup */}
         {isOpen ? (
-          <div className="w-full max-w-[620px] bg-white rounded-xl shadow-[0_12px_36px_rgb(0,0,0,0.08)] border border-[#E6E8EC] overflow-hidden flex flex-col sm:flex-row relative animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full bg-white rounded-lg shadow-[0_12px_36px_rgb(0,0,0,0.08)] border border-[#E6E8EC] overflow-hidden flex flex-col relative animate-in fade-in zoom-in-95 duration-150">
             {/* Close button top right */}
             <Button
               variant="ghost"
@@ -170,7 +172,8 @@ export default function ClaimPassMinimalFrame() {
             </div>
           </div>
         ) : null}
-      </div>
+        </div>
+      </LabComponentStage>
     </ScalablyUIProvider>
   )
 }

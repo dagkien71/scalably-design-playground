@@ -190,7 +190,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     flowId === 'redesign-page'
       ? '- Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.'
       : flowId === 'ui-component'
-        ? '- UI Component / Modal: Focus EXCLUSIVELY on coding the component/popup itself. Do NOT code a full page, mock background, or fake dashboard around it. Render the component directly in the center with interactive controls (open/close/variants).'
+        ? '- UI Component / Modal: Focus EXCLUSIVELY on the component/popup. MUST wrap with `LabComponentStage` (`src/design-lab/LabComponentStage.tsx`). Stage canvas stays Desktop (~1280) centered `#F8FAFF`. Mobile/Tablet/Desktop presets ONLY resize the inner shell via `width={{ mobile, tablet, desktop }}` (toast ~360–380, card ~400–420, modal ~480–560, split ~620) — NEVER stretch the component `w-full` to the artboard. Short components: no page scroll (`h-full` + center, no `min-h-screen`). Padding moderate (stage px-3…5 / py-4…5; inner px-3 py-3). Interactive open/close/variants OK. Register `group: \'components\'`.'
         : screens.length > 1
           ? `- New flow: **${screens.length} Screens** listed — create one Lab frame per Screen (shared language). Reference Base is optional pattern only.`
           : '- New screen/flow: follow Screens (or Intent). Reference Base is optional. Anchor to existing Scalably patterns (cards, tables, buttons, type).',
@@ -208,7 +208,7 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
     '',
     '## Done',
     flowId === 'ui-component'
-      ? `- Isolated component/modal in Lab registered with group: 'components'; focused purely on the component (no fake surrounding page); interactive states working; matches ${matchLabel}.`
+      ? `- Isolated component in Lab via LabComponentStage; group: 'components'; desktop stage + fixed shell width; no fake page; no empty scroll; interactive states working; matches ${matchLabel}.`
       : screens.length > 1
         ? `- ${screens.length} Lab frames (one per Screen); UI matches ${matchLabel}; shared visual language.`
         : flowId === 'new-screen'
@@ -266,7 +266,7 @@ export function serializeBriefPrompt(
       ? `BRIEF_SIGNAL: brief-active/PROMPT_LATEST.json · PROMPT_ID: ${phId} · status: queued · source: brief-copy`
       : 'BRIEF_SIGNAL: brief-active/PROMPT_LATEST.json · source: brief-copy',
     genId
-      ? `LIVE: Prompt mới được copy (chưa chạy skeleton). Khi BẮT ĐẦU làm: ghi \`brief-active/LAB_STATUS.json\` { "status":"generating", "frameId":"${genId}" } — Studio spawn skeleton theo số **Screens** trong Brief. Ghi UI sớm (HMR). Xong: { "status":"ready", "frameId":"<primary>", "frameIds":["…"] }.`
+      ? `LIVE: Prompt mới được copy (chưa chạy skeleton). Khi BẮT ĐẦU làm: ghi \`brief-active/LAB_STATUS.json\` { "status":"generating", "frameId":"${genId}", "promptId":"${phId || ''}" } — Studio spawn skeleton theo số **Screens** trong Brief. Ghi UI sớm (HMR). Xong: { "status":"ready", "frameId":"<primary>", "frameIds":["…"], "promptId":"${phId || ''}" }. Nếu thấy [PARALLEL_JOB] thì đây là chat song song — dùng frameId riêng, không đụng job khác.`
       : 'LIVE: generating → skeleton = Screens count; ready kèm frameIds. HMR, tránh F5.',
     '',
     '```markdown',

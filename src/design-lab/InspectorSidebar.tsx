@@ -2174,10 +2174,21 @@ function FrameInspectView({
   const currentDims = getFrameDimensions(frame.id, viewport)
   const isMobile = viewport === 'mobile' || frame.group === 'flow:register'
   const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
-  const defaultFallbackW =
-    viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : isComponent ? 520 : 1280
-  const defaultFallbackH =
-    viewport === 'mobile' ? 844 : viewport === 'tablet' ? 1024 : 820
+  // Components keep a Desktop stage (~1280); Mobile/Tablet only preview the inner shell.
+  const defaultFallbackW = isComponent
+    ? 1280
+    : viewport === 'mobile'
+      ? 390
+      : viewport === 'tablet'
+        ? 768
+        : 1280
+  const defaultFallbackH = isComponent
+    ? 800
+    : viewport === 'mobile'
+      ? 844
+      : viewport === 'tablet'
+        ? 1024
+        : 820
 
   const currentW = currentDims?.width ?? layout?.width ?? defaultFallbackW
   const currentH = currentDims?.height ?? layout?.height ?? defaultFallbackH
@@ -2396,45 +2407,51 @@ function FrameInspectView({
           </div>
         </div>
 
-        {/* Quick Viewport Width Presets */}
-        <div>
-          <span
-            className="block text-[10px] font-medium mb-1.5"
-            style={{ color: 'var(--chrome-text-3)' }}
-          >
-            Viewport Width:
-          </span>
-          <div className="grid grid-cols-3 gap-1">
-            {PRESET_VIEWPORTS.map((v) => {
-              const Icon = v.icon
-              const isActive =
-                v.w === 390
-                  ? currentW <= 520
-                  : v.w === 768
-                    ? currentW > 520 && currentW < 1024
-                    : currentW >= 1024
-              return (
-                <button
-                  key={v.w}
-                  type="button"
-                  onClick={() => {
-                    // Width preset targets its own viewport bucket (Mobile→mobile, …)
-                    const targetVp = resolveViewportFromWidth(v.w)
-                    setFrameDimensions(frame.id, { width: v.w }, targetVp)
-                    if (targetVp === viewport) setWidthInput(String(v.w))
-                  }}
-                  className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${isActive
-                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
-                    : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
-                >
-                  <Icon className="w-3 h-3" />
-                  <span>{v.label}</span>
-                </button>
-              )
-            })}
+        {/* Quick Viewport Width Presets — screens only. Components keep Desktop stage; device toolbar previews shell. */}
+        {!isComponent ? (
+          <div>
+            <span
+              className="block text-[10px] font-medium mb-1.5"
+              style={{ color: 'var(--chrome-text-3)' }}
+            >
+              Viewport Width:
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {PRESET_VIEWPORTS.map((v) => {
+                const Icon = v.icon
+                const isActive =
+                  v.w === 390
+                    ? currentW <= 520
+                    : v.w === 768
+                      ? currentW > 520 && currentW < 1024
+                      : currentW >= 1024
+                return (
+                  <button
+                    key={v.w}
+                    type="button"
+                    onClick={() => {
+                      // Width preset targets its own viewport bucket (Mobile→mobile, …)
+                      const targetVp = resolveViewportFromWidth(v.w)
+                      setFrameDimensions(frame.id, { width: v.w }, targetVp)
+                      if (targetVp === viewport) setWidthInput(String(v.w))
+                    }}
+                    className={`h-7 px-1.5 rounded-md text-[10px] font-medium border flex items-center justify-center gap-1 transition-colors cursor-pointer ${isActive
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] font-semibold'
+                      : 'border-[var(--chrome-border)] hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
+                  >
+                    <Icon className="w-3 h-3" />
+                    <span>{v.label}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        ) : (
+          <p className="text-[10px] leading-relaxed" style={{ color: 'var(--chrome-text-3)' }}>
+            Component stage stays Desktop (1280). Use the Mobile / Tablet / Desktop toolbar to preview the component shell width only.
+          </p>
+        )}
 
         {/* Corner Radius & Canvas Coordinates */}
         <div className="grid grid-cols-2 gap-2 pt-1">

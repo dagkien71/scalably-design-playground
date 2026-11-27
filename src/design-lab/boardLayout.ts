@@ -145,6 +145,23 @@ export function isFlowGroup(groupKey: string): boolean {
   return groupKey.startsWith('flow:')
 }
 
+/** Isolated UI component / modal / toast — artboard stays Desktop; device only affects shell. */
+export function isComponentGroup(groupKey: string): boolean {
+  return (
+    groupKey === 'components' ||
+    groupKey.startsWith('comp:') ||
+    groupKey.startsWith('component:')
+  )
+}
+
+export function isComponentLabFrame(f: Pick<LabFrame, 'id' | 'group' | 'title'>): boolean {
+  const gKey = getFrameGroupKey(f as LabFrame)
+  if (isComponentGroup(gKey)) return true
+  const id = f.id.toLowerCase()
+  const title = (f.title || '').toLowerCase()
+  return id.includes('modal') || id.includes('popup') || title.includes('modal') || title.includes('popup')
+}
+
 function getGroupMeta(
   groupKey: string,
   count: number
@@ -244,16 +261,17 @@ export function getDefaultFrameDimensions(
     return { width: 768, height: 960 }
   }
 
-  // 3. UI Components, Popups, Modals (~480px - 520px)
+  // 3. UI Components / Modals — Desktop stage (~1280). Device presets only resize the inner shell.
   if (
     gKey === 'components' ||
     gKey.startsWith('comp:') ||
+    gKey.startsWith('component:') ||
     id.includes('modal') ||
     id.includes('popup') ||
     title.includes('modal') ||
     title.includes('popup')
   ) {
-    return { width: 500, height: 680 }
+    return { width: 1280, height: 800 }
   }
 
   // 4. Default Desktop Screen
@@ -327,9 +345,14 @@ export function layoutBoardArtboards(
     let laneMaxH = effectiveHeight
 
     for (const f of sorted) {
-      const customDims = normalizeFrameDimensionsEntry(meta.dimensions?.[f.id])[viewport]
+      // Components: always Desktop artboard size — Mobile/Tablet toolbar only previews the inner shell.
+      const sizeViewport: FrameViewport = isComponentLabFrame(f) ? 'desktop' : viewport
+      const customDims = normalizeFrameDimensionsEntry(meta.dimensions?.[f.id])[sizeViewport]
       const defaultDims = getDefaultFrameDimensions(f, width, effectiveHeight)
-      const fWidth = customDims?.width ?? defaultDims.width
+      const rawW = customDims?.width ?? defaultDims.width
+      // Migrate legacy narrow component stages (≤520) up to Desktop stage width
+      const fWidth =
+        isComponentLabFrame(f) && rawW < 1024 ? defaultDims.width : rawW
       const fHeight = customDims?.height ?? defaultDims.height
       if (fHeight > laneMaxH) laneMaxH = fHeight
 

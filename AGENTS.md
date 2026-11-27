@@ -56,9 +56,15 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
    - **Input giống ≠ được clone output**: Intent/Brief trùng lần trước vẫn được, nhưng Agent **BẮT BUỘC tự viết JSX mới**. CẤM copy-paste / rename file Lab cũ (`Flow*Frame`, `*Shared.tsx`, shell kit) rồi chỉ đổi `frameId`. Pattern anchoring = tokens/`@scalably/ui`/IA quen thuộc — không phải nhân bản markup.
 6. **`ui-component` / isolated widgets & popups (e.g. popup claim thẻ pass, modal, toast, card):**
    - **TẬP TRUNG DUY NHẤT VÀO COMPONENT (Component-only)**: Tuyệt đối **KHÔNG code cả trang web**, **KHÔNG dựng mock dashboard, mock app header hay fake page content** xung quanh.
-   - Chỉ code đúng thành phần UI được yêu cầu (popup modal, card, widget, toast...) hiển thị trực tiếp ở trung tâm canvas với kích thước chuẩn của component.
-   - Hỗ trợ các interactive controls gọn gàng nếu cần (nút toggle state Open/Close, chuyển variants VIP/Standard, test loading/success).
-   - Đăng ký trong `registry.ts` với `group: 'components'` (để Board tự động gom vào lane riêng `🧩 UI Components & Modals`).
+   - Chỉ code đúng thành phần UI được yêu cầu (popup modal, card, widget, toast...).
+   - **BẮT BUỘC bọc bằng `LabComponentStage`** (`src/design-lab/LabComponentStage.tsx`):
+     1. **Stage = Desktop canvas**: artboard/`frame` width giữ **Desktop (~1280)** — stage chỉ là nền `#F8FAFF` căn giữa. Không đổi cả stage thành layout mobile page.
+     2. **Mobile / Tablet / Desktop chỉ apply lên shell component**: truyền `width={{ mobile, tablet, desktop }}` (vd toast 360–380, card 400–420, modal 480–560, split 620). Device preset **không** làm component `w-full` dãn theo artboard.
+     3. **Width chuẩn, không stretch**: CẤM `w-full` / `max-w-none` / `min-h-screen` trên chính component. Component giữ intrinsic width trong shell.
+     4. **Không scroll thừa**: component ngắn vừa artboard → không tạo page scroll giả (`min-h-screen` + nội dung ngắn). Stage dùng `h-full` + center; chỉ cuộn khi component cao hơn artboard.
+     5. **Padding vừa**: stage gutter `px-3…px-5` / `py-4…py-5`; trong component `px-3 py-3` (mobile) hoặc tương đương — CẤM `p-6`/`p-8` làm component teo.
+   - Hỗ trợ interactive controls gọn (Open/Close, variants VIP/Standard, loading/success) nếu cần.
+   - Đăng ký `registry.ts` với `group: 'components'` (lane `🧩 UI Components & Modals`).
 7. **Đa dạng hóa cấu trúc khi thiết kế nhiều kiểu/phiên bản ("nhiều kiểu / nhiều bản / variants / options khác nhau"):**
    - **THAY ĐỔI CẤU TRÚC & LAYOUT THỰC SỰ**: Tuyệt đối **KHÔNG dùng cùng một layout rồi chỉ đổi màu hay đổi chữ**. Các phiên bản phải khác nhau rõ rệt về:
      - **Wrapper & Form Factor**: Thay đổi kích thước và hình thái container (ví dụ: Bản Card dọc cổ điển [480px] vs Bản 2 cột ngang chia đôi [620px] vs Bản Ticket cuống vé có khuyết viền [500px] vs Bản Drawer bottom sheet).
@@ -301,9 +307,13 @@ Copy AI from the Brief tray writes:
 If the paste contains `BRIEF_SIGNAL` / `PROMPT_ID: ph-…`, or `PROMPT_LATEST` is `queued`/`active`, treat this turn as a Brief UI job.
 
 ### Continuous Prompt Polling & Auto-Pickup (Zero-Waiting Rule)
-- **Tự động nhận diện Prompt mới**: Ở đầu và cuối mỗi lượt thực thi, Agent LUÔN LUÔN đọc `brief-active/PROMPT_LATEST.json`.
+- **Tự động nhận diện Prompt mới**: Ở đầu và cuối mỗi lượt thực thi, Agent LUÔN LUÔN đọc `brief-active/PROMPT_LATEST.json` (và `brief-active/PROMPT_JOBS.json` nếu có).
 - Nếu phát hiện `status === "active"` hoặc `signal === "active"` (do người dùng vừa ấn **Run AI** trên Studio từ Brief Tray hoặc Element Popover):
   Agent **BẮT TAY VÀO LÀM NGAY LẬP TỨC** trong cùng lượt đó, không được dừng lại hoặc để người dùng phải chat nhắc nhở.
+- **Parallel Run AI = Lab multitask (bắt buộc)**: Khi đã có job screen `active` mà designer bấm Run AI tiếp, Studio ghi job `dispatchMode: "parallel"` vào `PROMPT_JOBS.json` và `watch-brief` mở **Antigravity chat mới** (không `-r`). Multitask **PHẢI** đi qua Design Lab — mỗi job một skeleton trên Board + một (hoặc pack) Lab frame thật (`#lab/<frameId>`). Cấm coi “chỉ dispatch CLI / noop” là xong. Prompt có `[PARALLEL_JOB]` / `PROMPT_ID`. Agent song song **BẮT BUỘC**:
+  1. Dùng `generatingFrameId` / frameId **riêng** — không sửa đè frame của job khác; đăng ký `registry.ts` + file trong `src/design-lab/frames/`.
+  2. Khi xong ghi `LAB_STATUS.json` kèm `"promptId":"<PROMPT_ID>"`, `"status":"ready"`, `"frameId"` / `"frameIds"` Lab thật để Studio reveal đúng pack.
+  3. Element Inspect lúc **đang có screen job busy** cũng đi **parallel chat** (không `-r`); vẫn `scope: element` — không spawn skeleton màn mới, chỉ sửa element/frame đích. Lúc idle thì element vẫn primary.
 - **Quy tắc duy trì Reactive Wakeup ngầm VĨNH CỬU**:
   Vì ứng dụng Scalably Design Playground hoạt động chủ yếu thông qua tương tác AI trực tiếp từ trình duyệt (Run AI trên Brief Tray, Element Chat Popover), Agent **BẮT BUỘC LUÔN LUÔN DUY TRÌ TIẾN TRÌNH NGẦM `node scripts/watch-and-wake.mjs`** ở cuối mỗi turn. Khi người dùng click Run AI trên web, tiến trình này sẽ kích hoạt Reactive Wakeup đánh thức Agent ngay lập tức mà không cần người dùng phải gõ tin nhắn nhắc nhở trong IDE.
 - **Quy tắc giải phóng Skeleton (Watchdog Prevention)**:

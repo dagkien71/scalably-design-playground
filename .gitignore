@@ -28,6 +28,7 @@ tmp-*/
 # Local Brief / Lab runtime signals (machine-specific)
 brief-active/PROMPT_HISTORY.json
 brief-active/PROMPT_LATEST.json
+brief-active/PROMPT_JOBS.json
 brief-active/LAB_STATUS.json
 brief-active/AI_DISPATCH_ACK.json
 brief-active/images/

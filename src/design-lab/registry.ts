@@ -50,6 +50,15 @@ import FlowStoreCatalogFrame from './frames/FlowStoreCatalogFrame'
 import FlowStoreDetailFrame from './frames/FlowStoreDetailFrame'
 import YoutubeWatchFrame from './frames/YoutubeWatchFrame'
 import FcOnlineLobbyFrame from './frames/FcOnlineLobbyFrame'
+import MtaskClaimToastFrame from './frames/MtaskClaimToastFrame'
+import MtaskPassCardFrame from './frames/MtaskPassCardFrame'
+import FigmaSyncButtonDemoFrame from './frames/FigmaSyncButtonDemoFrame'
+import FlowCheckinScanXw1xcFrame from './frames/FlowCheckinScanXw1xcFrame'
+import FlowCheckinConfirmXw1xcFrame from './frames/FlowCheckinConfirmXw1xcFrame'
+import FlowCheckinDoneXw1xcFrame from './frames/FlowCheckinDoneXw1xcFrame'
+import LoginScalablyFrame from './frames/LoginScalablyFrame'
+import RegisterScalablyFrame from './frames/RegisterScalablyFrame'
+import FcOnlineStadiumMwynjtu0Frame from './frames/FcOnlineStadiumMwynjtu0Frame'
 import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
 import RewardsHubFrame from './frames/RewardsHubFrame'
 import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
@@ -618,6 +627,88 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:store-journey',
     notes: 'Screen (3): Product gallery angles, variant selector, QuantityInput, Add to Cart, Express Buy modal, and Specs tabs',
     Component: FlowStoreDetailFrame
+  },
+  {
+    id: 'flow-checkin-scan-xw1xc',
+    title: 'Check-in · Scan · xw1xc',
+    shortLabel: 'Scan xw1xc',
+    version: 'v1',
+    group: 'flow:check-in-xw1xc',
+    notes: 'Screen (1) xw1xc: Reception gate command bar, 3-tile metrics strip, and 2x2 guest roster grid',
+    Component: FlowCheckinScanXw1xcFrame
+  },
+  {
+    id: 'flow-checkin-confirm-xw1xc',
+    title: 'Check-in · Confirm · xw1xc',
+    shortLabel: 'Confirm xw1xc',
+    version: 'v1',
+    group: 'flow:check-in-xw1xc',
+    notes: 'Screen (2) xw1xc: Guest identity banner, left verification checkboxes, and right credential spec table',
+    Component: FlowCheckinConfirmXw1xcFrame
+  },
+  {
+    id: 'flow-checkin-done-xw1xc',
+    title: 'Check-in · Done · xw1xc',
+    shortLabel: 'Done xw1xc',
+    version: 'v1',
+    group: 'flow:check-in-xw1xc',
+    notes: 'Screen (3) xw1xc: Vertical thermal gate receipt, Wi-Fi PIN copy, and included pavilion entitlements',
+    Component: FlowCheckinDoneXw1xcFrame
+  },
+  {
+    id: 'login-scalably',
+    title: 'Scalably · Member Login',
+    shortLabel: 'Login',
+    version: 'v1',
+    group: 'standalone',
+    notes: 'Modern Scalably member login screen (@scalably/ui PasswordInput, CheckBox, EN/JA switch, social auth, LabModal password reset)',
+    Component: LoginScalablyFrame
+  },
+  {
+    id: 'register-scalably',
+    title: 'Scalably · Member Registration',
+    shortLabel: 'Register',
+    version: 'v1',
+    group: 'standalone',
+    notes: 'Scalably member sign-up screen matching LoginScalablyFrame (@scalably/ui Input/PasswordInput/CheckBox, EN/JA switch, social auth, LabModal terms)',
+    Component: RegisterScalablyFrame
+  },
+  {
+    id: 'mtask-claim-toast',
+    title: 'Multitask A · Claim Toast',
+    shortLabel: 'MTask A',
+    version: 'v1',
+    group: 'components',
+    notes: 'Lab multitask parallel job A — isolated claim success toast',
+    Component: MtaskClaimToastFrame
+  },
+  {
+    id: 'mtask-pass-card',
+    title: 'Multitask B · Pass Card',
+    shortLabel: 'MTask B',
+    version: 'v1',
+    group: 'components',
+    notes: 'Lab multitask parallel job B — isolated member pass card',
+    Component: MtaskPassCardFrame
+  },
+  {
+    id: 'figma-sync-button',
+    title: 'Figma Sync · Pass Issuance Console',
+    shortLabel: 'Figma Sync',
+    version: 'v1',
+    group: 'standalone',
+    notes:
+      'Complex Pass Distribution & Member Claims console keeping synced Scalably / Button / Primary Figma Instances (Claim Pass, Save, Sign In → node 6:20)',
+    Component: FigmaSyncButtonDemoFrame
+  },
+  {
+    id: 'fc-online-mwynjtu0',
+    title: 'FC Online · Stadium Hub',
+    shortLabel: 'FC Online Hub',
+    version: 'v1',
+    group: 'standalone',
+    notes: 'Interactive FC Online stadium lobby matching brief reference image (TWxDTK, Ranked/Volta modes, Rüdiger kit preview, Sổ Tay HLV Mùa 31, bottom dock)',
+    Component: FcOnlineStadiumMwynjtu0Frame
   }
 ]
 

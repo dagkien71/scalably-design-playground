@@ -266,5 +266,34 @@
     "desktop": {
       "height": 922
     }
+  },
+  "gen-mwvxxbp9": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvxxbp9-1": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvxxbp9-2": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "gen-mwvy8d2p": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "register-scalably": {
+    "desktop": {
+      "height": 931
+    }
   }
 }

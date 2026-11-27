@@ -110,6 +110,33 @@ export async function fetchPromptHistory(): Promise<PromptHistoryFile | null> {
   }
 }
 
+export type PromptJobRow = {
+  id: string
+  mode?: 'primary' | 'parallel'
+  status: 'active' | 'done' | string
+  scope?: 'screen' | 'element'
+  generatingFrameId?: string
+  intent?: string
+}
+
+export type PromptJobsFile = {
+  version: 1
+  primaryId: string | null
+  jobs: PromptJobRow[]
+  updatedAt?: string
+}
+
+/** Active parallel/primary Run AI jobs — source of truth for Lab skeletons. */
+export async function fetchPromptJobs(): Promise<PromptJobsFile | null> {
+  try {
+    const res = await fetch('/__prompt-jobs')
+    if (!res.ok) return null
+    return (await res.json()) as PromptJobsFile
+  } catch {
+    return null
+  }
+}
+
 /** Detect pasteable text that came from Brief Copy AI. */
 export function isBriefCopiedPrompt(text: string): boolean {
   const t = text.trim()

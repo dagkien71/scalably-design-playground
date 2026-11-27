@@ -17,6 +17,7 @@ import {
   fetchLabStatus,
   LAB_ARTBOARD_SWAP,
   loadGeneratingSessions,
+  removeGeneratingSessionsByIds,
   writeLabStatus
 } from './design-lab/generating'
 import {
@@ -38,6 +39,8 @@ import {
 } from './design-lab/connectors'
 import { loadBrief } from './brief/store'
 import {
+  fetchPromptHistory,
+  fetchPromptJobs,
   fetchPromptLatest,
   patchPromptHistoryStatus,
   PROMPT_HISTORY_CHANGED
@@ -592,30 +595,56 @@ export function App() {
     const finalizeReveal = (
       readyFrameId: string,
       readyFrameIds?: string[],
-      connectors?: StatusConnector[]
+      connectors?: StatusConnector[],
+      opts?: { promptId?: string; jobFrameIds?: string[] }
     ) => {
       const width = 1280
       const height = 900
       const gens = loadGeneratingSessions()
       const before = layoutBoardArtboards(getAllLabFrames(), width, height)
-      const genIds = gens.map((g) => g.id)
       const toIds =
         readyFrameIds && readyFrameIds.length
           ? readyFrameIds
           : [readyFrameId]
+      // Parallel-safe: only swap/clear the skeleton pack for this job
+      const packGens = (() => {
+        if (opts?.promptId) {
+          const byPrompt = gens.filter((g) => g.promptId === opts.promptId)
+          if (byPrompt.length) return byPrompt
+        }
+        if (opts?.jobFrameIds?.length) {
+          const set = new Set(opts.jobFrameIds)
+          const byJob = gens.filter((g) => set.has(g.id))
+          if (byJob.length) return byJob
+        }
+        if (gens.length <= toIds.length) return gens
+        // Fallback: match by count from the end (newest parallel pack)
+        return gens.slice(-toIds.length)
+      })()
+      const genIds = packGens.map((g) => g.id)
       const startWorkspace =
-        gens.find((g) => g.workspaceId)?.workspaceId || loadActiveWorkspaceId()
+        packGens.find((g) => g.workspaceId)?.workspaceId ||
+        gens.find((g) => g.workspaceId)?.workspaceId ||
+        loadActiveWorkspaceId()
       // Keep results on the same canvas slots as their skeletons (and clear original redesign frame pin if swapped)
-      pinArtboardSwap(genIds, toIds, before, gens.map((g) => g.targetFrameId))
+      pinArtboardSwap(
+        genIds,
+        toIds,
+        before,
+        packGens.map((g) => g.targetFrameId)
+      )
       const fromX = before.find((l) => l.id === genIds[0])?.x ?? 80
       // Run AI from Demo → pin ready frames into Demo so they don't "vanish" into Scalably
       if (startWorkspace === 'ws-demo') {
         rememberDemoFrameIds(toIds)
       }
       setActiveWorkspaceId(startWorkspace)
-      clearGeneratingSessions()
-      bumpForks((n) => n + 1)
       applyFlowConnectorsFromStatus(connectors, toIds)
+
+      // Navigate to ready frame FIRST — clearing gen-* before this left Focus/Board
+      // on a deleted skeleton id for 1 paint → white/blank until reload.
+      goLabFrame(readyFrameId, { preferId: true })
+
       const after = layoutBoardArtboards(getAllLabFrames(), width, height)
       const toX = after.find((l) => l.id === readyFrameId)?.x ?? fromX
       window.dispatchEvent(
@@ -628,12 +657,31 @@ export function App() {
           }
         })
       )
-      goLabFrame(readyFrameId, { preferId: true })
-      void writeLabStatus({
-        status: 'idle',
-        frameId: readyFrameId,
-        frameIds: toIds
-      })
+
+      const remaining = gens.filter((g) => !genIds.includes(g.id))
+      const tearDown = () => {
+        if (remaining.length) removeGeneratingSessionsByIds(genIds)
+        else clearGeneratingSessions()
+        bumpForks((n) => n + 1)
+        void writeLabStatus(
+          remaining.length
+            ? {
+                status: 'generating',
+                frameId: remaining[0].id,
+                frameIds: remaining.map((s) => s.id),
+                promptId: remaining[0].promptId,
+                message: 'Other parallel AI jobs still running…'
+              }
+            : {
+                status: 'idle',
+                frameId: readyFrameId,
+                frameIds: toIds,
+                promptId: opts?.promptId
+              }
+        )
+      }
+      // Give React + Vite HMR one frame to mount the ready component before gen teardown
+      window.setTimeout(tearDown, 120)
     }
 
     // Adaptive poll: snappy while AI is active, quiet when idle (less fetch + less main-thread work).
@@ -688,43 +736,92 @@ export function App() {
           return
         }
 
-        const key = latest?.id || status.frameId || 'generating'
-        const already = loadGeneratingSessions()
-        if (key !== lastGeneratingAt && !already.length) {
-          lastGeneratingAt = key
-          const brief = loadBrief()
-          const target = detectBriefTarget(brief, latest)
-          const screenTitles = (() => {
-            const listed =
-              brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
-                ? [...brief.screens!]
-                : [
-                    latest?.intent ||
-                      status.message ||
-                      (brief.intent.trim() ? brief.intent.trim() : 'Brief design')
+        // Parallel-safe: ONLY spawn skeletons for jobs in PROMPT_JOBS (active).
+        // Do NOT scan all PROMPT_HISTORY active rows — stale burst/smoke tests flooded the board.
+        const hist = await fetchPromptHistory()
+        const jobsFile = await fetchPromptJobs()
+        const liveJobIds = new Set(
+          (jobsFile?.jobs || [])
+            .filter((j) => j && j.status === 'active' && j.scope !== 'element')
+            .map((j) => j.id)
+        )
+        const fromJobs = (hist?.entries || []).filter(
+          (e) =>
+            e &&
+            liveJobIds.has(e.id) &&
+            e.status === 'active' &&
+            e.generatingFrameId &&
+            (e as { scope?: string }).scope !== 'element' &&
+            e.source !== 'inspect-element'
+        )
+        // Fallback: jobs ledger has gens but history row missing
+        const ledgerOnly = (jobsFile?.jobs || [])
+          .filter(
+            (j) =>
+              j.status === 'active' &&
+              j.scope !== 'element' &&
+              j.generatingFrameId &&
+              !fromJobs.some((e) => e.id === j.id)
+          )
+          .map((j) => ({
+            id: j.id,
+            generatingFrameId: j.generatingFrameId!,
+            intent: j.intent || '',
+            status: 'active' as const
+          }))
+        const activeJobs = [...fromJobs, ...ledgerOnly]
+        const jobList =
+          activeJobs.length > 0
+            ? [...activeJobs].sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')))
+            : latest?.status === 'active' &&
+                latest.generatingFrameId &&
+                liveJobIds.has(latest.id)
+              ? [latest]
+              : status.status === 'generating' &&
+                  status.promptId &&
+                  status.frameId &&
+                  liveJobIds.has(status.promptId)
+                ? [
+                    {
+                      id: status.promptId,
+                      generatingFrameId:
+                        (Array.isArray(status.jobFrameIds) && status.jobFrameIds[0]) ||
+                        status.frameId,
+                      intent: status.message || '',
+                      status: 'active' as const
+                    }
                   ]
-            const slotCount = Array.isArray(status.frameIds) ? status.frameIds.length : 0
-            const anchorNow = getActiveTargetSlot()
-            const rowCount = anchorNow
-              ? loadArtboardSlots().filter(
-                  (s) => Math.abs(s.y - anchorNow.y) < 16 && s.x >= anchorNow.x - 8
-                ).length
-              : 0
-            while (listed.length < Math.max(slotCount, rowCount)) {
-              listed.push(`Screen ${listed.length + 1}`)
-            }
-            return listed
-          })()
+                : []
+
+        const brief = loadBrief()
+        let spawnedAny = false
+        let focusId: string | null = null
+        for (const job of jobList) {
+          const jobBaseId = job.generatingFrameId
+          if (!jobBaseId) continue
+          const already = loadGeneratingSessions()
+          const alreadyHasJob = already.some(
+            (s) =>
+              s.id === jobBaseId ||
+              s.id.startsWith(`${jobBaseId}-`) ||
+              (job.id && s.promptId === job.id)
+          )
+          if (alreadyHasJob) continue
+
+          const target = detectBriefTarget(brief, job as never)
+          const titles =
+            brief.flow === 'new-screen' && (brief.screens?.length || 0) > 0
+              ? [...brief.screens!]
+              : [job.intent || brief.intent || status.message || 'Brief design']
           const pack = createGeneratingSessionsPack({
-            baseId:
-              (status.frameId && String(status.frameId).startsWith('gen-')
-                ? status.frameId
-                : latest?.generatingFrameId) || undefined,
-            intent: latest?.intent || brief.intent || status.message || 'Brief design',
-            titles: screenTitles,
+            baseId: jobBaseId,
+            intent: job.intent || brief.intent || status.message || 'Brief design',
+            titles,
             targetFrameId: target.targetFrameId,
             group: target.group,
-            isNewGroup: target.isNewGroup
+            isNewGroup: target.isNewGroup,
+            append: loadGeneratingSessions().length > 0,
+            promptId: job.id
           })
           const anchor = getActiveTargetSlot()
           if (anchor && pack.length) {
@@ -750,13 +847,24 @@ export function App() {
             })
             consumeSlotRow(row.length ? row : [anchor])
           }
-          bumpForks((n) => n + 1)
-          goLabFrame(pack[0].id)
-          if (latest?.id && (latest.status === 'queued' || latest.status === 'pending')) {
-            void patchPromptHistoryStatus(latest.id, 'active')
+          spawnedAny = true
+          focusId = pack[0]?.id || focusId
+          if (job.id && (job.status === 'queued' || job.status === 'pending')) {
+            void patchPromptHistoryStatus(job.id, 'active')
           }
-        } else if (already.some((s) => s.phase === 'generating')) {
-          // Keep designer on a skeleton artboard if they navigated away
+        }
+
+        const key =
+          jobList.map((j) => j.id || j.generatingFrameId).join('|') ||
+          latest?.id ||
+          status.promptId ||
+          status.frameId ||
+          'generating'
+        if (spawnedAny) {
+          lastGeneratingAt = key
+          bumpForks((n) => n + 1)
+          if (focusId) goLabFrame(focusId)
+        } else if (loadGeneratingSessions().some((s) => s.phase === 'generating')) {
           lastGeneratingAt = key
         }
       }
@@ -785,48 +893,73 @@ export function App() {
           return
         }
 
-        const stamp = status.updatedAt || readyFrameId
+        const stamp = `${status.promptId || ''}::${status.updatedAt || readyFrameId}`
         if (stamp === lastReadyAt) return
         lastReadyAt = stamp
+        const donePromptId = status.promptId || latest?.id
         if (
-          latest?.id &&
-          (latest.status === 'queued' ||
-            latest.status === 'pending' ||
-            latest.status === 'active')
+          donePromptId &&
+          (latest?.status === 'queued' ||
+            latest?.status === 'pending' ||
+            latest?.status === 'active' ||
+            status.promptId)
         ) {
-          void patchPromptHistoryStatus(latest.id, 'done', {
+          void patchPromptHistoryStatus(donePromptId, 'done', {
             labFrameId: readyFrameId,
             message: status.message
           })
         }
 
         const gens = loadGeneratingSessions()
-        const genId = gens[0]?.id
         const packIds =
-          Array.isArray(status.frameIds) && status.frameIds.length
+          Array.isArray(status.jobFrameIds) && status.jobFrameIds.length
+            ? status.frameIds && status.frameIds.length === status.jobFrameIds.length
+              ? status.frameIds
+              : Array.isArray(status.frameIds) && status.frameIds.length
+                ? status.frameIds.slice(0, Math.max(1, status.jobFrameIds.length))
+                : [readyFrameId]
+            : Array.isArray(status.frameIds) && status.frameIds.length
+              ? status.frameIds
+              : [readyFrameId]
+        // Prefer real ready frame ids from status; jobFrameIds are skeleton ids
+        const revealToIds =
+          Array.isArray(status.frameIds) &&
+          status.frameIds.length &&
+          !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
             ? status.frameIds
             : [readyFrameId]
+        const jobSkeletonIds =
+          Array.isArray(status.jobFrameIds) && status.jobFrameIds.length
+            ? status.jobFrameIds
+            : gens
+                .filter((g) => (status.promptId ? g.promptId === status.promptId : true))
+                .map((g) => g.id)
+                .slice(0, revealToIds.length)
+        const genId = jobSkeletonIds[0] || gens[0]?.id
         if (!genId) {
           // Agent skipped skeleton — open ready frame directly
           const startWorkspace = loadActiveWorkspaceId()
           if (startWorkspace === 'ws-demo') {
-            rememberDemoFrameIds(packIds)
+            rememberDemoFrameIds(revealToIds)
           }
           setActiveWorkspaceId(startWorkspace)
-          clearGeneratingSessions()
           bumpForks((n) => n + 1)
-          applyFlowConnectorsFromStatus(status.connectors, packIds)
+          applyFlowConnectorsFromStatus(status.connectors, revealToIds)
           goLabFrame(readyFrameId, { preferId: true })
           void writeLabStatus({
-            status: 'idle',
+            status: loadGeneratingSessions().length ? 'generating' : 'idle',
             frameId: readyFrameId,
-            frameIds: packIds,
+            frameIds: revealToIds,
+            promptId: status.promptId,
             message: status.message
           })
           return
         }
 
-        const revealed = beginGeneratingRevealPack(packIds)
+        const revealed = beginGeneratingRevealPack(revealToIds, {
+          sessionIds: jobSkeletonIds,
+          promptId: status.promptId
+        })
         bumpForks((n) => n + 1)
         if (revealed[0]?.id) goLabFrame(revealed[0].id)
         const readyConnectors = status.connectors
@@ -834,8 +967,26 @@ export function App() {
         if (revealTimer != null) window.clearTimeout(revealTimer)
         revealTimer = window.setTimeout(() => {
           if (cancelled) return
-          finalizeReveal(readyFrameId, packIds, readyConnectors)
-        }, 780)
+          // Wait for Vite HMR to register the ready frame — swapping too early = blank screen
+          const tryFinalize = (attempt = 0) => {
+            if (cancelled) return
+            const registered =
+              LAB_FRAMES.some((f) => f.id === readyFrameId) ||
+              (getAllLabFrames({ includeRevealTargets: true }).some(
+                (f) => f.id === readyFrameId && !String(readyFrameId).startsWith('gen-')
+              ) &&
+                !String(readyFrameId).startsWith('gen-'))
+            if (registered || attempt >= 40) {
+              finalizeReveal(readyFrameId, revealToIds, readyConnectors, {
+                promptId: status.promptId,
+                jobFrameIds: jobSkeletonIds
+              })
+              return
+            }
+            window.setTimeout(() => tryFinalize(attempt + 1), 100)
+          }
+          tryFinalize()
+        }, 500)
       }
 
       if (status.status === 'idle') {

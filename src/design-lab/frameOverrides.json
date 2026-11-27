@@ -75,5 +75,17 @@
         "textContent": "Create & Issue Digital Membership"
       }
     }
+  },
+  "mtask-claim-toast": {
+    "desktop": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1)": {
+        "cssText": "width: 468px !important;",
+        "updatedAt": 1795763893168
+      },
+      "div:nth-child(1) > div:nth-child(1)": {
+        "cssText": "width: 468px !important;",
+        "updatedAt": 1795765863563
+      }
+    }
   }
 }

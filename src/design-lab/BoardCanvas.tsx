@@ -1,4 +1,5 @@
 import {
+  Component,
   memo,
   useCallback,
   useEffect,
@@ -7,8 +8,10 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type ErrorInfo,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode
 } from 'react'
 import { Eye, EyeOff, Hand, LayoutGrid, MousePointer2, Pencil, Play, Spline, SquareDashed, Trash2, ZoomIn } from 'lucide-react'
 import { usePresenceOptional, usePresencePeers } from '../presence/PresenceContext'
@@ -1374,6 +1377,7 @@ export function BoardCanvas({
               connectMode={tool === 'connect'}
               connectSource={connectSource}
               artboard={artboard}
+              previewDevice={viewport}
               width={width}
               height={height}
               boardZoom={localZoom}
@@ -1778,6 +1782,8 @@ interface BoardArtboardProps {
   connectMode: boolean
   connectSource: boolean
   artboard: ArtboardMetrics
+  /** Studio device toolbar — for components, artboard stays Desktop; this only previews the shell. */
+  previewDevice: FrameViewport
   width: number
   height: number
   boardZoom: number
@@ -1814,6 +1820,7 @@ const BoardArtboard = memo(
     connectMode,
     connectSource,
     artboard,
+    previewDevice,
     width,
     height,
     boardZoom,
@@ -1895,6 +1902,7 @@ const BoardArtboard = memo(
         ref={setPortalEl}
         data-lang={locale}
         data-export-frame-id={frame.id}
+        data-lab-preview-device={previewDevice}
         className={`design-lab-root relative overflow-auto shadow-2xl bg-[var(--lab-bg-page)] transition-[box-shadow,outline] ${
           connectSource
             ? 'outline outline-2 outline-[var(--chrome-brand,#36499B)] outline-offset-2 border border-[var(--chrome-brand,#36499B)]/50'
@@ -1953,7 +1961,9 @@ const BoardArtboard = memo(
                 onFrameSelect={() => onSelectFrame(frame.id)}
                 boardZoom={boardZoom}
               >
-                <FrameComponent />
+                <LabFrameSafe>
+                  <FrameComponent />
+                </LabFrameSafe>
               </CommentOverlay>
             </InspectOverlay>
           </LabPortalProvider>
@@ -2023,3 +2033,36 @@ const BoardArtboard = memo(
   return true
 }
 )
+
+/** Catch HMR / mid-reveal crashes so the artboard stays tinted instead of a white void. */
+class LabFrameSafe extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    /* swallow — next HMR tick usually recovers */
+  }
+
+  componentDidUpdate(prevProps: { children: ReactNode }) {
+    if (this.state.hasError && prevProps.children !== this.props.children) {
+      this.setState({ hasError: false })
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-[480px] w-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+          Updating frame…
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}

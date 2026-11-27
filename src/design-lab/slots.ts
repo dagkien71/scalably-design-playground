@@ -21,7 +21,7 @@ export const LAB_SLOTS_CHANGED = 'scalably-lab-slots-changed'
 export const PRESET_DIMENSIONS: Record<SlotPreset, { width: number; height: number; label: string }> = {
   desktop: { width: 1280, height: 800, label: 'Desktop 1280' },
   mobile: { width: 390, height: 844, label: 'Mobile 390' },
-  component: { width: 500, height: 440, label: 'Component 500' }
+  component: { width: 1280, height: 800, label: 'Component stage 1280' }
 }
 
 export function loadArtboardSlots(): ArtboardSlot[] {
