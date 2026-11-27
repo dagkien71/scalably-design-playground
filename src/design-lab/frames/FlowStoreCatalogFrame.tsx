@@ -26,11 +26,20 @@ export default function FlowStoreCatalogFrame() {
 
   const sortOptions = useMemo(
     () => [
-      { value: 'popular', label: isJa ? '人気順' : 'Most Popular' },
-      { value: 'price-asc', label: isJa ? '価格の安い順' : 'Price: Low to High' },
-      { value: 'price-desc', label: isJa ? '価格の高い順' : 'Price: High to Low' }
+      {
+        value: 'popular',
+        label: isJa ? '人気順' : isMobile ? 'Popular' : 'Most Popular'
+      },
+      {
+        value: 'price-asc',
+        label: isJa ? (isMobile ? '安い順' : '価格の安い順') : isMobile ? 'Price: Low' : 'Price: Low to High'
+      },
+      {
+        value: 'price-desc',
+        label: isJa ? (isMobile ? '高い順' : '価格の高い順') : isMobile ? 'Price: High' : 'Price: High to Low'
+      }
     ],
-    [isJa]
+    [isJa, isMobile]
   )
 
   const categories: Array<{ id: StoreCategory; en: string; ja: string }> = [
@@ -162,16 +171,20 @@ export default function FlowStoreCatalogFrame() {
             )}
           </div>
 
-          {/* Search & Category Filter Toolbar */}
-          <div className="bg-white border border-[#E6E8EC] rounded-lg">
+          {/* Clean Scalably Underline Category Tabs & Slim Search/Sort Strip */}
+          <div className={isMobile ? 'space-y-2.5 min-w-0' : 'min-w-0'}>
             <div
-              className={`flex gap-2 min-w-0 ${
+              className={`border-b border-[#E6E8EC] min-w-0 ${
                 isMobile
-                  ? 'flex-col px-2.5 py-2.5'
-                  : 'flex-row items-center justify-between px-4 py-3'
+                  ? 'flex flex-wrap items-center gap-x-4 gap-y-1'
+                  : 'flex items-end justify-between gap-4'
               }`}
             >
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <div
+                className={`flex flex-wrap items-center min-w-0 ${
+                  isMobile ? 'gap-x-4 gap-y-1 w-full' : 'gap-x-6'
+                }`}
+              >
                 {categories.map((cat) => {
                   const isAct = state.category === cat.id
                   return (
@@ -182,11 +195,13 @@ export default function FlowStoreCatalogFrame() {
                       onClick={() =>
                         update((prev) => ({ ...prev, category: cat.id }))
                       }
-                      style={{ minHeight: 30 }}
-                      className={`!h-7.5 !px-2.5 !text-[12px] rounded-md !border shrink-0 ${
+                      style={{ minHeight: isMobile ? 34 : 38 }}
+                      className={`!px-0.5 !py-1 !rounded-none !bg-transparent !border-0 !border-b-2 -mb-px transition-colors shrink-0 ${
+                        isMobile ? '!h-[34px] !text-[12.5px]' : '!h-[38px] !text-[13px]'
+                      } ${
                         isAct
-                          ? '!bg-[#36499B] !text-white !border-[#36499B] !font-medium'
-                          : '!bg-[#F8FAFF] !text-[#4A4A4A] !border-[#E6E8EC] hover:!text-[#232323]'
+                          ? '!border-b-[#36499B] !text-[#36499B] font-medium'
+                          : '!border-b-transparent !text-[#777E90] hover:!text-[#232323]'
                       }`}
                     >
                       {isJa ? cat.ja : cat.en}
@@ -195,9 +210,10 @@ export default function FlowStoreCatalogFrame() {
                 })}
               </div>
 
-              <div className={`flex gap-2 min-w-0 ${isMobile ? 'w-full flex-col' : 'items-center shrink-0'}`}>
-                <div className={isMobile ? 'w-full min-w-0' : 'w-64 shrink-0'}>
+              {!isMobile && (
+                <div className="w-60 shrink-0 pb-2">
                   <SearchInput
+                    variant="full"
                     value={state.searchQuery}
                     onChange={(e) =>
                       update((prev) => ({ ...prev, searchQuery: e.target.value }))
@@ -207,28 +223,48 @@ export default function FlowStoreCatalogFrame() {
                     }
                     placeholder={isJa ? '商品名・SKUを検索...' : 'Search products or SKU...'}
                     containerClassName="w-full min-w-0"
+                    className="!h-9 !px-3 !py-0 !bg-white !border-[#E6E8EC] !rounded-[6px] !text-[13px]"
                     clearable
                   />
                 </div>
-                {isMobile && (
-                  <div className="w-full min-w-0">
-                    <Select
-                      size="sm"
-                      value={state.sortBy}
-                      onChange={(v) =>
-                        update((prev) => ({
-                          ...prev,
-                          sortBy:
-                            v === 'price-asc' || v === 'price-desc' ? v : 'popular'
-                        }))
-                      }
-                      options={sortOptions}
-                      className="w-full"
-                    />
-                  </div>
-                )}
-              </div>
+              )}
             </div>
+
+            {isMobile && (
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex-1 min-w-0">
+                  <SearchInput
+                    variant="full"
+                    value={state.searchQuery}
+                    onChange={(e) =>
+                      update((prev) => ({ ...prev, searchQuery: e.target.value }))
+                    }
+                    onSearch={(val) =>
+                      update((prev) => ({ ...prev, searchQuery: val }))
+                    }
+                    placeholder={isJa ? '商品を検索...' : 'Search items...'}
+                    containerClassName="w-full min-w-0"
+                    className="!h-9 !px-3 !py-0 !bg-white !border-[#E6E8EC] !rounded-[6px] !text-[12.5px]"
+                    clearable
+                  />
+                </div>
+                <div className="w-[122px] shrink-0">
+                  <Select
+                    size="sm"
+                    value={state.sortBy}
+                    onChange={(v) =>
+                      update((prev) => ({
+                        ...prev,
+                        sortBy:
+                          v === 'price-asc' || v === 'price-desc' ? v : 'popular'
+                      }))
+                    }
+                    options={sortOptions}
+                    className="w-full !h-9 !bg-white !border-[#E6E8EC] !rounded-[6px] !text-[12px]"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Product Grid: Authentic Scalably Item Card Format */}
