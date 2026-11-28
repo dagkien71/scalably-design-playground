@@ -398,6 +398,7 @@
         if (!autoSyncToggle.checked || syncBusy) return
         parent.postMessage({ pluginMessage: { type: 'check-tokens' } }, '*')
         parent.postMessage({ pluginMessage: { type: 'check-workspace' } }, '*')
+        parent.postMessage({ pluginMessage: { type: 'check-screen-drops' } }, '*')
       }, 1800)
       setTimeout(pollLabSync, 200)
 
@@ -582,6 +583,26 @@
 
         if (msg.type === 'workspace-synced') {
           syncWorkspaceToLab(msg.items || [], msg.fileName || currentContext.fileName)
+          return
+        }
+
+        if (msg.type === 'screen-drop-ready' && msg.screen) {
+          setStatus(`Auto-coding “${msg.screen.name}” → Lab…`, 'ok')
+          fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sync-screen-drop',
+              screen: msg.screen
+            })
+          })
+            .then((r) => r.json())
+            .then((d) => {
+              if (d && d.ok) {
+                setStatus(`Queued “${msg.screen.name}” for AI coding`, 'ok')
+              }
+            })
+            .catch(() => {})
           return
         }
 

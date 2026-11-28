@@ -1562,7 +1562,25 @@ export function briefSyncPlugin(): Plugin {
         req.on('end', async () => {
           try {
             const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
-              action?: 'push' | 'ack' | 'sync-tokens' | 'push-figma-components' | 'sync-workspace-components' | 'delete-figma-component'
+              action?:
+                | 'push'
+                | 'ack'
+                | 'sync-tokens'
+                | 'push-figma-components'
+                | 'sync-workspace-components'
+                | 'delete-figma-component'
+                | 'sync-screen-drop'
+              screen?: {
+                id: string
+                name: string
+                width: number
+                height: number
+                fileName?: string
+                pageName?: string
+                sig?: string
+                pngBase64?: string
+                tree?: unknown
+              }
               targetName?: string
               payload?: unknown
               id?: string
@@ -1741,6 +1759,95 @@ export function briefSyncPlugin(): Plugin {
               fs.writeFileSync(figmaCompsPath, JSON.stringify(filtered, null, 2), 'utf8')
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, total: filtered.length }))
+              return
+            }
+
+            if (body.action === 'sync-screen-drop' && body.screen) {
+              const scr = body.screen
+              const slug = String(scr.name || 'figma-screen')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 40) || 'figma-screen'
+              const nodeSlug = String(scr.id || 'node').replace(/[^a-zA-Z0-9_-]+/g, '_')
+              const frameId = `figma-screen-${slug}`
+              const imgDir = path.join(outDir(), 'images')
+              fs.mkdirSync(imgDir, { recursive: true })
+              const imgFilename = `figma-screen-${nodeSlug}-${Date.now()}.png`
+              const relImgPath = `brief-active/images/${imgFilename}`
+              if (scr.pngBase64) {
+                fs.writeFileSync(path.join(imgDir, imgFilename), Buffer.from(scr.pngBase64, 'base64'))
+              }
+              const treeFilename = `figma-screen-${nodeSlug}.json`
+              const relTreePath = `brief-active/${treeFilename}`
+              if (scr.tree) {
+                fs.writeFileSync(path.join(outDir(), treeFilename), JSON.stringify(scr.tree, null, 2), 'utf8')
+              }
+
+              const promptId = `figma-drop-${Date.now()}`
+              const nowIso = new Date().toISOString()
+              const promptText = [
+                `Auto-Code Figma Screen from "Lab Screens": "${scr.name}" (${scr.width}×${scr.height}px)`,
+                `Source: ${scr.fileName || 'Figma'} / ${scr.pageName || 'Lab Screens'} (nodeId: ${scr.id})`,
+                `Reference screenshot: ${relImgPath}`,
+                scr.tree ? `Layer/Token tree JSON: ${relTreePath}` : '',
+                `Requirements:`,
+                `1. Read ${relImgPath} (and ${relTreePath}) carefully.`,
+                `2. Create or update a responsive Lab frame component for "${scr.name}" (frameId: "${frameId}") using useArtboardDevice (Mobile 390 / Tablet 768 / Desktop 1280) and @scalably/ui.`,
+                `3. Register it in src/design-lab/registry.ts, verify with tsc + visual screenshot check, then mark brief-active/LAB_STATUS.json ready with frameId "${frameId}".`
+              ]
+                .filter(Boolean)
+                .join('\n')
+
+              fs.writeFileSync(
+                statusPath(),
+                JSON.stringify(
+                  {
+                    status: 'generating',
+                    frameId,
+                    generatingFrameId: frameId,
+                    promptId,
+                    title: scr.name,
+                    updatedAt: nowIso
+                  },
+                  null,
+                  2
+                ),
+                'utf8'
+              )
+
+              upsertJob({
+                id: promptId,
+                mode: 'primary',
+                status: 'active',
+                scope: 'screen',
+                generatingFrameId: frameId,
+                intent: `Auto-code Figma screen "${scr.name}"`,
+                dispatchedAt: nowIso,
+                updatedAt: nowIso
+              })
+
+              const file = readHistory()
+              const entry: HistoryEntry = {
+                id: promptId,
+                at: nowIso,
+                source: 'figma-screen-drop',
+                signal: 'figma-screen-drop',
+                generatingFrameId: frameId,
+                intent: `Auto-code Figma screen "${scr.name}"`,
+                status: 'active',
+                prompt: promptText,
+                promptPreview: `Auto-code Figma screen "${scr.name}" (${scr.width}×${scr.height})`,
+                imagePaths: scr.pngBase64 ? [relImgPath] : []
+              }
+              writeHistory({
+                version: 1,
+                latestId: promptId,
+                entries: [entry, ...file.entries.filter((e) => e.id !== promptId)].slice(0, 30)
+              })
+
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, promptId, frameId, imagePath: relImgPath }))
               return
             }
 

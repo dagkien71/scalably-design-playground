@@ -1206,6 +1206,96 @@ function buildWorkspaceSignature(nodes) {
 
 const workspaceItemCache = {}
 
+async function collectWatchScreensNodes() {
+  const pages = (figma.root && figma.root.children) || []
+  const ordered = [figma.currentPage].concat(
+    pages.filter(function (p) {
+      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
+    })
+  )
+
+  for (let i = 0; i < ordered.length; i++) {
+    const page = ordered[i]
+    if (!page) continue
+    try {
+      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') {
+        await page.loadAsync()
+      }
+      const pName = String(page.name || '').trim().toLowerCase()
+      if (pName === 'lab screens' || pName === 'figma screens') {
+        const list = page.children.filter(function (n) {
+          return (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
+        })
+        if (list.length > 0) return { nodes: list, pageName: page.name || 'Lab Screens' }
+      }
+      const zone = page.children.find(function (n) {
+        const nm = String(n.name || '').trim().toLowerCase()
+        return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab screens' || nm === 'figma screens')
+      })
+      if (zone && 'children' in zone) {
+        const list = zone.children.filter(function (n) {
+          return (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
+        })
+        return { nodes: list, pageName: page.name || 'Current Page' }
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  return { nodes: [], pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page' }
+}
+
+function extractScreenTreeSummary(node, depth, budget) {
+  if (!node || depth > 5 || budget.count >= 120) return null
+  budget.count += 1
+  const out = {
+    name: node.name || node.type,
+    type: node.type,
+    w: Math.round(node.width || 0),
+    h: Math.round(node.height || 0)
+  }
+  if (node.type === 'TEXT' && typeof node.characters === 'string') {
+    out.text = node.characters.slice(0, 140)
+  }
+  const bg = 'fills' in node ? paintToHex(node.fills) : null
+  if (bg) out.bg = bg
+  const border = 'strokes' in node ? paintToHex(node.strokes) : null
+  if (border) out.border = border
+  if ('cornerRadius' in node && typeof node.cornerRadius === 'number' && node.cornerRadius > 0) {
+    out.radius = Math.round(node.cornerRadius)
+  }
+  if ('children' in node && Array.isArray(node.children) && node.children.length > 0 && depth < 5) {
+    const kids = []
+    for (let i = 0; i < node.children.length && budget.count < 120; i++) {
+      const childSummary = extractScreenTreeSummary(node.children[i], depth + 1, budget)
+      if (childSummary) kids.push(childSummary)
+    }
+    if (kids.length) out.children = kids
+  }
+  return out
+}
+
+function buildDeepTextHash(node, budget) {
+  if (!node || budget.count >= 80) return ''
+  budget.count += 1
+  let acc = ''
+  if (node.type === 'TEXT' && typeof node.characters === 'string') {
+    acc += node.characters.slice(0, 40) + ';'
+  }
+  if ('children' in node && Array.isArray(node.children)) {
+    for (let i = 0; i < node.children.length && budget.count < 80; i++) {
+      acc += buildDeepTextHash(node.children[i], budget)
+    }
+  }
+  return acc
+}
+
+const screenDropState = {
+  lastSigById: {},
+  lastChangeAtById: {},
+  exportedSigById: {}
+}
+
 async function createWatchZoneOnPage() {
   await loadUiFonts()
   const existing = figma.currentPage.children.find(function (n) {
@@ -1347,6 +1437,50 @@ figma.ui.onmessage = async function (msg) {
         pageName: pageName,
         items: items
       })
+      return
+    }
+
+    if (msg.type === 'check-screen-drops') {
+      const found = await collectWatchScreensNodes()
+      const nodes = found.nodes || []
+      const now = Date.now()
+      const fileName = (figma.root && figma.root.name) || 'Figma File'
+      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const limit = Math.min(nodes.length, 10)
+      for (let i = 0; i < limit; i++) {
+        const node = nodes[i]
+        if (!('exportAsync' in node)) continue
+        const nsig = buildNodeSignature(node) + '|' + buildDeepTextHash(node, { count: 0 })
+        if (screenDropState.lastSigById[node.id] !== nsig) {
+          screenDropState.lastSigById[node.id] = nsig
+          screenDropState.lastChangeAtById[node.id] = now
+          continue
+        }
+        if (
+          screenDropState.exportedSigById[node.id] !== nsig &&
+          now - (screenDropState.lastChangeAtById[node.id] || now) >= 4000
+        ) {
+          screenDropState.exportedSigById[node.id] = nsig
+          const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } })
+          const pngBase64 = figma.base64Encode(pngBytes)
+          const tree = extractScreenTreeSummary(node, 0, { count: 0 })
+          figma.ui.postMessage({
+            type: 'screen-drop-ready',
+            screen: {
+              id: node.id,
+              name: node.name || 'Figma Screen',
+              width: Math.round(node.width || 0),
+              height: Math.round(node.height || 0),
+              fileName: fileName,
+              pageName: pageName,
+              sig: nsig,
+              pngBase64: pngBase64,
+              tree: tree
+            }
+          })
+          break
+        }
+      }
       return
     }
 
