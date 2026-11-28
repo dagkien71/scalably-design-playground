@@ -204,7 +204,43 @@
 
 ---
 
-## 9. Design Lab Integration Rules (Playground-Specific)
+## 9. Direct Marketing, Campaigns, Review, Tips & Articles
+
+### 9.1 Direct Marketing (`src/api/direct-marketing.ts`)
+- **Endpoints**: `GET /direct-marketings` (`fromDate`/`toDate` must be full ISO datetimes), `GET /direct-marketings/{id}` (counts only), `GET /direct-marketings/{id}/direct-marketing-users` (`perPage: 100`), `POST /direct-marketings`, `PATCH /direct-marketings/{id}`, `PATCH /direct-marketings/{id}/stop` (terminal), `DELETE /direct-marketings/{id}`, `POST /direct-marketings/duplicate`, `GET /direct-marketings/{id}/as-csv`.
+- **Audience & Test**: `POST /direct-marketings/audience-calculate` (400ms debounce → `totalReceiveUsers = totalTaggedUsers - userUnsubscribed - userLimitReceiveDMAndNotUnsubscribed`), `POST /direct-marketings/get-list-audience` (resolves `conditionSelection` into `userIds` for `segmentSelectionType: 'specificUser'`), `POST /direct-marketings/send-test-content`.
+- **State Machine**: `'draft'` → `'pending'` → `'running'` → `'sended' | 'failed' | 'stopped'` (terminal).
+- **LINE & Frequency Cap**: Max 5 LINE message blocks (`text | image | flex`, `altText <= 400`, `buttonLabel <= 40`). Weekly DM cap default `2` (`community.numberLimitReceiveDMInWeek`, rolling 7 days). Variables: `{{ScalablyUser_Name}}`, `{{ScalablyUser_ID}}`, `{{LINEUser_Name}}`.
+- **Error Codes**: `ERROR_DIRECT_MARKETING_003` (`userIds`), `005` (`trackingTagIds`), `006` (`templateIds`), `009` (missing `allUserRole`).
+
+### 9.2 Review, Campaigns, Tips & Articles (`src/modules/review/*`)
+- **Explore Config**: `community.setting.reviewConfig` (`banner`, `exploreModules`, `bannerConfig`) saved via `PATCH /communities/{communityId}`.
+- **Pinned vs Unpinned**: Max **10** pinned items (`positionIsZero: false`, `sortField: 'position', orderBy: 'desc'`). Reorder via `PATCH /tips/update-position`, `/articles/update-position`, `/campaigns/invitation/update-position`.
+- **Reviews**: `GET /reviews/summary`, `GET /reviews`, `POST /reviews` (`criteria` ratings init to `5`, changing overall star clears `feedbackTags`, max 5 images / 7MB via `/uploads/multiple`, video max 100MB via `/uploads`), `POST /reviews/like`, `GET /reviews-dashboard/review-management`, `PATCH /reviews/{id}/status` (`visible | hidden`).
+- **Tips & Search**: `GET /tips/draft`, `GET|POST|PATCH /tips`, `GET /search` (`collection: 'item_offers' | 'shops' | 'tips' | 'templates'`), `GET /search/tags`, `GET /search/articles`, `GET /search/campaigns`.
+- **Article Display Language**: `GET /scalably-app/users/get-language-list`, `GET /scalably-app/users/user-information`, `PATCH /scalably-app/users/update-display-article-language`.
+
+---
+
+## 10. Gift Events, Voucher Gifting & NFT Transfer / Withdraw / Export / Import
+
+### 10.1 Gift Events (`src/modules/gift-event/*`)
+- **Endpoints**: `GET /gifts` (`status: 'pending' | 'success'`), `POST /gifts` (`preference: 'ownerOfSpecificMembership' | 'specificUser'`, `vouchers: [{ templateId, quantity }]`, `membershipIds`, `membershipIdsAllSend?`, `receiverUserIds`), `GET|DELETE /gifts/{id}`, `GET /gifts/summary-gift`.
+- **Stock Rule**: Unlimited if `listingNoLimit`, `listingNoLimitByBrandMarketer`, `stock === -1`, or `(membership/private/unlisted && maxSupply === 0)`; else `maxSupply - issued` (private/unlisted) or `stock`. In `ownerOfSpecificMembership`, quantity defaults to `1` and all holders receive the gift.
+
+### 10.2 Voucher Gifting (`src/modules/voucher-gifting/*`, `modal-gifting`)
+- `GET /templates` (`kind: 'voucher'`) + `GET /users` (`templateId`, `getOwnerCommunity: true`).
+- Send: `PATCH /templates/{templateId}/send-nft` (`{ userReceiverIds, allHolder }`).
+
+### 10.3 Transfer, Withdraw, Export & Import NFT (`src/api/transfer.ts`, `src/api/nfts.ts`)
+- **Transfer**: `POST /transfers` (`{ templateId, quantity, receiverId }`) or `POST /transfers/transfer-by-ids` (`{ nftIds, receiverId }`).
+- **Withdraw / Export On-Chain**: `POST /nfts/push-on-chain` (`{ templateId, quantity }`, single) or `POST /nfts/push-on-chain-by-ids` (`{ nftIds }`, multi).
+- **Import On-Chain**: `GET /settings/wax_admin_account` → sign WAX transfer `asset_ids` to admin → `POST /nfts/import-on-chain` (`{ transactionId }`).
+- **Other NFT Actions**: `PATCH /nfts/redeem-nft/{id}`, `POST /nfts/manual-consume-vouchers-by-ids`, `POST /nfts/cashback`, `PATCH /nfts/{id}/archive|unarchive`, `DELETE /nfts/archive-by-ids`, `PATCH /nfts/restore-archive-by-ids`, `DELETE /nfts/delete-by-ids`.
+
+---
+
+## 11. Design Lab Integration Rules (Playground-Specific)
 
 1. **Single-Active Real Data**: Default ALL screens to `Mock` on Board. Only call `callApi(...)` when `useScreenDataMode(frameId).isRealData === true` (Focus mode + bottom `Database` icon).
 2. **CORS-Free Proxy**: Always route HTTP calls via `useScreenDataMode(frameId).callApi(...)` (`/__api-proxy`), which injects the saved `Bearer` token automatically.
