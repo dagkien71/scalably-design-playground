@@ -1296,11 +1296,20 @@ const screenDropState = {
   exportedSigById: {}
 }
 
-async function createWatchZoneOnPage() {
+async function createWatchZoneOnPage(zoneType) {
   await loadUiFonts()
+  const isScreens = zoneType === 'screens'
+  const targetNames = isScreens
+    ? ['lab screens', 'figma screens']
+    : ['lab components', 'figma components']
+  const displayName = isScreens ? 'Lab Screens' : 'Lab Components'
+  const zoneW = isScreens ? 1440 : 960
+  const zoneH = isScreens ? 960 : 420
+  const fillHex = isScreens ? '#F4F6FB' : '#F8FAFF'
+
   const existing = figma.currentPage.children.find(function (n) {
     const nm = String(n.name || '').trim().toLowerCase()
-    return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
+    return (n.type === 'SECTION' || n.type === 'FRAME') && targetNames.indexOf(nm) !== -1
   })
   if (existing) {
     figma.viewport.scrollAndZoomIntoView([existing])
@@ -1310,14 +1319,14 @@ async function createWatchZoneOnPage() {
   let zone
   if (typeof figma.createSection === 'function') {
     zone = figma.createSection()
-    zone.name = 'Lab Components'
-    zone.resizeWithoutConstraints(960, 420)
-    zone.fills = [hexPaint('#F8FAFF')]
+    zone.name = displayName
+    zone.resizeWithoutConstraints(zoneW, zoneH)
+    zone.fills = [hexPaint(fillHex)]
   } else {
     zone = figma.createFrame()
-    zone.name = 'Lab Components'
-    zone.resize(960, 420)
-    zone.fills = [hexPaint('#F8FAFF')]
+    zone.name = displayName
+    zone.resize(zoneW, zoneH)
+    zone.fills = [hexPaint(fillHex)]
     zone.strokes = [hexPaint('#36499B')]
     zone.strokeWeight = 1.5
     zone.dashPattern = [6, 4]
@@ -1384,9 +1393,21 @@ figma.ui.onmessage = async function (msg) {
     }
 
     if (msg.type === 'create-watch-zone') {
-      const zone = await createWatchZoneOnPage()
+      const zone = await createWatchZoneOnPage('components')
       figma.ui.postMessage({
         type: 'watch-zone-ready',
+        zoneType: 'components',
+        name: zone.name,
+        id: zone.id
+      })
+      return
+    }
+
+    if (msg.type === 'create-screens-zone') {
+      const zone = await createWatchZoneOnPage('screens')
+      figma.ui.postMessage({
+        type: 'watch-zone-ready',
+        zoneType: 'screens',
         name: zone.name,
         id: zone.id
       })

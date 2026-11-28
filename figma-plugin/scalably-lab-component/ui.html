@@ -299,6 +299,7 @@
         <div class="footer-row secondary">
           <button class="btn btn-ghost" id="btn-list" type="button">Components</button>
           <button class="btn btn-ghost" id="btn-watch-zone" type="button">Watch Zone</button>
+          <button class="btn btn-ghost" id="btn-screens-zone" type="button">Screens Zone</button>
           <button class="btn btn-ghost" id="btn-push-selection" type="button">Push → Lab</button>
           <button class="btn btn-ghost" id="btn-sync-lab" type="button">Sync → Lab</button>
           <button class="btn btn-ghost" id="btn-setup" type="button">Setup library</button>
@@ -321,6 +322,7 @@
       const btnImport = document.getElementById('btn-import')
       const btnList = document.getElementById('btn-list')
       const btnWatchZone = document.getElementById('btn-watch-zone')
+      const btnScreensZone = document.getElementById('btn-screens-zone')
       const btnPushSelection = document.getElementById('btn-push-selection')
       const btnSyncLab = document.getElementById('btn-sync-lab')
       const btnSetup = document.getElementById('btn-setup')
@@ -498,6 +500,12 @@
         parent.postMessage({ pluginMessage: { type: 'create-watch-zone' } }, '*')
       }
 
+      btnScreensZone.onclick = () => {
+        btnScreensZone.disabled = true
+        setStatus('Creating Lab Screens zone…')
+        parent.postMessage({ pluginMessage: { type: 'create-screens-zone' } }, '*')
+      }
+
       btnPushSelection.onclick = () => {
         btnPushSelection.disabled = true
         setStatus('Exporting selected Figma component(s)…')
@@ -572,12 +580,14 @@
         btnImport.disabled = false
         btnList.disabled = false
         btnWatchZone.disabled = false
+        btnScreensZone.disabled = false
         btnPushSelection.disabled = false
         btnSyncLab.disabled = false
         btnSetup.disabled = false
 
         if (msg.type === 'watch-zone-ready') {
-          setStatus(`Watching “${msg.name || 'Lab Components'}” — drop components inside!`, 'ok')
+          const hint = msg.zoneType === 'screens' ? 'drop screen Frames inside to auto-code!' : 'drop components inside!'
+          setStatus(`Watching “${msg.name || 'Lab Zone'}” — ${hint}`, 'ok')
           return
         }
 
