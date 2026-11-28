@@ -1900,7 +1900,7 @@ export function briefSyncPlugin(): Plugin {
               payload: body.payload,
               createdAt: Date.now()
             })
-            if (figmaSyncState.pendingJobs.length > 5) {
+            if (figmaSyncState.pendingJobs.length > 50) {
               figmaSyncState.pendingJobs.shift()
             }
             const pluginOnline = Date.now() - figmaSyncState.pluginLastSeenAt < 5000
@@ -1934,7 +1934,7 @@ end tell`
                   }
                 }
               }
-            } else if (process.platform === 'win32') {
+            } else if (process.platform === 'win32' && figmaSyncState.pendingJobs.length === 1) {
               const psScript = pluginOnline
                 ? `
 $wshell = New-Object -ComObject WScript.Shell

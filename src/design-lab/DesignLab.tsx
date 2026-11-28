@@ -801,6 +801,15 @@ function DesignLabInner({
                 targetName={`${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`}
                 frameId={frame.id}
                 getTargetElement={() => findLabFrameRootElement(frame.id)}
+                workspaceFrames={labFrames
+                  .filter((f) => f.group !== 'generating' && !String(f.id).startsWith('gen-'))
+                  .map((f) => ({
+                    id: f.id,
+                    name: `${f.shortLabel}${f.version ? ` ${f.version}` : ''}`
+                  }))}
+                onEnsureBoardMode={() => {
+                  if (viewMode !== 'board') handleViewModeChange('board')
+                }}
               />
             </div>
 

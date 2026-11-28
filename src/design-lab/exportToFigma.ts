@@ -2171,18 +2171,26 @@ export function collectFigmaInstanceSlots(root: HTMLElement): FigmaScreenInstanc
 }
 
 async function writeClipboardText(text: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text)
-    return
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return
+    }
+  } catch {
+    /* fallback below — clipboard may reject when Figma Desktop takes focus */
   }
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.style.position = 'fixed'
-  ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  ta.select()
-  document.execCommand('copy')
-  ta.remove()
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  } catch {
+    /* ignore in background batch pushes */
+  }
 }
 
 /**
@@ -2192,7 +2200,7 @@ async function writeClipboardText(text: string): Promise<void> {
  */
 export async function copyFigmaScreenWithInstancesPayload(
   root: HTMLElement,
-  options: FigmaExportOptions & { frameId?: string }
+  options: FigmaExportOptions & { frameId?: string; skipClipboard?: boolean }
 ): Promise<{ payload: FigmaScreenPayload; result: FigmaExportResult }> {
   const { getFigmaComponentByName } = await import('./figmaComponentMap')
   const target = resolveFigmaExportTarget(root)
@@ -2243,7 +2251,9 @@ export async function copyFigmaScreenWithInstancesPayload(
     exportedAt: new Date().toISOString()
   }
 
-  await writeClipboardText(JSON.stringify(payload))
+  if (!options.skipClipboard) {
+    await writeClipboardText(JSON.stringify(payload))
+  }
   return { payload, result: res }
 }
 
@@ -2285,6 +2295,8 @@ export async function pushFigmaScreenToPlugin(
     componentName?: string | null
     figmaFileKey?: string | null
     syncMode?: 'instance' | 'create'
+    skipClipboard?: boolean
+    waitForAckMs?: number
   }
 ): Promise<{
   payload: FigmaPluginPayload
@@ -2320,8 +2332,9 @@ export async function pushFigmaScreenToPlugin(
   }
 
   let ack: FigmaSyncStatus['lastResult'] | null = null
-  if (pushed.pluginOnline || pushed.autoLaunched) {
-    const deadline = Date.now() + (pushed.autoLaunched ? 6500 : 4500)
+  const waitMs = options.waitForAckMs ?? (pushed.autoLaunched ? 6500 : 4500)
+  if ((pushed.pluginOnline || pushed.autoLaunched) && waitMs > 0) {
+    const deadline = Date.now() + waitMs
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 350))
       const st = await getFigmaSyncStatus()
@@ -2344,7 +2357,7 @@ export async function pushFigmaScreenToPlugin(
   }
 }
 
-/** 1-Click Auto-Sync: create the 5 Scalably Main Components directly on the open Figma page */
+/** 1-Click Auto-Sync: create the 6 Scalably Main Components directly on the open Figma page */
 export async function pushFigmaLibrarySetupToPlugin(): Promise<{
   jobId: string
   pluginOnline: boolean
@@ -2358,7 +2371,7 @@ export async function pushFigmaLibrarySetupToPlugin(): Promise<{
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       action: 'push',
-      targetName: '5 Scalably Main Components',
+      targetName: '6 Scalably Main Components',
       payload: {
         v: 1,
         kind: 'scalably-lab-figma-setup-library'
@@ -2410,6 +2423,7 @@ export async function copyFigmaComponentPayload(
     componentName?: string | null
     figmaFileKey?: string | null
     syncMode?: 'instance' | 'create'
+    skipClipboard?: boolean
   }
 ): Promise<{ payload: FigmaPluginPayload; result: FigmaExportResult }> {
   // Lazy import avoids circular deps with frames/registry
@@ -2456,7 +2470,9 @@ export async function copyFigmaComponentPayload(
     svg,
     exportedAt: new Date().toISOString()
   }
-  await writeClipboardText(JSON.stringify(payload))
+  if (!options.skipClipboard) {
+    await writeClipboardText(JSON.stringify(payload))
+  }
   const result: FigmaExportResult =
     res ??
     ({

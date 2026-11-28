@@ -61,6 +61,7 @@ function NavIcon({ kind, active }: { kind: NavItem['icon']; active: boolean }) {
 
 export type FigmaCompName =
   | 'Scalably / Button / Primary'
+  | 'Scalably / Button / Secondary'
   | 'Scalably / Input / Text'
   | 'Scalably / Search / Field'
   | 'Scalably / Badge / Status'
@@ -157,14 +158,19 @@ export function E2eFlowShell({
         ) : (
           <LockIcon className="w-3 h-3 text-[#777E90]" />
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => toggleFrameRealData(frameId)}
-          className="!h-6 !px-2 !text-[11px] rounded-md"
+        <FigmaSlot
+          name="Scalably / Button / Secondary"
+          label={isRealData ? (isJa ? 'Mockへ' : 'Use Mock') : 'Live API'}
         >
-          {isRealData ? (isJa ? 'Mockへ' : 'Use Mock') : isJa ? 'Live API' : 'Live API'}
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => toggleFrameRealData(frameId)}
+            className="!h-6 !px-2 !text-[11px] rounded-md"
+          >
+            {isRealData ? (isJa ? 'Mockへ' : 'Use Mock') : isJa ? 'Live API' : 'Live API'}
+          </Button>
+        </FigmaSlot>
       </div>
     </div>
   )

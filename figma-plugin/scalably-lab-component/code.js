@@ -25,6 +25,13 @@ const LIBRARY_SPECS = [
     label: 'Primary Action'
   },
   {
+    name: 'Scalably / Button / Secondary',
+    kind: 'btn-secondary',
+    w: 124,
+    h: 36,
+    label: 'Secondary'
+  },
+  {
     name: 'Scalably / Input / Text',
     kind: 'input',
     w: 220,
@@ -134,6 +141,28 @@ async function buildLibraryFrame(spec) {
     t.characters = String(spec.label || 'Primary Action')
     t.fontSize = 13
     t.fills = [hexPaint('#FFFFFF')]
+    frame.appendChild(t)
+  } else if (spec.kind === 'btn-secondary') {
+    frame.layoutMode = 'HORIZONTAL'
+    frame.primaryAxisSizingMode = 'AUTO'
+    frame.counterAxisSizingMode = 'FIXED'
+    frame.counterAxisAlignItems = 'CENTER'
+    frame.primaryAxisAlignItems = 'CENTER'
+    frame.paddingLeft = 12
+    frame.paddingRight = 12
+    frame.paddingTop = 8
+    frame.paddingBottom = 8
+    frame.itemSpacing = 6
+    frame.fills = [hexPaint('#FFFFFF')]
+    frame.strokes = [hexPaint('#E6E8EC')]
+    frame.strokeWeight = 1
+    frame.cornerRadius = 6
+
+    const t = figma.createText()
+    t.fontName = { family: 'Inter', style: 'Medium' }
+    t.characters = String(spec.label || 'Secondary')
+    t.fontSize = 13
+    t.fills = [hexPaint('#232323')]
     frame.appendChild(t)
   } else if (spec.kind === 'badge') {
     frame.layoutMode = 'HORIZONTAL'
@@ -589,18 +618,39 @@ function placeWithoutOverlap(node, preferY) {
   })
 
   if (screens.length > 0) {
-    let maxRight = -Infinity
-    let rowY = screens[0].y
+    // Lay out screens in clean 4-column rows so 15-screen flows form a tidy grid
+    const colsPerRow = 4
+    const rowGap = 120
+    // Group existing screens into rows by Y proximity (within 200px)
+    const rows = []
     for (let i = 0; i < screens.length; i++) {
       const s = screens[i]
-      const r = s.x + s.width
-      if (r > maxRight) {
-        maxRight = r
-        rowY = s.y
+      let targetRow = null
+      for (let r = 0; r < rows.length; r++) {
+        if (Math.abs(rows[r].y - s.y) < 200) {
+          targetRow = rows[r]
+          break
+        }
       }
+      if (!targetRow) {
+        targetRow = { y: s.y, count: 0, maxRight: -Infinity, maxBottom: -Infinity }
+        rows.push(targetRow)
+      }
+      targetRow.count += 1
+      targetRow.maxRight = Math.max(targetRow.maxRight, s.x + s.width)
+      targetRow.maxBottom = Math.max(targetRow.maxBottom, s.y + s.height)
     }
-    node.x = Math.round(maxRight + gap)
-    node.y = Math.round(rowY)
+    rows.sort(function (a, b) {
+      return a.y - b.y
+    })
+    const lastRow = rows[rows.length - 1]
+    if (lastRow.count < colsPerRow) {
+      node.x = Math.round(lastRow.maxRight + gap)
+      node.y = Math.round(lastRow.y)
+    } else {
+      node.x = 80
+      node.y = Math.round(lastRow.maxBottom + rowGap)
+    }
   } else {
     let maxBottom = 120
     for (let i = 0; i < siblings.length; i++) {
@@ -701,7 +751,7 @@ async function createComponentFromPayload(data) {
     const lib = await ensureLibraryMains()
     return {
       mode: 'setup-library',
-      name: 'LAB SYNC LIBRARY · 5 MAINS',
+      name: 'LAB SYNC LIBRARY · 6 MAINS',
       instanceCount: (lib.all || []).length,
       createdMains: lib.created || [],
       reused: lib.reused || [],
@@ -796,7 +846,7 @@ async function ensureLibraryMains() {
   if (!title) {
     title = figma.createText()
     title.fontName = { family: 'Inter', style: 'Medium' }
-    title.characters = 'LAB SYNC LIBRARY · 5 MAINS'
+    title.characters = 'LAB SYNC LIBRARY · 6 MAINS'
     title.fontSize = 14
     title.fills = [hexPaint('#777E90')]
     figma.currentPage.appendChild(title)
@@ -804,7 +854,7 @@ async function ensureLibraryMains() {
     try {
       if (title.fontName !== figma.mixed) await figma.loadFontAsync(title.fontName)
       else await loadUiFonts()
-      title.characters = 'LAB SYNC LIBRARY · 5 MAINS'
+      title.characters = 'LAB SYNC LIBRARY · 6 MAINS'
     } catch (e) {
       /* ignore */
     }

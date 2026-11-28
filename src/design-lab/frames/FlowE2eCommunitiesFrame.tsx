@@ -120,9 +120,11 @@ export default function FlowE2eCommunitiesFrame() {
               />
             </FigmaSlot>
           </div>
-          <Button variant="outline" size="md" onClick={handleJoinCode} className="rounded-md shrink-0">
-            {isJa ? 'コードで参加' : 'Join by Code'}
-          </Button>
+          <FigmaSlot name="Scalably / Button / Secondary" label={isJa ? 'コードで参加' : 'Join by Code'}>
+            <Button variant="outline" size="md" onClick={handleJoinCode} className="rounded-md shrink-0">
+              {isJa ? 'コードで参加' : 'Join by Code'}
+            </Button>
+          </FigmaSlot>
         </div>
 
         {joinNotice && (
@@ -145,8 +147,8 @@ export default function FlowE2eCommunitiesFrame() {
             {communities.map((c) => {
               const selected = c.id === state.communityId
               return (
+                <FigmaSlot key={c.id} name="Scalably / Card / Item" label={c.name}>
                 <Card
-                  key={c.id}
                   variant="interactive"
                   padding="none"
                   onClick={() => selectHub(c.id, c.name, c.alias)}
@@ -186,6 +188,7 @@ export default function FlowE2eCommunitiesFrame() {
                     </Button>
                   </div>
                 </Card>
+                </FigmaSlot>
               )
             })}
           </div>

@@ -1,16 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, ClipboardCopy, Component, Download, FileCode2, Image as ImageIcon, Loader2, Send } from 'lucide-react'
+import { Check, ChevronDown, ClipboardCopy, Component, Download, FileCode2, Image as ImageIcon, Layers, Loader2, Send } from 'lucide-react'
 import {
   copyFigmaComponentPayload,
   copyFigmaSvgToClipboard,
   downloadFigmaSvg,
   downloadPngFromSvg,
+  findLabFrameRootElement,
   getFigmaSyncStatus,
   pushFigmaLibrarySetupToPlugin,
   pushFigmaScreenToPlugin,
   type FigmaSyncStatus
 } from './exportToFigma'
 import { showPlaygroundToast } from '../utils/toast'
+
+interface WorkspaceFrameRef {
+  id: string
+  name: string
+}
 
 interface Props {
   /** Human-readable name of the current screen/frame */
@@ -19,13 +25,27 @@ interface Props {
   frameId?: string
   /** Resolves the live DOM root element to capture */
   getTargetElement: () => HTMLElement | null
+  /** Optional list of all screens in the active workspace for 1-click batch push */
+  workspaceFrames?: WorkspaceFrameRef[]
+  /** Switches canvas to Board mode so all workspace artboards are mounted before batch push */
+  onEnsureBoardMode?: () => void
   /** Optional dark-bar styling (used inside StudioTopNav for Web UI Reference mode) */
   variant?: 'lab' | 'dark-nav'
 }
 
-export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant = 'lab' }: Props) {
+export function FigmaExportMenu({
+  targetName,
+  frameId,
+  getTargetElement,
+  workspaceFrames,
+  onEnsureBoardMode,
+  variant = 'lab'
+}: Props) {
   const [open, setOpen] = useState(false)
-  const [busyAction, setBusyAction] = useState<'push' | 'setup-5' | 'svg' | 'copy' | 'png' | 'component' | null>(null)
+  const [busyAction, setBusyAction] = useState<
+    'push' | 'push-all' | 'setup-5' | 'svg' | 'copy' | 'png' | 'component' | null
+  >(null)
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null)
   const [fullHeight, setFullHeight] = useState(true)
   const [justCopied, setJustCopied] = useState(false)
   const [syncStatus, setSyncStatus] = useState<FigmaSyncStatus>({ pluginOnline: false, pluginTarget: null })
@@ -63,26 +83,101 @@ export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant
     }
   }, [open])
 
-  const runExport = async (action: 'push' | 'setup-5' | 'svg' | 'copy' | 'png' | 'component') => {
+  const runExport = async (
+    action: 'push' | 'push-all' | 'setup-5' | 'svg' | 'copy' | 'png' | 'component'
+  ) => {
     if (busyAction) return
+    if (action === 'push-all') {
+      const list = workspaceFrames || []
+      if (!list.length) {
+        showPlaygroundToast('Không có màn hình nào trong workspace hiện tại.', 'warning')
+        return
+      }
+      setBusyAction('push-all')
+      setBatchProgress({ done: 0, total: list.length })
+      setOpen(false)
+      try {
+        onEnsureBoardMode?.()
+        // Wait for Board artboards to mount in DOM if switching from Focus mode
+        const waitDeadline = Date.now() + 1200
+        while (Date.now() < waitDeadline) {
+          const mounted = list.filter((f) => !!findLabFrameRootElement(f.id)).length
+          if (mounted >= list.length) break
+          await new Promise((r) => setTimeout(r, 120))
+        }
+
+        // Step 1: Create/ensure all 6 shared Main Components first
+        const libRes = await pushFigmaLibrarySetupToPlugin()
+        const isOnline = !!(libRes.pluginOnline || libRes.autoLaunched || libRes.ack?.ok)
+
+        let pushedCount = 0
+        let totalInstances = 0
+        let skippedCount = 0
+
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i]
+          const el = findLabFrameRootElement(item.id)
+          if (!el) {
+            skippedCount++
+            setBatchProgress({ done: i + 1, total: list.length })
+            continue
+          }
+          const res = await pushFigmaScreenToPlugin(el, {
+            name: item.name,
+            frameId: item.id,
+            fullHeight,
+            skipClipboard: true,
+            waitForAckMs: isOnline ? 3500 : 0
+          })
+          pushedCount++
+          if (res.ack?.instanceCount) {
+            totalInstances += res.ack.instanceCount
+          } else if (res.payload.kind === 'scalably-lab-figma-screen') {
+            totalInstances += res.payload.instances.length
+          }
+          setBatchProgress({ done: i + 1, total: list.length })
+        }
+
+        setJustCopied(true)
+        setTimeout(() => setJustCopied(false), 2200)
+        if (isOnline) {
+          showPlaygroundToast(
+            `Đã đẩy 6 Main Components + ${pushedCount}/${list.length} màn hình (${totalInstances} instances) lên Figma!`,
+            'success'
+          )
+        } else {
+          showPlaygroundToast(
+            `Đã xếp hàng 6 Main Components + ${pushedCount} màn hình (${totalInstances} instances)${skippedCount ? `, bỏ qua ${skippedCount}` : ''}. Mở plugin “Import” trên Figma Desktop để tự động nhận tất cả!`,
+            'info'
+          )
+        }
+      } catch (err) {
+        console.error('[FigmaExportMenu] Batch push failed:', err)
+        showPlaygroundToast('Đẩy hàng loạt lên Figma thất bại.', 'warning')
+      } finally {
+        setBusyAction(null)
+        setBatchProgress(null)
+      }
+      return
+    }
     if (action === 'setup-5') {
       setBusyAction('setup-5')
       try {
         const res = await pushFigmaLibrarySetupToPlugin()
         if (res.ack?.ok) {
           const where = `${res.ack.fileName || 'Figma'} / ${res.ack.pageName || 'Page'}`
-          showPlaygroundToast(`Đã tạo 5 Main Components trên ${where}!`, 'success')
+          showPlaygroundToast(`Đã tạo 6 Main Components trên ${where}!`, 'success')
         } else if (res.ack && !res.ack.ok) {
           showPlaygroundToast(`Figma Plugin báo lỗi: ${res.ack.error || 'Unknown'}`, 'warning')
         } else if (res.pluginOnline || res.autoLaunched) {
-          showPlaygroundToast('Đã mở plugin & gửi lệnh tạo 5 Main Components sang Figma!', 'success')
+          showPlaygroundToast('Đã mở plugin & gửi lệnh tạo 6 Main Components sang Figma!', 'success')
         } else {
-          showPlaygroundToast('Đã xếp hàng tạo 5 Main Components. Hãy mở plugin Import trên Figma!', 'info')
+          showPlaygroundToast('Đã xếp hàng tạo 6 Main Components. Hãy mở plugin Import trên Figma!', 'info')
         }
         setOpen(false)
       } catch (err) {
-        console.error('[FigmaExportMenu] Setup 5 components failed:', err)
-        showPlaygroundToast('Tạo 5 Main Components thất bại.', 'warning')
+        console.error('[FigmaExportMenu] Setup 6 components failed:', err)
+        showPlaygroundToast('Tạo 6 Main Components thất bại.', 'warning')
       } finally {
         setBusyAction(null)
       }
@@ -203,7 +298,13 @@ export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant
         ) : (
           <Download className="w-3.5 h-3.5 shrink-0" />
         )}
-        <span>{busyAction ? 'Exporting…' : 'Export Figma'}</span>
+        <span>
+          {busyAction === 'push-all' && batchProgress
+            ? `Pushing ${batchProgress.done}/${batchProgress.total}…`
+            : busyAction
+              ? 'Exporting…'
+              : 'Export Figma'}
+        </span>
         <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -255,6 +356,32 @@ export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant
               </span>
             </button>
 
+            {workspaceFrames && workspaceFrames.length > 1 && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!!busyAction}
+                onClick={() => runExport('push-all')}
+                className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left bg-[#2772F0]/10 hover:bg-[#2772F0]/18 dark:bg-[#2772F0]/20 dark:hover:bg-[#2772F0]/35 transition cursor-pointer disabled:opacity-50"
+              >
+                <span className="mt-0.5 w-7 h-7 rounded-md bg-[#2772F0] text-white flex items-center justify-center shrink-0">
+                  {busyAction === 'push-all' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Layers className="w-3.5 h-3.5" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
+                    Push All ({workspaceFrames.length} Screens + 6 Mains)
+                  </span>
+                  <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
+                    Tạo 6 Main Component dùng chung + đẩy toàn bộ {workspaceFrames.length} màn vào lưới 4 cột Figma
+                  </span>
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               role="menuitem"
@@ -271,10 +398,10 @@ export function FigmaExportMenu({ targetName, frameId, getTargetElement, variant
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Create 5 Main Components
+                  Create 6 Main Components
                 </span>
                 <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Tự mở Figma & tạo 5 Main Component (Button, Input, Badge, Search)
+                  Tạo 6 Main Component dùng chung (Primary/Secondary Btn, Input, Search, Badge, Card)
                 </span>
               </span>
             </button>
