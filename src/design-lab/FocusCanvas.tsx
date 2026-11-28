@@ -25,6 +25,7 @@ import { InspectOverlay } from './ElementInspector'
 import { CommentOverlay } from './CommentLayer'
 import { prepareForkRedesignFromId } from './prepareRedesignWithAi'
 import { useLabLocale } from './labLocale'
+import { useScreenDataMode } from './ScreenDataModeContext'
 import { showPlaygroundToast } from '../utils/toast'
 import type { ElementComputedSpecs } from './elementSpecs'
 import type { ElementSelectHandler } from './elementSelection'
@@ -827,7 +828,44 @@ export default function FocusCanvas({
             </button>
           </div>
         )}
+
+        {/* Data Mode Toggle: Mock vs Real Data (Focus-only) */}
+        <FocusBottomDataToggle frameId={frame.id} />
       </div>
+    </div>
+  )
+}
+
+function FocusBottomDataToggle({ frameId }: { frameId: string }) {
+  const { isRealData, toggleFrameRealData, setRealDataFrame } = useScreenDataMode(frameId)
+  useEffect(() => {
+    return () => setRealDataFrame(null)
+  }, [setRealDataFrame])
+
+  return (
+    <div
+      className="flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl"
+      title="Chỉ gọi Real API khi đang ở chế độ Focus"
+    >
+      <button
+        type="button"
+        onClick={() => isRealData && toggleFrameRealData(frameId)}
+        className={`px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+          !isRealData ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+        }`}
+      >
+        Mock
+      </button>
+      <button
+        type="button"
+        onClick={() => !isRealData && toggleFrameRealData(frameId)}
+        className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+          isRealData ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'text-slate-400 hover:text-white'
+        }`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${isRealData ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+        <span>Real Data</span>
+      </button>
     </div>
   )
 }
