@@ -94,6 +94,7 @@ export default function FigmaScreenStoreV1Frame() {
                   type="button"
                   onClick={() => {
                     setActiveStoreId(st.id)
+                    setCategory('All')
                     setPage(1)
                   }}
                   title={st.name}
@@ -250,7 +251,7 @@ export default function FigmaScreenStoreV1Frame() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#36499B] text-[10px] font-semibold">
-                {currentStore.badge}
+                {currentStore.badge}{isRealData ? ` · #${currentStore.id}` : ''}
               </span>
               <span className="text-[11px] text-[#7D848F] truncate">Kenji Sato</span>
               {!isMobile && totalCart > 0 && (
@@ -352,9 +353,11 @@ export default function FigmaScreenStoreV1Frame() {
           </div>
         ) : displayedProducts.length === 0 ? (
           <div className="bg-white border border-[#E6E8EC] rounded-lg p-8 text-center space-y-2">
-            <div className="text-[13px] font-medium text-[#232323]">No products found</div>
+            <div className="text-[13px] font-medium text-[#232323]">
+              No products found {isRealData ? `in "${currentStore.name}" (#${currentStore.id})` : ''}
+            </div>
             <p className="text-[12px] text-[#7D848F]">
-              Try switching community, clearing search, or resetting category filters.
+              Try switching community on the left rail, clearing search, or resetting category filters.
             </p>
             {(search || category !== 'All') && (
               <button
