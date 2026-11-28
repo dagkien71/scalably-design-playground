@@ -23,7 +23,11 @@ Agent **BẮT BUỘC TỰ ĐỘNG KHỞI ĐỘNG ĐỦ CẢ 2 TIẾN TRÌNH NG�
 
 Khi nhận bất kỳ yêu cầu nào liên quan đến **gắn API Swagger, xử lý nghiệp vụ (Auth, Community, ProductOffer, Cart Preview, Order, Checkout, Subscription, NFT/Voucher)**:
 1. **Bắt buộc đọc [`SCALABLY_BUSINESS_LOGIC.md`](SCALABLY_BUSINESS_LOGIC.md)** trước khi viết code để tuân thủ đúng endpoint, trường dữ liệu, state machine và edge cases từ `scalably-membership-web`.
-2. Luôn giữ **Mock Data làm mặc định** trên Board; chỉ gọi API thật khi `useScreenDataMode(frameId).isRealData === true` (chế độ Focus + icon `Database`) thông qua `callApi(...)` (`/__api-proxy`).
+2. **Dùng Typed Swagger SDK + Tách Hook dữ liệu**:
+   - Mọi lệnh gọi API phải dùng `callTypedApi(...)` từ `src/design-lab/api/generated.ts` (tự sinh từ Swagger qua `scripts/gen-swagger-sdk.mjs`) để `tsc` bắt lỗi sai enum/param ngay lúc compile.
+   - Tách logic gọi API + Mock fallback ra file hook riêng `src/design-lab/data/use<Screen>Data.ts`, **KHÔNG** nhét `useEffect` gọi API trực tiếp vào file UI `*Frame.tsx`.
+   - Trước khi viết mapper, chạy `curl` thử qua `/__api-proxy` để xem đúng cấu trúc JSON thật trả về.
+3. Luôn giữ **Mock Data làm mặc định** trên Board; chỉ gọi API thật khi `useScreenDataMode(frameId).isRealData === true` (chế độ Focus + icon `Database`).
 
 ## Design Brief (core handoff)
 

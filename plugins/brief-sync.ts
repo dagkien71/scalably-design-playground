@@ -2179,6 +2179,13 @@ if ($wshell.AppActivate('Figma')) {
             }
             fs.mkdirSync(outDir(), { recursive: true })
             fs.writeFileSync(swaggerCachePath(), JSON.stringify({ ok: true, catalog }, null, 2), 'utf8')
+            // Auto-regenerate strongly-typed SDK (`src/design-lab/api/generated.ts`)
+            try {
+              const genChild = spawn('node', [path.join(root, 'scripts', 'gen-swagger-sdk.mjs')], { cwd: root })
+              genChild.on('error', () => {})
+            } catch {
+              /* ignore */
+            }
             res.setHeader('Content-Type', 'application/json')
             res.end(JSON.stringify({ ok: true, catalog }))
           } catch (e) {
