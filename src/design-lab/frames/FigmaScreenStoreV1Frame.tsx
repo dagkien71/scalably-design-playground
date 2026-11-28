@@ -18,8 +18,8 @@ interface ProductItem {
   sku: string
   name: string
   price: number
-  stock: number
-  category: 'Apparel' | 'Specialty Coffee' | 'Desk & Gear'
+  stock: number | string
+  category: string
   rating: number
   reviews: number
   imageUrl: string
@@ -115,9 +115,9 @@ const MOCK_STORES: StoreCommunity[] = [
   { id: 'GS', short: 'GS', name: 'General Supply Tokyo', badge: 'VIP Access' }
 ]
 
-const CATEGORIES = ['All', 'Apparel', 'Specialty Coffee', 'Desk & Gear'] as const
-type CategoryFilter = (typeof CATEGORIES)[number]
+const MOCK_CATEGORIES = ['All', 'Apparel', 'Specialty Coffee', 'Desk & Gear']
 type SortKey = 'popular' | 'price-asc' | 'price-desc' | 'rating'
+const PAGE_SIZE = 6
 
 function toShortCode(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
@@ -130,17 +130,31 @@ export default function FigmaScreenStoreV1Frame() {
   const { isRealData, callApi } = useScreenDataMode('figma-screen-store-v1')
   const [liveStores, setLiveStores] = useState<StoreCommunity[] | null>(null)
   const [loadingStores, setLoadingStores] = useState(false)
+  const [liveProducts, setLiveProducts] = useState<ProductItem[]>([])
+  const [loadingProducts, setLoadingProducts] = useState(false)
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalItems, setTotalItems] = useState(0)
   const [activeStoreId, setActiveStoreId] = useState<string>('LU')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeNav, setActiveNav] = useState<'catalog' | 'detail' | 'account'>('catalog')
-  const [category, setCategory] = useState<CategoryFilter>('All')
+  const [category, setCategory] = useState<string>('All')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('popular')
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({})
   const [cartCounts, setCartCounts] = useState<Record<string, number>>({})
   const [orderItem, setOrderItem] = useState<ProductItem | null>(null)
   const [orderQty, setOrderQty] = useState(1)
   const [orderDone, setOrderDone] = useState(false)
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search.trim())
+      setPage(1)
+    }, 320)
+    return () => window.clearTimeout(t)
+  }, [search])
 
   useEffect(() => {
     if (!isRealData) {
@@ -201,7 +215,103 @@ export default function FigmaScreenStoreV1Frame() {
   const currentStore = stores.find((s) => s.id === activeStoreId) || stores[0]
   const totalCart = Object.values(cartCounts).reduce((a, b) => a + b, 0)
 
+  // Fetch real products for the active community when Real Data mode is ON
+  useEffect(() => {
+    if (!isRealData) {
+      setLiveProducts([])
+      setTotalPages(1)
+      setTotalItems(PRODUCTS.length)
+      return
+    }
+    const numericCommunityId = Number(activeStoreId)
+    if (!Number.isFinite(numericCommunityId) || numericCommunityId <= 0) return
+    let cancelled = false
+    setLoadingProducts(true)
+    ;(async () => {
+      try {
+        const query: Record<string, string | number | boolean> = {
+          page,
+          perPage: PAGE_SIZE,
+          communityId: numericCommunityId
+        }
+        if (debouncedSearch) query.name = debouncedSearch
+        if (category !== 'All') query.types = category
+        if (sortBy === 'rating') {
+          query.sortField = 'averageScore'
+          query.orderBy = 'DESC'
+        } else if (sortBy === 'popular') {
+          query.sortField = 'viewCount'
+          query.orderBy = 'DESC'
+        }
+        const res = await callApi<{
+          data?: unknown[]
+          meta?: { total?: number; lastPage?: number; totalPages?: number }
+          total?: number
+        }>({
+          method: 'GET',
+          path: '/product-offers/on-sale',
+          query
+        })
+        if (cancelled || !res.ok || !res.data) {
+          if (!cancelled) {
+            setLiveProducts([])
+            setTotalPages(1)
+            setTotalItems(0)
+          }
+          return
+        }
+        const rawArr = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data.data)
+            ? res.data.data
+            : []
+        const mapped: ProductItem[] = rawArr.map((row) => {
+          const r = row as Record<string, unknown>
+          const prod = (r.product || {}) as Record<string, unknown>
+          const priceVal =
+            Number(r.price ?? prod.price ?? (Array.isArray(r.productItems) && (r.productItems[0] as Record<string, unknown>)?.price) ?? 0) || 0
+          return {
+            id: String(r.id ?? prod.id ?? Math.random()),
+            sku: String(r.code ?? prod.code ?? ''),
+            name: String(prod.name ?? r.name ?? 'Untitled Product'),
+            price: priceVal,
+            stock: r.listingNoLimit ? '∞' : Number(r.listing ?? r.supply ?? 0),
+            category: String(prod.type ?? r.type ?? 'physical'),
+            rating: Number(r.averageScore ?? 0) || 0,
+            reviews: Number(r.countReview ?? 0) || 0,
+            imageUrl: String(
+              prod.coverImage ??
+                prod.limitedAccessCoverImage ??
+                'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=80'
+            ),
+            description: String(prod.description ?? r.memo ?? 'Live product from Scalably Membership API.')
+          }
+        })
+        const meta = (!Array.isArray(res.data) && res.data.meta) || undefined
+        const total = Number(meta?.total ?? (!Array.isArray(res.data) ? res.data.total : undefined) ?? mapped.length)
+        const pages = Number(meta?.lastPage ?? meta?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE)))
+        if (!cancelled) {
+          setLiveProducts(mapped)
+          setTotalItems(total)
+          setTotalPages(Math.max(1, pages))
+        }
+      } finally {
+        if (!cancelled) setLoadingProducts(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [isRealData, activeStoreId, page, debouncedSearch, category, sortBy, callApi])
+
+  const categories = isRealData ? ['All', 'physical', 'digital'] : MOCK_CATEGORIES
+
   const filteredProducts = useMemo(() => {
+    if (isRealData) {
+      if (sortBy === 'price-asc') return [...liveProducts].sort((a, b) => a.price - b.price)
+      if (sortBy === 'price-desc') return [...liveProducts].sort((a, b) => b.price - a.price)
+      return liveProducts
+    }
     const q = search.trim().toLowerCase()
     const list = PRODUCTS.filter((p) => {
       if (category !== 'All' && p.category !== category) return false
@@ -218,7 +328,13 @@ export default function FigmaScreenStoreV1Frame() {
       if (sortBy === 'rating') return b.rating - a.rating
       return b.reviews - a.reviews
     })
-  }, [category, search, sortBy])
+  }, [isRealData, liveProducts, category, search, sortBy])
+
+  const mockTotalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE))
+  const effectiveTotalPages = isRealData ? totalPages : mockTotalPages
+  const displayedProducts = isRealData
+    ? filteredProducts
+    : filteredProducts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   const toggleLike = (id: string) => {
     setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -253,7 +369,10 @@ export default function FigmaScreenStoreV1Frame() {
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() => setActiveStoreId(st.id)}
+                  onClick={() => {
+                    setActiveStoreId(st.id)
+                    setPage(1)
+                  }}
                   title={st.name}
                   className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${
                     active
@@ -326,13 +445,16 @@ export default function FigmaScreenStoreV1Frame() {
                   <div className="px-1.5 pb-1 text-[11px] font-semibold text-[#5B6370]">
                     Categories
                   </div>
-                  {CATEGORIES.map((cat) => {
+                  {categories.map((cat) => {
                     const active = category === cat
                     return (
                       <button
                         key={cat}
                         type="button"
-                        onClick={() => setCategory(cat)}
+                        onClick={() => {
+                          setCategory(cat)
+                          setPage(1)
+                        }}
                         className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center justify-between transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#F8FAFF] text-[#36499B] font-medium'
@@ -451,14 +573,17 @@ export default function FigmaScreenStoreV1Frame() {
 
         {/* Category Tabs */}
         <div className={`flex items-center flex-wrap ${isMobile ? 'gap-1.5 mb-2.5' : 'gap-5 border-b border-[#E6E8EC] mb-4'}`}>
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const active = category === cat
             if (isMobile) {
               return (
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => setCategory(cat)}
+                  onClick={() => {
+                    setCategory(cat)
+                    setPage(1)
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${
                     active
                       ? 'bg-[#36499B] text-white border-[#36499B]'
@@ -473,7 +598,10 @@ export default function FigmaScreenStoreV1Frame() {
               <button
                 key={cat}
                 type="button"
-                onClick={() => setCategory(cat)}
+                onClick={() => {
+                  setCategory(cat)
+                  setPage(1)
+                }}
                 className={`pb-2 text-[12px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
                   active
                     ? 'border-[#36499B] text-[#36499B]'
@@ -487,12 +615,56 @@ export default function FigmaScreenStoreV1Frame() {
         </div>
 
         {/* Product Grid */}
+        {loadingProducts ? (
+          <div
+            className={`grid ${
+              isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
+            }`}
+          >
+            {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden animate-pulse"
+              >
+                <div className={`${isMobile ? 'h-[190px]' : 'h-[230px]'} bg-[#EEF2FF]`} />
+                <div className="p-3.5 space-y-2">
+                  <div className="h-4 bg-[#E6E8EC] rounded w-3/4" />
+                  <div className="h-3 bg-[#F1F5F9] rounded w-1/3" />
+                  <div className="h-8 bg-[#EEF2FF] rounded mt-3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : displayedProducts.length === 0 ? (
+          <div className="bg-white border border-[#E6E8EC] rounded-lg p-8 text-center space-y-2">
+            <div className="text-[13px] font-medium text-[#232323]">
+              No products found
+            </div>
+            <p className="text-[12px] text-[#7D848F]">
+              Try switching community, clearing search, or resetting category filters.
+            </p>
+            {(search || category !== 'All') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setDebouncedSearch('')
+                  setCategory('All')
+                  setPage(1)
+                }}
+                className="h-8 px-3 rounded-md border border-[#E6E8EC] text-[12px] font-medium text-[#36499B] hover:bg-[#F8FAFF] cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+        ) : (
         <div
           className={`grid ${
             isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
           }`}
         >
-          {filteredProducts.map((item) => {
+          {displayedProducts.map((item) => {
             const liked = !!likedIds[item.id]
             const qtyInCart = cartCounts[item.id] || 0
             return (
@@ -578,6 +750,35 @@ export default function FigmaScreenStoreV1Frame() {
             )
           })}
         </div>
+        )}
+
+        {/* Pagination */}
+        {effectiveTotalPages > 1 && (
+          <div className={`mt-4 pt-3 border-t border-[#E6E8EC] flex items-center justify-between gap-2 ${isMobile ? 'text-[11px]' : 'text-[12px]'}`}>
+            <span className="text-[#7D848F]">
+              Page <strong className="text-[#232323]">{page}</strong> / {effectiveTotalPages}
+              {isRealData && totalItems > 0 ? ` · ${totalItems} items` : ''}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={page <= 1 || loadingProducts}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-7 px-2.5 rounded-md border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] text-[#232323] font-medium disabled:opacity-45 cursor-pointer"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={page >= effectiveTotalPages || loadingProducts}
+                onClick={() => setPage((p) => Math.min(effectiveTotalPages, p + 1))}
+                className="h-7 px-2.5 rounded-md border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] text-[#232323] font-medium disabled:opacity-45 cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Quick Order Modal */}
@@ -625,7 +826,11 @@ export default function FigmaScreenStoreV1Frame() {
                     <span className="w-6 text-center font-semibold tabular-nums">{orderQty}</span>
                     <button
                       type="button"
-                      onClick={() => setOrderQty((q) => Math.min(orderItem.stock, q + 1))}
+                      onClick={() =>
+                        setOrderQty((q) =>
+                          Math.min(typeof orderItem.stock === 'number' ? orderItem.stock : 99, q + 1)
+                        )
+                      }
                       className="w-7 h-7 rounded-md border border-[#E6E8EC] flex items-center justify-center cursor-pointer"
                     >
                       +
