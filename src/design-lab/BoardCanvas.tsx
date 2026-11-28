@@ -329,6 +329,15 @@ export function BoardCanvas({
   const [connectFrom, setConnectFrom] = useState<FlowElementAnchor | null>(null)
   const [connectCursor, setConnectCursor] = useState<{ x: number; y: number } | null>(null)
   const [anchorTick, setAnchorTick] = useState(0)
+  const [exportForceMountAll, setExportForceMountAll] = useState(false)
+
+  useEffect(() => {
+    const onForceMount = (e: Event) => {
+      setExportForceMountAll(!!(e as CustomEvent).detail)
+    }
+    window.addEventListener('scalably-lab-export-mount-all', onForceMount)
+    return () => window.removeEventListener('scalably-lab-export-mount-all', onForceMount)
+  }, [])
 
   const toggleConnectorsVisible = useCallback(() => {
     setConnectorsVisible((v) => {
@@ -1441,6 +1450,7 @@ export function BoardCanvas({
             const moving = frameMove?.id === frame.id && frameMove.moved
             const connectSource = connectFrom?.frameId === frame.id
             const keepMounted =
+              exportForceMountAll ||
               selected ||
               moving ||
               connectSource ||

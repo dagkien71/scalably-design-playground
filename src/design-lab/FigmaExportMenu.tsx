@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, ClipboardCopy, Component, Download, FileCode2, Image as ImageIcon, Layers, Loader2, Send } from 'lucide-react'
 import {
+  clearFigmaSyncQueue,
   copyFigmaComponentPayload,
   copyFigmaSvgToClipboard,
   downloadFigmaSvg,
@@ -98,13 +99,23 @@ export function FigmaExportMenu({
       setOpen(false)
       try {
         onEnsureBoardMode?.()
-        // Wait for Board artboards to mount in DOM if switching from Focus mode
-        const waitDeadline = Date.now() + 1200
+        // Disable Board viewport culling so ALL off-screen artboards mount their real DOM
+        window.dispatchEvent(new CustomEvent('scalably-lab-export-mount-all', { detail: true }))
+        // Wait for every workspace artboard to mount real content (not culled placeholder)
+        const waitDeadline = Date.now() + 3000
         while (Date.now() < waitDeadline) {
-          const mounted = list.filter((f) => !!findLabFrameRootElement(f.id)).length
+          const mounted = list.filter((f) => {
+            const el = findLabFrameRootElement(f.id)
+            return !!el && el.querySelectorAll('[data-figma-component], [data-figma-sync-target], button, h1, h2').length > 0
+          }).length
           if (mounted >= list.length) break
-          await new Promise((r) => setTimeout(r, 120))
+          await new Promise((r) => setTimeout(r, 140))
         }
+        // Let mock data hooks & images settle for one more tick
+        await new Promise((r) => setTimeout(r, 450))
+
+        // Clear any stale queued jobs before starting a fresh workspace batch
+        await clearFigmaSyncQueue()
 
         // Step 1: Create/ensure all 6 shared Main Components first
         const libRes = await pushFigmaLibrarySetupToPlugin()
@@ -155,6 +166,7 @@ export function FigmaExportMenu({
         console.error('[FigmaExportMenu] Batch push failed:', err)
         showPlaygroundToast('Đẩy hàng loạt lên Figma thất bại.', 'warning')
       } finally {
+        window.dispatchEvent(new CustomEvent('scalably-lab-export-mount-all', { detail: false }))
         setBusyAction(null)
         setBatchProgress(null)
       }

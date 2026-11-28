@@ -1564,6 +1564,7 @@ export function briefSyncPlugin(): Plugin {
             const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
               action?:
                 | 'push'
+                | 'clear-queue'
                 | 'ack'
                 | 'sync-tokens'
                 | 'push-figma-components'
@@ -1869,6 +1870,14 @@ export function briefSyncPlugin(): Plugin {
 
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, promptId, frameId, imagePath: relImgPath }))
+              return
+            }
+
+            if (body.action === 'clear-queue') {
+              const cleared = figmaSyncState.pendingJobs.length
+              figmaSyncState.pendingJobs.length = 0
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, cleared }))
               return
             }
 

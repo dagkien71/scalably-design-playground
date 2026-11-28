@@ -2194,6 +2194,26 @@ async function writeClipboardText(text: string): Promise<void> {
 }
 
 /**
+ * Temporarily force `content-visibility: visible` on any off-screen Board artboard
+ * ancestor so Chromium computes real layout rects & paints children during export.
+ */
+function withVisibleArtboard<T>(root: HTMLElement, fn: () => Promise<T>): Promise<T> {
+  const artboard = root.closest('[data-board-artboard="1"]') as HTMLElement | null
+  const prevVis = artboard ? artboard.style.contentVisibility : ''
+  if (artboard) {
+    artboard.style.contentVisibility = 'visible'
+    // Force synchronous layout flush so getBoundingClientRect() returns real boxes
+    void artboard.offsetHeight
+    void root.offsetHeight
+  }
+  return fn().finally(() => {
+    if (artboard) {
+      artboard.style.contentVisibility = prevVis
+    }
+  })
+}
+
+/**
  * Export a full Lab screen: SVG chrome + Instance slots for every
  * `[data-figma-component]` / `[data-figma-sync-target]`.
  * Plugin pastes → Frame + createInstance(Main) at each slot (synced).
@@ -2202,6 +2222,7 @@ export async function copyFigmaScreenWithInstancesPayload(
   root: HTMLElement,
   options: FigmaExportOptions & { frameId?: string; skipClipboard?: boolean }
 ): Promise<{ payload: FigmaScreenPayload; result: FigmaExportResult }> {
+  return withVisibleArtboard(root, async () => {
   const { getFigmaComponentByName } = await import('./figmaComponentMap')
   const target = resolveFigmaExportTarget(root)
 
@@ -2255,6 +2276,19 @@ export async function copyFigmaScreenWithInstancesPayload(
     await writeClipboardText(JSON.stringify(payload))
   }
   return { payload, result: res }
+  })
+}
+
+export async function clearFigmaSyncQueue(): Promise<void> {
+  try {
+    await fetch('/__figma-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'clear-queue' })
+    })
+  } catch {
+    /* ignore */
+  }
 }
 
 export interface FigmaSyncStatus {
