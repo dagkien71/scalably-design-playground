@@ -225,6 +225,34 @@ function getGroupMeta(
       isFlow: true
     }
   }
+  if (groupKey === 'flow:e2e-auth') {
+    return {
+      title: '1. Auth & Verification Flow',
+      badge: `${count} Screens · Sign In → Register → OTP`,
+      isFlow: true
+    }
+  }
+  if (groupKey === 'flow:e2e-commerce') {
+    return {
+      title: '2. Community & Storefront Flow',
+      badge: `${count} Screens · Communities → Hub → Catalog → Detail`,
+      isFlow: true
+    }
+  }
+  if (groupKey === 'flow:e2e-orders') {
+    return {
+      title: '3. Cart, Checkout & Orders Flow',
+      badge: `${count} Screens · Preview → Checkout → Receipt → History`,
+      isFlow: true
+    }
+  }
+  if (groupKey === 'flow:e2e-creator') {
+    return {
+      title: '4. Member Settings & Creator Ops',
+      badge: `${count} Screens · Profile → Notifications → Shop → Analytics`,
+      isFlow: true
+    }
+  }
   if (groupKey.startsWith('flow:')) {
     const name = groupKey.replace('flow:', '')
     const cleanName = name.charAt(0).toUpperCase() + name.slice(1)

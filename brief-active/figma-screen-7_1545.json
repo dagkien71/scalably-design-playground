@@ -1,0 +1,81 @@
+{
+  "name": "Store v1",
+  "type": "COMPONENT",
+  "w": 1440,
+  "h": 1498,
+  "children": [
+    {
+      "name": "Clip path group",
+      "type": "GROUP",
+      "w": 1440,
+      "h": 1498,
+      "children": [
+        {
+          "name": "artboard-clip-89",
+          "type": "GROUP",
+          "w": 1440,
+          "h": 1498,
+          "children": [
+            {
+              "name": "Vector",
+              "type": "VECTOR",
+              "w": 1440,
+              "h": 1498,
+              "bg": "#000000"
+            }
+          ]
+        },
+        {
+          "name": "Group",
+          "type": "GROUP",
+          "w": 1440,
+          "h": 1499,
+          "children": [
+            {
+              "name": "Store-v1",
+              "type": "GROUP",
+              "w": 1440,
+              "h": 1499,
+              "children": [
+                {
+                  "name": "Vector",
+                  "type": "VECTOR",
+                  "w": 1440,
+                  "h": 1498,
+                  "bg": "#F8FAFF"
+                },
+                {
+                  "name": "Frame-54",
+                  "type": "GROUP",
+                  "w": 1438,
+                  "h": 1498,
+                  "children": [
+                    {
+                      "name": "Vector",
+                      "type": "VECTOR",
+                      "w": 1438,
+                      "h": 1498,
+                      "bg": "#F8FAFF"
+                    },
+                    {
+                      "name": "Aside",
+                      "type": "GROUP",
+                      "w": 276,
+                      "h": 1498
+                    },
+                    {
+                      "name": "Main",
+                      "type": "GROUP",
+                      "w": 1114,
+                      "h": 1458
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

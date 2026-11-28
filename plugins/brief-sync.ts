@@ -1805,6 +1805,7 @@ export function briefSyncPlugin(): Plugin {
               }
 
               const promptId = `figma-drop-${Date.now()}`
+              const generatingFrameId = `gen-figma-${slug.slice(0, 24)}-${Date.now().toString(36)}`
               const nowIso = new Date().toISOString()
               const promptText = [
                 `Auto-Code Figma Screen from "Lab Screens": "${scr.name}" (${scr.width}×${scr.height}px)`,
@@ -1824,8 +1825,8 @@ export function briefSyncPlugin(): Plugin {
                 JSON.stringify(
                   {
                     status: 'generating',
-                    frameId,
-                    generatingFrameId: frameId,
+                    frameId: generatingFrameId,
+                    generatingFrameId,
                     promptId,
                     title: scr.name,
                     updatedAt: nowIso
@@ -1841,7 +1842,7 @@ export function briefSyncPlugin(): Plugin {
                 mode: 'primary',
                 status: 'active',
                 scope: 'screen',
-                generatingFrameId: frameId,
+                generatingFrameId,
                 intent: `Auto-code Figma screen "${scr.name}"`,
                 dispatchedAt: nowIso,
                 updatedAt: nowIso
@@ -1853,7 +1854,7 @@ export function briefSyncPlugin(): Plugin {
                 at: nowIso,
                 source: 'figma-screen-drop',
                 signal: 'figma-screen-drop',
-                generatingFrameId: frameId,
+                generatingFrameId,
                 intent: `Auto-code Figma screen "${scr.name}"`,
                 status: 'active',
                 prompt: promptText,

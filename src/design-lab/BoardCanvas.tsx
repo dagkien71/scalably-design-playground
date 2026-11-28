@@ -1997,56 +1997,56 @@ const BoardArtboard = memo(
           borderRadius: artboard.radius
         }}
       >
-        <ConnectPickLayer
-          enabled={connectMode}
-          frameId={frame.id}
-          isSource={connectSource}
-          onPick={onConnectPick}
-        >
-          <LabPortalProvider container={portalEl}>
-            {/* Always mount InspectOverlay so elementOverrides re-apply on every artboard
-                (including unselected HTML forks). Remounting FrameComponent when showTools
-                flipped was wiping Inspector edits on HtmlForkFrame. */}
-            <InspectOverlay
-              enabled={!!showTools && !commentMode && (inspectMode || tool === 'select')}
-              mode={inspectMode ? 'inspect' : 'select'}
-              screen={{
-                id: frame.id,
-                label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
-              }}
-              selectedElements={selected ? selectedElements : undefined}
-              selectedElement={selected ? selectedElement : null}
-              onSelectElement={(specs, opts) => {
-                if (specs) {
-                  onSelectFrame(frame.id)
-                }
-                onSelectElement?.(specs, opts)
-              }}
-            >
-              <CommentOverlay
-                frameId={frame.id}
-                enabled={commentMode && selected}
-                profile={profile}
-                comments={comments}
-                activeId={activeId}
-                onSelect={(id) => {
-                  onSelectFrame(frame.id)
-                  onSelectComment(id)
+        {culled ? (
+          <div className="w-full h-full flex items-center justify-center bg-[#F8FAFF] text-[11px] text-[#777E90]">
+            {frame.shortLabel}
+          </div>
+        ) : (
+          <ConnectPickLayer
+            enabled={connectMode}
+            frameId={frame.id}
+            isSource={connectSource}
+            onPick={onConnectPick}
+          >
+            <LabPortalProvider container={portalEl}>
+              {/* Always mount InspectOverlay so elementOverrides re-apply on every artboard
+                  (including unselected HTML forks). Remounting FrameComponent when showTools
+                  flipped was wiping Inspector edits on HtmlForkFrame. */}
+              <InspectOverlay
+                enabled={!!showTools && !commentMode && (inspectMode || tool === 'select')}
+                mode={inspectMode ? 'inspect' : 'select'}
+                screen={{
+                  id: frame.id,
+                  label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
                 }}
-                onAdd={(text, anchor, author) => {
-                  onSelectFrame(frame.id)
-                  onAddComment(text, anchor, author)
+                selectedElements={selected ? selectedElements : undefined}
+                selectedElement={selected ? selectedElement : null}
+                onSelectElement={(specs, opts) => {
+                  if (specs) {
+                    onSelectFrame(frame.id)
+                  }
+                  onSelectElement?.(specs, opts)
                 }}
-                onDelete={onDeleteComment}
-                onFrameSelect={() => onSelectFrame(frame.id)}
-                boardZoom={boardZoom}
               >
-                <LabFrameSafe>
-                  {culled ? (
-                    <div className="w-full h-full flex items-center justify-center bg-[#F8FAFF] text-[11px] text-[#777E90]">
-                      {frame.shortLabel}
-                    </div>
-                  ) : (
+                <CommentOverlay
+                  frameId={frame.id}
+                  enabled={commentMode && selected}
+                  profile={profile}
+                  comments={comments}
+                  activeId={activeId}
+                  onSelect={(id) => {
+                    onSelectFrame(frame.id)
+                    onSelectComment(id)
+                  }}
+                  onAdd={(text, anchor, author) => {
+                    onSelectFrame(frame.id)
+                    onAddComment(text, anchor, author)
+                  }}
+                  onDelete={onDeleteComment}
+                  onFrameSelect={() => onSelectFrame(frame.id)}
+                  boardZoom={boardZoom}
+                >
+                  <LabFrameSafe>
                     <Suspense
                       fallback={
                         <div className="w-full p-8 text-center text-xs text-[#777E90]">
@@ -2056,12 +2056,12 @@ const BoardArtboard = memo(
                     >
                       <FrameComponent />
                     </Suspense>
-                  )}
-                </LabFrameSafe>
-              </CommentOverlay>
-            </InspectOverlay>
-          </LabPortalProvider>
-        </ConnectPickLayer>
+                  </LabFrameSafe>
+                </CommentOverlay>
+              </InspectOverlay>
+            </LabPortalProvider>
+          </ConnectPickLayer>
+        )}
 
         {/* When NOT selected: click anywhere on the artboard selects it! */}
         {!selected && !connectMode && (tool !== 'select' || commentMode) && !inspectMode && (
@@ -2107,6 +2107,7 @@ const BoardArtboard = memo(
 (prev, next) => {
   // Only re-render if visual state or selection or layout changed — IGNORE pan / canvas moves!
   if (prev.selected !== next.selected) return false
+  if (prev.culled !== next.culled) return false
   if (prev.moving !== next.moving) return false
   if (prev.connectMode !== next.connectMode) return false
   if (prev.connectSource !== next.connectSource) return false

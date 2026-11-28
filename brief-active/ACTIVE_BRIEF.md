@@ -1,7 +1,7 @@
 # Design Brief
 
 ## Intent
-UI like facebook
+Thiet ke lai 3 man hinh chuan style của scalably
 
 ## Flow
 redesign-page: Fork Reference→Lab if base listed, then redesign close to the original. Full product parity — do not drop titles, copy, fields, or controls. Apply Brief Items on the existing structure. Prefer one base screen unless Intent asks for a pair.
@@ -10,22 +10,10 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - interactive: **yes** — wire working controls (open modal, form state, pagination, search, toggles).
 - viewports: **desktop** (~1280), **tablet** (~768), **mobile** (~390) — cover every listed size (one responsive composition and/or Lab artboards per width). Do not desktop-only.
 
-## Base
-- ref `auth-settings` · /en/profile/camtu187?tab=settings · Account Settings
-
-## Items
-- color primary `#36499B`
-- color info `#2772F0`
-- color surface `#FFFFFF`
-- color primary `#18181B`
-- ui `Button`
-- ui `Tabs`
-- ui `TabItem`
-- color primary `#059669`
-- ui `Card`
-- ui `AvatarGroup`
-- ui `LoadingSpinner`
-- ui `Modal`
+## Base screens
+- lab `flow-community-list` · Communities
+- lab `flow-community-offers` · Offers
+- lab `flow-community-offer-detail` · Offer Detail
 
 ## Scalably Style & Tokens (Mandatory for ALL flows)
 - **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.
@@ -39,7 +27,7 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 ## Rules
 - Prefer listed `@scalably/ui` when Items name them.
 - Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.
-- Reference base present → fork Lab first (Studio **Fork to Lab** / `createFork`), then redesign the fork.
+- No Reference base → new Lab frame; still anchor to related Scalably UI patterns.
 - Redesign = restyle near the original. Full product parity — keep every title, copy, field, and control from the base. Prefer a single base unless Intent asks for a pair.
 - Read AGENTS.md Product UI parity + Pattern anchoring before designing.
 - Multi-variant exploration ("nhiều kiểu / nhiều bản khác nhau"): Must differentiate STRUCTURALLY (wrapper layout, horizontal split vs vertical card vs ticket stub, button placements, information hierarchy) — NEVER reuse the same layout and only swap colors.
@@ -47,7 +35,7 @@ redesign-page: Fork Reference→Lab if base listed, then redesign close to the o
 - One composition per screen (each Lab frame = one screen); follow playground frontend design rules.
 
 ## Done
-- Lab fork or frame exists for the base screen; UI matches Intent + Base + Items; parity with base controls/copy.
+- UI visible in Lab; matches Intent + Base screens; patterns anchored to Scalably UI.
 - Checked at listed viewports (desktop, tablet, mobile), not desktop-only — verified Mobile (390px) has zero horizontal scroll (scrollWidth <= 390) and zero content outbox/clipping.
 - Key controls demoable in Lab (not static-only chrome).
 - Do not clear Brief unless asked.

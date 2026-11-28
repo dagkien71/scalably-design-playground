@@ -63,11 +63,13 @@ let sessionsCache: GeneratingSession[] | null = null
 let progressPersistTimer: ReturnType<typeof setTimeout> | null = null
 
 function normalizeSessions(parsed: GeneratingSession[]): GeneratingSession[] {
-  return parsed.map((s) => ({
-    ...s,
-    progress: typeof s.progress === 'number' ? s.progress : 8,
-    phase: s.phase === 'revealing' ? 'revealing' : 'generating'
-  }))
+  return parsed
+    .filter((s) => !(s.revealFrameId && s.revealFrameId === s.id))
+    .map((s) => ({
+      ...s,
+      progress: typeof s.progress === 'number' ? s.progress : 8,
+      phase: s.phase === 'revealing' ? 'revealing' : 'generating'
+    }))
 }
 
 export function loadGeneratingSessions(): GeneratingSession[] {

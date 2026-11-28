@@ -75,6 +75,21 @@ const ProjectPassDetailV2Frame = React.lazy(() => import('./frames/ProjectPassDe
 const CommunityReviewV2Frame = React.lazy(() => import('./frames/CommunityReviewV2Frame'))
 const CartCheckoutV2Frame = React.lazy(() => import('./frames/CartCheckoutV2Frame'))
 const ScalablyHomepageFrame = React.lazy(() => import('./frames/ScalablyHomepageFrame'))
+const FlowE2eLoginFrame = React.lazy(() => import('./frames/FlowE2eLoginFrame'))
+const FlowE2eRegisterFrame = React.lazy(() => import('./frames/FlowE2eRegisterFrame'))
+const FlowE2eVerifyOtpFrame = React.lazy(() => import('./frames/FlowE2eVerifyOtpFrame'))
+const FlowE2eCommunitiesFrame = React.lazy(() => import('./frames/FlowE2eCommunitiesFrame'))
+const FlowE2eCommunityHomeFrame = React.lazy(() => import('./frames/FlowE2eCommunityHomeFrame'))
+const FlowE2eStoreCatalogFrame = React.lazy(() => import('./frames/FlowE2eStoreCatalogFrame'))
+const FlowE2eProductDetailFrame = React.lazy(() => import('./frames/FlowE2eProductDetailFrame'))
+const FlowE2eCartPreviewFrame = React.lazy(() => import('./frames/FlowE2eCartPreviewFrame'))
+const FlowE2eCheckoutFrame = React.lazy(() => import('./frames/FlowE2eCheckoutFrame'))
+const FlowE2eOrderConfirmationFrame = React.lazy(() => import('./frames/FlowE2eOrderConfirmationFrame'))
+const FlowE2eOrderHistoryFrame = React.lazy(() => import('./frames/FlowE2eOrderHistoryFrame'))
+const FlowE2eAccountProfileFrame = React.lazy(() => import('./frames/FlowE2eAccountProfileFrame'))
+const FlowE2eNotificationsFrame = React.lazy(() => import('./frames/FlowE2eNotificationsFrame'))
+const FlowE2eCreatorShopFrame = React.lazy(() => import('./frames/FlowE2eCreatorShopFrame'))
+const FlowE2eCreatorOrdersFrame = React.lazy(() => import('./frames/FlowE2eCreatorOrdersFrame'))
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -779,6 +794,141 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:figma-screens',
     notes: 'Auto-coded from Figma Lab Screens drop: Lumaris Member Store Catalog',
     Component: FigmaScreenStoreV1Frame
+  },
+  {
+    id: 'flow-e2e-login',
+    title: 'E2E (1) · Member Sign In',
+    shortLabel: '1. Sign In',
+    version: 'v1',
+    group: 'flow:e2e-auth',
+    notes: 'POST /auth/login + GET /auth/me (auto-saves JWT session)',
+    Component: FlowE2eLoginFrame
+  },
+  {
+    id: 'flow-e2e-register',
+    title: 'E2E (2) · Register & Send OTP',
+    shortLabel: '2. Register',
+    version: 'v1',
+    group: 'flow:e2e-auth',
+    notes: 'POST /auth/check-email-have-account + POST /auth/register + POST /auth/send-code-email',
+    Component: FlowE2eRegisterFrame
+  },
+  {
+    id: 'flow-e2e-verify-otp',
+    title: 'E2E (3) · Verify OTP / Reset Password',
+    shortLabel: '3. Verify OTP',
+    version: 'v1',
+    group: 'flow:e2e-auth',
+    notes: 'PATCH /auth/verify-code + POST /auth/verify-code-forgot-pass',
+    Component: FlowE2eVerifyOtpFrame
+  },
+  {
+    id: 'flow-e2e-communities',
+    title: 'E2E (4) · Community Directory',
+    shortLabel: '4. Communities',
+    version: 'v1',
+    group: 'flow:e2e-commerce',
+    notes: 'GET /communities/beta + POST /communities/join-by-code/{code}',
+    Component: FlowE2eCommunitiesFrame
+  },
+  {
+    id: 'flow-e2e-community-home',
+    title: 'E2E (5) · Community Hub Overview',
+    shortLabel: '5. Hub Overview',
+    version: 'v1',
+    group: 'flow:e2e-commerce',
+    notes: 'GET /communities/{id}/public-info + is-membership + POST join-by-id',
+    Component: FlowE2eCommunityHomeFrame
+  },
+  {
+    id: 'flow-e2e-store-catalog',
+    title: 'E2E (6) · Store Catalog',
+    shortLabel: '6. Store Catalog',
+    version: 'v1',
+    group: 'flow:e2e-commerce',
+    notes: 'GET /product-offers/on-sale (search, tier filter, pagination)',
+    Component: FlowE2eStoreCatalogFrame
+  },
+  {
+    id: 'flow-e2e-product-detail',
+    title: 'E2E (7) · Product Detail & Reviews',
+    shortLabel: '7. Product Detail',
+    version: 'v1',
+    group: 'flow:e2e-commerce',
+    notes: 'GET /product-offers/{id} + GET /reviews + POST /reviews',
+    Component: FlowE2eProductDetailFrame
+  },
+  {
+    id: 'flow-e2e-cart-preview',
+    title: 'E2E (8) · Cart & Shipping Preview',
+    shortLabel: '8. Cart Preview',
+    version: 'v1',
+    group: 'flow:e2e-orders',
+    notes: 'POST /orders/preview-cart live fee & discount calculation',
+    Component: FlowE2eCartPreviewFrame
+  },
+  {
+    id: 'flow-e2e-checkout',
+    title: 'E2E (9) · Checkout & Place Order',
+    shortLabel: '9. Checkout',
+    version: 'v1',
+    group: 'flow:e2e-orders',
+    notes: 'POST /orders + POST /orders/checkout-by-local-currency',
+    Component: FlowE2eCheckoutFrame
+  },
+  {
+    id: 'flow-e2e-order-confirmation',
+    title: 'E2E (10) · Order Confirmation & Receipt',
+    shortLabel: '10. Order Receipt',
+    version: 'v1',
+    group: 'flow:e2e-orders',
+    notes: 'GET /orders/order/{id} + PATCH /orders/{id}/cancel',
+    Component: FlowE2eOrderConfirmationFrame
+  },
+  {
+    id: 'flow-e2e-order-history',
+    title: 'E2E (11) · Order History & NFT Passes',
+    shortLabel: '11. Orders & Passes',
+    version: 'v1',
+    group: 'flow:e2e-orders',
+    notes: 'GET /orders + GET /nfts member inventory',
+    Component: FlowE2eOrderHistoryFrame
+  },
+  {
+    id: 'flow-e2e-account-profile',
+    title: 'E2E (12) · Profile & Security',
+    shortLabel: '12. Profile & Security',
+    version: 'v1',
+    group: 'flow:e2e-creator',
+    notes: 'GET/PATCH /auth/me + PATCH /auth/change-password',
+    Component: FlowE2eAccountProfileFrame
+  },
+  {
+    id: 'flow-e2e-notifications',
+    title: 'E2E (13) · Notifications Center',
+    shortLabel: '13. Notifications',
+    version: 'v1',
+    group: 'flow:e2e-creator',
+    notes: 'GET /notifications + unread-count + PATCH read-all',
+    Component: FlowE2eNotificationsFrame
+  },
+  {
+    id: 'flow-e2e-creator-shop',
+    title: 'E2E (14) · Creator Shop & My Offers',
+    shortLabel: '14. Creator Shop',
+    version: 'v1',
+    group: 'flow:e2e-creator',
+    notes: 'GET /brand-marketer/shops/my-shop + /product-offers/my-offers + PATCH status',
+    Component: FlowE2eCreatorShopFrame
+  },
+  {
+    id: 'flow-e2e-creator-orders',
+    title: 'E2E (15) · Creator Orders & Draft Ops',
+    shortLabel: '15. Creator Ops',
+    version: 'v1',
+    group: 'flow:e2e-creator',
+    notes: 'GET /orders/for-community + /reviews/summary + POST /brand-marketer/products',
+    Component: FlowE2eCreatorOrdersFrame
   }
 ]
 

@@ -116,9 +116,20 @@ export const DEMO_WORKSPACE_GROUPS: string[] = [
 
 export const LAB_WORKSPACES: LabWorkspace[] = [
   {
+    id: 'ws-e2e-suite',
+    name: 'E2E API Suite',
+    blurb: '15 màn hình End-to-End tích hợp Swagger API (Auth → Store → Order → Creator)',
+    accent: '#36499B',
+    mode: 'include',
+    match: {
+      ids: ['flow-e2e-'],
+      groups: ['flow:e2e-auth', 'flow:e2e-commerce', 'flow:e2e-orders', 'flow:e2e-creator']
+    }
+  },
+  {
     id: 'ws-community-lab',
     name: 'Community Studio',
-    blurb: 'Workspace mới tách riêng — Community Explorer & API flows',
+    blurb: 'Workspace tách riêng — Community Explorer & API flows',
     accent: '#2772F0',
     mode: 'include',
     match: {
@@ -133,8 +144,21 @@ export const LAB_WORKSPACES: LabWorkspace[] = [
     accent: '#36499B',
     mode: 'exclude',
     match: {
-      ids: [...DEMO_WORKSPACE_IDS, 'flow-community-list', 'flow-community-offers', 'flow-community-offer-detail'],
-      groups: [...DEMO_WORKSPACE_GROUPS, 'flow:community-explorer']
+      ids: [
+        ...DEMO_WORKSPACE_IDS,
+        'flow-community-list',
+        'flow-community-offers',
+        'flow-community-offer-detail',
+        'flow-e2e-'
+      ],
+      groups: [
+        ...DEMO_WORKSPACE_GROUPS,
+        'flow:community-explorer',
+        'flow:e2e-auth',
+        'flow:e2e-commerce',
+        'flow:e2e-orders',
+        'flow:e2e-creator'
+      ]
     }
   },
   {
@@ -226,7 +250,7 @@ export function loadActiveWorkspaceId(): WorkspaceId {
   } catch {
     /* ignore */
   }
-  return 'ws-community-lab'
+  return 'ws-e2e-suite'
 }
 
 export function setActiveWorkspaceId(id: WorkspaceId) {

@@ -49,13 +49,18 @@ export default function GeneratingSkeletonFrame({ sessionId }: { sessionId?: str
   const revealing = session?.phase === 'revealing'
   // Don't crossfade until the ready frame is actually registered (HMR lag = blank flash)
   const revealId = session?.revealFrameId
-  const revealRegistered = Boolean(
-    revealId &&
-      (LAB_FRAMES.some((f) => f.id === revealId) ||
-        getLabFrame(revealId)?.id === revealId)
-  )
-  const canReveal = revealing && revealRegistered
-  const Reveal = canReveal && revealId ? getLabFrame(revealId).Component : null
+  const revealTargetFrame = useMemo(() => {
+    if (!revealId || revealId === session?.id) return null
+    const staticHit = LAB_FRAMES.find((f) => f.id === revealId)
+    if (staticHit) return staticHit
+    const resolved = getLabFrame(revealId)
+    if (resolved && resolved.id === revealId && resolved.version !== 'live') {
+      return resolved
+    }
+    return null
+  }, [revealId, session?.id])
+  const canReveal = Boolean(revealing && revealTargetFrame)
+  const Reveal = canReveal && revealTargetFrame ? revealTargetFrame.Component : null
 
   // Live milestone status text (with concise mobile variants)
   const currentStage = useMemo(() => {
