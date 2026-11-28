@@ -1764,6 +1764,26 @@ export function briefSyncPlugin(): Plugin {
 
             if (body.action === 'sync-screen-drop' && body.screen) {
               const scr = body.screen
+              const dropCachePath = path.join(outDir(), 'figma-screen-drops.json')
+              let dropCache: Record<string, string> = {}
+              try {
+                if (fs.existsSync(dropCachePath)) {
+                  dropCache = JSON.parse(fs.readFileSync(dropCachePath, 'utf8')) || {}
+                }
+              } catch {
+                dropCache = {}
+              }
+              if (scr.id && scr.sig && dropCache[scr.id] === scr.sig) {
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ ok: true, skipped: true, reason: 'unchanged' }))
+                return
+              }
+              if (scr.id && scr.sig) {
+                dropCache[scr.id] = scr.sig
+                fs.mkdirSync(outDir(), { recursive: true })
+                fs.writeFileSync(dropCachePath, JSON.stringify(dropCache, null, 2), 'utf8')
+              }
+
               const slug = String(scr.name || 'figma-screen')
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, '-')

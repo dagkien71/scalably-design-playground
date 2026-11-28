@@ -1290,10 +1290,35 @@ function buildDeepTextHash(node, budget) {
   return acc
 }
 
+const SCREEN_DROP_STORAGE_KEY = 'scalably_screen_drop_sigs_v1'
 const screenDropState = {
+  loaded: false,
   lastSigById: {},
   lastChangeAtById: {},
   exportedSigById: {}
+}
+
+async function ensureScreenDropStateLoaded() {
+  if (screenDropState.loaded) return
+  screenDropState.loaded = true
+  try {
+    const saved = await figma.clientStorage.getAsync(SCREEN_DROP_STORAGE_KEY)
+    if (saved && typeof saved === 'object') {
+      screenDropState.exportedSigById = saved
+      screenDropState.lastSigById = Object.assign({}, saved)
+    }
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+async function saveScreenDropSig(nodeId, sig) {
+  screenDropState.exportedSigById[nodeId] = sig
+  try {
+    await figma.clientStorage.setAsync(SCREEN_DROP_STORAGE_KEY, screenDropState.exportedSigById)
+  } catch (e) {
+    /* ignore */
+  }
 }
 
 async function createWatchZoneOnPage(zoneType) {
@@ -1462,6 +1487,7 @@ figma.ui.onmessage = async function (msg) {
     }
 
     if (msg.type === 'check-screen-drops') {
+      await ensureScreenDropStateLoaded()
       const found = await collectWatchScreensNodes()
       const nodes = found.nodes || []
       const now = Date.now()
@@ -1481,7 +1507,7 @@ figma.ui.onmessage = async function (msg) {
           screenDropState.exportedSigById[node.id] !== nsig &&
           now - (screenDropState.lastChangeAtById[node.id] || now) >= 4000
         ) {
-          screenDropState.exportedSigById[node.id] = nsig
+          await saveScreenDropSig(node.id, nsig)
           const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } })
           const pngBase64 = figma.base64Encode(pngBytes)
           const tree = extractScreenTreeSummary(node, 0, { count: 0 })
