@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   Check,
   ChevronsLeft,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useArtboardDevice } from '../useArtboardDevice'
 import { LabModal } from '../labPortal'
+import { useScreenDataMode } from '../ScreenDataModeContext'
 
 interface ProductItem {
   id: string
@@ -100,19 +101,36 @@ const PRODUCTS: ProductItem[] = [
   }
 ]
 
-const STORES = [
-  { id: 'LU', name: 'Lumaris Member Store', badge: 'Member Verified' },
-  { id: 'PN', name: 'Pure Nature Roastery', badge: 'Partner Store' },
-  { id: 'GS', name: 'General Supply Tokyo', badge: 'VIP Access' }
-] as const
+interface StoreCommunity {
+  id: string
+  short: string
+  name: string
+  badge: string
+  avatar?: string
+}
+
+const MOCK_STORES: StoreCommunity[] = [
+  { id: 'LU', short: 'LU', name: 'Lumaris Member Store', badge: 'Member Verified' },
+  { id: 'PN', short: 'PN', name: 'Pure Nature Roastery', badge: 'Partner Store' },
+  { id: 'GS', short: 'GS', name: 'General Supply Tokyo', badge: 'VIP Access' }
+]
 
 const CATEGORIES = ['All', 'Apparel', 'Specialty Coffee', 'Desk & Gear'] as const
 type CategoryFilter = (typeof CATEGORIES)[number]
 type SortKey = 'popular' | 'price-asc' | 'price-desc' | 'rating'
 
+function toShortCode(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
+  return name.slice(0, 2).toUpperCase() || 'CM'
+}
+
 export default function FigmaScreenStoreV1Frame() {
   const { containerRef, isMobile, isTablet } = useArtboardDevice()
-  const [activeStoreId, setActiveStoreId] = useState<'LU' | 'PN' | 'GS'>('LU')
+  const { isRealData, callApi } = useScreenDataMode('figma-screen-store-v1')
+  const [liveStores, setLiveStores] = useState<StoreCommunity[] | null>(null)
+  const [loadingStores, setLoadingStores] = useState(false)
+  const [activeStoreId, setActiveStoreId] = useState<string>('LU')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeNav, setActiveNav] = useState<'catalog' | 'detail' | 'account'>('catalog')
   const [category, setCategory] = useState<CategoryFilter>('All')
@@ -124,7 +142,63 @@ export default function FigmaScreenStoreV1Frame() {
   const [orderQty, setOrderQty] = useState(1)
   const [orderDone, setOrderDone] = useState(false)
 
-  const currentStore = STORES.find((s) => s.id === activeStoreId) || STORES[0]
+  useEffect(() => {
+    if (!isRealData) {
+      setLiveStores(null)
+      setActiveStoreId('LU')
+      return
+    }
+    let cancelled = false
+    setLoadingStores(true)
+    ;(async () => {
+      try {
+        let res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
+          method: 'GET',
+          path: '/communities/my-communities',
+          query: { page: 1, perPage: 12 }
+        })
+        if (!res.ok) {
+          res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
+            method: 'GET',
+            path: '/communities/beta'
+          })
+        }
+        if (cancelled || !res.ok || !res.data) return
+        const rawList = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray((res.data as { items?: unknown[] }).items)
+            ? (res.data as { items: unknown[] }).items
+            : Array.isArray((res.data as { data?: unknown[] }).data)
+              ? (res.data as { data: unknown[] }).data
+              : []
+        const mapped: StoreCommunity[] = rawList
+          .slice(0, 12)
+          .map((item) => {
+            const c = item as { id?: number | string; name?: string; type?: string; avatar?: string }
+            const name = String(c.name || 'Community')
+            return {
+              id: String(c.id ?? name),
+              short: toShortCode(name),
+              name,
+              badge: c.type ? `${c.type} · Live API` : 'Live API',
+              avatar: typeof c.avatar === 'string' && c.avatar ? c.avatar : undefined
+            }
+          })
+        if (!cancelled && mapped.length > 0) {
+          setLiveStores(mapped)
+          setActiveStoreId(mapped[0].id)
+        }
+      } finally {
+        if (!cancelled) setLoadingStores(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [isRealData, callApi])
+
+  const stores = isRealData && liveStores && liveStores.length > 0 ? liveStores : MOCK_STORES
+  const currentStore = stores.find((s) => s.id === activeStoreId) || stores[0]
   const totalCart = Object.values(cartCounts).reduce((a, b) => a + b, 0)
 
   const filteredProducts = useMemo(() => {
@@ -170,7 +244,10 @@ export default function FigmaScreenStoreV1Frame() {
         <aside className="flex shrink-0 bg-white border-r border-[#E6E8EC]">
           {/* Workspace Icon Rail */}
           <div className="w-[52px] border-r border-[#E6E8EC] py-3 flex flex-col items-center gap-2.5 bg-white">
-            {STORES.map((st) => {
+            {loadingStores && (
+              <div className="w-8 h-8 rounded-md border border-[#E6E8EC] bg-[#F8FAFF] animate-pulse" />
+            )}
+            {stores.map((st) => {
               const active = st.id === activeStoreId
               return (
                 <button
@@ -178,13 +255,17 @@ export default function FigmaScreenStoreV1Frame() {
                   type="button"
                   onClick={() => setActiveStoreId(st.id)}
                   title={st.name}
-                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#EEF2FF] text-[#36499B] border border-[#36499B]'
                       : 'bg-[#F8FAFF] text-[#5B6370] border border-[#E6E8EC] hover:border-[#36499B]/40'
                   }`}
                 >
-                  {st.id}
+                  {st.avatar ? (
+                    <img src={st.avatar} alt={st.name} className="w-full h-full object-cover" />
+                  ) : (
+                    st.short
+                  )}
                 </button>
               )
             })}
@@ -304,7 +385,7 @@ export default function FigmaScreenStoreV1Frame() {
           <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#E6E8EC] min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#36499B] text-[10px] font-semibold shrink-0">
-                {activeStoreId}
+                {currentStore.short}
               </span>
               <span className="text-[12px] font-semibold text-[#232323] truncate">
                 {currentStore.name}
