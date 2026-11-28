@@ -165,19 +165,19 @@ export default function FigmaScreenStoreV1Frame() {
     }
     let cancelled = false
     setLoadingStores(true)
-    ;(async () => {
-      try {
-        let res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
-          method: 'GET',
-          path: '/communities/my-communities',
-          query: { page: 1, perPage: 12 }
-        })
-        if (!res.ok) {
-          res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
+      ; (async () => {
+        try {
+          let res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
             method: 'GET',
-            path: '/communities/beta'
+            path: '/communities/my-communities',
+            query: { page: 1, perPage: 12 }
           })
-        }
+          if (!res.ok) {
+            res = await callApi<{ data?: unknown[]; items?: unknown[] } | unknown[]>({
+              method: 'GET',
+              path: '/communities/beta'
+            })
+          }
         if (cancelled || !res.ok || !res.data) return
         const rawList = Array.isArray(res.data)
           ? res.data
@@ -189,14 +189,16 @@ export default function FigmaScreenStoreV1Frame() {
         const mapped: StoreCommunity[] = rawList
           .slice(0, 12)
           .map((item) => {
-            const c = item as { id?: number | string; name?: string; type?: string; avatar?: string }
-            const name = String(c.name || 'Community')
+            const raw = item as Record<string, unknown>
+            const nested = (raw.community || raw) as { id?: number | string; communityId?: number | string; name?: string; type?: string; avatar?: string }
+            const cid = nested.id ?? raw.communityId ?? raw.id
+            const name = String(nested.name ?? raw.name ?? 'Community')
             return {
-              id: String(c.id ?? name),
+              id: String(cid ?? name),
               short: toShortCode(name),
               name,
-              badge: c.type ? `${c.type} · Live API` : 'Live API',
-              avatar: typeof c.avatar === 'string' && c.avatar ? c.avatar : undefined
+              badge: nested.type ? `${nested.type} · Live API` : 'Live API',
+              avatar: typeof nested.avatar === 'string' && nested.avatar ? nested.avatar : undefined
             }
           })
         if (!cancelled && mapped.length > 0) {
@@ -237,51 +239,51 @@ export default function FigmaScreenStoreV1Frame() {
     let cancelled = false
     setLoadingProducts(true)
     setApiError(null)
-    ;(async () => {
-      try {
-        const query: Record<string, string | number | boolean> = {
-          page,
-          perPage: PAGE_SIZE,
-          communityId: numericCommunityId
-        }
-        if (debouncedSearch) query.name = debouncedSearch
-        if (category !== 'All' && ['public', 'membersOnly', 'memberCardHolder', 'private'].includes(category)) {
-          query.types = category
-        }
-        const res = await callApi<{
-          data?: unknown[]
-          meta?: { total?: number; lastPage?: number; totalPages?: number }
-          total?: number
-          message?: string | string[]
-        }>({
-          method: 'GET',
-          path: '/product-offers/on-sale',
-          query
-        })
-        if (cancelled) return
-        if (!res.ok || !res.data) {
-          const msg = Array.isArray(res.data?.message)
-            ? res.data.message.join(', ')
-            : res.data?.message || res.error || `HTTP ${res.status}`
-          setApiError(`API Error (${res.status}): ${msg}`)
-          setLiveProducts([])
-          setTotalPages(1)
-          setTotalItems(0)
-          return
-        }
-        const rawArr = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data.data)
-            ? res.data.data
-            : []
-        const mapped: ProductItem[] = rawArr.map((row) => {
-          const r = row as Record<string, unknown>
-          const prod = (r.product || {}) as Record<string, unknown>
-          const firstItem = Array.isArray(r.productItems) ? (r.productItems[0] as Record<string, unknown>) : undefined
-          const taxInc = prod.taxFeeType === 'include' && (prod.priceIncludesTax ?? r.priceIncludesTax) != null
-          const priceVal =
-            Number(
-              (taxInc ? (prod.priceIncludesTax ?? r.priceIncludesTax) : undefined) ??
+      ; (async () => {
+        try {
+          const query: Record<string, string | number | boolean> = {
+            page,
+            perPage: PAGE_SIZE,
+            communityId: numericCommunityId
+          }
+          if (debouncedSearch) query.name = debouncedSearch
+          if (category !== 'All' && ['public', 'membersOnly', 'memberCardHolder', 'private'].includes(category)) {
+            query.types = category
+          }
+          const res = await callApi<{
+            data?: unknown[]
+            meta?: { total?: number; lastPage?: number; totalPages?: number }
+            total?: number
+            message?: string | string[]
+          }>({
+            method: 'GET',
+            path: '/product-offers/on-sale',
+            query
+          })
+          if (cancelled) return
+          if (!res.ok || !res.data) {
+            const msg = Array.isArray(res.data?.message)
+              ? res.data.message.join(', ')
+              : res.data?.message || res.error || `HTTP ${res.status}`
+            setApiError(`API Error (${res.status}): ${msg}`)
+            setLiveProducts([])
+            setTotalPages(1)
+            setTotalItems(0)
+            return
+          }
+          const rawArr = Array.isArray(res.data)
+            ? res.data
+            : Array.isArray(res.data.data)
+              ? res.data.data
+              : []
+          const mapped: ProductItem[] = rawArr.map((row) => {
+            const r = row as Record<string, unknown>
+            const prod = (r.product || {}) as Record<string, unknown>
+            const firstItem = Array.isArray(r.productItems) ? (r.productItems[0] as Record<string, unknown>) : undefined
+            const taxInc = prod.taxFeeType === 'include' && (prod.priceIncludesTax ?? r.priceIncludesTax) != null
+            const priceVal =
+              Number(
+                (taxInc ? (prod.priceIncludesTax ?? r.priceIncludesTax) : undefined) ??
                 r.price ??
                 prod.price ??
                 firstItem?.price ??
@@ -290,13 +292,17 @@ export default function FigmaScreenStoreV1Frame() {
           const isUnlimited =
             r.listingNoLimit === true ||
             r.listingNoLimitByBrandMarketer === true ||
-            Number(r.listing) === -1
+            Number(r.stockFromStore) === -1 ||
+            Number(r.stock) === -1 ||
+            Number(r.listing) === -1 ||
+            Number(r.maxSupply) === 0
+          const rawStock = Number(r.stockFromStore ?? r.stock ?? r.listing ?? r.supply ?? 0)
           return {
             id: String(r.id ?? prod.id ?? Math.random()),
             sku: String(r.code ?? prod.code ?? ''),
             name: String(prod.name ?? r.name ?? 'Untitled Product'),
             price: priceVal,
-            stock: isUnlimited ? '∞' : Math.max(0, Number(r.listing ?? r.supply ?? 0)),
+            stock: isUnlimited ? '∞' : Math.max(0, Number.isFinite(rawStock) ? rawStock : 0),
             category: String(prod.type ?? r.type ?? 'physical'),
             rating: Number(r.averageScore ?? 0) || 0,
             reviews: Number(r.countReview ?? 0) || 0,
@@ -304,22 +310,22 @@ export default function FigmaScreenStoreV1Frame() {
               prod.coverImage ??
                 prod.limitedAccessCoverImage ??
                 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=80'
-            ),
-            description: String(prod.description ?? r.memo ?? 'Live product from Scalably Membership API.')
+              ),
+              description: String(prod.description ?? r.memo ?? 'Live product from Scalably Membership API.')
+            }
+          })
+          const meta = (!Array.isArray(res.data) && res.data.meta) || undefined
+          const total = Number(meta?.total ?? (!Array.isArray(res.data) ? res.data.total : undefined) ?? mapped.length)
+          const pages = Number(meta?.lastPage ?? meta?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE)))
+          if (!cancelled) {
+            setLiveProducts(mapped)
+            setTotalItems(total)
+            setTotalPages(Math.max(1, pages))
           }
-        })
-        const meta = (!Array.isArray(res.data) && res.data.meta) || undefined
-        const total = Number(meta?.total ?? (!Array.isArray(res.data) ? res.data.total : undefined) ?? mapped.length)
-        const pages = Number(meta?.lastPage ?? meta?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE)))
-        if (!cancelled) {
-          setLiveProducts(mapped)
-          setTotalItems(total)
-          setTotalPages(Math.max(1, pages))
+        } finally {
+          if (!cancelled) setLoadingProducts(false)
         }
-      } finally {
-        if (!cancelled) setLoadingProducts(false)
-      }
-    })()
+      })()
     return () => {
       cancelled = true
     }
@@ -395,11 +401,10 @@ export default function FigmaScreenStoreV1Frame() {
                     setPage(1)
                   }}
                   title={st.name}
-                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#EEF2FF] text-[#36499B] border border-[#36499B]'
-                      : 'bg-[#F8FAFF] text-[#5B6370] border border-[#E6E8EC] hover:border-[#36499B]/40'
-                  }`}
+                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${active
+                    ? 'bg-[#EEF2FF] text-[#36499B] border border-[#36499B]'
+                    : 'bg-[#F8FAFF] text-[#5B6370] border border-[#E6E8EC] hover:border-[#36499B]/40'
+                    }`}
                 >
                   {st.avatar ? (
                     <img src={st.avatar} alt={st.name} className="w-full h-full object-cover" />
@@ -445,16 +450,14 @@ export default function FigmaScreenStoreV1Frame() {
                         key={nav.id}
                         type="button"
                         onClick={() => setActiveNav(nav.id as typeof activeNav)}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#EEF2FF] text-[#36499B] font-medium'
-                            : 'text-[#4B5563] hover:bg-[#F8FAFF]'
-                        }`}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer ${active
+                          ? 'bg-[#EEF2FF] text-[#36499B] font-medium'
+                          : 'text-[#4B5563] hover:bg-[#F8FAFF]'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-sm shrink-0 ${
-                            active ? 'bg-[#36499B]' : 'bg-transparent'
-                          }`}
+                          className={`w-1.5 h-1.5 rounded-sm shrink-0 ${active ? 'bg-[#36499B]' : 'bg-transparent'
+                            }`}
                         />
                         <span className="truncate">{nav.label}</span>
                       </button>
@@ -476,11 +479,10 @@ export default function FigmaScreenStoreV1Frame() {
                           setCategory(cat)
                           setPage(1)
                         }}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center justify-between transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#F8FAFF] text-[#36499B] font-medium'
-                            : 'text-[#4B5563] hover:bg-[#F8FAFF]'
-                        }`}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center justify-between transition-colors cursor-pointer ${active
+                          ? 'bg-[#F8FAFF] text-[#36499B] font-medium'
+                          : 'text-[#4B5563] hover:bg-[#F8FAFF]'
+                          }`}
                       >
                         <span className="truncate">{cat === 'All' ? 'All Products' : cat}</span>
                         {active && <span className="w-1.5 h-1.5 rounded-sm bg-[#36499B] shrink-0" />}
@@ -592,11 +594,10 @@ export default function FigmaScreenStoreV1Frame() {
                     setCategory(cat)
                     setPage(1)
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${
-                    active
-                      ? 'bg-[#36499B] text-white border-[#36499B]'
-                      : 'bg-white text-[#5B6370] border-[#E6E8EC]'
-                  }`}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${active
+                    ? 'bg-[#36499B] text-white border-[#36499B]'
+                    : 'bg-white text-[#5B6370] border-[#E6E8EC]'
+                    }`}
                 >
                   {cat}
                 </button>
@@ -610,11 +611,10 @@ export default function FigmaScreenStoreV1Frame() {
                   setCategory(cat)
                   setPage(1)
                 }}
-                className={`pb-2 text-[12px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#36499B] text-[#36499B]'
-                    : 'border-transparent text-[#7D848F] hover:text-[#232323]'
-                }`}
+                className={`pb-2 text-[12px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${active
+                  ? 'border-[#36499B] text-[#36499B]'
+                  : 'border-transparent text-[#7D848F] hover:text-[#232323]'
+                  }`}
               >
                 {cat}
               </button>
@@ -630,9 +630,8 @@ export default function FigmaScreenStoreV1Frame() {
         )}
         {loadingProducts ? (
           <div
-            className={`grid ${
-              isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
-            }`}
+            className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
+              }`}
           >
             {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
               <div
@@ -672,97 +671,95 @@ export default function FigmaScreenStoreV1Frame() {
             )}
           </div>
         ) : (
-        <div
-          className={`grid ${
-            isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
-          }`}
-        >
-          {displayedProducts.map((item) => {
-            const liked = !!likedIds[item.id]
-            const qtyInCart = cartCounts[item.id] || 0
-            return (
-              <article
-                key={item.id}
-                className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden flex flex-col"
-              >
-                <div className={`relative bg-[#F1F5F9] ${isMobile ? 'h-[190px]' : 'h-[230px]'}`}>
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleLike(item.id)}
-                    aria-label={`Like ${item.name}`}
-                    className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-md border flex items-center justify-center cursor-pointer transition-colors ${
-                      liked
+          <div
+            className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
+              }`}
+          >
+            {displayedProducts.map((item) => {
+              const liked = !!likedIds[item.id]
+              const qtyInCart = cartCounts[item.id] || 0
+              return (
+                <article
+                  key={item.id}
+                  className="bg-white border border-[#E6E8EC] rounded-lg overflow-hidden flex flex-col"
+                >
+                  <div className={`relative bg-[#F1F5F9] ${isMobile ? 'h-[190px]' : 'h-[230px]'}`}>
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleLike(item.id)}
+                      aria-label={`Like ${item.name}`}
+                      className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-md border flex items-center justify-center cursor-pointer transition-colors ${liked
                         ? 'bg-[#36499B] text-white border-[#36499B]'
                         : 'bg-white/95 text-[#5B6370] border-[#E6E8EC] hover:text-[#36499B]'
-                    }`}
-                  >
-                    <ThumbsUp className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className={`${isMobile ? 'px-2.5 py-2.5' : 'p-3.5'} flex-1 flex flex-col gap-2.5 min-w-0`}>
-                  <div className="min-w-0">
-                    <h2 className="text-[13px] font-semibold text-[#232323] truncate">
-                      {item.name}
-                    </h2>
-                    <div className="flex items-baseline gap-1.5 mt-0.5">
-                      <span className="text-[13px] font-semibold text-[#36499B]">
-                        ¥{item.price.toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-[#7D848F]">(Tax Inc.)</span>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#E6E8EC] pt-2 space-y-1 text-[11px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#7D848F]">Stock</span>
-                      <span className="font-medium text-[#232323] tabular-nums">{item.stock}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#7D848F]">Category</span>
-                      <span className="font-medium text-[#232323] truncate">{item.category}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#7D848F]">Rating</span>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#232323] tabular-nums">
-                        <Star className="w-3 h-3 fill-[#232323] text-[#232323]" />
-                        {item.rating} ({item.reviews})
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pt-1 mt-auto">
-                    <button
-                      type="button"
-                      onClick={() => openOrderModal(item)}
-                      className="flex-1 h-8 rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-white text-[12px] font-medium cursor-pointer transition-colors"
+                        }`}
                     >
-                      Get Now
+                      <ThumbsUp className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => addToCart(item.id)}
-                      title="Add to cart"
-                      className="relative w-8 h-8 rounded-md border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] text-[#232323] flex items-center justify-center cursor-pointer shrink-0"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      {qtyInCart > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded bg-[#36499B] text-white text-[9px] font-semibold flex items-center justify-center">
-                          {qtyInCart}
+                  </div>
+
+                  <div className={`${isMobile ? 'px-2.5 py-2.5' : 'p-3.5'} flex-1 flex flex-col gap-2.5 min-w-0`}>
+                    <div className="min-w-0">
+                      <h2 className="text-[13px] font-semibold text-[#232323] truncate">
+                        {item.name}
+                      </h2>
+                      <div className="flex items-baseline gap-1.5 mt-0.5">
+                        <span className="text-[13px] font-semibold text-[#36499B]">
+                          ¥{item.price.toLocaleString()}
                         </span>
-                      )}
-                    </button>
+                        <span className="text-[10px] text-[#7D848F]">(Tax Inc.)</span>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[#E6E8EC] pt-2 space-y-1 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#7D848F]">Stock</span>
+                        <span className="font-medium text-[#232323] tabular-nums">{item.stock}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#7D848F]">Category</span>
+                        <span className="font-medium text-[#232323] truncate">{item.category}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#7D848F]">Rating</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#232323] tabular-nums">
+                          <Star className="w-3 h-3 fill-[#232323] text-[#232323]" />
+                          {item.rating} ({item.reviews})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 pt-1 mt-auto">
+                      <button
+                        type="button"
+                        onClick={() => openOrderModal(item)}
+                        className="flex-1 h-8 rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-white text-[12px] font-medium cursor-pointer transition-colors"
+                      >
+                        Get Now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addToCart(item.id)}
+                        title="Add to cart"
+                        className="relative w-8 h-8 rounded-md border border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] text-[#232323] flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        {qtyInCart > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded bg-[#36499B] text-white text-[9px] font-semibold flex items-center justify-center">
+                            {qtyInCart}
+                          </span>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+                </article>
+              )
+            })}
+          </div>
         )}
 
         {/* Pagination */}
