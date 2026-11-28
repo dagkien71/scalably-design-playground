@@ -871,10 +871,7 @@ export default function FocusCanvas({
 }
 
 function FocusBottomDataToggle({ frameId }: { frameId: string }) {
-  const { isRealData, toggleFrameRealData, setRealDataFrame } = useScreenDataMode(frameId)
-  useEffect(() => {
-    return () => setRealDataFrame(null)
-  }, [setRealDataFrame])
+  const { isRealData, toggleFrameRealData } = useScreenDataMode(frameId)
 
   return (
     <div className="flex items-center p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl">

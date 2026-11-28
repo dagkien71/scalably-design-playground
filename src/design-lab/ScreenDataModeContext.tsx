@@ -81,41 +81,49 @@ export async function callSwaggerApi<T = unknown>(
 }
 
 interface ScreenDataModeContextValue {
-  /** At most ONE screen in the entire Studio can run in `Real Data` mode at any moment. */
+  /** Global Real Data (Live API) toggle — stays active across all screens until turned off. */
+  isGlobalRealData: boolean
   activeRealFrameId: string | null
   setRealDataFrame: (frameId: string | null) => void
   toggleFrameRealData: (frameId: string) => void
 }
 
 const ScreenDataModeContext = createContext<ScreenDataModeContextValue>({
+  isGlobalRealData: false,
   activeRealFrameId: null,
   setRealDataFrame: () => {},
   toggleFrameRealData: () => {}
 })
 
 export function ScreenDataModeProvider({ children }: { children: React.ReactNode }) {
+  const [isGlobalRealData, setIsGlobalRealData] = useState(false)
   const [activeRealFrameId, setActiveRealFrameId] = useState<string | null>(null)
 
   const setRealDataFrame = useCallback((frameId: string | null) => {
+    setIsGlobalRealData(frameId !== null)
     setActiveRealFrameId(frameId)
   }, [])
 
   const toggleFrameRealData = useCallback((frameId: string) => {
-    setActiveRealFrameId((prev) => (prev === frameId ? null : frameId))
+    setIsGlobalRealData((prev) => {
+      const next = !prev
+      setActiveRealFrameId(next ? frameId : null)
+      return next
+    })
   }, [])
 
   return (
     <ScreenDataModeContext.Provider
-      value={{ activeRealFrameId, setRealDataFrame, toggleFrameRealData }}
+      value={{ isGlobalRealData, activeRealFrameId, setRealDataFrame, toggleFrameRealData }}
     >
       {children}
     </ScreenDataModeContext.Provider>
   )
 }
 
-export function useScreenDataMode(frameId?: string) {
+export function useScreenDataMode(_frameId?: string) {
   const ctx = useContext(ScreenDataModeContext)
-  const isRealData = !!(frameId && ctx.activeRealFrameId === frameId)
+  const isRealData = ctx.isGlobalRealData
   return {
     ...ctx,
     isRealData,

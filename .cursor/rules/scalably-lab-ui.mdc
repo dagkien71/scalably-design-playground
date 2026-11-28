@@ -21,6 +21,7 @@ Also use [`src/design-lab/tokens.css`](src/design-lab/tokens.css) variables.
 5. Keep Reference clone **IA** when Base is listed; restyle with tokens.
 6. Never edit `src/cloned-pages/**`.
 7. Avoid AI defaults: purple gradients, cream+serif, emoji, glow, pill clusters.
+8. **No `Mock Demo` labels in UI**: Never render `Mock Demo` (or `Demo Mode` / `Mock Data` / `Use Mock`) text, badges, or banners inside Lab frames or shells. Keep mock data fallback silent under the hood so the UI looks like production.
 
 ## Done bar
 

@@ -28,6 +28,7 @@ Khi nhận bất kỳ yêu cầu nào liên quan đến **gắn API Swagger, x�
    - Tách logic gọi API + Mock fallback ra file hook riêng `src/design-lab/data/use<Screen>Data.ts`, **KHÔNG** nhét `useEffect` gọi API trực tiếp vào file UI `*Frame.tsx`.
    - Trước khi viết mapper, chạy `curl` thử qua `/__api-proxy` để xem đúng cấu trúc JSON thật trả về.
 3. Luôn giữ **Mock Data làm mặc định** trên Board; chỉ gọi API thật khi `useScreenDataMode(frameId).isRealData === true` (chế độ Focus + icon `Database`).
+4. **CẤM thêm dòng/nhãn `Mock Demo` lên giao diện UI**: Khi code màn hình hoặc shell (`*Frame.tsx`, `*Shell.tsx`), tuyệt đối **KHÔNG** render text/badge/banner `Mock Demo` (hoặc `Demo Mode`, `Mock Data`, `Use Mock` / `Live Swagger`) lên trong layout sản phẩm. Dữ liệu mặc định vẫn chạy ngầm bình thường nhưng giao diện phải sạch như sản phẩm thật.
 
 ## Design Brief (core handoff)
 
