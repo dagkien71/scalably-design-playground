@@ -1720,7 +1720,7 @@ export function briefSyncPlugin(): Plugin {
                 if (x.source !== 'workspace') return true
                 return fileScope && String(x.fileName || '') !== fileScope
               })
-              const merged = [...body.items, ...kept].slice(0, 120)
+              const merged = [...body.items, ...kept].slice(0, 300)
               fs.writeFileSync(figmaCompsPath, JSON.stringify(merged, null, 2), 'utf8')
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, count: body.items.length, total: merged.length }))

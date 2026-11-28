@@ -909,21 +909,107 @@ async function listLocalComponents() {
   return rows
 }
 
+function rgbToHex(c) {
+  if (!c || typeof c.r !== 'number') return null
+  const r = Math.max(0, Math.min(255, Math.round(c.r * 255)))
+  const g = Math.max(0, Math.min(255, Math.round(c.g * 255)))
+  const b = Math.max(0, Math.min(255, Math.round(c.b * 255)))
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()
+}
+
 function paintToHex(paints) {
   if (!Array.isArray(paints)) return null
   for (let i = 0; i < paints.length; i++) {
     const p = paints[i]
     if (p && p.visible !== false && p.type === 'SOLID' && p.color) {
-      const r = Math.max(0, Math.min(255, Math.round(p.color.r * 255)))
-      const g = Math.max(0, Math.min(255, Math.round(p.color.g * 255)))
-      const b = Math.max(0, Math.min(255, Math.round(p.color.b * 255)))
-      const hex =
-        '#' +
-        ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()
-      return hex
+      return rgbToHex(p.color)
     }
   }
   return null
+}
+
+async function resolveVariableValue(variable, depth) {
+  if (!variable || (depth || 0) > 4) return null
+  try {
+    const col = await figma.variables.getVariableCollectionByIdAsync(variable.variableCollectionId)
+    const modeId = col && col.defaultModeId ? col.defaultModeId : Object.keys(variable.valuesByMode || {})[0]
+    if (!modeId) return null
+    const val = variable.valuesByMode ? variable.valuesByMode[modeId] : null
+    if (!val) return null
+    if (typeof val === 'object' && val.type === 'VARIABLE_ALIAS' && val.id) {
+      const target = await figma.variables.getVariableByIdAsync(val.id)
+      return await resolveVariableValue(target, (depth || 0) + 1)
+    }
+    return val
+  } catch (e) {
+    return null
+  }
+}
+
+function assignSemanticColor(out, rawName, hex) {
+  if (!hex) return
+  const nm = String(rawName || '').toLowerCase().replace(/[\s_./]+/g, '-')
+  if (!out.primaryText && (nm.includes('on-primary') || nm.includes('primary-text') || nm.includes('primary-fg') || nm.includes('primary-foreground'))) {
+    out.primaryText = hex
+  } else if (
+    !out.primaryBg &&
+    (nm === 'primary' || nm.includes('color-primary') || nm.includes('brand-primary') || nm.endsWith('-primary') || nm === 'brand' || nm === 'accent') &&
+    !nm.includes('soft') && !nm.includes('light') && !nm.includes('hover') && !nm.includes('border') && !nm.includes('text')
+  ) {
+    out.primaryBg = hex
+  } else if (!out.inputBorder && (nm.includes('input-border') || nm.includes('border-input') || nm === 'border' || nm === 'border-default')) {
+    out.inputBorder = hex
+  } else if (!out.inputBg && (nm.includes('input-bg') || nm.includes('field-bg'))) {
+    out.inputBg = hex
+  } else if (!out.badgeText && (nm.includes('badge-text') || nm.includes('tag-text'))) {
+    out.badgeText = hex
+  } else if (!out.badgeBg && (nm.includes('badge-bg') || nm.includes('tag-bg'))) {
+    out.badgeBg = hex
+  } else if (!out.cardBorder && nm.includes('card-border')) {
+    out.cardBorder = hex
+  } else if (!out.cardBg && (nm.includes('card-bg') || nm.includes('surface-card'))) {
+    out.cardBg = hex
+  }
+}
+
+async function extractTokensFromVariablesAndStyles(out) {
+  try {
+    if (figma.variables && typeof figma.variables.getLocalVariablesAsync === 'function') {
+      const colorVars = await figma.variables.getLocalVariablesAsync('COLOR')
+      for (let i = 0; i < colorVars.length; i++) {
+        const v = colorVars[i]
+        const resolved = await resolveVariableValue(v, 0)
+        const hex = rgbToHex(resolved)
+        if (hex) assignSemanticColor(out, v.name, hex)
+      }
+      const floatVars = await figma.variables.getLocalVariablesAsync('FLOAT')
+      for (let i = 0; i < floatVars.length; i++) {
+        const v = floatVars[i]
+        const resolved = await resolveVariableValue(v, 0)
+        if (typeof resolved !== 'number') continue
+        const r = Math.round(resolved)
+        const nm = String(v.name || '').toLowerCase().replace(/[\s_./]+/g, '-')
+        if (out.btnRadius === undefined && (nm.includes('btn-radius') || nm.includes('button-radius') || nm === 'radius-md')) out.btnRadius = r
+        else if (out.inputRadius === undefined && nm.includes('input-radius')) out.inputRadius = r
+        else if (out.badgeRadius === undefined && nm.includes('badge-radius')) out.badgeRadius = r
+        else if (out.cardRadius === undefined && (nm.includes('card-radius') || nm === 'radius-lg')) out.cardRadius = r
+      }
+    }
+  } catch (e) {
+    /* ignore */
+  }
+  try {
+    if (typeof figma.getLocalPaintStylesAsync === 'function') {
+      const styles = await figma.getLocalPaintStylesAsync()
+      for (let i = 0; i < styles.length; i++) {
+        const st = styles[i]
+        const hex = paintToHex(st.paints)
+        if (hex) assignSemanticColor(out, st.name, hex)
+      }
+    }
+  } catch (e) {
+    /* ignore */
+  }
 }
 
 async function findMainAcrossPages(name, preferId) {
@@ -946,47 +1032,106 @@ async function findMainAcrossPages(name, preferId) {
   return null
 }
 
+function matchesFuzzyRole(nodeName, role) {
+  const nm = String(nodeName || '').toLowerCase()
+  if (role === 'btn-primary') {
+    return (nm.includes('button') || nm.includes('btn')) && (nm.includes('primary') || nm.includes('cta')) && !nm.includes('ghost') && !nm.includes('outline')
+  }
+  if (role === 'input') {
+    return nm.includes('input') || nm.includes('textfield') || nm.includes('search') || nm.includes('field')
+  }
+  if (role === 'badge') {
+    return nm.includes('badge') || nm.includes('tag') || nm.includes('chip') || nm.includes('pill')
+  }
+  if (role === 'card') {
+    return nm.includes('card')
+  }
+  return false
+}
+
+async function findFuzzyComponentAcrossPages(role) {
+  const pages = (figma.root && figma.root.children) || []
+  const ordered = [figma.currentPage].concat(
+    pages.filter(function (p) {
+      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
+    })
+  )
+  for (let i = 0; i < ordered.length; i++) {
+    const page = ordered[i]
+    if (!page) continue
+    try {
+      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') await page.loadAsync()
+      const found = page.findOne(function (n) {
+        return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && matchesFuzzyRole(n.name, role)
+      })
+      if (found) {
+        return found.type === 'COMPONENT_SET' ? found.defaultVariant || (found.children && found.children[0]) || null : found
+      }
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  return null
+}
+
+function applyNodeTokensForKind(kind, main, out) {
+  if (!main) return
+  if (kind === 'btn-primary') {
+    const bg = paintToHex(main.fills)
+    const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
+    const fg = txtNode ? paintToHex(txtNode.fills) : null
+    if (!out.primaryBg && bg) out.primaryBg = bg
+    if (!out.primaryText && fg) out.primaryText = fg
+    if (out.btnRadius === undefined && typeof main.cornerRadius === 'number') out.btnRadius = Math.round(main.cornerRadius)
+  } else if (kind === 'input') {
+    const bg = paintToHex(main.fills)
+    const stroke = paintToHex(main.strokes)
+    if (!out.inputBg && bg) out.inputBg = bg
+    if (!out.inputBorder && stroke) out.inputBorder = stroke
+    if (out.inputRadius === undefined && typeof main.cornerRadius === 'number') out.inputRadius = Math.round(main.cornerRadius)
+  } else if (kind === 'badge') {
+    const bg = paintToHex(main.fills)
+    const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
+    const fg = txtNode ? paintToHex(txtNode.fills) : null
+    if (!out.badgeBg && bg) out.badgeBg = bg
+    if (!out.badgeText && fg) out.badgeText = fg
+    if (out.badgeRadius === undefined && typeof main.cornerRadius === 'number') out.badgeRadius = Math.round(main.cornerRadius)
+  } else if (kind === 'card') {
+    const bg = paintToHex(main.fills)
+    const stroke = paintToHex(main.strokes)
+    if (!out.cardBg && bg) out.cardBg = bg
+    if (!out.cardBorder && stroke) out.cardBorder = stroke
+    if (out.cardRadius === undefined && typeof main.cornerRadius === 'number') out.cardRadius = Math.round(main.cornerRadius)
+  }
+}
+
 async function extractLibraryTokens() {
   const out = {}
+  // Tier 1: Figma Local Variables & Paint Styles (real Figma files)
+  await extractTokensFromVariablesAndStyles(out)
+
+  // Tier 2: Exact library component specs across all pages (test & structured files)
   for (let i = 0; i < LIBRARY_SPECS.length; i++) {
     const spec = LIBRARY_SPECS[i]
-    // Prefer matching by exact component name on currentPage, then fallback across all pages
     const byName = figma.currentPage.findOne(function (n) {
       return n.type === 'COMPONENT' && n.name === spec.name
     })
     const main = byName || (await findMainAcrossPages(spec.name, spec.preferId || null))
-    if (!main) continue
-    if (spec.kind === 'btn-primary') {
-      const bg = paintToHex(main.fills)
-      const txtNode = main.findOne(function (n) {
-        return n.type === 'TEXT'
-      })
-      const fg = txtNode ? paintToHex(txtNode.fills) : null
-      if (bg) out.primaryBg = bg
-      if (fg) out.primaryText = fg
-      if (typeof main.cornerRadius === 'number') out.btnRadius = Math.round(main.cornerRadius)
-    } else if (spec.kind === 'input') {
-      const bg = paintToHex(main.fills)
-      const stroke = paintToHex(main.strokes)
-      if (bg) out.inputBg = bg
-      if (stroke) out.inputBorder = stroke
-      if (typeof main.cornerRadius === 'number') out.inputRadius = Math.round(main.cornerRadius)
-    } else if (spec.kind === 'badge') {
-      const bg = paintToHex(main.fills)
-      const txtNode = main.findOne(function (n) {
-        return n.type === 'TEXT'
-      })
-      const fg = txtNode ? paintToHex(txtNode.fills) : null
-      if (bg) out.badgeBg = bg
-      if (fg) out.badgeText = fg
-      if (typeof main.cornerRadius === 'number') out.badgeRadius = Math.round(main.cornerRadius)
-    } else if (spec.kind === 'card') {
-      const bg = paintToHex(main.fills)
-      const stroke = paintToHex(main.strokes)
-      if (bg) out.cardBg = bg
-      if (stroke) out.cardBorder = stroke
-      if (typeof main.cornerRadius === 'number') out.cardRadius = Math.round(main.cornerRadius)
-    }
+    if (main) applyNodeTokensForKind(spec.kind, main, out)
+  }
+
+  // Tier 3: Fuzzy component name fallback across all pages for any remaining token roles
+  const roles = ['btn-primary', 'input', 'badge', 'card']
+  for (let i = 0; i < roles.length; i++) {
+    const role = roles[i]
+    const needsCheck =
+      (role === 'btn-primary' && !out.primaryBg) ||
+      (role === 'input' && (!out.inputBg || !out.inputBorder)) ||
+      (role === 'badge' && !out.badgeBg) ||
+      (role === 'card' && !out.cardBg)
+    if (!needsCheck) continue
+    const fuzzy = await findFuzzyComponentAcrossPages(role)
+    if (fuzzy) applyNodeTokensForKind(role, fuzzy, out)
   }
   return out
 }
@@ -1044,18 +1189,22 @@ async function collectWatchWorkspaceNodes() {
   return { nodes: [], pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page' }
 }
 
+function buildNodeSignature(n) {
+  const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
+  const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
+  const childCount = 'children' in n && Array.isArray(n.children) ? n.children.length : 0
+  const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
+  return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, radius].join(':')
+}
+
 function buildWorkspaceSignature(nodes) {
   return nodes
-    .slice(0, 30)
-    .map(function (n) {
-      const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
-      const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
-      const childCount = 'children' in n && Array.isArray(n.children) ? n.children.length : 0
-      const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
-      return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, radius].join(':')
-    })
+    .slice(0, 200)
+    .map(buildNodeSignature)
     .join('|')
 }
+
+const workspaceItemCache = {}
 
 async function createWatchZoneOnPage() {
   await loadUiFonts()
@@ -1164,12 +1313,18 @@ figma.ui.onmessage = async function (msg) {
       const fileName = (figma.root && figma.root.name) || 'Figma File'
       const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Current Page'
       const items = []
-      const limit = Math.min(nodes.length, 30)
+      const limit = Math.min(nodes.length, 200)
       for (let i = 0; i < limit; i++) {
         const node = nodes[i]
         if (!('exportAsync' in node)) continue
+        const nsig = buildNodeSignature(node)
+        const cached = workspaceItemCache[node.id]
+        if (cached && cached.sig === nsig && cached.fileName === fileName && cached.pageName === pageName) {
+          items.push(cached.item)
+          continue
+        }
         const svg = await node.exportAsync({ format: 'SVG_STRING' })
-        items.push({
+        const item = {
           id: fileName + ':ws:' + node.id,
           figmaNodeId: node.id,
           name: node.name || 'Figma Component',
@@ -1182,7 +1337,9 @@ figma.ui.onmessage = async function (msg) {
           source: 'workspace',
           svg: svg,
           updatedAt: new Date().toISOString()
-        })
+        }
+        workspaceItemCache[node.id] = { sig: nsig, fileName: fileName, pageName: pageName, item: item }
+        items.push(item)
       }
       figma.ui.postMessage({
         type: 'workspace-synced',
