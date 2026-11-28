@@ -26,8 +26,10 @@ import {
   Trash2,
   Undo2,
   Redo2,
-  Save
+  Save,
+  Database
 } from 'lucide-react'
+import { ScreenApiBindingsPanel } from './ScreenApiBindingsPanel'
 import type { LabFrame } from './types'
 import type { BoardArtboardLayout } from './boardLayout'
 import type { FlowConnector } from './connectors'
@@ -2530,6 +2532,7 @@ export const InspectorSidebar = React.memo(
           : []
     const selectedElement = primaryElement(selectedElements)
     const isMulti = selectedElements.length > 1
+    const [screenTab, setScreenTab] = useState<'props' | 'api'>('props')
 
     useEffect(() => {
       const unsub = designHistory.subscribe(() => {
@@ -2632,7 +2635,38 @@ export const InspectorSidebar = React.memo(
               onClear={() => onClearSelectedElement?.()}
             />
           ) : (
-            <FrameInspectView frame={frame} layout={layout} viewport={viewport} />
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 p-0.5 rounded-md bg-[#F8FAFF] border border-[#E6E8EC] text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setScreenTab('props')}
+                  className={`h-7 rounded font-medium cursor-pointer transition ${
+                    screenTab === 'props'
+                      ? 'bg-white text-[#36499B] shadow-2xs font-semibold'
+                      : 'text-[#7D848F] hover:text-[#232323]'
+                  }`}
+                >
+                  Figma Props
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScreenTab('api')}
+                  className={`h-7 rounded font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition ${
+                    screenTab === 'api'
+                      ? 'bg-white text-[#36499B] shadow-2xs font-semibold'
+                      : 'text-[#7D848F] hover:text-[#232323]'
+                  }`}
+                >
+                  <Database className="w-3 h-3" />
+                  <span>API & Logic</span>
+                </button>
+              </div>
+              {screenTab === 'api' ? (
+                <ScreenApiBindingsPanel frame={frame} />
+              ) : (
+                <FrameInspectView frame={frame} layout={layout} viewport={viewport} />
+              )}
+            </div>
           )}
         </div>
 

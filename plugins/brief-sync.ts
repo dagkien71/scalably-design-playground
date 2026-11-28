@@ -2274,6 +2274,203 @@ if ($wshell.AppActivate('Figma')) {
           }
         })
       })
+
+      // -----------------------------------------------------------------------
+      // Per-Screen API Bindings & Logic Notes (`/__screen-apis`)
+      // -----------------------------------------------------------------------
+      const screenApisPath = () => path.join(outDir(), 'screen-apis.json')
+
+      const readScreenApis = (): Record<string, Array<Record<string, unknown>>> => {
+        try {
+          if (!fs.existsSync(screenApisPath())) return {}
+          const parsed = JSON.parse(fs.readFileSync(screenApisPath(), 'utf8'))
+          return parsed && typeof parsed === 'object' ? parsed : {}
+        } catch {
+          return {}
+        }
+      }
+
+      const writeScreenApis = (data: Record<string, Array<Record<string, unknown>>>) => {
+        fs.mkdirSync(outDir(), { recursive: true })
+        fs.writeFileSync(screenApisPath(), JSON.stringify(data, null, 2), 'utf8')
+      }
+
+      server.middlewares.use('/__screen-apis', (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method === 'GET') {
+          const urlObj = new URL(req.url || '/', 'http://localhost')
+          const frameId = urlObj.searchParams.get('frameId') || ''
+          const all = readScreenApis()
+          res.setHeader('Content-Type', 'application/json')
+          res.end(
+            JSON.stringify({
+              ok: true,
+              items: frameId ? all[frameId] || [] : all
+            })
+          )
+          return
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          res.end('Method not allowed')
+          return
+        }
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+              action?: 'add' | 'update' | 'delete' | 'run'
+              frameId?: string
+              frameTitle?: string
+              id?: string
+              item?: Record<string, unknown>
+              note?: string
+              status?: string
+            }
+            const frameId = String(body.frameId || '').trim()
+            if (!frameId) throw new Error('Missing frameId')
+            const all = readScreenApis()
+            const list = Array.isArray(all[frameId]) ? [...all[frameId]] : []
+
+            if (body.action === 'add' && body.item) {
+              const entry = {
+                ...body.item,
+                id: String(body.item.id || `api-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+                frameId,
+                status: body.item.status || 'pending',
+                updatedAt: new Date().toISOString()
+              }
+              all[frameId] = [entry, ...list]
+              writeScreenApis(all)
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, item: entry, items: all[frameId] }))
+              return
+            }
+
+            if (body.action === 'update' && body.id) {
+              all[frameId] = list.map((x) =>
+                String(x.id) === String(body.id)
+                  ? {
+                      ...x,
+                      ...(body.note !== undefined ? { note: body.note } : {}),
+                      ...(body.status !== undefined ? { status: body.status } : {}),
+                      updatedAt: new Date().toISOString()
+                    }
+                  : x
+              )
+              writeScreenApis(all)
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, items: all[frameId] }))
+              return
+            }
+
+            if (body.action === 'delete' && body.id) {
+              all[frameId] = list.filter((x) => String(x.id) !== String(body.id))
+              writeScreenApis(all)
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, items: all[frameId] }))
+              return
+            }
+
+            if (body.action === 'run') {
+              const targets = body.id
+                ? list.filter((x) => String(x.id) === String(body.id))
+                : list.filter((x) => x.status !== 'wired')
+              if (!targets.length) throw new Error('No API bindings to run')
+
+              const nowIso = new Date().toISOString()
+              const promptId = `api-wire-${Date.now()}`
+              const apiSpecText = targets
+                .map((t, idx) => {
+                  const reqSchema = t.requestBodySchema ? `\n  Request Schema: ${JSON.stringify(t.requestBodySchema).slice(0, 500)}` : ''
+                  const resSchema = t.responseSchema ? `\n  Response Schema: ${JSON.stringify(t.responseSchema).slice(0, 500)}` : ''
+                  return `${idx + 1}. **${t.method} ${t.path}** (${t.summary || ''})\n  Logic Note: ${t.note || '(Wire endpoint cleanly)'}${reqSchema}${resSchema}`
+                })
+                .join('\n')
+
+              const promptText = [
+                `Wire Swagger APIs into Screen "${body.frameTitle || frameId}" (frameId: "${frameId}")`,
+                `1. Read SCALABLY_BUSINESS_LOGIC.md first for exact domain rules, inventory/order/auth guards.`,
+                `2. Keep Mock data as default on Board; only call live APIs when useScreenDataMode("${frameId}").isRealData === true via callApi(...) (/__api-proxy).`,
+                `3. APIs & Logic Notes to implement:\n${apiSpecText}`,
+                `4. Verify with npx tsc -p . --noEmit, then mark LAB_STATUS.json ready with frameId "${frameId}" and promptId "${promptId}".`
+              ].join('\n\n')
+
+              const targetIds = new Set(targets.map((t) => String(t.id)))
+              all[frameId] = list.map((x) =>
+                targetIds.has(String(x.id)) ? { ...x, status: 'wired', updatedAt: nowIso } : x
+              )
+              writeScreenApis(all)
+
+              fs.writeFileSync(
+                statusPath(),
+                JSON.stringify(
+                  {
+                    status: 'generating',
+                    frameId,
+                    generatingFrameId: frameId,
+                    promptId,
+                    scope: 'element',
+                    title: `Wire API: ${body.frameTitle || frameId}`,
+                    updatedAt: nowIso
+                  },
+                  null,
+                  2
+                ),
+                'utf8'
+              )
+
+              upsertJob({
+                id: promptId,
+                mode: 'primary',
+                status: 'active',
+                scope: 'element',
+                generatingFrameId: frameId,
+                intent: `Wire ${targets.length} API(s) on ${frameId}`,
+                dispatchedAt: nowIso,
+                updatedAt: nowIso
+              })
+
+              const file = readHistory()
+              const entry: HistoryEntry = {
+                id: promptId,
+                at: nowIso,
+                source: 'screen-api-binding',
+                signal: 'active',
+                generatingFrameId: frameId,
+                intent: `Wire ${targets.length} API(s): ${targets.map((t) => `${t.method} ${t.path}`).join(', ')}`,
+                status: 'active',
+                prompt: promptText,
+                promptPreview: `Wire ${targets.length} API(s) on ${frameId}`,
+                scope: 'element'
+              }
+              writeHistory({
+                version: 1,
+                latestId: promptId,
+                entries: [entry, ...file.entries.filter((e) => e.id !== promptId)].slice(0, 30)
+              })
+
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, promptId, items: all[frameId] }))
+              return
+            }
+
+            throw new Error('Unknown action')
+          } catch (e) {
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
     }
   }
 }
