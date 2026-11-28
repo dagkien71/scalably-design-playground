@@ -70,6 +70,11 @@ export default function ApiSwaggerTab() {
   const [activeTag, setActiveTag] = useState<string>('ALL')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({})
+  const [showQuickLogin, setShowQuickLogin] = useState(false)
+  const [loginPath, setLoginPath] = useState('/auth/login')
+  const [loginEmail, setLoginEmail] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
   const [testBodyById, setTestBodyById] = useState<Record<string, string>>({})
   const [testResultById, setTestResultById] = useState<
     Record<string, { loading?: boolean; status?: number; elapsedMs?: number; data?: unknown; error?: string }>
@@ -163,6 +168,57 @@ export default function ApiSwaggerTab() {
     showPlaygroundToast(`Đã thêm API "${ep.method} ${ep.path}" vào Brief!`, 'success')
   }
 
+  const extractToken = (obj: unknown, depth = 0): string | null => {
+    if (!obj || typeof obj !== 'object' || depth > 4) return null
+    const rec = obj as Record<string, unknown>
+    for (const k of ['accessToken', 'access_token', 'token', 'jwt', 'idToken']) {
+      if (typeof rec[k] === 'string' && rec[k]) return rec[k] as string
+    }
+    for (const v of Object.values(rec)) {
+      if (v && typeof v === 'object') {
+        const nested = extractToken(v, depth + 1)
+        if (nested) return nested
+      }
+    }
+    return null
+  }
+
+  const handleQuickLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!loginEmail.trim() || !loginPassword) return
+    setLoggingIn(true)
+    setError(null)
+    try {
+      const res = await callSwaggerApi({
+        baseUrl,
+        authToken: '',
+        method: 'POST',
+        path: loginPath,
+        body: { email: loginEmail.trim(), password: loginPassword }
+      })
+      if (!res.ok) {
+        throw new Error(
+          typeof res.data === 'object' && res.data && 'message' in res.data
+            ? String((res.data as { message: unknown }).message)
+            : `Login failed (HTTP ${res.status})`
+        )
+      }
+      const token = extractToken(res.data)
+      if (!token) {
+        throw new Error('Login succeeded but no accessToken found in response.')
+      }
+      setAuthToken(token)
+      saveSwaggerConfig({ authToken: token, baseUrl })
+      setShowQuickLogin(false)
+      setLoginPassword('')
+      showPlaygroundToast(`Đã lấy AccessToken từ ${loginPath}!`, 'success')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setLoggingIn(false)
+    }
+  }
+
   const handleTestLive = async (ep: SwaggerEndpoint) => {
     setTestResultById((prev) => ({ ...prev, [ep.id]: { loading: true } }))
     try {
@@ -254,20 +310,73 @@ export default function ApiSwaggerTab() {
             />
           </div>
 
-          <div className="md:col-span-3 relative">
-            <KeyRound className="w-3.5 h-3.5 text-[#7D848F] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="password"
-              value={authToken}
-              onChange={(e) => {
-                setAuthToken(e.target.value)
-                saveSwaggerConfig({ authToken: e.target.value })
-              }}
-              placeholder="Bearer Token (optional for Test Live)"
-              className="w-full h-9 pl-8 pr-3 rounded-md border border-[#E6E8EC] bg-[#F8FAFF] text-[12px] text-[#232323] outline-none focus:border-[#36499B]"
-            />
+          <div className="md:col-span-3 flex gap-1.5">
+            <div className="relative flex-1 min-w-0">
+              <KeyRound className="w-3.5 h-3.5 text-[#7D848F] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="password"
+                value={authToken}
+                onChange={(e) => {
+                  setAuthToken(e.target.value)
+                  saveSwaggerConfig({ authToken: e.target.value })
+                }}
+                placeholder="Bearer Token…"
+                className="w-full h-9 pl-8 pr-2.5 rounded-md border border-[#E6E8EC] bg-[#F8FAFF] text-[12px] text-[#232323] outline-none focus:border-[#36499B]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowQuickLogin((v) => !v)}
+              className={`h-9 px-2.5 rounded-md border text-[11px] font-medium cursor-pointer shrink-0 ${
+                showQuickLogin || authToken
+                  ? 'border-[#36499B] bg-[#EEF2FF] text-[#36499B]'
+                  : 'border-[#E6E8EC] bg-white hover:bg-[#F8FAFF] text-[#232323]'
+              }`}
+              title="Login nhanh để tự động lấy AccessToken"
+            >
+              {authToken ? 'Re-Login' : 'Quick Login'}
+            </button>
           </div>
         </div>
+
+        {showQuickLogin && (
+          <form
+            onSubmit={handleQuickLogin}
+            className="p-3 rounded-md bg-[#F8FAFF] border border-[#E6E8EC] flex flex-wrap items-center gap-2"
+          >
+            <select
+              value={loginPath}
+              onChange={(e) => setLoginPath(e.target.value)}
+              className="h-8 px-2 rounded-md border border-[#E6E8EC] bg-white text-[11px] font-medium text-[#232323] outline-none focus:border-[#36499B]"
+            >
+              <option value="/auth/login">User (/auth/login)</option>
+              <option value="/auth/admin/login">Admin (/auth/admin/login)</option>
+            </select>
+            <input
+              type="email"
+              required
+              value={loginEmail}
+              onChange={(e) => setLoginEmail(e.target.value)}
+              placeholder="Email (e.g. admin@gmail.com)"
+              className="h-8 px-2.5 rounded-md border border-[#E6E8EC] bg-white text-[12px] text-[#232323] outline-none focus:border-[#36499B] flex-1 min-w-[180px]"
+            />
+            <input
+              type="password"
+              required
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              placeholder="Password"
+              className="h-8 px-2.5 rounded-md border border-[#E6E8EC] bg-white text-[12px] text-[#232323] outline-none focus:border-[#36499B] w-44"
+            />
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="h-8 px-3 rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-white text-[11px] font-medium cursor-pointer disabled:opacity-60"
+            >
+              {loggingIn ? 'Logging in…' : 'Login & Get Token'}
+            </button>
+          </form>
+        )}
 
         {error && (
           <div className="p-2.5 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[12px]">
