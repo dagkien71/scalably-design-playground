@@ -111,8 +111,8 @@ export function FigmaExportMenu({
           if (mounted >= list.length) break
           await new Promise((r) => setTimeout(r, 140))
         }
-        // Let mock data hooks & images settle for one more tick
-        await new Promise((r) => setTimeout(r, 450))
+        // Let mock data hooks, ResizeObserver & images settle across all newly un-culled frames
+        await new Promise((r) => setTimeout(r, 900))
 
         // Clear any stale queued jobs before starting a fresh workspace batch
         await clearFigmaSyncQueue()

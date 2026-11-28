@@ -675,8 +675,21 @@ async function createScreenFromPayload(data) {
     throw new Error('SVG import failed: ' + (err && err.message ? err.message : String(err)))
   }
   frame.name = data.name || 'Lab Screen'
+  const existingScreen = figma.currentPage.children.find(function (c) {
+    return c.name === frame.name && (c.type === 'FRAME' || c.type === 'COMPONENT')
+  })
   figma.currentPage.appendChild(frame)
-  placeWithoutOverlap(frame, 320)
+  if (existingScreen) {
+    frame.x = existingScreen.x
+    frame.y = existingScreen.y
+    try {
+      existingScreen.remove()
+    } catch (e) {
+      /* ignore */
+    }
+  } else {
+    placeWithoutOverlap(frame, 320)
+  }
 
   const slots = Array.isArray(data.instances) ? data.instances : []
   const placed = []

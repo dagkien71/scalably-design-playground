@@ -1471,6 +1471,7 @@ export function BoardCanvas({
                 layout={layout}
                 selected={selected}
                 culled={culled}
+                forceVisible={exportForceMountAll}
                 showTools={!!showTools}
                 moving={!!moving}
                 tool={tool}
@@ -1865,6 +1866,7 @@ interface BoardArtboardProps {
   layout: BoardArtboardLayout
   selected: boolean
   culled?: boolean
+  forceVisible?: boolean
   showTools: boolean
   moving: boolean
   tool: BoardTool
@@ -1904,6 +1906,7 @@ const BoardArtboard = memo(
     layout,
     selected,
     culled,
+    forceVisible,
     showTools,
     moving,
     tool,
@@ -1948,8 +1951,8 @@ const BoardArtboard = memo(
           width: layout.width,
           zIndex: moving ? 20 : selected || connectSource ? 5 : 1,
           opacity: moving ? 0.92 : 1,
-          contain: 'layout style',
-          contentVisibility: selected || moving ? 'visible' : 'auto',
+          contain: forceVisible ? 'none' : 'layout style',
+          contentVisibility: selected || moving || forceVisible ? 'visible' : 'auto',
           containIntrinsicSize: `${layout.width}px ${layout.height}px`
         }}
       onPointerDown={(e) => {
