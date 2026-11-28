@@ -25,6 +25,7 @@ import {
 import { loadGeneratingSessions } from './generating'
 import { getAllLabFrames, LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
+import { useScreenDataMode } from './ScreenDataModeContext'
 import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
@@ -59,6 +60,44 @@ interface Props {
   viewport?: 'desktop' | 'mobile'
   studioMode?: 'reference' | 'lab' | 'ui' | 'api'
   onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
+}
+
+function FocusDataModeToggle({ frameId }: { frameId: string }) {
+  const { isRealData, toggleFrameRealData, setRealDataFrame } = useScreenDataMode(frameId)
+  useEffect(() => {
+    return () => setRealDataFrame(null)
+  }, [setRealDataFrame])
+
+  return (
+    <div
+      className="shrink-0 h-8 flex items-center gap-0.5 p-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-[11px]"
+      title="Chỉ gọi Real API khi đang ở chế độ Focus"
+    >
+      <button
+        type="button"
+        onClick={() => isRealData && toggleFrameRealData(frameId)}
+        className={`h-full px-2 rounded font-medium cursor-pointer transition ${
+          !isRealData
+            ? 'bg-white dark:bg-[#1E2330] text-[#36499B] dark:text-white shadow-xs font-semibold'
+            : 'text-slate-500 hover:text-[#232323]'
+        }`}
+      >
+        Mock
+      </button>
+      <button
+        type="button"
+        onClick={() => !isRealData && toggleFrameRealData(frameId)}
+        className={`h-full px-2 rounded font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
+          isRealData
+            ? 'bg-[#ECFDF5] text-[#059669] shadow-xs font-semibold'
+            : 'text-slate-500 hover:text-[#232323]'
+        }`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${isRealData ? 'bg-[#10B981]' : 'bg-slate-400'}`} />
+        Real Data
+      </button>
+    </div>
+  )
 }
 
 function DesignLabInner({
@@ -744,6 +783,10 @@ function DesignLabInner({
                 <span>Focus</span>
               </button>
             </div>
+
+            {viewMode === 'focus' && (
+              <FocusDataModeToggle frameId={frame.id} />
+            )}
 
             {/* Screen Search Picker */}
             <ScreenSearchPicker
