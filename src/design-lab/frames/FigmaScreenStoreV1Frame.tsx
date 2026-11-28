@@ -132,6 +132,7 @@ export default function FigmaScreenStoreV1Frame() {
   const [loadingStores, setLoadingStores] = useState(false)
   const [liveProducts, setLiveProducts] = useState<ProductItem[]>([])
   const [loadingProducts, setLoadingProducts] = useState(false)
+  const [apiError, setApiError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
@@ -215,10 +216,18 @@ export default function FigmaScreenStoreV1Frame() {
   const currentStore = stores.find((s) => s.id === activeStoreId) || stores[0]
   const totalCart = Object.values(cartCounts).reduce((a, b) => a + b, 0)
 
+  // Reset category & page when toggling Mock <-> Real Data
+  useEffect(() => {
+    setCategory('All')
+    setPage(1)
+    setApiError(null)
+  }, [isRealData])
+
   // Fetch real products for the active community when Real Data mode is ON
   useEffect(() => {
     if (!isRealData) {
       setLiveProducts([])
+      setApiError(null)
       setTotalPages(1)
       setTotalItems(PRODUCTS.length)
       return
@@ -227,6 +236,7 @@ export default function FigmaScreenStoreV1Frame() {
     if (!Number.isFinite(numericCommunityId) || numericCommunityId <= 0) return
     let cancelled = false
     setLoadingProducts(true)
+    setApiError(null)
     ;(async () => {
       try {
         const query: Record<string, string | number | boolean> = {
@@ -235,22 +245,28 @@ export default function FigmaScreenStoreV1Frame() {
           communityId: numericCommunityId
         }
         if (debouncedSearch) query.name = debouncedSearch
-        if (category !== 'All') query.types = category
+        if (category !== 'All' && ['public', 'membersOnly', 'memberCardHolder', 'private'].includes(category)) {
+          query.types = category
+        }
         const res = await callApi<{
           data?: unknown[]
           meta?: { total?: number; lastPage?: number; totalPages?: number }
           total?: number
+          message?: string | string[]
         }>({
           method: 'GET',
           path: '/product-offers/on-sale',
           query
         })
-        if (cancelled || !res.ok || !res.data) {
-          if (!cancelled) {
-            setLiveProducts([])
-            setTotalPages(1)
-            setTotalItems(0)
-          }
+        if (cancelled) return
+        if (!res.ok || !res.data) {
+          const msg = Array.isArray(res.data?.message)
+            ? res.data.message.join(', ')
+            : res.data?.message || res.error || `HTTP ${res.status}`
+          setApiError(`API Error (${res.status}): ${msg}`)
+          setLiveProducts([])
+          setTotalPages(1)
+          setTotalItems(0)
           return
         }
         const rawArr = Array.isArray(res.data)
@@ -309,7 +325,7 @@ export default function FigmaScreenStoreV1Frame() {
     }
   }, [isRealData, activeStoreId, page, debouncedSearch, category, sortBy, callApi])
 
-  const categories = isRealData ? ['All', 'physical', 'digital'] : MOCK_CATEGORIES
+  const categories = isRealData ? ['All', 'public', 'membersOnly', 'memberCardHolder'] : MOCK_CATEGORIES
 
   const filteredProducts = useMemo(() => {
     if (isRealData) {
@@ -607,6 +623,11 @@ export default function FigmaScreenStoreV1Frame() {
         </div>
 
         {/* Product Grid */}
+        {apiError && (
+          <div className="mb-3 p-2.5 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[12px]">
+            {apiError}
+          </div>
+        )}
         {loadingProducts ? (
           <div
             className={`grid ${
