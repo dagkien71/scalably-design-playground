@@ -1,7 +1,34 @@
 # Scalably Business Logic & API Wiring Reference
 
 > **Source of Truth**: Extracted directly from `scalably-membership-web` (`origin/main` @ `ddee1e340`) & live Swagger `scalably-membership-svc`.
-> **Mandatory Rule for AI**: Before wiring ANY API or implementing ANY business flow in Design Lab (`src/design-lab/frames/`), read the relevant sections below. Always keep `Mock` as default on Board and only call real APIs when `useScreenDataMode(frameId).isRealData === true` (via `callApi` → `/__api-proxy`).
+> **Mandatory Rule for AI**: Before wiring ANY API or implementing ANY business flow in Design Lab (`src/design-lab/frames/`), read **Section 0 (API Gotchas)** and the relevant domain section below. Always keep `Mock` as default on Board and only call real APIs when `useScreenDataMode(frameId).isRealData === true` (via `callApi` → `/__api-proxy`).
+
+---
+
+## 0. Bẫy gọi API & Quy tắc bắt buộc (API Pitfalls & Gotchas)
+
+> Tổng hợp các lỗi thực tế đã gặp & các ràng buộc ngầm từ backend `scalably-membership-svc` — **BẮT BUỘC kiểm tra trước khi viết query/payload**:
+
+1. **`GET /product-offers/on-sale`**:
+   - **Bắt buộc `communityId`** (số nguyên > 0). Thiếu → `400 ERROR_COMMUNITY_001 ("COMMUNITY NOT FOUND")`.
+   - **`types`** chỉ nhận: `private | membersOnly | memberCardHolder | public` (**KHÔNG** truyền `physical` / `digital` hay tên category mock).
+   - **`sortField`** chỉ nhận: `id | createdAt | updatedAt | position | price` (**KHÔNG** truyền `viewCount` hay `averageScore`).
+   - **`orderBy`** chỉ nhận chữ thường: `asc | desc` (**KHÔNG** viết hoa `ASC` / `DESC`).
+   - Khi chuyển `Mock` ↔ `Real Data`, luôn **reset `category = 'All'` và `page = 1`** để tránh gửi nhầm filter mock lên API thật.
+2. **Public vs Auth Endpoints**:
+   - `GET /communities/my-communities` và `GET /products` trả `403 Forbidden` khi chưa có `Bearer Token` → với màn hình công khai, dùng `GET /communities/beta` (hoặc fallback sang `/beta` nếu `/my-communities` 403) và `GET /product-offers/on-sale`.
+3. **`PATCH /product-offers/{id}`**:
+   - Backend sẽ reset các trường `listing` / `listingNoLimit` nếu bị bỏ sót trong payload PATCH → luôn gửi lại đầy đủ.
+4. **`GET /direct-marketings`**:
+   - `fromDate` / `toDate` bắt buộc là **full ISO datetime** (vd `2026-09-01T00:00:00.000Z`); chuỗi ngày `YYYY-MM-DD` sẽ bị backend bỏ qua.
+5. **`GET /shipping-policy-towns?postalCode=...`**:
+   - Chỉ chấp nhận đúng **7 chữ số** (Nhật Bản).
+6. **Hiển thị Giá & Tồn kho**:
+   - Nếu `taxFeeType === 'include'`, ưu tiên `priceIncludesTax`.
+   - Kho vô hạn khi `listingNoLimit === true` || `listingNoLimitByBrandMarketer === true` || `listing === -1` || `maxSupply === 0` (với membership/private/unlisted).
+7. **Proxy & Error Visibility**:
+   - Luôn gọi qua `useScreenDataMode(frameId).callApi(...)` (`/__api-proxy`) để né CORS và tự gắn `Bearer Token`.
+   - Khi `!res.ok`, **bắt buộc hiển thị thông báo lỗi inline** trên màn hình thay vì im lặng hiện danh sách rỗng.
 
 ---
 
