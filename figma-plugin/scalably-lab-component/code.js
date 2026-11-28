@@ -926,15 +926,35 @@ function paintToHex(paints) {
   return null
 }
 
+async function findMainAcrossPages(name, preferId) {
+  const local = await findMainOnCurrentPage(name, preferId)
+  if (local) return local
+  const pages = (figma.root && figma.root.children) || []
+  for (let i = 0; i < pages.length; i++) {
+    const page = pages[i]
+    if (!page || page.type !== 'PAGE' || page.id === figma.currentPage.id) continue
+    try {
+      if (typeof page.loadAsync === 'function') await page.loadAsync()
+      const found = page.findOne(function (n) {
+        return n.type === 'COMPONENT' && n.name === name
+      })
+      if (found) return found
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  return null
+}
+
 async function extractLibraryTokens() {
   const out = {}
   for (let i = 0; i < LIBRARY_SPECS.length; i++) {
     const spec = LIBRARY_SPECS[i]
-    // Prefer matching by exact component name on currentPage so user edits on Page 1 always win
+    // Prefer matching by exact component name on currentPage, then fallback across all pages
     const byName = figma.currentPage.findOne(function (n) {
       return n.type === 'COMPONENT' && n.name === spec.name
     })
-    const main = byName || (await findMainOnCurrentPage(spec.name, spec.preferId || null))
+    const main = byName || (await findMainAcrossPages(spec.name, spec.preferId || null))
     if (!main) continue
     if (spec.kind === 'btn-primary') {
       const bg = paintToHex(main.fills)
@@ -985,22 +1005,43 @@ figma.on('currentpagechange', postContext)
 let lastTokensJson = ''
 let lastWorkspaceSig = ''
 
-function collectWatchWorkspaceNodes() {
-  const pageName = String((figma.currentPage && figma.currentPage.name) || '').trim().toLowerCase()
-  const isWatchPage = pageName === 'lab components' || pageName === 'figma components'
-  if (isWatchPage) {
-    return figma.currentPage.children.filter(function (n) {
-      return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'
+async function collectWatchWorkspaceNodes() {
+  const pages = (figma.root && figma.root.children) || []
+  const ordered = [figma.currentPage].concat(
+    pages.filter(function (p) {
+      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
     })
+  )
+
+  for (let i = 0; i < ordered.length; i++) {
+    const page = ordered[i]
+    if (!page) continue
+    try {
+      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') {
+        await page.loadAsync()
+      }
+      const pName = String(page.name || '').trim().toLowerCase()
+      if (pName === 'lab components' || pName === 'figma components') {
+        const list = page.children.filter(function (n) {
+          return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'
+        })
+        if (list.length > 0) return { nodes: list, pageName: page.name || 'Lab Components' }
+      }
+      const zone = page.children.find(function (n) {
+        const nm = String(n.name || '').trim().toLowerCase()
+        return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
+      })
+      if (zone && 'children' in zone) {
+        const list = zone.children.filter(function (n) {
+          return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME'
+        })
+        return { nodes: list, pageName: page.name || 'Current Page' }
+      }
+    } catch (e) {
+      /* ignore */
+    }
   }
-  const zone = figma.currentPage.children.find(function (n) {
-    const nm = String(n.name || '').trim().toLowerCase()
-    return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
-  })
-  if (!zone || !('children' in zone)) return []
-  return zone.children.filter(function (n) {
-    return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME'
-  })
+  return { nodes: [], pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page' }
 }
 
 function buildWorkspaceSignature(nodes) {
@@ -1114,13 +1155,14 @@ figma.ui.onmessage = async function (msg) {
     }
 
     if (msg.type === 'check-workspace') {
-      const nodes = collectWatchWorkspaceNodes()
+      const found = await collectWatchWorkspaceNodes()
+      const nodes = found.nodes
       const sig = buildWorkspaceSignature(nodes)
       if (!nodes.length && !lastWorkspaceSig) return
       if (sig === lastWorkspaceSig) return
       lastWorkspaceSig = sig
       const fileName = (figma.root && figma.root.name) || 'Figma File'
-      const pageName = (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Current Page'
       const items = []
       const limit = Math.min(nodes.length, 30)
       for (let i = 0; i < limit; i++) {

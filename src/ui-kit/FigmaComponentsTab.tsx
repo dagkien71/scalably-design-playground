@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Copy, Layers, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { Check, Copy, Layers, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { useBrief } from '../brief/BriefContext'
 import { showPlaygroundToast } from '../utils/toast'
 
 export interface FigmaLibraryItem {
@@ -21,6 +22,7 @@ export function FigmaComponentsTab({
 }: {
   onCountChange?: (count: number) => void
 }) {
+  const brief = useBrief()
   const [items, setItems] = useState<FigmaLibraryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -188,6 +190,24 @@ export function FigmaComponentsTab({
                   </div>
 
                   <div className="flex items-center gap-1.5 pt-1 border-t border-[#E6E8EC]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        brief.addItem({
+                          kind: 'component',
+                          packageName: 'Figma',
+                          componentName: item.name,
+                          title: item.name,
+                          detail: `Wrap with <div data-figma-component="${item.name}">...</div> (${item.width}×${item.height}px)`
+                        })
+                        showPlaygroundToast(`Đã thêm “${item.name}” vào Brief!`, 'success')
+                      }}
+                      className="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md bg-[#36499B] hover:bg-[#2E3E84] text-[11px] font-medium text-white cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Brief</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => copyText(`svg:${item.id}`, item.svg, 'SVG')}
