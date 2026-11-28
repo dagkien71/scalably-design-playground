@@ -44,6 +44,7 @@ import {
   type ElementSelectOptions
 } from './elementSelection'
 import './tokens.css'
+import './figma-tokens.css'
 
 type LabViewMode = 'board' | 'focus'
 

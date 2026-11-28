@@ -9,47 +9,48 @@
 
 /* global figma, __html__ */
 
-figma.showUI(__html__, { width: 320, height: 360, themeColors: true })
+figma.showUI(__html__, { width: 156, height: 32, themeColors: true })
 
 const COMPONENT_KIND = 'scalably-lab-figma-component'
 const SCREEN_KIND = 'scalably-lab-figma-screen'
+const SETUP_LIBRARY_KIND = 'scalably-lab-figma-setup-library'
 
 const LIBRARY_SPECS = [
   {
     name: 'Scalably / Button / Primary',
     preferId: '6:20',
     kind: 'btn-primary',
-    w: 96,
-    h: 32,
-    label: 'Button'
-  },
-  {
-    name: 'Scalably / Button / Secondary',
-    kind: 'btn-secondary',
-    w: 96,
-    h: 32,
-    label: 'Button'
+    w: 132,
+    h: 36,
+    label: 'Primary Action'
   },
   {
     name: 'Scalably / Input / Text',
     kind: 'input',
-    w: 168,
+    w: 220,
     h: 36,
-    label: 'Value'
-  },
-  {
-    name: 'Scalably / Badge / Status',
-    kind: 'badge',
-    w: 64,
-    h: 22,
-    label: 'Status'
+    label: 'Enter value...'
   },
   {
     name: 'Scalably / Search / Field',
     kind: 'search',
-    w: 200,
+    w: 220,
     h: 36,
-    label: 'Search...'
+    label: 'Search items...'
+  },
+  {
+    name: 'Scalably / Badge / Status',
+    kind: 'badge',
+    w: 84,
+    h: 24,
+    label: 'Verified'
+  },
+  {
+    name: 'Scalably / Card / Item',
+    kind: 'card',
+    w: 220,
+    h: 176,
+    label: 'Scalably Item Card'
   }
 ]
 
@@ -106,46 +107,183 @@ async function buildLibraryFrame(spec) {
   frame.name = spec.name + ' · seed'
   frame.resize(spec.w, spec.h)
   frame.clipsContent = true
-  frame.layoutMode = 'NONE'
 
   if (spec.kind === 'btn-primary') {
+    frame.layoutMode = 'HORIZONTAL'
+    frame.primaryAxisSizingMode = 'AUTO'
+    frame.counterAxisSizingMode = 'FIXED'
+    frame.counterAxisAlignItems = 'CENTER'
+    frame.primaryAxisAlignItems = 'CENTER'
+    frame.paddingLeft = 14
+    frame.paddingRight = 14
+    frame.paddingTop = 8
+    frame.paddingBottom = 8
+    frame.itemSpacing = 6
     frame.fills = [hexPaint('#36499B')]
     frame.cornerRadius = 6
-    addCenteredText(frame, spec.label, '#FFFFFF', 12, 'Medium')
-  } else if (spec.kind === 'btn-secondary') {
-    frame.fills = [hexPaint('#FFFFFF')]
-    frame.strokes = [hexPaint('#E6E8EC')]
-    frame.strokeWeight = 1
-    frame.cornerRadius = 6
-    addCenteredText(frame, spec.label, '#232323', 12, 'Medium')
-  } else if (spec.kind === 'badge') {
-    frame.fills = [hexPaint('#EEF4FF')]
-    frame.cornerRadius = 4
+
+    const iconWrap = figma.createNodeFromSvg(
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 2.5V11.5M2.5 7H11.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    )
+    iconWrap.name = 'Icon'
+    iconWrap.resize(14, 14)
+    frame.appendChild(iconWrap)
+
     const t = figma.createText()
     t.fontName = { family: 'Inter', style: 'Medium' }
-    t.characters = String(spec.label || 'Status')
+    t.characters = String(spec.label || 'Primary Action')
+    t.fontSize = 13
+    t.fills = [hexPaint('#FFFFFF')]
+    frame.appendChild(t)
+  } else if (spec.kind === 'badge') {
+    frame.layoutMode = 'HORIZONTAL'
+    frame.primaryAxisSizingMode = 'AUTO'
+    frame.counterAxisSizingMode = 'AUTO'
+    frame.counterAxisAlignItems = 'CENTER'
+    frame.paddingLeft = 8
+    frame.paddingRight = 8
+    frame.paddingTop = 4
+    frame.paddingBottom = 4
+    frame.itemSpacing = 6
+    frame.fills = [hexPaint('#EEF4FF')]
+    frame.cornerRadius = 4
+
+    const dot = figma.createEllipse()
+    dot.name = 'Dot'
+    dot.resize(6, 6)
+    dot.fills = [hexPaint('#2772F0')]
+    frame.appendChild(dot)
+
+    const t = figma.createText()
+    t.fontName = { family: 'Inter', style: 'Medium' }
+    t.characters = String(spec.label || 'Verified')
     t.fontSize = 11
     t.fills = [hexPaint('#2772F0')]
     frame.appendChild(t)
-    const padX = 8
-    const padY = 3
-    frame.resize(Math.max(24, Math.ceil(t.width + padX * 2)), Math.max(16, Math.ceil(t.height + padY * 2)))
-    t.x = padX
-    t.y = padY
-  } else {
-    // input / search
+  } else if (spec.kind === 'input') {
+    frame.layoutMode = 'HORIZONTAL'
+    frame.primaryAxisSizingMode = 'FIXED'
+    frame.counterAxisSizingMode = 'FIXED'
+    frame.counterAxisAlignItems = 'CENTER'
+    frame.paddingLeft = 12
+    frame.paddingRight = 12
     frame.fills = [hexPaint('#FFFFFF')]
     frame.strokes = [hexPaint('#E6E8EC')]
     frame.strokeWeight = 1
     frame.cornerRadius = 6
-    const t = figma.createText()
-    t.fontName = { family: 'Inter', style: 'Regular' }
-    t.characters = String(spec.label || 'Value')
-    t.fontSize = 12
-    t.fills = [hexPaint('#777E90')]
-    frame.appendChild(t)
-    t.x = 12
-    t.y = Math.round((frame.height - t.height) / 2)
+
+    const ph = figma.createText()
+    ph.name = 'Value'
+    ph.fontName = { family: 'Inter', style: 'Regular' }
+    ph.characters = String(spec.label || 'Enter value...')
+    ph.fontSize = 12
+    ph.fills = [hexPaint('#777E90')]
+    ph.layoutGrow = 1
+    frame.appendChild(ph)
+  } else if (spec.kind === 'search') {
+    frame.layoutMode = 'HORIZONTAL'
+    frame.primaryAxisSizingMode = 'FIXED'
+    frame.counterAxisSizingMode = 'FIXED'
+    frame.counterAxisAlignItems = 'CENTER'
+    frame.paddingLeft = 10
+    frame.paddingRight = 10
+    frame.itemSpacing = 8
+    frame.fills = [hexPaint('#FFFFFF')]
+    frame.strokes = [hexPaint('#E6E8EC')]
+    frame.strokeWeight = 1
+    frame.cornerRadius = 6
+
+    const icon = figma.createNodeFromSvg(
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="6" cy="6" r="4.25" stroke="#777E90" stroke-width="1.3"/><path d="M9.2 9.2L12 12" stroke="#777E90" stroke-width="1.3" stroke-linecap="round"/></svg>'
+    )
+    icon.name = 'SearchIcon'
+    icon.resize(14, 14)
+    frame.appendChild(icon)
+
+    const ph = figma.createText()
+    ph.name = 'Query'
+    ph.fontName = { family: 'Inter', style: 'Regular' }
+    ph.characters = String(spec.label || 'Search items...')
+    ph.fontSize = 12
+    ph.fills = [hexPaint('#777E90')]
+    ph.layoutGrow = 1
+    frame.appendChild(ph)
+
+    const kbd = figma.createFrame()
+    kbd.name = 'Shortcut'
+    kbd.layoutMode = 'HORIZONTAL'
+    kbd.primaryAxisSizingMode = 'AUTO'
+    kbd.counterAxisSizingMode = 'AUTO'
+    kbd.paddingLeft = 5
+    kbd.paddingRight = 5
+    kbd.paddingTop = 2
+    kbd.paddingBottom = 2
+    kbd.fills = [hexPaint('#F8FAFF')]
+    kbd.strokes = [hexPaint('#E6E8EC')]
+    kbd.strokeWeight = 1
+    kbd.cornerRadius = 4
+    const kbdText = figma.createText()
+    kbdText.fontName = { family: 'Inter', style: 'Medium' }
+    kbdText.characters = '⌘K'
+    kbdText.fontSize = 10
+    kbdText.fills = [hexPaint('#777E90')]
+    kbd.appendChild(kbdText)
+    frame.appendChild(kbd)
+  } else if (spec.kind === 'card') {
+    frame.layoutMode = 'VERTICAL'
+    frame.primaryAxisSizingMode = 'AUTO'
+    frame.counterAxisSizingMode = 'FIXED'
+    frame.fills = [hexPaint('#FFFFFF')]
+    frame.strokes = [hexPaint('#E6E8EC')]
+    frame.strokeWeight = 1
+    frame.cornerRadius = 6
+
+    const media = figma.createFrame()
+    media.name = 'Media'
+    media.layoutMode = 'HORIZONTAL'
+    media.primaryAxisAlignItems = 'CENTER'
+    media.counterAxisAlignItems = 'CENTER'
+    media.resize(spec.w, 112)
+    media.layoutAlign = 'STRETCH'
+    media.layoutGrow = 1
+    media.fills = [hexPaint('#F2F6FC')]
+    const cam = figma.createNodeFromSvg(
+      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#36499B" stroke-width="1.5"/><circle cx="9" cy="10" r="1.5" fill="#36499B"/><path d="M5 17L10 12L14 15.5L16.5 13L19 16" stroke="#36499B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    )
+    cam.name = 'PlaceholderImage'
+    media.appendChild(cam)
+    frame.appendChild(media)
+
+    const body = figma.createFrame()
+    body.name = 'Body'
+    body.layoutMode = 'VERTICAL'
+    body.primaryAxisSizingMode = 'AUTO'
+    body.counterAxisSizingMode = 'FIXED'
+    body.layoutAlign = 'STRETCH'
+    body.paddingLeft = 12
+    body.paddingRight = 12
+    body.paddingTop = 10
+    body.paddingBottom = 10
+    body.itemSpacing = 4
+    body.fills = [hexPaint('#FFFFFF')]
+
+    const title = figma.createText()
+    title.name = 'Title'
+    title.fontName = { family: 'Inter', style: 'Medium' }
+    title.characters = String(spec.label || 'Scalably Item Card')
+    title.fontSize = 13
+    title.fills = [hexPaint('#232323')]
+    body.appendChild(title)
+
+    const price = figma.createText()
+    price.name = 'Price'
+    price.fontName = { family: 'Inter', style: 'Medium' }
+    price.characters = '¥2,800 (Tax Inc.)'
+    price.fontSize = 13
+    price.fills = [hexPaint('#36499B')]
+    body.appendChild(price)
+
+    frame.appendChild(body)
   }
 
   return frame
@@ -308,21 +446,98 @@ async function placeInstance(main, slot, parent) {
   const slotW = Math.max(1, Number(slot.width) || instance.width)
   const slotH = Math.max(1, Number(slot.height) || instance.height)
 
+  const compName = String(slot.componentName || main.name || '').toLowerCase()
+  const isBadge = compName.indexOf('badge') >= 0
+  const isButton = compName.indexOf('button') >= 0
+
+  if (isButton && (slot.hasIcon === false || slotW < 92)) {
+    try {
+      const iconChild = instance.findOne(function (n) {
+        return n.name === 'Icon'
+      })
+      if (iconChild) iconChild.visible = false
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // Override text BEFORE resizing so Auto Layout hug-contents doesn't shrink fixed/full-width slots
+  await applyTextOverride(instance, slot.label)
+
+  if ((isBadge || isButton) && (slot.bgColor || slot.textColor)) {
+    try {
+      if (slot.bgColor && /^#[0-9a-fA-F]{3,6}$/.test(String(slot.bgColor))) {
+        instance.fills = [hexPaint(slot.bgColor)]
+      }
+      if (slot.textColor && /^#[0-9a-fA-F]{3,6}$/.test(String(slot.textColor))) {
+        const textPaint = [hexPaint(slot.textColor)]
+        const textNodes = instance.findAll(function (n) {
+          return n.type === 'TEXT'
+        })
+        for (let ti = 0; ti < textNodes.length; ti++) {
+          textNodes[ti].fills = textPaint
+        }
+        const dotNode = instance.findOne(function (n) {
+          return n.name === 'Dot'
+        })
+        if (dotNode && 'fills' in dotNode) {
+          dotNode.fills = textPaint
+        }
+      }
+    } catch (e) {
+      /* ignore color override failures */
+    }
+  }
+
   try {
-    const srcW = Math.max(1, instance.width)
-    const srcH = Math.max(1, instance.height)
-    const isCompact = srcW <= 280 && srcH <= 80
-    const nextW = isCompact ? slotW : Math.max(1, Math.round(srcW * Math.min(1, slotH / srcH)))
-    const nextH = isCompact ? slotH : Math.max(1, Math.round(srcH * Math.min(1, slotH / srcH)))
-    instance.resize(nextW, nextH)
-    instance.x = slotX + Math.max(0, (slotW - nextW) / 2)
-    instance.y = slotY + Math.max(0, (slotH - nextH) / 2)
+    if (isBadge) {
+      // Tighten padding/spacing so badge fits closer to web width
+      try {
+        instance.paddingLeft = 6
+        instance.paddingRight = 6
+        instance.itemSpacing = 4
+      } catch (e) {
+        /* ignore */
+      }
+      // If still wider than web slot, hide leading dot so it never collides with adjacent buttons
+      if (instance.width > slotW + 2) {
+        try {
+          const dotChild = instance.findOne(function (n) {
+            return n.name === 'Dot'
+          })
+          if (dotChild) dotChild.visible = false
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      const extraW = Math.max(0, Math.ceil(instance.width) - slotW)
+      instance.x = slotX > 160 ? Math.max(0, slotX - extraW) : slotX
+      instance.y = slotY + Math.max(0, Math.round((slotH - instance.height) / 2))
+    } else if (isButton) {
+      // For compact buttons without icon, tighten horizontal padding so button stays within slotW (no overlap with Badge!)
+      if (instance.width > slotW) {
+        try {
+          instance.paddingLeft = 8
+          instance.paddingRight = 8
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      const finalW = Math.max(slotW, Math.ceil(instance.width))
+      instance.resize(finalW, slotH)
+      const extraBtnW = Math.max(0, finalW - slotW)
+      instance.x = slotX > 200 ? Math.max(0, slotX - extraBtnW) : slotX
+      instance.y = slotY
+    } else {
+      instance.resize(slotW, slotH)
+      instance.x = slotX
+      instance.y = slotY
+    }
   } catch (err) {
     instance.x = slotX
     instance.y = slotY
   }
 
-  await applyTextOverride(instance, slot.label)
   return instance
 }
 
@@ -345,15 +560,56 @@ function parsePayload(raw) {
   } catch (e) {
     throw new Error('Not valid JSON or SVG. Copy again from Lab.')
   }
-  if (!data || (data.kind !== COMPONENT_KIND && data.kind !== SCREEN_KIND)) {
+  if (!data || (data.kind !== COMPONENT_KIND && data.kind !== SCREEN_KIND && data.kind !== SETUP_LIBRARY_KIND)) {
     throw new Error(
-      'Payload kind must be "' + COMPONENT_KIND + '" or "' + SCREEN_KIND + '". Got: ' + (data && data.kind)
+      'Payload kind must be "' + COMPONENT_KIND + '", "' + SCREEN_KIND + '" or "' + SETUP_LIBRARY_KIND + '". Got: ' + (data && data.kind)
     )
   }
   if (data.kind === SCREEN_KIND && (!data.svg || typeof data.svg !== 'string')) {
     throw new Error('Screen payload missing svg string')
   }
   return data
+}
+
+/** Place a newly imported Screen/Component cleanly without overlapping any existing node on currentPage. */
+function placeWithoutOverlap(node, preferY) {
+  const gap = 80
+  const siblings = figma.currentPage.children.filter(function (c) {
+    return c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
+  })
+  if (!siblings.length) {
+    node.x = 80
+    node.y = typeof preferY === 'number' ? preferY : 120
+    return
+  }
+
+  // Separate top library row (y < 280 and height < 240) from screen frames
+  const screens = siblings.filter(function (c) {
+    return c.height >= 240 || c.y >= 280
+  })
+
+  if (screens.length > 0) {
+    let maxRight = -Infinity
+    let rowY = screens[0].y
+    for (let i = 0; i < screens.length; i++) {
+      const s = screens[i]
+      const r = s.x + s.width
+      if (r > maxRight) {
+        maxRight = r
+        rowY = s.y
+      }
+    }
+    node.x = Math.round(maxRight + gap)
+    node.y = Math.round(rowY)
+  } else {
+    let maxBottom = 120
+    for (let i = 0; i < siblings.length; i++) {
+      const b = siblings[i].y + siblings[i].height
+      if (b > maxBottom) maxBottom = b
+    }
+    node.x = 80
+    node.y = Math.round(maxBottom + gap)
+  }
 }
 
 async function createScreenFromPayload(data) {
@@ -370,6 +626,7 @@ async function createScreenFromPayload(data) {
   }
   frame.name = data.name || 'Lab Screen'
   figma.currentPage.appendChild(frame)
+  placeWithoutOverlap(frame, 320)
 
   const slots = Array.isArray(data.instances) ? data.instances : []
   const placed = []
@@ -440,6 +697,18 @@ async function createInstanceFromMain(main, data) {
 async function createComponentFromPayload(data) {
   await loadUiFonts()
 
+  if (data.kind === SETUP_LIBRARY_KIND) {
+    const lib = await ensureLibraryMains()
+    return {
+      mode: 'setup-library',
+      name: 'LAB SYNC LIBRARY · 5 MAINS',
+      instanceCount: (lib.all || []).length,
+      createdMains: lib.created || [],
+      reused: lib.reused || [],
+      all: lib.all || []
+    }
+  }
+
   if (data.kind === SCREEN_KIND) {
     return createScreenFromPayload(data)
   }
@@ -492,6 +761,7 @@ async function createComponentFromPayload(data) {
     mode = 'component'
   }
 
+  placeWithoutOverlap(resultNode, 320)
   figma.viewport.scrollAndZoomIntoView([resultNode])
   figma.currentPage.selection = [resultNode]
 
@@ -559,6 +829,15 @@ async function ensureLibraryMains() {
         })
       } catch (e) {
         main = null
+      }
+    }
+
+    if (main && main.parent === figma.currentPage && main.description === 'Lab sync Main') {
+      try {
+        main.remove()
+        main = null
+      } catch (e) {
+        /* ignore */
       }
     }
 
@@ -630,12 +909,164 @@ async function listLocalComponents() {
   return rows
 }
 
+function paintToHex(paints) {
+  if (!Array.isArray(paints)) return null
+  for (let i = 0; i < paints.length; i++) {
+    const p = paints[i]
+    if (p && p.visible !== false && p.type === 'SOLID' && p.color) {
+      const r = Math.max(0, Math.min(255, Math.round(p.color.r * 255)))
+      const g = Math.max(0, Math.min(255, Math.round(p.color.g * 255)))
+      const b = Math.max(0, Math.min(255, Math.round(p.color.b * 255)))
+      const hex =
+        '#' +
+        ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()
+      return hex
+    }
+  }
+  return null
+}
+
+async function extractLibraryTokens() {
+  const out = {}
+  for (let i = 0; i < LIBRARY_SPECS.length; i++) {
+    const spec = LIBRARY_SPECS[i]
+    // Prefer matching by exact component name on currentPage so user edits on Page 1 always win
+    const byName = figma.currentPage.findOne(function (n) {
+      return n.type === 'COMPONENT' && n.name === spec.name
+    })
+    const main = byName || (await findMainOnCurrentPage(spec.name, spec.preferId || null))
+    if (!main) continue
+    if (spec.kind === 'btn-primary') {
+      const bg = paintToHex(main.fills)
+      const txtNode = main.findOne(function (n) {
+        return n.type === 'TEXT'
+      })
+      const fg = txtNode ? paintToHex(txtNode.fills) : null
+      if (bg) out.primaryBg = bg
+      if (fg) out.primaryText = fg
+      if (typeof main.cornerRadius === 'number') out.btnRadius = Math.round(main.cornerRadius)
+    } else if (spec.kind === 'input') {
+      const bg = paintToHex(main.fills)
+      const stroke = paintToHex(main.strokes)
+      if (bg) out.inputBg = bg
+      if (stroke) out.inputBorder = stroke
+      if (typeof main.cornerRadius === 'number') out.inputRadius = Math.round(main.cornerRadius)
+    } else if (spec.kind === 'badge') {
+      const bg = paintToHex(main.fills)
+      const txtNode = main.findOne(function (n) {
+        return n.type === 'TEXT'
+      })
+      const fg = txtNode ? paintToHex(txtNode.fills) : null
+      if (bg) out.badgeBg = bg
+      if (fg) out.badgeText = fg
+      if (typeof main.cornerRadius === 'number') out.badgeRadius = Math.round(main.cornerRadius)
+    } else if (spec.kind === 'card') {
+      const bg = paintToHex(main.fills)
+      const stroke = paintToHex(main.strokes)
+      if (bg) out.cardBg = bg
+      if (stroke) out.cardBorder = stroke
+      if (typeof main.cornerRadius === 'number') out.cardRadius = Math.round(main.cornerRadius)
+    }
+  }
+  return out
+}
+
+function postContext() {
+  figma.ui.postMessage({
+    type: 'context',
+    fileName: (figma.root && figma.root.name) || 'Figma File',
+    pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page'
+  })
+}
+
+postContext()
+figma.on('currentpagechange', postContext)
+
+let lastTokensJson = ''
+let lastWorkspaceSig = ''
+
+function collectWatchWorkspaceNodes() {
+  const pageName = String((figma.currentPage && figma.currentPage.name) || '').trim().toLowerCase()
+  const isWatchPage = pageName === 'lab components' || pageName === 'figma components'
+  if (isWatchPage) {
+    return figma.currentPage.children.filter(function (n) {
+      return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'
+    })
+  }
+  const zone = figma.currentPage.children.find(function (n) {
+    const nm = String(n.name || '').trim().toLowerCase()
+    return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
+  })
+  if (!zone || !('children' in zone)) return []
+  return zone.children.filter(function (n) {
+    return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME'
+  })
+}
+
+function buildWorkspaceSignature(nodes) {
+  return nodes
+    .slice(0, 30)
+    .map(function (n) {
+      const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
+      const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
+      const childCount = 'children' in n && Array.isArray(n.children) ? n.children.length : 0
+      const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
+      return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, radius].join(':')
+    })
+    .join('|')
+}
+
+async function createWatchZoneOnPage() {
+  await loadUiFonts()
+  const existing = figma.currentPage.children.find(function (n) {
+    const nm = String(n.name || '').trim().toLowerCase()
+    return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
+  })
+  if (existing) {
+    figma.viewport.scrollAndZoomIntoView([existing])
+    figma.currentPage.selection = [existing]
+    return existing
+  }
+  let zone
+  if (typeof figma.createSection === 'function') {
+    zone = figma.createSection()
+    zone.name = 'Lab Components'
+    zone.resizeWithoutConstraints(960, 420)
+    zone.fills = [hexPaint('#F8FAFF')]
+  } else {
+    zone = figma.createFrame()
+    zone.name = 'Lab Components'
+    zone.resize(960, 420)
+    zone.fills = [hexPaint('#F8FAFF')]
+    zone.strokes = [hexPaint('#36499B')]
+    zone.strokeWeight = 1.5
+    zone.dashPattern = [6, 4]
+    zone.cornerRadius = 10
+  }
+  figma.currentPage.appendChild(zone)
+  placeWithoutOverlap(zone, 320)
+  figma.viewport.scrollAndZoomIntoView([zone])
+  figma.currentPage.selection = [zone]
+  return zone
+}
+
 figma.ui.onmessage = async function (msg) {
   try {
+    if (msg.type === 'get-context') {
+      postContext()
+      return
+    }
+
     if (msg.type === 'import-payload') {
       const data = parsePayload(msg.payload)
       const result = await createComponentFromPayload(data)
-      figma.ui.postMessage({ type: 'import-ok', result: result })
+      figma.ui.postMessage({
+        type: 'import-ok',
+        jobId: msg.jobId || null,
+        fileName: (figma.root && figma.root.name) || 'Figma File',
+        pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+        result: result
+      })
       return
     }
 
@@ -651,11 +1082,135 @@ figma.ui.onmessage = async function (msg) {
       return
     }
 
+    if (msg.type === 'sync-tokens-to-lab' || msg.type === 'check-tokens') {
+      const tokens = await extractLibraryTokens()
+      const serialized = JSON.stringify(tokens)
+      if (msg.type === 'check-tokens') {
+        if (!lastTokensJson) {
+          lastTokensJson = serialized
+          return
+        }
+        if (serialized === lastTokensJson) return
+      }
+      lastTokensJson = serialized
+      figma.ui.postMessage({
+        type: 'tokens-extracted',
+        auto: msg.type === 'check-tokens',
+        fileName: (figma.root && figma.root.name) || 'Figma File',
+        pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+        tokens: tokens
+      })
+      return
+    }
+
+    if (msg.type === 'create-watch-zone') {
+      const zone = await createWatchZoneOnPage()
+      figma.ui.postMessage({
+        type: 'watch-zone-ready',
+        name: zone.name,
+        id: zone.id
+      })
+      return
+    }
+
+    if (msg.type === 'check-workspace') {
+      const nodes = collectWatchWorkspaceNodes()
+      const sig = buildWorkspaceSignature(nodes)
+      if (!nodes.length && !lastWorkspaceSig) return
+      if (sig === lastWorkspaceSig) return
+      lastWorkspaceSig = sig
+      const fileName = (figma.root && figma.root.name) || 'Figma File'
+      const pageName = (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const items = []
+      const limit = Math.min(nodes.length, 30)
+      for (let i = 0; i < limit; i++) {
+        const node = nodes[i]
+        if (!('exportAsync' in node)) continue
+        const svg = await node.exportAsync({ format: 'SVG_STRING' })
+        items.push({
+          id: fileName + ':ws:' + node.id,
+          figmaNodeId: node.id,
+          name: node.name || 'Figma Component',
+          nodeType: node.type,
+          key: node.type === 'COMPONENT' ? node.key : null,
+          width: Math.round(node.width || 0),
+          height: Math.round(node.height || 0),
+          fileName: fileName,
+          pageName: pageName,
+          source: 'workspace',
+          svg: svg,
+          updatedAt: new Date().toISOString()
+        })
+      }
+      figma.ui.postMessage({
+        type: 'workspace-synced',
+        fileName: fileName,
+        pageName: pageName,
+        items: items
+      })
+      return
+    }
+
+    if (msg.type === 'push-selection-to-lab') {
+      const sel = figma.currentPage.selection || []
+      if (!sel.length) {
+        figma.ui.postMessage({
+          type: 'error',
+          message: 'Chọn ít nhất 1 Component hoặc Frame trên Figma trước khi Push.'
+        })
+        return
+      }
+      const fileName = (figma.root && figma.root.name) || 'Figma File'
+      const pageName = (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const items = []
+      const limit = Math.min(sel.length, 20)
+      for (let i = 0; i < limit; i++) {
+        const node = sel[i]
+        if (!('exportAsync' in node)) continue
+        const svg = await node.exportAsync({ format: 'SVG_STRING' })
+        items.push({
+          id: fileName + ':' + node.id,
+          figmaNodeId: node.id,
+          name: node.name || 'Figma Component',
+          nodeType: node.type,
+          key: node.type === 'COMPONENT' ? node.key : null,
+          width: Math.round(node.width || 0),
+          height: Math.round(node.height || 0),
+          fileName: fileName,
+          pageName: pageName,
+          svg: svg,
+          updatedAt: new Date().toISOString()
+        })
+      }
+      if (!items.length) {
+        figma.ui.postMessage({
+          type: 'error',
+          message: 'Node đã chọn không hỗ trợ export SVG.'
+        })
+        return
+      }
+      figma.ui.postMessage({ type: 'selection-exported', items: items })
+      return
+    }
+
+    if (msg.type === 'resize-ui') {
+      const w = Math.max(120, Math.min(480, Number(msg.width) || 156))
+      const h = Math.max(28, Math.min(600, Number(msg.height) || 32))
+      figma.ui.resize(w, h)
+      return
+    }
+
     if (msg.type === 'close') {
       figma.closePlugin()
     }
   } catch (err) {
     const message = err && err.message ? err.message : String(err)
-    figma.ui.postMessage({ type: 'error', message: message })
+    figma.ui.postMessage({
+      type: 'error',
+      jobId: msg.jobId || null,
+      fileName: (figma.root && figma.root.name) || 'Figma File',
+      pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+      message: message
+    })
   }
 }

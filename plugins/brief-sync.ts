@@ -430,7 +430,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
@@ -508,7 +508,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as { sourceFrameId?: string }
@@ -654,7 +654,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as { frameId?: string }
@@ -776,7 +776,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
@@ -883,7 +883,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
@@ -1051,7 +1051,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as Record<string, unknown>
@@ -1226,7 +1226,7 @@ export function briefSyncPlugin(): Plugin {
 
         const chunks: Buffer[] = []
         req.on('data', (c) => chunks.push(Buffer.from(c)))
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as {
@@ -1419,6 +1419,441 @@ export function briefSyncPlugin(): Plugin {
                 generatingFrameId: reservedGenId,
                 dispatchMode,
                 parallel: dispatchMode === 'parallel'
+              })
+            )
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      // Local 1-Click Auto-Sync Bridge: Studio (Lab) ↔ Vite ↔ Figma Desktop Plugin
+      type FigmaSyncJob = {
+        id: string
+        targetName: string
+        payload: unknown
+        createdAt: number
+      }
+      type FigmaSyncResult = {
+        jobId: string
+        ok: boolean
+        mode?: string
+        name?: string
+        instanceCount?: number
+        createdMainsCount?: number
+        fileName?: string
+        pageName?: string
+        error?: string
+        at: number
+      }
+      const figmaSyncState: {
+        pluginFileName: string
+        pluginPageName: string
+        pluginLastSeenAt: number
+        pendingJobs: FigmaSyncJob[]
+        lastResult: FigmaSyncResult | null
+      } = {
+        pluginFileName: '',
+        pluginPageName: '',
+        pluginLastSeenAt: 0,
+        pendingJobs: [],
+        lastResult: null
+      }
+
+      const runOsascript = (script: string): Promise<{ ok: boolean; error?: string }> =>
+        new Promise((resolve) => {
+          if (process.platform !== 'darwin') {
+            resolve({ ok: false, error: 'macOS only' })
+            return
+          }
+          const child = spawn('osascript', ['-e', script])
+          let errText = ''
+          child.stderr.on('data', (d) => {
+            errText += d.toString()
+          })
+          child.on('error', (err) => resolve({ ok: false, error: String(err) }))
+          child.on('close', (code) => {
+            resolve(code === 0 ? { ok: true } : { ok: false, error: errText.trim() || `exit ${code}` })
+          })
+        })
+
+      const getPluginMenuName = (): string => {
+        try {
+          const mfPath = path.join(root, 'figma-plugin', 'scalably-lab-component', 'manifest.json')
+          if (fs.existsSync(mfPath)) {
+            const mf = JSON.parse(fs.readFileSync(mfPath, 'utf8')) as { name?: string }
+            if (mf.name) return mf.name
+          }
+        } catch {
+          /* ignore */
+        }
+        return 'Import'
+      }
+
+      server.middlewares.use('/__figma-sync', (req, res, next) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        res.setHeader('Cache-Control', 'no-store')
+
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        const parsedUrl = new URL(req.url || '/', 'http://localhost')
+
+        if (req.method === 'GET') {
+          const role = parsedUrl.searchParams.get('role') || 'studio'
+          if (role === 'figma-components') {
+            const figmaCompsPath = path.join(root, 'src', 'design-lab', 'figma-components.json')
+            let items: unknown[] = []
+            try {
+              if (fs.existsSync(figmaCompsPath)) {
+                items = JSON.parse(fs.readFileSync(figmaCompsPath, 'utf8'))
+              }
+            } catch {
+              items = []
+            }
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, items }))
+            return
+          }
+          if (role === 'plugin') {
+            figmaSyncState.pluginLastSeenAt = Date.now()
+            const fn = parsedUrl.searchParams.get('fileName')
+            const pn = parsedUrl.searchParams.get('pageName')
+            if (fn !== null) figmaSyncState.pluginFileName = fn
+            if (pn !== null) figmaSyncState.pluginPageName = pn
+            const job = figmaSyncState.pendingJobs.shift() || null
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, job }))
+            return
+          }
+
+          const pluginOnline = Date.now() - figmaSyncState.pluginLastSeenAt < 5000
+          res.setHeader('Content-Type', 'application/json')
+          res.end(
+            JSON.stringify({
+              ok: true,
+              pluginOnline,
+              pluginTarget: pluginOnline
+                ? {
+                    fileName: figmaSyncState.pluginFileName || 'Figma File',
+                    pageName: figmaSyncState.pluginPageName || 'Current Page'
+                  }
+                : null,
+              pendingCount: figmaSyncState.pendingJobs.length,
+              lastResult: figmaSyncState.lastResult
+            })
+          )
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          try {
+            const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+              action?: 'push' | 'ack' | 'sync-tokens' | 'push-figma-components' | 'sync-workspace-components' | 'delete-figma-component'
+              targetName?: string
+              payload?: unknown
+              id?: string
+              items?: Array<{
+                id: string
+                figmaNodeId: string
+                name: string
+                nodeType?: string
+                key?: string | null
+                width: number
+                height: number
+                fileName?: string
+                pageName?: string
+                svg: string
+                updatedAt: string
+              }>
+              tokens?: {
+                primaryBg?: string
+                primaryText?: string
+                btnRadius?: number
+                inputBg?: string
+                inputBorder?: string
+                inputRadius?: number
+                badgeBg?: string
+                badgeText?: string
+                badgeRadius?: number
+                cardBg?: string
+                cardBorder?: string
+                cardRadius?: number
+              }
+              jobId?: string
+              ok?: boolean
+              mode?: string
+              name?: string
+              instanceCount?: number
+              createdMainsCount?: number
+              fileName?: string
+              pageName?: string
+              error?: string
+            }
+
+            if (body.action === 'sync-tokens' && body.tokens) {
+              const t = body.tokens
+              const isHex = (v: unknown): v is string =>
+                typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
+              const lines: string[] = [
+                `/* Auto-synced from Figma (${body.fileName || 'Figma'} / ${body.pageName || 'Page'}) at ${new Date().toISOString()} */`
+              ]
+              const rootVars: string[] = []
+              if (isHex(t.primaryBg)) rootVars.push(`  --lab-primary: ${t.primaryBg};`)
+              if (rootVars.length) {
+                lines.push(`:root {\n${rootVars.join('\n')}\n}`)
+              }
+
+              // Scoped overrides inside .design-lab-root for mapped Figma component slots
+              if (isHex(t.primaryBg) && t.primaryBg.toUpperCase() !== '#36499B') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { background-color: ${t.primaryBg} !important; border-color: ${t.primaryBg} !important; }`
+                )
+              }
+              if (isHex(t.primaryText) && t.primaryText.toUpperCase() !== '#FFFFFF') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg { color: ${t.primaryText} !important; }`
+                )
+              }
+              if (typeof t.btnRadius === 'number' && t.btnRadius !== 6) {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { border-radius: ${t.btnRadius}px !important; }`
+                )
+              }
+              if (isHex(t.cardBg) && t.cardBg.toUpperCase() !== '#FFFFFF') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { background-color: ${t.cardBg} !important; }`
+                )
+              }
+              if (isHex(t.cardBorder) && t.cardBorder.toUpperCase() !== '#E6E8EC') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { border-color: ${t.cardBorder} !important; }`
+                )
+              }
+              if (typeof t.cardRadius === 'number' && t.cardRadius !== 6) {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { border-radius: ${t.cardRadius}px !important; }`
+                )
+              }
+              if (isHex(t.inputBg) && t.inputBg.toUpperCase() !== '#FFFFFF') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { background-color: ${t.inputBg} !important; }`
+                )
+              }
+              if (isHex(t.inputBorder) && t.inputBorder.toUpperCase() !== '#E6E8EC') {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { border-color: ${t.inputBorder} !important; }`
+                )
+              }
+              if (typeof t.inputRadius === 'number' && t.inputRadius !== 6) {
+                lines.push(
+                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { border-radius: ${t.inputRadius}px !important; }`
+                )
+              }
+
+              const nextCss = lines.join('\n') + '\n'
+              const cssPath = path.join(root, 'src', 'design-lab', 'figma-tokens.css')
+              const prevCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : ''
+              // Only rewrite if CSS rules actually changed (avoid timestamp-only HMR churn)
+              const stripComment = (s: string) => s.replace(/^\/\*[\s\S]*?\*\/\n?/, '')
+              if (stripComment(prevCss) !== stripComment(nextCss)) {
+                fs.writeFileSync(cssPath, nextCss, 'utf8')
+              }
+
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, tokens: t }))
+              return
+            }
+
+            if (body.action === 'push-figma-components' && Array.isArray(body.items)) {
+              const figmaCompsPath = path.join(root, 'src', 'design-lab', 'figma-components.json')
+              let existing: Array<Record<string, unknown>> = []
+              try {
+                if (fs.existsSync(figmaCompsPath)) {
+                  existing = JSON.parse(fs.readFileSync(figmaCompsPath, 'utf8'))
+                }
+              } catch {
+                existing = []
+              }
+              const byKey = new Map<string, Record<string, unknown>>()
+              for (const ex of existing) {
+                const k = String(ex.id || `${ex.fileName || ''}:${ex.figmaNodeId || ex.name}`)
+                byKey.set(k, ex)
+              }
+              for (const item of body.items) {
+                const k = String(item.id || `${item.fileName || ''}:${item.figmaNodeId || item.name}`)
+                byKey.set(k, item)
+              }
+              const merged = Array.from(byKey.values()).slice(0, 120)
+              fs.writeFileSync(figmaCompsPath, JSON.stringify(merged, null, 2), 'utf8')
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, count: body.items.length, total: merged.length }))
+              return
+            }
+
+            if (body.action === 'sync-workspace-components' && Array.isArray(body.items)) {
+              const figmaCompsPath = path.join(root, 'src', 'design-lab', 'figma-components.json')
+              let existing: Array<Record<string, unknown>> = []
+              try {
+                if (fs.existsSync(figmaCompsPath)) {
+                  existing = JSON.parse(fs.readFileSync(figmaCompsPath, 'utf8'))
+                }
+              } catch {
+                existing = []
+              }
+              const fileScope = String(body.fileName || '')
+              // Keep manual pushes + workspace items from other files; replace workspace items of current file
+              const kept = existing.filter((x) => {
+                if (x.source !== 'workspace') return true
+                return fileScope && String(x.fileName || '') !== fileScope
+              })
+              const merged = [...body.items, ...kept].slice(0, 120)
+              fs.writeFileSync(figmaCompsPath, JSON.stringify(merged, null, 2), 'utf8')
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, count: body.items.length, total: merged.length }))
+              return
+            }
+
+            if (body.action === 'delete-figma-component' && body.id) {
+              const figmaCompsPath = path.join(root, 'src', 'design-lab', 'figma-components.json')
+              let existing: Array<Record<string, unknown>> = []
+              try {
+                if (fs.existsSync(figmaCompsPath)) {
+                  existing = JSON.parse(fs.readFileSync(figmaCompsPath, 'utf8'))
+                }
+              } catch {
+                existing = []
+              }
+              const filtered = existing.filter((x) => String(x.id) !== String(body.id))
+              fs.writeFileSync(figmaCompsPath, JSON.stringify(filtered, null, 2), 'utf8')
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, total: filtered.length }))
+              return
+            }
+
+            if (body.action === 'ack' && body.jobId) {
+              figmaSyncState.pluginLastSeenAt = Date.now()
+              if (body.fileName) figmaSyncState.pluginFileName = body.fileName
+              if (body.pageName) figmaSyncState.pluginPageName = body.pageName
+              figmaSyncState.lastResult = {
+                jobId: body.jobId,
+                ok: body.ok !== false,
+                mode: body.mode,
+                name: body.name,
+                instanceCount: body.instanceCount,
+                createdMainsCount: body.createdMainsCount,
+                fileName: body.fileName,
+                pageName: body.pageName,
+                error: body.error,
+                at: Date.now()
+              }
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true }))
+              return
+            }
+
+            const jobId = `fig-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+            figmaSyncState.pendingJobs.push({
+              id: jobId,
+              targetName: body.targetName || 'Lab Screen',
+              payload: body.payload,
+              createdAt: Date.now()
+            })
+            if (figmaSyncState.pendingJobs.length > 5) {
+              figmaSyncState.pendingJobs.shift()
+            }
+            const pluginOnline = Date.now() - figmaSyncState.pluginLastSeenAt < 5000
+            let autoLaunched = false
+            let needsAccessibility = false
+            let launchError: string | undefined
+
+            if (process.platform === 'darwin') {
+              if (pluginOnline) {
+                // Bring Figma Desktop to foreground cleanly without needing Accessibility permission
+                await runOsascript('tell application "Figma" to activate')
+              } else {
+                const pluginName = getPluginMenuName().replace(/"/g, '\\"')
+                const launchScript = `
+tell application "Figma" to activate
+delay 0.25
+tell application "System Events"
+  if not (exists process "Figma") then error "Figma Desktop is not running"
+  tell process "Figma"
+    set frontmost to true
+    click menu item "${pluginName}" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1
+  end tell
+end tell`
+                const launched = await runOsascript(launchScript)
+                if (launched.ok) {
+                  autoLaunched = true
+                } else {
+                  launchError = launched.error
+                  if (launchError && (launchError.includes('-1719') || launchError.includes('assistive'))) {
+                    needsAccessibility = true
+                  }
+                }
+              }
+            } else if (process.platform === 'win32') {
+              const psScript = pluginOnline
+                ? `
+$wshell = New-Object -ComObject WScript.Shell
+$null = $wshell.AppActivate('Figma')
+`
+                : `
+$wshell = New-Object -ComObject WScript.Shell
+if ($wshell.AppActivate('Figma')) {
+  Start-Sleep -Milliseconds 250
+  $wshell.SendKeys('^%p')
+} else {
+  throw 'Figma Desktop is not running'
+}
+`
+              const launched = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
+                const child = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', psScript])
+                let errText = ''
+                child.stderr.on('data', (d) => {
+                  errText += d.toString()
+                })
+                child.on('error', (err) => resolve({ ok: false, error: String(err) }))
+                child.on('close', (code) => {
+                  resolve(code === 0 ? { ok: true } : { ok: false, error: errText.trim() || `exit ${code}` })
+                })
+              })
+              if (launched.ok && !pluginOnline) {
+                autoLaunched = true
+              } else if (!launched.ok) {
+                launchError = launched.error
+              }
+            }
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                ok: true,
+                jobId,
+                pluginOnline,
+                autoLaunched,
+                needsAccessibility,
+                launchError,
+                pluginTarget: pluginOnline
+                  ? {
+                      fileName: figmaSyncState.pluginFileName || 'Figma File',
+                      pageName: figmaSyncState.pluginPageName || 'Current Page'
+                    }
+                  : null
               })
             )
           } catch (e) {

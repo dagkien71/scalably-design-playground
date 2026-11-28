@@ -2018,6 +2018,12 @@ export type FigmaScreenInstanceSlot = {
   height: number
   /** Optional text override for the Instance’s first TEXT node */
   label?: string | null
+  /** Whether the DOM host renders a leading/trailing SVG icon */
+  hasIcon?: boolean
+  /** Computed background hex for instance fill override (e.g. success/warning/info badges) */
+  bgColor?: string | null
+  /** Computed text hex for instance text fill override */
+  textColor?: string | null
 }
 
 export type FigmaScreenPayload = {
@@ -2097,13 +2103,51 @@ export function collectFigmaInstanceSlots(root: HTMLElement): FigmaScreenInstanc
     const componentName = readFigmaSlotName(node)
     if (!componentName) continue
     const box = toExportArtboardBox(root, node.getBoundingClientRect())
+    let bgColor: string | null = null
+    let textColor: string | null = null
+    try {
+      const candidates = [
+        node.querySelector('button'),
+        node.querySelector('[role="status"]'),
+        ...Array.from(node.querySelectorAll('span, div'))
+      ].filter((el): el is HTMLElement => el instanceof HTMLElement && el.getBoundingClientRect().width > 14)
+      const visualTarget = candidates[0] || node
+      const visualStyle = getComputedStyle(visualTarget)
+      const blendOnWhite = (hex: string, alpha: number): string => {
+        if (alpha >= 0.99) return hex
+        const clean = hex.replace('#', '')
+        const r = parseInt(clean.slice(0, 2), 16)
+        const g = parseInt(clean.slice(2, 4), 16)
+        const b = parseInt(clean.slice(4, 6), 16)
+        const mr = Math.round(r * alpha + 255 * (1 - alpha))
+        const mg = Math.round(g * alpha + 255 * (1 - alpha))
+        const mb = Math.round(b * alpha + 255 * (1 - alpha))
+        return `#${toHex2(mr)}${toHex2(mg)}${toHex2(mb)}`
+      }
+      const parsedBg = parseColor(visualStyle.backgroundColor)
+      if (parsedBg.visible && parsedBg.alpha > 0.02) {
+        bgColor = blendOnWhite(parsedBg.hex, parsedBg.alpha)
+      } else {
+        const hostBg = parseColor(getComputedStyle(node).backgroundColor)
+        if (hostBg.visible && hostBg.alpha > 0.02) {
+          bgColor = blendOnWhite(hostBg.hex, hostBg.alpha)
+        }
+      }
+      const parsedText = parseColor(visualStyle.color)
+      if (parsedText.visible) textColor = parsedText.hex
+    } catch {
+      /* ignore */
+    }
     slots.push({
       componentName,
       x: Math.round(box.x),
       y: Math.round(box.y),
       width: Math.max(1, Math.round(box.w)),
       height: Math.max(1, Math.round(box.h)),
-      label: readFigmaSlotLabel(node)
+      label: readFigmaSlotLabel(node),
+      hasIcon: !!node.querySelector('svg'),
+      bgColor,
+      textColor
     })
   }
   return slots
@@ -2184,6 +2228,159 @@ export async function copyFigmaScreenWithInstancesPayload(
 
   await writeClipboardText(JSON.stringify(payload))
   return { payload, result: res }
+}
+
+export interface FigmaSyncStatus {
+  pluginOnline: boolean
+  pluginTarget: { fileName: string; pageName: string } | null
+  pendingCount?: number
+  lastResult?: {
+    jobId: string
+    ok: boolean
+    mode?: string
+    name?: string
+    instanceCount?: number
+    createdMainsCount?: number
+    fileName?: string
+    pageName?: string
+    error?: string
+    at: number
+  } | null
+}
+
+export async function getFigmaSyncStatus(): Promise<FigmaSyncStatus> {
+  try {
+    const res = await fetch('/__figma-sync?role=studio', { cache: 'no-store' })
+    if (!res.ok) return { pluginOnline: false, pluginTarget: null }
+    return (await res.json()) as FigmaSyncStatus
+  } catch {
+    return { pluginOnline: false, pluginTarget: null }
+  }
+}
+
+/** 1-Click Auto-Sync: push Screen + Instances straight to the connected Figma plugin */
+export async function pushFigmaScreenToPlugin(
+  root: HTMLElement,
+  options: FigmaExportOptions & {
+    frameId?: string
+    componentKey?: string | null
+    componentNodeId?: string | null
+    componentName?: string | null
+    figmaFileKey?: string | null
+    syncMode?: 'instance' | 'create'
+  }
+): Promise<{
+  payload: FigmaPluginPayload
+  jobId: string
+  pluginOnline: boolean
+  autoLaunched?: boolean
+  needsAccessibility?: boolean
+  launchError?: string
+  pluginTarget: { fileName: string; pageName: string } | null
+  ack?: FigmaSyncStatus['lastResult'] | null
+}> {
+  const { payload } = await copyFigmaComponentPayload(root, options)
+  const pushRes = await fetch('/__figma-sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'push',
+      targetName: options.name || 'Lab Screen',
+      payload
+    })
+  })
+  if (!pushRes.ok) {
+    throw new Error(`Sync bridge HTTP ${pushRes.status}`)
+  }
+  const pushed = (await pushRes.json()) as {
+    ok: boolean
+    jobId: string
+    pluginOnline: boolean
+    autoLaunched?: boolean
+    needsAccessibility?: boolean
+    launchError?: string
+    pluginTarget: { fileName: string; pageName: string } | null
+  }
+
+  let ack: FigmaSyncStatus['lastResult'] | null = null
+  if (pushed.pluginOnline || pushed.autoLaunched) {
+    const deadline = Date.now() + (pushed.autoLaunched ? 6500 : 4500)
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 350))
+      const st = await getFigmaSyncStatus()
+      if (st.lastResult && st.lastResult.jobId === pushed.jobId) {
+        ack = st.lastResult
+        break
+      }
+    }
+  }
+
+  return {
+    payload,
+    jobId: pushed.jobId,
+    pluginOnline: pushed.pluginOnline,
+    autoLaunched: pushed.autoLaunched,
+    needsAccessibility: pushed.needsAccessibility,
+    launchError: pushed.launchError,
+    pluginTarget: pushed.pluginTarget,
+    ack
+  }
+}
+
+/** 1-Click Auto-Sync: create the 5 Scalably Main Components directly on the open Figma page */
+export async function pushFigmaLibrarySetupToPlugin(): Promise<{
+  jobId: string
+  pluginOnline: boolean
+  autoLaunched?: boolean
+  needsAccessibility?: boolean
+  pluginTarget: { fileName: string; pageName: string } | null
+  ack?: FigmaSyncStatus['lastResult'] | null
+}> {
+  const pushRes = await fetch('/__figma-sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'push',
+      targetName: '5 Scalably Main Components',
+      payload: {
+        v: 1,
+        kind: 'scalably-lab-figma-setup-library'
+      }
+    })
+  })
+  if (!pushRes.ok) {
+    throw new Error(`Sync bridge HTTP ${pushRes.status}`)
+  }
+  const pushed = (await pushRes.json()) as {
+    ok: boolean
+    jobId: string
+    pluginOnline: boolean
+    autoLaunched?: boolean
+    needsAccessibility?: boolean
+    pluginTarget: { fileName: string; pageName: string } | null
+  }
+
+  let ack: FigmaSyncStatus['lastResult'] | null = null
+  if (pushed.pluginOnline || pushed.autoLaunched) {
+    const deadline = Date.now() + (pushed.autoLaunched ? 6500 : 4500)
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 350))
+      const st = await getFigmaSyncStatus()
+      if (st.lastResult && st.lastResult.jobId === pushed.jobId) {
+        ack = st.lastResult
+        break
+      }
+    }
+  }
+
+  return {
+    jobId: pushed.jobId,
+    pluginOnline: pushed.pluginOnline,
+    autoLaunched: pushed.autoLaunched,
+    needsAccessibility: pushed.needsAccessibility,
+    pluginTarget: pushed.pluginTarget,
+    ack
+  }
 }
 
 /** Build + copy Lab → Figma Component demo payload (JSON with embedded SVG). */

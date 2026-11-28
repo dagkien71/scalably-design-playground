@@ -1,73 +1,76 @@
 import React from 'react'
 import type { LabFrame } from './types'
 import WelcomeFrame from './frames/WelcomeFrame'
-import TokensShowcaseFrame from './frames/TokensShowcaseFrame'
-import AccountSettingsV2Frame from './frames/AccountSettingsV2Frame'
-import AccountSettingsV3Frame from './frames/AccountSettingsV3Frame'
-import AccountSettingsV4Frame from './frames/AccountSettingsV4Frame'
-import AccountSettingsFacebookFrame from './frames/AccountSettingsFacebookFrame'
-import LoginV2Frame from './frames/LoginV2Frame'
-import DashboardV2Frame from './frames/DashboardV2Frame'
-import NotificationsV2Frame from './frames/NotificationsV2Frame'
-import PerkDropTypeFrame from './frames/PerkDropTypeFrame'
-import PerkDropConfigureFrame from './frames/PerkDropConfigureFrame'
-import PerkDropAudienceFrame from './frames/PerkDropAudienceFrame'
-import PerkDropReviewFrame from './frames/PerkDropReviewFrame'
-import ItemDetailV2Frame from './frames/ItemDetailV2Frame'
-import MemberCardListV2Frame from './frames/MemberCardListV2Frame'
-import MgmtProjectsV2Frame from './frames/MgmtProjectsV2Frame'
-import CreateGiftEventV2Frame from './frames/CreateGiftEventV2Frame'
-import CheckoutV2Frame from './frames/CheckoutV2Frame'
-import CheckoutV3Frame from './frames/CheckoutV3Frame'
-import ProjectDetailV2Frame from './frames/ProjectDetailV2Frame'
-import FlowCheckoutCartFrame from './frames/FlowCheckoutCartFrame'
-import FlowCheckoutPaymentFrame from './frames/FlowCheckoutPaymentFrame'
-import FlowCheckoutSuccessFrame from './frames/FlowCheckoutSuccessFrame'
-import ClaimPassModalFrame from './frames/ClaimPassModalFrame'
-import ClaimPassCelebrationFrame from './frames/ClaimPassCelebrationFrame'
-import ClaimPassMinimalFrame from './frames/ClaimPassMinimalFrame'
-import ClaimPassRewardFrame from './frames/ClaimPassRewardFrame'
-import CancelPassOrderModalFrame from './frames/CancelPassOrderModalFrame'
-import FlowClaimSelectFrame from './frames/FlowClaimSelectFrame'
-import FlowClaimVerifyFrame from './frames/FlowClaimVerifyFrame'
-import FlowClaimSuccessFrame from './frames/FlowClaimSuccessFrame'
-import FlowRegisterOneProFrame from './frames/FlowRegisterOneProFrame'
-import FlowRegisterAccountFrame from './frames/FlowRegisterAccountFrame'
-import FlowRegisterVerifyFrame from './frames/FlowRegisterVerifyFrame'
-import FlowRegisterErrorFrame from './frames/FlowRegisterErrorFrame'
-import FlowRegisterWelcomeFrame from './frames/FlowRegisterWelcomeFrame'
-import FlowCheckinScanFrame from './frames/FlowCheckinScanFrame'
-import FlowCheckinConfirmFrame from './frames/FlowCheckinConfirmFrame'
-import FlowCheckinDoneFrame from './frames/FlowCheckinDoneFrame'
-import FlowCheckinScanRf5duFrame from './frames/FlowCheckinScanRf5duFrame'
-import FlowCheckinConfirmRf5duFrame from './frames/FlowCheckinConfirmRf5duFrame'
-import FlowCheckinDoneRf5duFrame from './frames/FlowCheckinDoneRf5duFrame'
-import FlowCheckinScanFrlhiFrame from './frames/FlowCheckinScanFrlhiFrame'
-import FlowCheckinConfirmFrlhiFrame from './frames/FlowCheckinConfirmFrlhiFrame'
-import FlowCheckinDoneFrlhiFrame from './frames/FlowCheckinDoneFrlhiFrame'
-import FlowStoreLoginFrame from './frames/FlowStoreLoginFrame'
-import FlowStoreCatalogFrame from './frames/FlowStoreCatalogFrame'
-import FlowStoreDetailFrame from './frames/FlowStoreDetailFrame'
-import YoutubeWatchFrame from './frames/YoutubeWatchFrame'
-import FcOnlineLobbyFrame from './frames/FcOnlineLobbyFrame'
-import MtaskClaimToastFrame from './frames/MtaskClaimToastFrame'
-import MtaskPassCardFrame from './frames/MtaskPassCardFrame'
-import FigmaSyncButtonDemoFrame from './frames/FigmaSyncButtonDemoFrame'
-import FlowCheckinScanXw1xcFrame from './frames/FlowCheckinScanXw1xcFrame'
-import FlowCheckinConfirmXw1xcFrame from './frames/FlowCheckinConfirmXw1xcFrame'
-import FlowCheckinDoneXw1xcFrame from './frames/FlowCheckinDoneXw1xcFrame'
-import LoginScalablyFrame from './frames/LoginScalablyFrame'
-import RegisterScalablyFrame from './frames/RegisterScalablyFrame'
-import FcOnlineStadiumMwynjtu0Frame from './frames/FcOnlineStadiumMwynjtu0Frame'
-import CampaignManagementMobileFrame from './frames/CampaignManagementMobileFrame'
-import RewardsHubFrame from './frames/RewardsHubFrame'
-import CommunityCrowdfundingV2Frame from './frames/CommunityCrowdfundingV2Frame'
-import CommunityMembersV2Frame from './frames/CommunityMembersV2Frame'
-import ProjectCreatePassV2Frame from './frames/ProjectCreatePassV2Frame'
-import ProjectPassDetailV2Frame from './frames/ProjectPassDetailV2Frame'
-import CommunityReviewV2Frame from './frames/CommunityReviewV2Frame'
-import CartCheckoutV2Frame from './frames/CartCheckoutV2Frame'
-import ScalablyHomepageFrame from './frames/ScalablyHomepageFrame'
+const TokensShowcaseFrame = React.lazy(() => import('./frames/TokensShowcaseFrame'))
+const AccountSettingsV2Frame = React.lazy(() => import('./frames/AccountSettingsV2Frame'))
+const AccountSettingsV3Frame = React.lazy(() => import('./frames/AccountSettingsV3Frame'))
+const AccountSettingsV4Frame = React.lazy(() => import('./frames/AccountSettingsV4Frame'))
+const AccountSettingsFacebookFrame = React.lazy(() => import('./frames/AccountSettingsFacebookFrame'))
+const LoginV2Frame = React.lazy(() => import('./frames/LoginV2Frame'))
+const DashboardV2Frame = React.lazy(() => import('./frames/DashboardV2Frame'))
+const NotificationsV2Frame = React.lazy(() => import('./frames/NotificationsV2Frame'))
+const PerkDropTypeFrame = React.lazy(() => import('./frames/PerkDropTypeFrame'))
+const PerkDropConfigureFrame = React.lazy(() => import('./frames/PerkDropConfigureFrame'))
+const PerkDropAudienceFrame = React.lazy(() => import('./frames/PerkDropAudienceFrame'))
+const PerkDropReviewFrame = React.lazy(() => import('./frames/PerkDropReviewFrame'))
+const ItemDetailV2Frame = React.lazy(() => import('./frames/ItemDetailV2Frame'))
+const MemberCardListV2Frame = React.lazy(() => import('./frames/MemberCardListV2Frame'))
+const MgmtProjectsV2Frame = React.lazy(() => import('./frames/MgmtProjectsV2Frame'))
+const CreateGiftEventV2Frame = React.lazy(() => import('./frames/CreateGiftEventV2Frame'))
+const CheckoutV2Frame = React.lazy(() => import('./frames/CheckoutV2Frame'))
+const CheckoutV3Frame = React.lazy(() => import('./frames/CheckoutV3Frame'))
+const ProjectDetailV2Frame = React.lazy(() => import('./frames/ProjectDetailV2Frame'))
+const FlowCheckoutCartFrame = React.lazy(() => import('./frames/FlowCheckoutCartFrame'))
+const FlowCheckoutPaymentFrame = React.lazy(() => import('./frames/FlowCheckoutPaymentFrame'))
+const FlowCheckoutSuccessFrame = React.lazy(() => import('./frames/FlowCheckoutSuccessFrame'))
+const ClaimPassModalFrame = React.lazy(() => import('./frames/ClaimPassModalFrame'))
+const ClaimPassCelebrationFrame = React.lazy(() => import('./frames/ClaimPassCelebrationFrame'))
+const ClaimPassMinimalFrame = React.lazy(() => import('./frames/ClaimPassMinimalFrame'))
+const ClaimPassRewardFrame = React.lazy(() => import('./frames/ClaimPassRewardFrame'))
+const CancelPassOrderModalFrame = React.lazy(() => import('./frames/CancelPassOrderModalFrame'))
+const FlowClaimSelectFrame = React.lazy(() => import('./frames/FlowClaimSelectFrame'))
+const FlowClaimVerifyFrame = React.lazy(() => import('./frames/FlowClaimVerifyFrame'))
+const FlowClaimSuccessFrame = React.lazy(() => import('./frames/FlowClaimSuccessFrame'))
+const FlowRegisterOneProFrame = React.lazy(() => import('./frames/FlowRegisterOneProFrame'))
+const FlowRegisterAccountFrame = React.lazy(() => import('./frames/FlowRegisterAccountFrame'))
+const FlowRegisterVerifyFrame = React.lazy(() => import('./frames/FlowRegisterVerifyFrame'))
+const FlowRegisterErrorFrame = React.lazy(() => import('./frames/FlowRegisterErrorFrame'))
+const FlowRegisterWelcomeFrame = React.lazy(() => import('./frames/FlowRegisterWelcomeFrame'))
+const FlowCheckinScanFrame = React.lazy(() => import('./frames/FlowCheckinScanFrame'))
+const FlowCheckinConfirmFrame = React.lazy(() => import('./frames/FlowCheckinConfirmFrame'))
+const FlowCheckinDoneFrame = React.lazy(() => import('./frames/FlowCheckinDoneFrame'))
+const FlowCheckinScanRf5duFrame = React.lazy(() => import('./frames/FlowCheckinScanRf5duFrame'))
+const FlowCheckinConfirmRf5duFrame = React.lazy(() => import('./frames/FlowCheckinConfirmRf5duFrame'))
+const FlowCheckinDoneRf5duFrame = React.lazy(() => import('./frames/FlowCheckinDoneRf5duFrame'))
+const FlowCheckinScanFrlhiFrame = React.lazy(() => import('./frames/FlowCheckinScanFrlhiFrame'))
+const FlowCheckinConfirmFrlhiFrame = React.lazy(() => import('./frames/FlowCheckinConfirmFrlhiFrame'))
+const FlowCheckinDoneFrlhiFrame = React.lazy(() => import('./frames/FlowCheckinDoneFrlhiFrame'))
+const FlowStoreLoginFrame = React.lazy(() => import('./frames/FlowStoreLoginFrame'))
+const FlowStoreCatalogFrame = React.lazy(() => import('./frames/FlowStoreCatalogFrame'))
+const FlowStoreDetailFrame = React.lazy(() => import('./frames/FlowStoreDetailFrame'))
+const YoutubeWatchFrame = React.lazy(() => import('./frames/YoutubeWatchFrame'))
+const FcOnlineLobbyFrame = React.lazy(() => import('./frames/FcOnlineLobbyFrame'))
+const MtaskClaimToastFrame = React.lazy(() => import('./frames/MtaskClaimToastFrame'))
+const MtaskPassCardFrame = React.lazy(() => import('./frames/MtaskPassCardFrame'))
+const FigmaSyncButtonDemoFrame = React.lazy(() => import('./frames/FigmaSyncButtonDemoFrame'))
+const FigmaCatalogScreenFrame = React.lazy(() => import('./frames/FigmaCatalogScreenFrame'))
+const FigmaItemEditorFrame = React.lazy(() => import('./frames/FigmaItemEditorFrame'))
+const FigmaOrdersHubFrame = React.lazy(() => import('./frames/FigmaOrdersHubFrame'))
+const FlowCheckinScanXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinScanXw1xcFrame'))
+const FlowCheckinConfirmXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinConfirmXw1xcFrame'))
+const FlowCheckinDoneXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinDoneXw1xcFrame'))
+const LoginScalablyFrame = React.lazy(() => import('./frames/LoginScalablyFrame'))
+const RegisterScalablyFrame = React.lazy(() => import('./frames/RegisterScalablyFrame'))
+const FcOnlineStadiumMwynjtu0Frame = React.lazy(() => import('./frames/FcOnlineStadiumMwynjtu0Frame'))
+const CampaignManagementMobileFrame = React.lazy(() => import('./frames/CampaignManagementMobileFrame'))
+const RewardsHubFrame = React.lazy(() => import('./frames/RewardsHubFrame'))
+const CommunityCrowdfundingV2Frame = React.lazy(() => import('./frames/CommunityCrowdfundingV2Frame'))
+const CommunityMembersV2Frame = React.lazy(() => import('./frames/CommunityMembersV2Frame'))
+const ProjectCreatePassV2Frame = React.lazy(() => import('./frames/ProjectCreatePassV2Frame'))
+const ProjectPassDetailV2Frame = React.lazy(() => import('./frames/ProjectPassDetailV2Frame'))
+const CommunityReviewV2Frame = React.lazy(() => import('./frames/CommunityReviewV2Frame'))
+const CartCheckoutV2Frame = React.lazy(() => import('./frames/CartCheckoutV2Frame'))
+const ScalablyHomepageFrame = React.lazy(() => import('./frames/ScalablyHomepageFrame'))
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -709,6 +712,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'standalone',
     notes: 'Interactive FC Online stadium lobby matching brief reference image (TWxDTK, Ranked/Volta modes, Rüdiger kit preview, Sổ Tay HLV Mùa 31, bottom dock)',
     Component: FcOnlineStadiumMwynjtu0Frame
+  },
+  {
+    id: 'figma-sync-catalog',
+    title: 'Figma 5-Component Flow · (1) Catalog',
+    shortLabel: 'Figma Catalog',
+    version: 'v1',
+    group: 'flow:figma-components',
+    notes: 'Screen (1) using all 5 Figma Main components (Button, Input, Search, Badge, Card)',
+    Component: FigmaCatalogScreenFrame
+  },
+  {
+    id: 'figma-sync-editor',
+    title: 'Figma 5-Component Flow · (2) Item Editor',
+    shortLabel: 'Figma Editor',
+    version: 'v1',
+    group: 'flow:figma-components',
+    notes: 'Screen (2) using all 5 Figma Main components (Button, Input, Search, Badge, Card)',
+    Component: FigmaItemEditorFrame
+  },
+  {
+    id: 'figma-sync-orders',
+    title: 'Figma 5-Component Flow · (3) Orders Desk',
+    shortLabel: 'Figma Orders',
+    version: 'v1',
+    group: 'flow:figma-components',
+    notes: 'Screen (3) using all 5 Figma Main components (Button, Input, Search, Badge, Card)',
+    Component: FigmaOrdersHubFrame
   }
 ]
 

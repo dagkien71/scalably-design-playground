@@ -648,7 +648,15 @@ export default function FocusCanvas({
                 onDelete={onDeleteComment}
                 boardZoom={localZoom}
               >
-                <FrameComponent />
+                <React.Suspense
+                  fallback={
+                    <div className="w-full p-8 text-center text-xs text-[#777E90]">
+                      Loading screen…
+                    </div>
+                  }
+                >
+                  <FrameComponent />
+                </React.Suspense>
               </CommentOverlay>
             </InspectOverlay>
           </LabPortalProvider>

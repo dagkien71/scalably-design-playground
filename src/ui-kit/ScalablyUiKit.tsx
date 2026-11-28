@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { FigmaComponentsTab } from './FigmaComponentsTab'
 import { AddComponentToBrief } from '../brief/AddToBrief'
 import '../brief/brief.css'
 import {
@@ -252,6 +253,17 @@ export default function ScalablyUiKit() {
   const [celebrateOpen, setCelebrateOpen] = useState(false)
   const [rte, setRte] = useState('<p>Hello from <strong>RichTextEditor</strong></p>')
   const [multiActive, setMultiActive] = useState(false)
+  const [catalogTab, setCatalogTab] = useState<'scalably' | 'figma'>('scalably')
+  const [figmaCount, setFigmaCount] = useState<number>(0)
+
+  useEffect(() => {
+    fetch('/__figma-sync?role=figma-components', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.items)) setFigmaCount(d.items.length)
+      })
+      .catch(() => null)
+  }, [])
 
   const selectOptions = useMemo(
     () => [
@@ -277,13 +289,52 @@ export default function ScalablyUiKit() {
       <div className="min-h-screen bg-[#F8FAFF] text-[#232323] pb-24">
         <header className="sticky top-0 z-20 border-b border-[#E6E8EC] bg-white/95 backdrop-blur">
           <div className="max-w-[1100px] mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#36499B]">
-                @scalably/ui
-              </p>
-              <p className="text-[13px] font-medium text-[#232323] truncate">
-                Full package catalog · v0.23.5
-              </p>
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#36499B]">
+                  {catalogTab === 'scalably' ? '@scalably/ui' : 'Figma Library'}
+                </p>
+                <p className="text-[13px] font-medium text-[#232323] truncate">
+                  {catalogTab === 'scalably'
+                    ? 'Full package catalog · v0.23.5'
+                    : 'Components pushed from Figma Desktop'}
+                </p>
+              </div>
+
+              {/* Tab switcher: @scalably/ui vs Figma Components */}
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F1F5F9] border border-[#E6E8EC] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCatalogTab('scalably')}
+                  className={`h-7 px-2.5 rounded-md text-[11.5px] font-medium transition cursor-pointer ${
+                    catalogTab === 'scalably'
+                      ? 'bg-[#36499B] text-white shadow-xs'
+                      : 'text-[#777E90] hover:text-[#232323]'
+                  }`}
+                >
+                  @scalably/ui
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatalogTab('figma')}
+                  className={`h-7 px-2.5 rounded-md text-[11.5px] font-medium transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    catalogTab === 'figma'
+                      ? 'bg-[#36499B] text-white shadow-xs'
+                      : 'text-[#777E90] hover:text-[#232323]'
+                  }`}
+                >
+                  <span>Figma Components</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded text-[10px] ${
+                      catalogTab === 'figma'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#E1EAF8] text-[#36499B]'
+                    }`}
+                  >
+                    {figmaCount}
+                  </span>
+                </button>
+              </div>
             </div>
             <a
               href="https://scalably.com/dev/storybook"
@@ -294,19 +345,24 @@ export default function ScalablyUiKit() {
               Storybook ↗
             </a>
           </div>
-          <div className="max-w-[1100px] mx-auto px-5 md:px-8 pb-3 flex gap-1 overflow-x-auto">
-            {UI_KIT_SECTIONS.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#777E90] hover:bg-[#E1EAF8] hover:text-[#36499B]"
-              >
-                {s.label}
-              </a>
-            ))}
-          </div>
+          {catalogTab === 'scalably' && (
+            <div className="max-w-[1100px] mx-auto px-5 md:px-8 pb-3 flex gap-1 overflow-x-auto">
+              {UI_KIT_SECTIONS.map((s) => (
+                <a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#777E90] hover:bg-[#E1EAF8] hover:text-[#36499B]"
+                >
+                  {s.label}
+                </a>
+              ))}
+            </div>
+          )}
         </header>
 
+        {catalogTab === 'figma' ? (
+          <FigmaComponentsTab onCountChange={setFigmaCount} />
+        ) : (
         <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-8">
           {/* Theme */}
           <Section id="theme" title="ThemeStudio" hint="Built-in theme workbench from package" components={['ThemeStudio']}>
@@ -927,6 +983,7 @@ export default function ScalablyUiKit() {
             </a>
           </p>
         </div>
+        )}
       </div>
     </ScalablyUIProvider>
   )

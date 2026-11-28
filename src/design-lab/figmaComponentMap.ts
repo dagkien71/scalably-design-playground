@@ -53,6 +53,13 @@ export const FIGMA_COMPONENTS_BY_NAME: Record<string, FigmaComponentBinding> = {
     figmaFileKey: FILE_KEY,
     componentKey: null,
     syncMode: 'instance'
+  },
+  'Scalably / Card / Item': {
+    componentName: 'Scalably / Card / Item',
+    componentNodeId: '',
+    figmaFileKey: FILE_KEY,
+    componentKey: null,
+    syncMode: 'instance'
   }
 }
 

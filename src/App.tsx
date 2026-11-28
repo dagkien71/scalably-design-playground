@@ -752,7 +752,7 @@ export function App() {
             e.status === 'active' &&
             e.generatingFrameId &&
             (e as { scope?: string }).scope !== 'element' &&
-            e.source !== 'inspect-element'
+            (e as { source?: string }).source !== 'inspect-element'
         )
         // Fallback: jobs ledger has gens but history row missing
         const ledgerOnly = (jobsFile?.jobs || [])
@@ -767,7 +767,8 @@ export function App() {
             id: j.id,
             generatingFrameId: j.generatingFrameId!,
             intent: j.intent || '',
-            status: 'active' as const
+            status: 'active' as const,
+            at: ''
           }))
         const activeJobs = [...fromJobs, ...ledgerOnly]
         const jobList =

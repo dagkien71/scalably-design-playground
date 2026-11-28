@@ -1,6 +1,7 @@
 import {
   Component,
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -1137,6 +1138,35 @@ export function BoardCanvas({
     }
   }, [zoomAt, applyCameraDom])
 
+  const handleRequestDeleteFrame = useCallback(
+    (id: string) => {
+      const f = labFrames.find((x) => x.id === id)
+      setDeleteTarget({
+        id,
+        label: f ? `${f.shortLabel}${f.version ? ` ${f.version}` : ''}` : id
+      })
+    },
+    [labFrames]
+  )
+
+  const handleFrameMoveStart = useCallback(
+    (id: string, e: ReactPointerEvent) => {
+      if (tool === 'connect' || spaceHeld || e.altKey) return
+      e.preventDefault()
+      e.stopPropagation()
+      beginFrameMove(id, e.clientX, e.clientY)
+    },
+    [tool, spaceHeld, beginFrameMove]
+  )
+
+  const handleFrameResizeStart = useCallback(
+    (id: string, clientY: number, currentH: number) => {
+      if (tool === 'connect' || spaceHeld) return
+      beginFrameResize(id, clientY, currentH)
+    },
+    [tool, spaceHeld, beginFrameResize]
+  )
+
   return (
     <div
       ref={viewportRef}
@@ -1354,68 +1384,81 @@ export function BoardCanvas({
           />
         ) : null}
 
-        {labFrames.map((frame) => {
-          const layout = displayLayouts.find((l) => l.id === frame.id)!
-          const selected = frame.id === selectedFrameId
-          const FrameComponent = frame.Component
-          // Keep InspectOverlay mounted on the selected artboard so Layers hover/select
-          // highlights work even when the board tool is Pan / Interact.
-          const showTools = inspectMode || commentMode || tool === 'select' || selected
-          const moving = frameMove?.id === frame.id && frameMove.moved
-          const connectSource = connectFrom?.frameId === frame.id
+        {(() => {
+          const vpEl = viewportRef.current
+          const vpW = vpEl?.clientWidth || 1600
+          const vpH = vpEl?.clientHeight || 1000
+          const sc = Math.max(0.05, localZoom / 100)
+          const pad = 1200
+          const viewLeft = -pan.x / sc - pad
+          const viewTop = -pan.y / sc - pad
+          const viewRight = (vpW - pan.x) / sc + pad
+          const viewBottom = (vpH - pan.y) / sc + pad
 
-          return (
-            <BoardArtboard
-              key={frame.id}
-              frame={frame}
-              FrameComponent={FrameComponent}
-              layout={layout}
-              selected={selected}
-              showTools={!!showTools}
-              moving={!!moving}
-              tool={tool}
-              connectMode={tool === 'connect'}
-              connectSource={connectSource}
-              artboard={artboard}
-              previewDevice={viewport}
-              width={width}
-              height={height}
-              boardZoom={localZoom}
-              spaceHeld={spaceHeld}
-              inspectMode={inspectMode}
-              commentMode={commentMode}
-              selectedElements={selected ? selectedElements : undefined}
-              selectedElement={selected ? selectedElement : null}
-              onSelectElement={onSelectElement}
-              profile={profile}
-              comments={selected ? comments : []}
-              activeId={selected ? activeId : null}
-              onSelectFrame={onSelectFrame}
-              onConnectPick={handleConnectPick}
-              onRename={handleRename}
-              onDuplicate={handleDuplicate}
-              onRequestDelete={(id) =>
-                setDeleteTarget({
-                  id,
-                  label: `${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`
-                })
-              }
-              onMovePointerDown={(e) => {
-                if (tool === 'connect' || spaceHeld || e.altKey) return
-                e.preventDefault()
-                e.stopPropagation()
-                beginFrameMove(frame.id, e.clientX, e.clientY)
-              }}
-              onResizePointerDown={(e) => {
-                if (tool === 'connect' || spaceHeld || e.altKey) return
-                beginFrameResize(frame.id, e.clientY, layout.height)
-              }}
-              onSelectComment={onSelectComment}
-              onAddComment={onAddComment}
-              onDeleteComment={onDeleteComment}
-            />
-          )
-        })}
+          return labFrames.map((frame) => {
+            const layout = layoutsById.get(frame.id) || displayLayouts[0]
+            if (!layout) return null
+            const selected = frame.id === selectedFrameId
+            const FrameComponent = frame.Component
+            // Keep InspectOverlay mounted on the selected artboard so Layers hover/select
+            // highlights work even when the board tool is Pan / Interact.
+            const showTools = inspectMode || commentMode || tool === 'select' || selected
+            const moving = frameMove?.id === frame.id && frameMove.moved
+            const connectSource = connectFrom?.frameId === frame.id
+            const keepMounted =
+              selected ||
+              moving ||
+              connectSource ||
+              frame.id.startsWith('gen-') ||
+              frame.id === 'welcome'
+            const culled =
+              !keepMounted &&
+              (layout.x + layout.width < viewLeft ||
+                layout.x > viewRight ||
+                layout.y + layout.height < viewTop ||
+                layout.y > viewBottom)
+
+            return (
+              <BoardArtboard
+                key={frame.id}
+                frame={frame}
+                FrameComponent={FrameComponent}
+                layout={layout}
+                selected={selected}
+                culled={culled}
+                showTools={!!showTools}
+                moving={!!moving}
+                tool={tool}
+                connectMode={tool === 'connect'}
+                connectSource={connectSource}
+                artboard={artboard}
+                previewDevice={viewport}
+                width={width}
+                height={height}
+                boardZoom={localZoom}
+                spaceHeld={spaceHeld}
+                inspectMode={inspectMode}
+                commentMode={commentMode}
+                selectedElements={selected ? selectedElements : undefined}
+                selectedElement={selected ? selectedElement : null}
+                onSelectElement={onSelectElement}
+                profile={profile}
+                comments={selected ? comments : []}
+                activeId={selected ? activeId : null}
+                onSelectFrame={onSelectFrame}
+                onConnectPick={handleConnectPick}
+                onRename={handleRename}
+                onDuplicate={handleDuplicate}
+                onRequestDelete={handleRequestDeleteFrame}
+                onMoveFramePointerDown={handleFrameMoveStart}
+                onResizeFramePointerDown={handleFrameResizeStart}
+                onSelectComment={onSelectComment}
+                onAddComment={onAddComment}
+                onDeleteComment={onDeleteComment}
+              />
+            )
+          })
+        })()}
 
         {/* Empty Artboard Slots placed on Canvas */}
         {slots.map((s) => {
@@ -1776,6 +1819,7 @@ interface BoardArtboardProps {
   FrameComponent: ComponentType
   layout: BoardArtboardLayout
   selected: boolean
+  culled?: boolean
   showTools: boolean
   moving: boolean
   tool: BoardTool
@@ -1801,8 +1845,8 @@ interface BoardArtboardProps {
   onRename: (id: string, name: string) => void
   onDuplicate: (id: string) => void
   onRequestDelete: (id: string) => void
-  onMovePointerDown: (e: ReactPointerEvent) => void
-  onResizePointerDown: (e: ReactPointerEvent) => void
+  onMoveFramePointerDown: (id: string, e: ReactPointerEvent) => void
+  onResizeFramePointerDown: (id: string, clientY: number, currentH: number) => void
   onSelectComment: (id: string | null) => void
   onAddComment: (text: string, anchor: CommentAnchor, author: CommentAuthor) => void
   onDeleteComment: (id: string) => void
@@ -1814,6 +1858,7 @@ const BoardArtboard = memo(
     FrameComponent,
     layout,
     selected,
+    culled,
     showTools,
     moving,
     tool,
@@ -1838,8 +1883,8 @@ const BoardArtboard = memo(
     onRename,
     onDuplicate,
     onRequestDelete,
-    onMovePointerDown,
-    onResizePointerDown,
+    onMoveFramePointerDown,
+    onResizeFramePointerDown,
     onSelectComment,
     onAddComment,
     onDeleteComment
@@ -1895,7 +1940,7 @@ const BoardArtboard = memo(
           }
         }}
         onRequestDelete={onRequestDelete}
-        onMovePointerDown={onMovePointerDown}
+        onMovePointerDown={(e) => onMoveFramePointerDown(frame.id, e)}
       />
 
       <div
@@ -1962,7 +2007,21 @@ const BoardArtboard = memo(
                 boardZoom={boardZoom}
               >
                 <LabFrameSafe>
-                  <FrameComponent />
+                  {culled ? (
+                    <div className="w-full h-full flex items-center justify-center bg-[#F8FAFF] text-[11px] text-[#777E90]">
+                      {frame.shortLabel}
+                    </div>
+                  ) : (
+                    <Suspense
+                      fallback={
+                        <div className="w-full p-8 text-center text-xs text-[#777E90]">
+                          Loading…
+                        </div>
+                      }
+                    >
+                      <FrameComponent />
+                    </Suspense>
+                  )}
                 </LabFrameSafe>
               </CommentOverlay>
             </InspectOverlay>
@@ -1994,7 +2053,7 @@ const BoardArtboard = memo(
               if (e.button !== 0) return
               e.preventDefault()
               e.stopPropagation()
-              onResizePointerDown(e)
+              onResizeFramePointerDown(frame.id, e.clientY, layout.height)
             }}
           >
             <div className="w-20 h-1.5 rounded-full bg-[#8B5CF6] group-hover/resizer:h-2 group-hover/resizer:w-28 transition-all shadow-md flex items-center justify-center border border-white">

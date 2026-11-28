@@ -32,6 +32,89 @@
         display: flex;
         flex-direction: column;
         height: 100%;
+        transition: opacity 0.16s ease;
+      }
+      .modal.is-collapsed {
+        opacity: 0.32;
+      }
+      .modal.is-collapsed:hover {
+        opacity: 1;
+      }
+      .mini-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        height: 32px;
+        padding: 0 6px 0 8px;
+        background: var(--bg);
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .mini-bar-left {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        flex: 1;
+      }
+      .mini-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--muted);
+        flex-shrink: 0;
+      }
+      .mini-dot.online { background: var(--ok); }
+      .mini-title {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mini-sub {
+        display: none;
+      }
+      .modal:not(.is-collapsed) .mini-sub {
+        display: block;
+        font-size: 9.5px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .modal:not(.is-collapsed) .mini-bar {
+        height: 44px;
+        padding: 0 8px 0 10px;
+      }
+      .mini-actions {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .icon-btn {
+        height: 20px;
+        padding: 0 5px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--bg-sec);
+        color: var(--text);
+        font: 500 10px/1 Inter, -apple-system, sans-serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .icon-btn:hover { background: var(--bg-ter); }
+      .modal.is-collapsed .body,
+      .modal.is-collapsed .footer {
+        display: none;
+      }
+      .modal:not(.is-collapsed) .mini-bar {
+        border-bottom: 1px solid var(--border);
       }
       .body {
         flex: 1;
@@ -163,9 +246,34 @@
     </style>
   </head>
   <body>
-    <div class="modal">
+    <div id="modal" class="modal is-collapsed">
+      <div id="mini-bar" class="mini-bar" title="Click to expand / collapse">
+        <div class="mini-bar-left">
+          <span id="mini-dot" class="mini-dot"></span>
+          <div style="min-width:0;flex:1;">
+            <div id="mini-title" class="mini-title">Lab Sync</div>
+            <div id="mini-sub" class="mini-sub">Connecting…</div>
+          </div>
+        </div>
+        <div class="mini-actions">
+          <button id="btn-mini-sync" class="icon-btn" type="button" title="Sync styles to Lab">↻</button>
+          <button id="btn-toggle-size" class="icon-btn" type="button" title="Expand / Collapse">▾</button>
+        </div>
+      </div>
+
       <div class="body">
-        <p class="lead">Paste Lab export, then Import. Missing Mains are created automatically.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-sec);">
+          <div style="min-width:0;flex:1;">
+            <div id="sync-target" style="font-size:10px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Connecting to Lab…</div>
+            <div id="sync-hint" style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Auto-sync from localhost:5173</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:4px;font-size:10px;font-weight:500;cursor:pointer;flex-shrink:0;">
+            <input id="auto-sync-toggle" type="checkbox" checked style="margin:0;accent-color:var(--brand);" />
+            Auto
+          </label>
+        </div>
+
+        <p class="lead">Keep open for 1-click Push from Lab, or paste JSON below.</p>
 
         <div class="field">
           <label for="payload">Clipboard</label>
@@ -190,24 +298,144 @@
         </div>
         <div class="footer-row secondary">
           <button class="btn btn-ghost" id="btn-list" type="button">Components</button>
+          <button class="btn btn-ghost" id="btn-watch-zone" type="button">Watch Zone</button>
+          <button class="btn btn-ghost" id="btn-push-selection" type="button">Push → Lab</button>
+          <button class="btn btn-ghost" id="btn-sync-lab" type="button">Sync → Lab</button>
           <button class="btn btn-ghost" id="btn-setup" type="button">Setup library</button>
         </div>
       </div>
     </div>
 
     <script>
+      const modalEl = document.getElementById('modal')
+      const miniBarEl = document.getElementById('mini-bar')
+      const miniDotEl = document.getElementById('mini-dot')
+      const miniTitleEl = document.getElementById('mini-title')
+      const miniSubEl = document.getElementById('mini-sub')
+      const btnToggleSize = document.getElementById('btn-toggle-size')
+      const btnMiniSync = document.getElementById('btn-mini-sync')
       const payloadEl = document.getElementById('payload')
       const statusEl = document.getElementById('status')
       const compsEl = document.getElementById('comps')
       const drawerEl = document.getElementById('drawer')
       const btnImport = document.getElementById('btn-import')
       const btnList = document.getElementById('btn-list')
+      const btnWatchZone = document.getElementById('btn-watch-zone')
+      const btnPushSelection = document.getElementById('btn-push-selection')
+      const btnSyncLab = document.getElementById('btn-sync-lab')
       const btnSetup = document.getElementById('btn-setup')
       const btnClipboard = document.getElementById('btn-clipboard')
+      const syncTargetEl = document.getElementById('sync-target')
+      const syncHintEl = document.getElementById('sync-hint')
+      const autoSyncToggle = document.getElementById('auto-sync-toggle')
+
+      const SYNC_BASE = 'http://localhost:5173/__figma-sync'
+      let currentContext = { fileName: 'Figma File', pageName: 'Current Page' }
+      let syncBusy = false
+
+      function updateSyncBanner(online, hintText) {
+        syncTargetEl.textContent = `${currentContext.fileName} / ${currentContext.pageName}`
+        syncHintEl.textContent = hintText || (online ? '● Connected · waiting for Lab Push' : '○ Lab server offline (localhost:5173)')
+        syncHintEl.style.color = online ? 'var(--ok)' : 'var(--muted)'
+        if (miniDotEl) miniDotEl.className = 'mini-dot' + (online ? ' online' : '')
+        if (miniTitleEl) miniTitleEl.textContent = `${currentContext.fileName} · ${currentContext.pageName}`
+        if (miniSubEl && !statusEl.textContent) {
+          miniSubEl.textContent = online ? 'Auto-sync ON' : 'Offline'
+        }
+      }
+
+      async function sendSyncAck(jobId, ok, info) {
+        if (!jobId) return
+        try {
+          await fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'ack',
+              jobId,
+              ok,
+              fileName: currentContext.fileName,
+              pageName: currentContext.pageName,
+              ...(info || {})
+            })
+          })
+        } catch {
+          /* ignore */
+        }
+      }
+
+      async function pollLabSync() {
+        if (!autoSyncToggle.checked || syncBusy) return
+        try {
+          const url =
+            `${SYNC_BASE}?role=plugin&fileName=${encodeURIComponent(currentContext.fileName)}` +
+            `&pageName=${encodeURIComponent(currentContext.pageName)}`
+          const res = await fetch(url, { cache: 'no-store' })
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const data = await res.json()
+          updateSyncBanner(true)
+          if (data && data.job && data.job.payload) {
+            syncBusy = true
+            const rawPayload =
+              typeof data.job.payload === 'string'
+                ? data.job.payload
+                : JSON.stringify(data.job.payload)
+            payloadEl.value = rawPayload
+            btnImport.disabled = true
+            setStatus(`Syncing “${data.job.targetName || 'Lab Screen'}”…`)
+            parent.postMessage(
+              { pluginMessage: { type: 'import-payload', jobId: data.job.id, payload: rawPayload } },
+              '*'
+            )
+          }
+        } catch {
+          updateSyncBanner(false)
+        }
+      }
+
+      setInterval(pollLabSync, 1200)
+      setInterval(() => {
+        if (!autoSyncToggle.checked || syncBusy) return
+        parent.postMessage({ pluginMessage: { type: 'check-tokens' } }, '*')
+        parent.postMessage({ pluginMessage: { type: 'check-workspace' } }, '*')
+      }, 1800)
+      setTimeout(pollLabSync, 200)
+
+      let collapsed = true
+
+      function setCollapsed(next) {
+        collapsed = !!next
+        modalEl.classList.toggle('is-collapsed', collapsed)
+        btnToggleSize.textContent = collapsed ? '▾' : '▴'
+        btnToggleSize.title = collapsed ? 'Mở rộng' : 'Thu gọn'
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: 'resize-ui',
+              width: collapsed ? 156 : 320,
+              height: collapsed ? 32 : 392
+            }
+          },
+          '*'
+        )
+      }
+
+      btnToggleSize.onclick = (e) => {
+        e.stopPropagation()
+        setCollapsed(!collapsed)
+      }
+      miniBarEl.onclick = () => setCollapsed(!collapsed)
+      btnMiniSync.onclick = (e) => {
+        e.stopPropagation()
+        btnSyncLab.click()
+      }
 
       function setStatus(text, kind) {
         statusEl.textContent = text || ''
         statusEl.className = 'status' + (kind ? ' ' + kind : '')
+        if (text && miniSubEl) {
+          miniSubEl.textContent = text
+        }
       }
 
       async function readClipboardIntoField() {
@@ -257,6 +485,84 @@
         parent.postMessage({ pluginMessage: { type: 'setup-library' } }, '*')
       }
 
+      btnSyncLab.onclick = () => {
+        btnSyncLab.disabled = true
+        setStatus('Reading Main Component styles…')
+        parent.postMessage({ pluginMessage: { type: 'sync-tokens-to-lab' } }, '*')
+      }
+
+      btnWatchZone.onclick = () => {
+        btnWatchZone.disabled = true
+        setStatus('Creating Lab Components zone…')
+        parent.postMessage({ pluginMessage: { type: 'create-watch-zone' } }, '*')
+      }
+
+      btnPushSelection.onclick = () => {
+        btnPushSelection.disabled = true
+        setStatus('Exporting selected Figma component(s)…')
+        parent.postMessage({ pluginMessage: { type: 'push-selection-to-lab' } }, '*')
+      }
+
+      async function syncWorkspaceToLab(items, fileName) {
+        try {
+          const res = await fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sync-workspace-components',
+              fileName,
+              items
+            })
+          })
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const data = await res.json()
+          setStatus(`Synced ${items.length} workspace component(s) (Total ${data.total})`, 'ok')
+        } catch {
+          setStatus('Workspace sync failed (check localhost:5173).', 'err')
+        }
+      }
+
+      async function pushSelectionToLab(items) {
+        try {
+          const res = await fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'push-figma-components',
+              items
+            })
+          })
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const data = await res.json()
+          setStatus(`Pushed ${items.length} component(s) → Component / Figma tab! (Total ${data.total})`, 'ok')
+        } catch (err) {
+          setStatus('Push to Lab failed (check localhost:5173).', 'err')
+        }
+      }
+
+      async function pushTokensToLab(tokens, auto) {
+        try {
+          const res = await fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sync-tokens',
+              fileName: currentContext.fileName,
+              pageName: currentContext.pageName,
+              tokens
+            })
+          })
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          setStatus(
+            (auto ? 'Auto-synced' : 'Synced') +
+              ` styles → Lab (${tokens.primaryBg || 'default'})`,
+            'ok'
+          )
+        } catch (err) {
+          setStatus('Sync to Lab failed (check localhost:5173).', 'err')
+        }
+      }
+
       readClipboardIntoField()
 
       window.onmessage = (event) => {
@@ -264,7 +570,39 @@
         if (!msg) return
         btnImport.disabled = false
         btnList.disabled = false
+        btnWatchZone.disabled = false
+        btnPushSelection.disabled = false
+        btnSyncLab.disabled = false
         btnSetup.disabled = false
+
+        if (msg.type === 'watch-zone-ready') {
+          setStatus(`Watching “${msg.name || 'Lab Components'}” — drop components inside!`, 'ok')
+          return
+        }
+
+        if (msg.type === 'workspace-synced') {
+          syncWorkspaceToLab(msg.items || [], msg.fileName || currentContext.fileName)
+          return
+        }
+
+        if (msg.type === 'selection-exported') {
+          pushSelectionToLab(msg.items || [])
+          return
+        }
+
+        if (msg.type === 'tokens-extracted') {
+          pushTokensToLab(msg.tokens || {}, !!msg.auto)
+          return
+        }
+
+        if (msg.type === 'context') {
+          currentContext = {
+            fileName: msg.fileName || 'Figma File',
+            pageName: msg.pageName || 'Current Page'
+          }
+          updateSyncBanner(true)
+          return
+        }
 
         if (msg.type === 'setup-ok') {
           const r = msg.result || {}
@@ -277,8 +615,30 @@
         }
 
         if (msg.type === 'import-ok') {
+          syncBusy = false
+          if (msg.fileName || msg.pageName) {
+            currentContext = {
+              fileName: msg.fileName || currentContext.fileName,
+              pageName: msg.pageName || currentContext.pageName
+            }
+          }
           const r = msg.result || {}
-          if (r.mode === 'screen') {
+          if (msg.jobId) {
+            sendSyncAck(msg.jobId, true, {
+              mode: r.mode,
+              name: r.name,
+              instanceCount: r.instanceCount || 0,
+              createdMainsCount: (r.createdMains || []).length
+            })
+          }
+          if (r.mode === 'setup-library') {
+            const n = (r.all || []).length
+            const c = (r.createdMains || []).length
+            setStatus(
+              c ? `5 Mains ready · ${n} Components (${c} new)` : `5 Mains ready · ${n} Components`,
+              'ok'
+            )
+          } else if (r.mode === 'screen') {
             const miss = r.missing || []
             const created = r.createdMains || []
             const errs = r.errors || []
@@ -349,6 +709,10 @@
         }
 
         if (msg.type === 'error') {
+          syncBusy = false
+          if (msg.jobId) {
+            sendSyncAck(msg.jobId, false, { error: msg.message || 'Import error' })
+          }
           setStatus(msg.message || 'Something went wrong.', 'err')
         }
       }
