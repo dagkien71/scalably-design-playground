@@ -149,7 +149,7 @@ export function ScreenSearchPicker({
   let flatIndexCounter = 0
 
   return (
-    <div ref={containerRef} className="relative w-56 sm:w-64 md:w-72 lg:w-80 shrink-0">
+    <div ref={containerRef} className="relative flex-1 min-w-[140px] max-w-[260px]">
       {/* Sleek Command Trigger / Input */}
       {!isOpen ? (
         <div

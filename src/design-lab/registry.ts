@@ -48,6 +48,9 @@ const FlowCheckinDoneFrlhiFrame = React.lazy(() => import('./frames/FlowCheckinD
 const FlowStoreLoginFrame = React.lazy(() => import('./frames/FlowStoreLoginFrame'))
 const FlowStoreCatalogFrame = React.lazy(() => import('./frames/FlowStoreCatalogFrame'))
 const FlowStoreDetailFrame = React.lazy(() => import('./frames/FlowStoreDetailFrame'))
+const FlowCommunityListFrame = React.lazy(() => import('./frames/FlowCommunityListFrame'))
+const FlowCommunityOffersFrame = React.lazy(() => import('./frames/FlowCommunityOffersFrame'))
+const FlowCommunityOfferDetailFrame = React.lazy(() => import('./frames/FlowCommunityOfferDetailFrame'))
 const YoutubeWatchFrame = React.lazy(() => import('./frames/YoutubeWatchFrame'))
 const FcOnlineLobbyFrame = React.lazy(() => import('./frames/FcOnlineLobbyFrame'))
 const MtaskClaimToastFrame = React.lazy(() => import('./frames/MtaskClaimToastFrame'))
@@ -633,6 +636,33 @@ export const LAB_FRAMES: LabFrame[] = [
     Component: FlowStoreDetailFrame
   },
   {
+    id: 'flow-community-list',
+    title: 'Community Explorer · (1) Communities',
+    shortLabel: 'Communities',
+    version: 'v1',
+    group: 'flow:community-explorer',
+    notes: 'Screen (1): Public communities directory wired to GET /communities/beta (Mock default, Live API toggle in Focus)',
+    Component: FlowCommunityListFrame
+  },
+  {
+    id: 'flow-community-offers',
+    title: 'Community Explorer · (2) On-Sale Offers',
+    shortLabel: 'Offers',
+    version: 'v1',
+    group: 'flow:community-explorer',
+    notes: 'Screen (2): On-sale product offers wired to GET /product-offers/on-sale?communityId=...',
+    Component: FlowCommunityOffersFrame
+  },
+  {
+    id: 'flow-community-offer-detail',
+    title: 'Community Explorer · (3) Offer Detail',
+    shortLabel: 'Offer Detail',
+    version: 'v1',
+    group: 'flow:community-explorer',
+    notes: 'Screen (3): Offer detail & quote modal wired to GET /product-offers/{id}',
+    Component: FlowCommunityOfferDetailFrame
+  },
+  {
     id: 'flow-checkin-scan-xw1xc',
     title: 'Check-in · Scan · xw1xc',
     shortLabel: 'Scan xw1xc',
@@ -822,6 +852,7 @@ function generatingAsFrames(): LabFrame[] {
     shortLabel: s.shortLabel,
     version: 'live',
     group: s.group,
+    workspaceId: s.workspaceId,
     referencePageId: s.referencePageId,
     notes: s.intent || 'AI generating…',
     Component: getGeneratingBoundComponent(s.id)
@@ -882,6 +913,7 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
         shortLabel: s.shortLabel || 'Redesigning…',
         version: 'live',
         group: f.group,
+        workspaceId: s.workspaceId,
         referencePageId: f.referencePageId || f.id,
         notes: s.intent || 'AI redesigning…',
         Component: getGeneratingBoundComponent(s.id)
@@ -899,6 +931,7 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
       shortLabel: s.shortLabel,
       version: 'live',
       group: s.group || 'gen:new-deliverable',
+      workspaceId: s.workspaceId,
       referencePageId: s.referencePageId,
       notes: s.intent || 'AI generating…',
       Component: getGeneratingBoundComponent(s.id)

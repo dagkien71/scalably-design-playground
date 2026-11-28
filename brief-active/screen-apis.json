@@ -1,0 +1,41 @@
+{
+  "flow-community-list": [
+    {
+      "tag": "Community",
+      "note": "Wired via useCommunitiesFeedData when Real Data mode is active",
+      "path": "/communities/beta",
+      "method": "GET",
+      "summary": "List public communities (no auth required)",
+      "status": "wired",
+      "id": "api-1795863720651-ig7k",
+      "frameId": "flow-community-list",
+      "updatedAt": "2026-11-28T11:02:00.651Z"
+    }
+  ],
+  "flow-community-offers": [
+    {
+      "tag": "Product Offer",
+      "note": "Wired via useCommunityOffersData (communityId, page, perPage, types, name)",
+      "path": "/product-offers/on-sale",
+      "method": "GET",
+      "summary": "List on-sale product offers by communityId",
+      "status": "wired",
+      "id": "api-1795863720701-ijgm",
+      "frameId": "flow-community-offers",
+      "updatedAt": "2026-11-28T11:02:00.701Z"
+    }
+  ],
+  "flow-community-offer-detail": [
+    {
+      "tag": "Product Offer",
+      "note": "Wired via useOfferDetailData with taxFeeType & stock rules",
+      "path": "/product-offers/{id}",
+      "method": "GET",
+      "summary": "Get single product offer detail by ID",
+      "status": "wired",
+      "id": "api-1795863720705-d5ba",
+      "frameId": "flow-community-offer-detail",
+      "updatedAt": "2026-11-28T11:02:00.705Z"
+    }
+  ]
+}

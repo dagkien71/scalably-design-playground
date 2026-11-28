@@ -3,10 +3,11 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Folder } from 'lucide-react'
+import { Check, ChevronDown, Folder, Plus } from 'lucide-react'
 import {
   LAB_WORKSPACE_CHANGED,
-  LAB_WORKSPACES,
+  createCustomWorkspace,
+  getAllWorkspaces,
   getWorkspace,
   loadActiveWorkspaceId,
   setActiveWorkspaceId,
@@ -21,11 +22,17 @@ interface Props {
 export function WorkspaceSwitcher({ onChange }: Props) {
   const [open, setOpen] = useState(false)
   const [activeId, setActiveId] = useState<WorkspaceId>(() => loadActiveWorkspaceId())
+  const [workspaces, setWorkspaces] = useState<LabWorkspace[]>(() => getAllWorkspaces())
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
   const active = getWorkspace(activeId)
 
   useEffect(() => {
-    const sync = () => setActiveId(loadActiveWorkspaceId())
+    const sync = () => {
+      setActiveId(loadActiveWorkspaceId())
+      setWorkspaces(getAllWorkspaces())
+    }
     window.addEventListener(LAB_WORKSPACE_CHANGED, sync)
     return () => window.removeEventListener(LAB_WORKSPACE_CHANGED, sync)
   }, [])
@@ -33,10 +40,16 @@ export function WorkspaceSwitcher({ onChange }: Props) {
   useEffect(() => {
     if (!open) return
     const onDoc = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false)
+        setCreating(false)
+      }
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        setCreating(false)
+      }
     }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
@@ -50,7 +63,20 @@ export function WorkspaceSwitcher({ onChange }: Props) {
     setActiveWorkspaceId(ws.id)
     setActiveId(ws.id)
     setOpen(false)
+    setCreating(false)
     onChange?.(ws.id)
+  }
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newName.trim()) return
+    const created = createCustomWorkspace(newName)
+    setWorkspaces(getAllWorkspaces())
+    setActiveId(created.id)
+    setNewName('')
+    setCreating(false)
+    setOpen(false)
+    onChange?.(created.id)
   }
 
   return (
@@ -77,20 +103,50 @@ export function WorkspaceSwitcher({ onChange }: Props) {
 
       {open ? (
         <div
-          className="absolute left-0 top-[calc(100%+6px)] z-[80] w-[280px] rounded-lg border border-[#E6E8EC] bg-white shadow-[0_12px_40px_rgba(3,7,18,0.12)] overflow-hidden dark:bg-[#1E2330] dark:border-slate-700"
+          className="absolute left-0 top-[calc(100%+6px)] z-[80] w-[290px] rounded-lg border border-[#E6E8EC] bg-white shadow-[0_12px_40px_rgba(3,7,18,0.12)] overflow-hidden dark:bg-[#1E2330] dark:border-slate-700"
           role="listbox"
           aria-label="Workspace"
         >
-          <div className="px-3 py-2 border-b border-[#E6E8EC] dark:border-slate-700">
-            <p className="m-0 text-[10px] font-medium uppercase tracking-wider text-[#777E90]">
-              Workspace
-            </p>
-            <p className="m-0 mt-0.5 text-[11px] text-[#777E90] leading-snug">
-              Scalably = Lab sản phẩm · Demo = pack tour pitch.
-            </p>
+          <div className="px-3 py-2 border-b border-[#E6E8EC] dark:border-slate-700 flex items-center justify-between gap-2">
+            <div>
+              <p className="m-0 text-[10px] font-medium uppercase tracking-wider text-[#777E90]">
+                Workspace
+              </p>
+              <p className="m-0 mt-0.5 text-[11px] text-[#777E90] leading-snug">
+                Chọn hoặc tạo workspace riêng biệt.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreating((v) => !v)}
+              className="px-2 py-1 rounded-md text-[11px] font-medium text-[#36499B] bg-[#E1EAF8] hover:bg-[#36499B]/15 inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Tạo mới</span>
+            </button>
           </div>
+
+          {creating && (
+            <form onSubmit={handleCreate} className="p-2 border-b border-[#E6E8EC] dark:border-slate-700 bg-[#F8FAFF] dark:bg-slate-900/40 flex items-center gap-1.5">
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Tên workspace mới..."
+                autoFocus
+                className="flex-1 min-w-0 h-7 px-2 rounded border border-[#E6E8EC] bg-white text-[11px] text-[#232323] outline-none focus:border-[#36499B]"
+              />
+              <button
+                type="submit"
+                className="h-7 px-2.5 rounded bg-[#36499B] text-white text-[11px] font-medium hover:bg-[#2E3E84] cursor-pointer shrink-0"
+              >
+                Tạo
+              </button>
+            </form>
+          )}
+
           <ul className="m-0 p-1.5 list-none max-h-[280px] overflow-y-auto">
-            {LAB_WORKSPACES.map((ws) => {
+            {workspaces.map((ws) => {
               const on = ws.id === activeId
               return (
                 <li key={ws.id}>

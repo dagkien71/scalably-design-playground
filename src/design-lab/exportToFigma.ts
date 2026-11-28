@@ -611,10 +611,27 @@ async function resolveImageUrlToDataUri(
     }
   }
 
+  const tryFetchBlob = async (): Promise<Blob | null> => {
+    try {
+      const resp = await fetch(url, { mode: 'cors' })
+      if (resp.ok) return await resp.blob()
+    } catch {
+      /* direct CORS fetch failed — fall back to local Vite proxy for external URLs */
+    }
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        const proxied = await fetch(`/__asset-proxy?url=${encodeURIComponent(url)}`)
+        if (proxied.ok) return await proxied.blob()
+      } catch {
+        /* ignore proxy failure */
+      }
+    }
+    return null
+  }
+
   try {
-    const resp = await fetch(url, { mode: 'cors' })
-    if (resp.ok) {
-      const blob = await resp.blob()
+    const blob = await tryFetchBlob()
+    if (blob) {
       if (blob.type === 'image/png' || blob.type === 'image/jpeg' || blob.type === 'image/svg+xml') {
         const dataUrl = await blobToDataUrl(blob)
         cache.set(url, dataUrl)

@@ -32,6 +32,7 @@ brief-active/PROMPT_JOBS.json
 brief-active/LAB_STATUS.json
 brief-active/AI_DISPATCH_ACK.json
 brief-active/images/
+brief-active/swagger-cache.json
 
 # QA Test artifacts & temporary media
 reports/screenshots/

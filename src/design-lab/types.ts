@@ -12,6 +12,8 @@ export interface LabFrameMeta {
   notes?: string
   /** Group / section on board: e.g. 'screens' | 'flow:checkout' | 'flow:perk-drop' */
   group?: string
+  /** Optional workspace scope for in-progress generating skeletons */
+  workspaceId?: string
 }
 
 export interface LabFrame extends LabFrameMeta {

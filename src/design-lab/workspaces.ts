@@ -27,6 +27,8 @@ export interface LabWorkspace {
 
 export const LAB_WORKSPACE_CHANGED = 'scalably-lab-workspace-changed'
 const STORAGE_KEY = 'scalably-lab-active-workspace'
+const CUSTOM_WORKSPACES_KEY = 'scalably-lab-custom-workspaces-v1'
+const CUSTOM_WORKSPACE_FRAMES_KEY = 'scalably-lab-custom-workspace-frames-v1'
 /** Frame ids created while Demo workspace was active — stay visible in Demo, hidden from Scalably. */
 const DEMO_EXTRAS_KEY = 'scalably-lab-demo-extra-ids'
 
@@ -114,14 +116,25 @@ export const DEMO_WORKSPACE_GROUPS: string[] = [
 
 export const LAB_WORKSPACES: LabWorkspace[] = [
   {
+    id: 'ws-community-lab',
+    name: 'Community Studio',
+    blurb: 'Workspace mới tách riêng — Community Explorer & API flows',
+    accent: '#2772F0',
+    mode: 'include',
+    match: {
+      ids: ['flow-community-list', 'flow-community-offers', 'flow-community-offer-detail'],
+      groups: ['flow:community-explorer']
+    }
+  },
+  {
     id: 'ws-scalably',
     name: 'Scalably',
     blurb: 'Lab sản phẩm — redesign, flow, component thật',
     accent: '#36499B',
     mode: 'exclude',
     match: {
-      ids: DEMO_WORKSPACE_IDS,
-      groups: DEMO_WORKSPACE_GROUPS
+      ids: [...DEMO_WORKSPACE_IDS, 'flow-community-list', 'flow-community-offers', 'flow-community-offer-detail'],
+      groups: [...DEMO_WORKSPACE_GROUPS, 'flow:community-explorer']
     }
   },
   {
@@ -137,22 +150,83 @@ export const LAB_WORKSPACES: LabWorkspace[] = [
   }
 ]
 
+const WORKSPACE_ACCENTS = ['#2772F0', '#22BC4D', '#36499B', '#D97706']
+
+export function loadCustomWorkspaces(): LabWorkspace[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_WORKSPACES_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (w): w is LabWorkspace =>
+        Boolean(w && typeof w === 'object' && typeof (w as LabWorkspace).id === 'string' && typeof (w as LabWorkspace).name === 'string')
+    )
+  } catch {
+    return []
+  }
+}
+
+function loadCustomWorkspaceFrames(): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(CUSTOM_WORKSPACE_FRAMES_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : {}
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string[]>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function getAllWorkspaces(): LabWorkspace[] {
+  return [...LAB_WORKSPACES, ...loadCustomWorkspaces()]
+}
+
+export function createCustomWorkspace(name: string, blurb?: string): LabWorkspace {
+  const cleanName = name.trim() || 'New Workspace'
+  const slug = cleanName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24) || 'custom'
+  const id = `ws-${slug}-${Date.now().toString(36).slice(-4)}`
+  const existing = loadCustomWorkspaces()
+  const ws: LabWorkspace = {
+    id,
+    name: cleanName,
+    blurb: (blurb || '').trim() || 'Workspace mới tạo — bắt đầu với khung trống & flow của bạn',
+    accent: WORKSPACE_ACCENTS[existing.length % WORKSPACE_ACCENTS.length],
+    mode: 'include',
+    match: {
+      ids: ['welcome'],
+      groups: [`ws:${id}`]
+    }
+  }
+  try {
+    localStorage.setItem(CUSTOM_WORKSPACES_KEY, JSON.stringify([...existing, ws]))
+  } catch {
+    /* ignore */
+  }
+  setActiveWorkspaceId(ws.id)
+  return ws
+}
+
 export function getWorkspace(id: WorkspaceId | null | undefined): LabWorkspace {
-  return LAB_WORKSPACES.find((w) => w.id === id) || LAB_WORKSPACES[0]
+  const all = getAllWorkspaces()
+  return all.find((w) => w.id === id) || all[0]
 }
 
 export function loadActiveWorkspaceId(): WorkspaceId {
+  const all = getAllWorkspaces()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw && LAB_WORKSPACES.some((w) => w.id === raw)) return raw
-    // Migrate legacy ids → Scalably
+    if (raw && all.some((w) => w.id === raw)) return raw
+    // Migrate legacy ids → Community Studio
     if (raw === 'ws-all' || raw === 'ws-commerce' || raw === 'ws-community' || raw === 'ws-account') {
-      return 'ws-scalably'
+      return 'ws-community-lab'
     }
   } catch {
     /* ignore */
   }
-  return 'ws-scalably'
+  return 'ws-community-lab'
 }
 
 export function setActiveWorkspaceId(id: WorkspaceId) {
@@ -185,6 +259,8 @@ function frameHitsMatch(frame: LabFrameMeta, match: NonNullable<LabWorkspace['ma
 }
 
 export function frameMatchesWorkspace(frame: LabFrameMeta, workspace: LabWorkspace): boolean {
+  const extraFrames = loadCustomWorkspaceFrames()[workspace.id] || []
+  if (extraFrames.includes(frame.id)) return true
   if (!workspace.match) return true
   const hit = frameHitsMatch(frame, workspace.match)
   if (workspace.mode === 'exclude') return !hit
@@ -198,8 +274,10 @@ export function filterFramesByWorkspace<T extends LabFrameMeta>(
   const ws = getWorkspace(workspaceId ?? loadActiveWorkspaceId())
   if (!ws.match) return frames
   return frames.filter((f) => {
-    // Skeleton / AI generating luôn hiện ở workspace đang mở
-    if (f.id.startsWith('gen-') || f.group?.startsWith('gen:')) return true
+    // Isolate in-progress AI generating skeletons to the workspace that spawned them
+    if (f.id.startsWith('gen-') || f.group?.startsWith('gen:')) {
+      return !f.workspaceId || f.workspaceId === ws.id
+    }
     return frameMatchesWorkspace(f, ws)
   })
 }

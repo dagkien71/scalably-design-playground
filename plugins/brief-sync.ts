@@ -2283,6 +2283,41 @@ if ($wshell.AppActivate('Figma')) {
       })
 
       // -----------------------------------------------------------------------
+      // CORS-free Image/Asset Proxy for Figma SVG Export (`/__asset-proxy`)
+      // -----------------------------------------------------------------------
+      server.middlewares.use('/__asset-proxy', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        if (req.method !== 'GET') {
+          res.statusCode = 405
+          res.end('Method not allowed')
+          return
+        }
+        try {
+          const urlObj = new URL(req.url || '/', 'http://localhost')
+          const target = urlObj.searchParams.get('url') || ''
+          if (!/^https?:\/\//i.test(target)) {
+            res.statusCode = 400
+            res.end('Invalid asset URL')
+            return
+          }
+          const upstream = await fetch(target)
+          if (!upstream.ok) {
+            res.statusCode = upstream.status
+            res.end(`Upstream ${upstream.status}`)
+            return
+          }
+          const contentType = upstream.headers.get('content-type') || 'application/octet-stream'
+          const buf = Buffer.from(await upstream.arrayBuffer())
+          res.setHeader('Content-Type', contentType)
+          res.setHeader('Cache-Control', 'public, max-age=300')
+          res.end(buf)
+        } catch (e) {
+          res.statusCode = 502
+          res.end(String(e))
+        }
+      })
+
+      // -----------------------------------------------------------------------
       // Per-Screen API Bindings & Logic Notes (`/__screen-apis`)
       // -----------------------------------------------------------------------
       const screenApisPath = () => path.join(outDir(), 'screen-apis.json')

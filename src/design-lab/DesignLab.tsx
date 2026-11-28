@@ -613,8 +613,8 @@ function DesignLabInner({
     >
       <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-1.5 px-4 py-2 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]/95 backdrop-blur-md">
         {/* Row 1: Brand, Mode, ScreenSearchPicker, Tools — unified control height h-8 */}
-        <div className="flex items-center justify-between gap-3 min-w-0 h-8">
-          <div className="flex items-center gap-2 min-w-0 flex-1 h-8">
+        <div className="flex items-center justify-between gap-2 min-w-0 min-h-8">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 h-8">
             <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0 h-8 px-1.5 rounded-md">
               <Frame className="w-3.5 h-3.5 text-[#36499B]" />
               <span className="text-[11px] font-semibold tracking-wider uppercase text-[#232323] dark:text-white leading-none">
