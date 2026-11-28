@@ -44,6 +44,7 @@ import {
 } from './connectors'
 import { FlowConnectors } from './FlowConnectors'
 import { InspectOverlay } from './ElementInspector'
+import { useScreenDataMode } from './ScreenDataModeContext'
 import type { ElementComputedSpecs } from './elementSpecs'
 import type { ElementSelectHandler } from './elementSelection'
 import {
@@ -1909,6 +1910,7 @@ const BoardArtboard = memo(
   }: BoardArtboardProps) {
     const { locale } = useLabLocale()
     const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
+    const { isRealData, toggleFrameRealData } = useScreenDataMode(frame.id)
 
     return (
       <div
@@ -1960,6 +1962,37 @@ const BoardArtboard = memo(
         onRequestDelete={onRequestDelete}
         onMovePointerDown={(e) => onMoveFramePointerDown(frame.id, e)}
       />
+      {selected && (
+        <div
+          className="absolute -top-7 right-0 z-30 flex items-center gap-1 rounded-md border border-[#E6E8EC] bg-white/95 px-1.5 py-0.5 shadow-xs text-[10px]"
+          style={{
+            transform: `scale(${100 / Math.max(boardZoom, 25)})`,
+            transformOrigin: 'bottom right'
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="text-[#7D848F] font-medium mr-0.5">Data:</span>
+          <button
+            type="button"
+            onClick={() => isRealData && toggleFrameRealData(frame.id)}
+            className={`px-1.5 py-0.5 rounded font-medium cursor-pointer ${
+              !isRealData ? 'bg-[#EEF2FF] text-[#36499B]' : 'text-[#7D848F] hover:text-[#232323]'
+            }`}
+          >
+            Mock
+          </button>
+          <button
+            type="button"
+            onClick={() => !isRealData && toggleFrameRealData(frame.id)}
+            className={`px-1.5 py-0.5 rounded font-medium inline-flex items-center gap-1 cursor-pointer ${
+              isRealData ? 'bg-[#ECFDF5] text-[#059669]' : 'text-[#7D848F] hover:text-[#232323]'
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${isRealData ? 'bg-[#10B981]' : 'bg-[#CBD5E1]'}`} />
+            Real Data
+          </button>
+        </div>
+      )}
 
       <div
         ref={setPortalEl}

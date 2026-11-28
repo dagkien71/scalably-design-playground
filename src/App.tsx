@@ -48,10 +48,12 @@ import {
 import { BriefProvider, BriefTray, useBrief } from './brief'
 import { PresenceProvider, usePresenceOptional } from './presence/PresenceContext'
 import { PresenceBar, PresenceCursors } from './presence/PresenceUI'
-import { Sparkles, Globe, Frame, Layers, Laptop, Smartphone, GitFork } from 'lucide-react'
+import { Sparkles, Globe, Frame, Layers, Laptop, Smartphone, GitFork, Database } from 'lucide-react'
+import { ScreenDataModeProvider } from './design-lab/ScreenDataModeContext'
 
 /** Heavy @scalably/ui catalog — only load when Studio · UI is open */
 const ScalablyUiKit = lazy(() => import('./ui-kit/ScalablyUiKit'))
+const ApiSwaggerTab = lazy(() => import('./ui-kit/ApiSwaggerTab'))
 import { PageId, PAGES_CATALOG } from './types/pages'
 import { UserRole } from './types/roles'
 import { showPlaygroundToast } from './utils/toast'
@@ -418,6 +420,17 @@ function StudioTopNav({
             <Layers className="w-3.5 h-3.5" />
             <span>Component</span>
           </button>
+          <button
+            type="button"
+            onClick={() => onStudioModeChange('api')}
+            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'api'
+              ? 'bg-[#36499B] text-white shadow-xs'
+              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
+              }`}
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>API</span>
+          </button>
         </div>
 
         {/* If Reference Mode: Page Selector Dropdown + Viewport toggle + Fork button */}
@@ -504,6 +517,7 @@ export function App() {
       const h = window.location.hash
       if (h.startsWith('#lab')) return 'lab'
       if (h === '#ui' || h.startsWith('#ui/')) return 'ui'
+      if (h === '#api' || h.startsWith('#api/')) return 'api'
       return 'reference'
     } catch {
       return 'reference'
@@ -1122,6 +1136,8 @@ export function App() {
       goLabFrame(labFrameId)
     } else if (mode === 'ui') {
       window.history.pushState({ studioMode: 'ui' }, '', '#ui')
+    } else if (mode === 'api') {
+      window.history.pushState({ studioMode: 'api' }, '', '#api')
     } else {
       const page = lastReferencePage || activePage || 'community-147'
       setActivePage(page)
@@ -1349,6 +1365,7 @@ export function App() {
 
   return (
     <BriefProvider>
+      <ScreenDataModeProvider>
       <PresenceProvider>
         <LabBridgeProvider
           value={{
@@ -1416,6 +1433,20 @@ export function App() {
                     </Suspense>
                   </div>
                 </div>
+              ) : studioMode === 'api' ? (
+                <div className="studio-content-stage">
+                  <div className="studio-content-scroll">
+                    <Suspense
+                      fallback={
+                        <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+                          Loading Swagger / OpenAPI Explorer…
+                        </div>
+                      }
+                    >
+                      <ApiSwaggerTab />
+                    </Suspense>
+                  </div>
+                </div>
               ) : (
                 <div className="studio-content-stage">
                   <div className="studio-content-scroll">
@@ -1447,6 +1478,7 @@ export function App() {
           </div>
         </LabBridgeProvider>
       </PresenceProvider>
+      </ScreenDataModeProvider>
     </BriefProvider>
   )
 }

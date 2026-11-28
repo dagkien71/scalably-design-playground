@@ -1989,6 +1989,291 @@ if ($wshell.AppActivate('Figma')) {
           }
         })
       })
+
+      // -----------------------------------------------------------------------
+      // Swagger / OpenAPI Sync (`/__swagger`) & CORS-free API Proxy (`/__api-proxy`)
+      // -----------------------------------------------------------------------
+      const swaggerCachePath = () => path.join(outDir(), 'swagger-cache.json')
+
+      const resolveSchemaRef = (
+        doc: Record<string, unknown>,
+        schema: unknown,
+        depth = 0
+      ): unknown => {
+        if (!schema || typeof schema !== 'object' || depth > 3) return schema
+        const s = schema as Record<string, unknown>
+        if (typeof s.$ref === 'string') {
+          const parts = s.$ref.replace(/^#\//, '').split('/')
+          let cur: unknown = doc
+          for (const p of parts) {
+            if (cur && typeof cur === 'object' && p in (cur as Record<string, unknown>)) {
+              cur = (cur as Record<string, unknown>)[p]
+            } else {
+              cur = null
+              break
+            }
+          }
+          return cur ? resolveSchemaRef(doc, cur, depth + 1) : { $ref: s.$ref }
+        }
+        if (s.type === 'array' && s.items) {
+          return { ...s, items: resolveSchemaRef(doc, s.items, depth + 1) }
+        }
+        if (s.properties && typeof s.properties === 'object') {
+          const resolvedProps: Record<string, unknown> = {}
+          for (const [k, v] of Object.entries(s.properties as Record<string, unknown>).slice(0, 24)) {
+            resolvedProps[k] = resolveSchemaRef(doc, v, depth + 1)
+          }
+          return { ...s, properties: resolvedProps }
+        }
+        return s
+      }
+
+      const fetchOpenApiDoc = async (rawUrl: string) => {
+        const clean = rawUrl.split('#')[0].replace(/\/+$/, '')
+        const parsedUrl = new URL(clean)
+        const origin = parsedUrl.origin
+        const candidates = [
+          clean,
+          `${clean}-json`,
+          `${clean}/swagger.json`,
+          `${origin}/api-docs-json`,
+          `${origin}/v3/api-docs`,
+          `${origin}/swagger.json`,
+          `${origin}/openapi.json`
+        ]
+        for (const candidate of candidates) {
+          try {
+            const r = await fetch(candidate, { headers: { Accept: 'application/json' } })
+            if (!r.ok) continue
+            const text = await r.text()
+            if (!text.trim().startsWith('{')) continue
+            const json = JSON.parse(text) as Record<string, unknown>
+            if (json && (json.paths || json.openapi || json.swagger)) {
+              return { doc: json, resolvedUrl: candidate, origin }
+            }
+          } catch {
+            /* try next candidate */
+          }
+        }
+        // Fallback: Swagger UI swagger-ui-init.js
+        try {
+          const initUrl = `${clean}/swagger-ui-init.js`
+          const r = await fetch(initUrl)
+          if (r.ok) {
+            const js = await r.text()
+            const m = js.match(/"swaggerDoc"\s*:\s*(\{[\s\S]*?\})\s*,\s*"customOptions"/)
+            if (m && m[1]) {
+              const json = JSON.parse(m[1]) as Record<string, unknown>
+              if (json && json.paths) return { doc: json, resolvedUrl: initUrl, origin }
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+        throw new Error(`Could not resolve OpenAPI/Swagger JSON from ${rawUrl}`)
+      }
+
+      server.middlewares.use('/__swagger', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json')
+          try {
+            if (fs.existsSync(swaggerCachePath())) {
+              res.end(fs.readFileSync(swaggerCachePath(), 'utf8'))
+              return
+            }
+          } catch {
+            /* ignore */
+          }
+          res.end(JSON.stringify({ ok: true, catalog: null }))
+          return
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          res.end('Method not allowed')
+          return
+        }
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          try {
+            const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { url?: string }
+            const targetUrl = String(body.url || '').trim()
+            if (!targetUrl) throw new Error('Missing Swagger URL')
+            const { doc, resolvedUrl, origin } = await fetchOpenApiDoc(targetUrl)
+            const info = (doc.info || {}) as Record<string, unknown>
+            const servers = Array.isArray(doc.servers) ? (doc.servers as Array<{ url?: string }>) : []
+            let baseUrl = origin
+            if (servers[0]?.url) {
+              baseUrl = servers[0].url.startsWith('http')
+                ? servers[0].url.replace(/\/+$/, '')
+                : `${origin}${servers[0].url.startsWith('/') ? '' : '/'}${servers[0].url}`.replace(/\/+$/, '')
+            }
+
+            const pathsObj = (doc.paths || {}) as Record<string, Record<string, unknown>>
+            const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete']
+            const endpoints: Array<Record<string, unknown>> = []
+
+            for (const [p, ops] of Object.entries(pathsObj)) {
+              if (!ops || typeof ops !== 'object') continue
+              for (const method of HTTP_METHODS) {
+                const op = ops[method] as Record<string, unknown> | undefined
+                if (!op) continue
+                const tags = Array.isArray(op.tags) ? op.tags : ['Default']
+                const params = Array.isArray(op.parameters)
+                  ? op.parameters.map((prm) => {
+                      const pr = prm as Record<string, unknown>
+                      return {
+                        name: pr.name,
+                        in: pr.in,
+                        required: !!pr.required,
+                        schema: resolveSchemaRef(doc, pr.schema, 0)
+                      }
+                    })
+                  : []
+                const reqContent = ((op.requestBody as Record<string, unknown> | undefined)?.content || {}) as Record<
+                  string,
+                  { schema?: unknown }
+                >
+                const reqJsonSchema = reqContent['application/json']?.schema
+                  ? resolveSchemaRef(doc, reqContent['application/json'].schema, 0)
+                  : null
+                const responses = (op.responses || {}) as Record<string, Record<string, unknown>>
+                const okResp = responses['200'] || responses['201'] || responses['default']
+                const okContent = (okResp?.content || {}) as Record<string, { schema?: unknown }>
+                const resJsonSchema = okContent['application/json']?.schema
+                  ? resolveSchemaRef(doc, okContent['application/json'].schema, 0)
+                  : null
+
+                endpoints.push({
+                  id: `${method.toUpperCase()} ${p}`,
+                  method: method.toUpperCase(),
+                  path: p,
+                  tag: String(tags[0] || 'Default'),
+                  summary: String(op.summary || op.operationId || p),
+                  description: String(op.description || ''),
+                  operationId: String(op.operationId || ''),
+                  parameters: params,
+                  requestBodySchema: reqJsonSchema,
+                  responseSchema: resJsonSchema
+                })
+              }
+            }
+
+            const catalog = {
+              swaggerUrl: targetUrl,
+              resolvedUrl,
+              title: String(info.title || 'Swagger API'),
+              version: String(info.version || '1.0.0'),
+              baseUrl,
+              syncedAt: new Date().toISOString(),
+              count: endpoints.length,
+              endpoints
+            }
+            fs.mkdirSync(outDir(), { recursive: true })
+            fs.writeFileSync(swaggerCachePath(), JSON.stringify({ ok: true, catalog }, null, 2), 'utf8')
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, catalog }))
+          } catch (e) {
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      server.middlewares.use('/__api-proxy', (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          res.end('Method not allowed')
+          return
+        }
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          const startedAt = Date.now()
+          try {
+            const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+              baseUrl?: string
+              method?: string
+              path?: string
+              query?: Record<string, string | number | boolean>
+              headers?: Record<string, string>
+              body?: unknown
+              authToken?: string
+            }
+            const base = String(payload.baseUrl || '').replace(/\/+$/, '')
+            const apiPath = String(payload.path || '/')
+            if (!base.startsWith('http')) throw new Error('Invalid baseUrl')
+            const urlObj = new URL(`${base}${apiPath.startsWith('/') ? '' : '/'}${apiPath}`)
+            if (payload.query && typeof payload.query === 'object') {
+              for (const [k, v] of Object.entries(payload.query)) {
+                if (v !== undefined && v !== null && v !== '') urlObj.searchParams.set(k, String(v))
+              }
+            }
+            const method = String(payload.method || 'GET').toUpperCase()
+            const reqHeaders: Record<string, string> = {
+              Accept: 'application/json',
+              ...(payload.headers || {})
+            }
+            if (payload.authToken && !reqHeaders.Authorization) {
+              reqHeaders.Authorization = payload.authToken.startsWith('Bearer ')
+                ? payload.authToken
+                : `Bearer ${payload.authToken}`
+            }
+            let reqBody: string | undefined
+            if (method !== 'GET' && method !== 'HEAD' && payload.body !== undefined) {
+              reqHeaders['Content-Type'] = reqHeaders['Content-Type'] || 'application/json'
+              reqBody = typeof payload.body === 'string' ? payload.body : JSON.stringify(payload.body)
+            }
+            const upstream = await fetch(urlObj.toString(), { method, headers: reqHeaders, body: reqBody })
+            const text = await upstream.text()
+            let data: unknown = text
+            try {
+              data = JSON.parse(text)
+            } catch {
+              /* keep text */
+            }
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                ok: upstream.ok,
+                status: upstream.status,
+                statusText: upstream.statusText,
+                elapsedMs: Date.now() - startedAt,
+                url: urlObj.toString(),
+                data
+              })
+            )
+          } catch (e) {
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                ok: false,
+                status: 0,
+                elapsedMs: Date.now() - startedAt,
+                error: String(e)
+              })
+            )
+          }
+        })
+      })
     }
   }
 }

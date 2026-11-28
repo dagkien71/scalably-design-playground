@@ -55,7 +55,7 @@ import {
 import { useBrief } from '../brief'
 import '../brief/brief.css'
 
-export type StudioMode = 'reference' | 'lab' | 'ui'
+export type StudioMode = 'reference' | 'lab' | 'ui' | 'api'
 
 /** Horizontal chip strip — prev/next only when overflowing; flex-stretch = same height as chips. */
 function StudioChipScroller({

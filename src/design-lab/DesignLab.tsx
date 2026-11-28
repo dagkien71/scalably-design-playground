@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
-import { Crosshair, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, PanelLeft, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
+import { Crosshair, Database, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, PanelLeft, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { isComponentLabFrame, layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
@@ -57,8 +57,8 @@ interface Props {
   frameId: LabFrameId
   onSelectFrame: (id: LabFrameId) => void
   viewport?: 'desktop' | 'mobile'
-  studioMode?: 'reference' | 'lab' | 'ui'
-  onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui') => void
+  studioMode?: 'reference' | 'lab' | 'ui' | 'api'
+  onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
 }
 
 function DesignLabInner({
@@ -681,6 +681,21 @@ function DesignLabInner({
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Component</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={studioMode === 'api'}
+                  onClick={() => onStudioModeChange('api')}
+                  className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+                    studioMode === 'api'
+                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
+                  }`}
+                  title="Swagger / OpenAPI Explorer & Live API Proxy"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  <span>API</span>
                 </button>
               </div>
             )}
