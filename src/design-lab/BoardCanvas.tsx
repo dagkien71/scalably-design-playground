@@ -649,14 +649,32 @@ export function BoardCanvas({
     }
   }, [panToFrame, panToWorldRect])
 
-  /** Smoothly fly camera to selected artboard when selection changes */
+  /** Smoothly fly camera to selected artboard when selection changes, or if selected frame is off-screen on mount */
   useEffect(() => {
     if (!selectedFrameId) return
-    if (lastPannedToRef.current === selectedFrameId) return
+    const target = layoutsById.get(selectedFrameId)
+    if (lastPannedToRef.current === selectedFrameId) {
+      if (target && viewportRef.current) {
+        const rect = viewportRef.current.getBoundingClientRect()
+        if (rect.width > 0 && rect.height > 0) {
+          const scale = zoomRef.current / 100
+          const left = target.x * scale + panRef.current.x
+          const right = left + target.width * scale
+          const top = target.y * scale + panRef.current.y
+          const bottom = top + Math.min(target.height, 800) * scale
+          const isVisible =
+            right >= 80 && left <= rect.width - 80 && bottom >= 80 && top <= rect.height - 80
+          if (!isVisible) {
+            panToWorldRect(target)
+          }
+        }
+      }
+      return
+    }
     lastPannedToRef.current = selectedFrameId
     boardCameraMemory.lastPannedTo = selectedFrameId
     panToFrame(selectedFrameId)
-  }, [selectedFrameId, panToFrame])
+  }, [selectedFrameId, layoutsById, panToFrame, panToWorldRect])
 
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     // Never intercept keyboard actions when user is typing in any input or textarea
