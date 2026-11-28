@@ -236,13 +236,6 @@ export default function FigmaScreenStoreV1Frame() {
         }
         if (debouncedSearch) query.name = debouncedSearch
         if (category !== 'All') query.types = category
-        if (sortBy === 'rating') {
-          query.sortField = 'averageScore'
-          query.orderBy = 'DESC'
-        } else if (sortBy === 'popular') {
-          query.sortField = 'viewCount'
-          query.orderBy = 'DESC'
-        }
         const res = await callApi<{
           data?: unknown[]
           meta?: { total?: number; lastPage?: number; totalPages?: number }
@@ -556,20 +549,7 @@ export default function FigmaScreenStoreV1Frame() {
             </p>
           </div>
 
-          <div className={`flex ${isMobile ? 'flex-col w-full gap-2' : 'flex-col items-end gap-2 shrink-0'}`}>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className={`h-8 px-2.5 rounded-md border border-[#E6E8EC] bg-white text-[12px] text-[#232323] outline-none focus:border-[#36499B] ${
-                isMobile ? 'w-full' : 'w-[172px]'
-              }`}
-            >
-              <option value="popular">Most Popular</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Highest Rated</option>
-            </select>
-
+          <div className={`flex ${isMobile ? 'w-full' : 'items-end shrink-0'}`}>
             <div className={`relative ${isMobile ? 'w-full' : 'w-[220px]'}`}>
               <Search className="w-3.5 h-3.5 text-[#7D848F] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
