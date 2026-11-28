@@ -268,14 +268,26 @@ export default function FigmaScreenStoreV1Frame() {
         const mapped: ProductItem[] = rawArr.map((row) => {
           const r = row as Record<string, unknown>
           const prod = (r.product || {}) as Record<string, unknown>
+          const firstItem = Array.isArray(r.productItems) ? (r.productItems[0] as Record<string, unknown>) : undefined
+          const taxInc = prod.taxFeeType === 'include' && (prod.priceIncludesTax ?? r.priceIncludesTax) != null
           const priceVal =
-            Number(r.price ?? prod.price ?? (Array.isArray(r.productItems) && (r.productItems[0] as Record<string, unknown>)?.price) ?? 0) || 0
+            Number(
+              (taxInc ? (prod.priceIncludesTax ?? r.priceIncludesTax) : undefined) ??
+                r.price ??
+                prod.price ??
+                firstItem?.price ??
+                0
+            ) || 0
+          const isUnlimited =
+            r.listingNoLimit === true ||
+            r.listingNoLimitByBrandMarketer === true ||
+            Number(r.listing) === -1
           return {
             id: String(r.id ?? prod.id ?? Math.random()),
             sku: String(r.code ?? prod.code ?? ''),
             name: String(prod.name ?? r.name ?? 'Untitled Product'),
             price: priceVal,
-            stock: r.listingNoLimit ? '∞' : Number(r.listing ?? r.supply ?? 0),
+            stock: isUnlimited ? '∞' : Math.max(0, Number(r.listing ?? r.supply ?? 0)),
             category: String(prod.type ?? r.type ?? 'physical'),
             rating: Number(r.averageScore ?? 0) || 0,
             reviews: Number(r.countReview ?? 0) || 0,
