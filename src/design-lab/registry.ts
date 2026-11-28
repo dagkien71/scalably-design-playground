@@ -56,6 +56,7 @@ const FigmaSyncButtonDemoFrame = React.lazy(() => import('./frames/FigmaSyncButt
 const FigmaCatalogScreenFrame = React.lazy(() => import('./frames/FigmaCatalogScreenFrame'))
 const FigmaItemEditorFrame = React.lazy(() => import('./frames/FigmaItemEditorFrame'))
 const FigmaOrdersHubFrame = React.lazy(() => import('./frames/FigmaOrdersHubFrame'))
+const FigmaScreenStoreV1Frame = React.lazy(() => import('./frames/FigmaScreenStoreV1Frame'))
 const FlowCheckinScanXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinScanXw1xcFrame'))
 const FlowCheckinConfirmXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinConfirmXw1xcFrame'))
 const FlowCheckinDoneXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinDoneXw1xcFrame'))
@@ -739,6 +740,15 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:figma-components',
     notes: 'Screen (3) using all 5 Figma Main components (Button, Input, Search, Badge, Card)',
     Component: FigmaOrdersHubFrame
+  },
+  {
+    id: 'figma-screen-store-v1',
+    title: 'Store v1 (Figma Auto-Code)',
+    shortLabel: 'Store v1',
+    version: 'v1',
+    group: 'flow:figma-screens',
+    notes: 'Auto-coded from Figma Lab Screens drop: Lumaris Member Store Catalog',
+    Component: FigmaScreenStoreV1Frame
   }
 ]
 
