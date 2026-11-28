@@ -283,7 +283,24 @@ export function BoardCanvas({
   }, [])
   const [spaceHeld, setSpaceHeld] = useState(false)
   const [panning, setPanning] = useState(false)
-  const [tool, setTool] = useState<BoardTool>('select')
+  const [tool, setTool] = useState<BoardTool>(() => {
+    try {
+      const saved = localStorage.getItem('scalably-lab-shared-tool')
+      if (saved === 'select' || saved === 'interact' || saved === 'pan') return saved
+    } catch {
+      /* ignore */
+    }
+    return 'select'
+  })
+  useEffect(() => {
+    if (tool === 'select' || tool === 'interact' || tool === 'pan') {
+      try {
+        localStorage.setItem('scalably-lab-shared-tool', tool)
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [tool])
   const toolRef = useRef<BoardTool>(tool)
   toolRef.current = tool
 

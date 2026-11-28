@@ -199,8 +199,28 @@ export default function FocusCanvas({
 
   const [panning, setPanning] = useState(false)
   const [spaceHeld, setSpaceHeld] = useState(false)
-  const [panToolActive, setPanToolActive] = useState(false)
-  const [interactMode, setInteractMode] = useState(false)
+  const [panToolActive, setPanToolActive] = useState(() => {
+    try {
+      return localStorage.getItem('scalably-lab-shared-tool') === 'pan'
+    } catch {
+      return false
+    }
+  })
+  const [interactMode, setInteractMode] = useState(() => {
+    try {
+      return localStorage.getItem('scalably-lab-shared-tool') === 'interact'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      const next = panToolActive ? 'pan' : interactMode ? 'interact' : 'select'
+      localStorage.setItem('scalably-lab-shared-tool', next)
+    } catch {
+      /* ignore */
+    }
+  }, [panToolActive, interactMode])
 
   const dragRef = useRef<{
     active: boolean
@@ -331,24 +351,37 @@ export default function FocusCanvas({
     return () => window.removeEventListener('scalably-lab-focus-fit', onFit)
   }, [fitToScreen])
 
-  // Enter Focus / đổi frame / đổi Size → luôn Fit (căn giữa + scale vừa viewport)
+  // Center artboard at the current zoom (preserves zoom carried over from Board)
+  const centerAtCurrentZoom = useCallback(() => {
+    const vp = containerRef.current
+    if (!vp) return
+    const rect = vp.getBoundingClientRect()
+    if (rect.width < 100 || rect.height < 100) return
+    const scale = zoomRef.current / 100
+    const scaledW = artboardWidth * scale
+    const centerX = Math.round((rect.width - scaledW) / 2)
+    const nextPan = { x: centerX, y: 24 }
+    panRef.current = nextPan
+    applyCameraDom()
+    setPan(nextPan)
+    saveFocusPan(nextPan)
+  }, [artboardWidth, applyCameraDom])
+
+  // Enter Focus / đổi frame / đổi Size → căn giữa nhưng giữ nguyên Zoom hiện tại
   useEffect(() => {
     let cancelled = false
     const run = () => {
       if (cancelled) return
-      fitToScreen()
+      centerAtCurrentZoom()
     }
-    // Content height often settles after first paint — Fit twice
     const t0 = window.setTimeout(run, 40)
     const t1 = window.setTimeout(run, 220)
-    const t2 = window.setTimeout(run, 480)
     return () => {
       cancelled = true
       window.clearTimeout(t0)
       window.clearTimeout(t1)
-      window.clearTimeout(t2)
     }
-  }, [frame.id, artboardWidth, fitToScreen])
+  }, [frame.id, artboardWidth, centerAtCurrentZoom])
 
   // Persist focus pan on unload / unmount
   useEffect(() => {
