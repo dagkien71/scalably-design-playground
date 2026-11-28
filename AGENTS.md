@@ -19,6 +19,12 @@ Agent **BẮT BUỘC TỰ ĐỘNG KHỞI ĐỘNG ĐỦ CẢ 2 TIẾN TRÌNH NG�
 > [!IMPORTANT]
 > **Quy tắc sinh tử**: Tuyệt đối không được chỉ bật mỗi `npm start` mà quên tiến trình 2. Mỗi khi người dùng bảo start source, Agent phải chạy cả 2 tiến trình này song song. Cuối mỗi turn làm việc, Agent luôn duy trì tiến trình `watch-and-wake.mjs` chạy ngầm.
 
+## API Wiring & Business Logic (Scalably Real Rules)
+
+Khi nhận bất kỳ yêu cầu nào liên quan đến **gắn API Swagger, xử lý nghiệp vụ (Auth, Community, ProductOffer, Cart Preview, Order, Checkout, Subscription, NFT/Voucher)**:
+1. **Bắt buộc đọc [`SCALABLY_BUSINESS_LOGIC.md`](SCALABLY_BUSINESS_LOGIC.md)** trước khi viết code để tuân thủ đúng endpoint, trường dữ liệu, state machine và edge cases từ `scalably-membership-web`.
+2. Luôn giữ **Mock Data làm mặc định** trên Board; chỉ gọi API thật khi `useScreenDataMode(frameId).isRealData === true` (chế độ Focus + icon `Database`) thông qua `callApi(...)` (`/__api-proxy`).
+
 ## Design Brief (core handoff)
 
 Designers collect intent into a **Design Brief** (not a shopping cart): colors, `@scalably/ui` components, page/frame roots, images, and a flow recipe.
