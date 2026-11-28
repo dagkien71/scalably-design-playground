@@ -17,7 +17,8 @@ import {
   Hand,
   MousePointer,
   Play,
-  Sparkles
+  Sparkles,
+  Database
 } from 'lucide-react'
 import type { LabFrame } from './types'
 import { LabPortalProvider } from './labPortal'
@@ -876,28 +877,22 @@ function FocusBottomDataToggle({ frameId }: { frameId: string }) {
   }, [setRealDataFrame])
 
   return (
-    <div
-      className="flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl"
-      title="Chỉ gọi Real API khi đang ở chế độ Focus"
-    >
+    <div className="flex items-center p-1 rounded-xl bg-slate-900/90 text-white backdrop-blur-md border border-white/15 shadow-xl">
       <button
         type="button"
-        onClick={() => isRealData && toggleFrameRealData(frameId)}
-        className={`px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-          !isRealData ? 'bg-white/20 text-white' : 'text-slate-400 hover:text-white'
+        onClick={() => toggleFrameRealData(frameId)}
+        aria-pressed={isRealData}
+        title={isRealData ? 'Real API: ON (Click để về Mock)' : 'Mock Data (Click để bật Real API)'}
+        className={`relative p-1.5 rounded-lg transition-colors cursor-pointer ${
+          isRealData
+            ? 'bg-emerald-500/25 text-emerald-300'
+            : 'text-slate-400 hover:bg-white/15 hover:text-white'
         }`}
       >
-        Mock
-      </button>
-      <button
-        type="button"
-        onClick={() => !isRealData && toggleFrameRealData(frameId)}
-        className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-          isRealData ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40' : 'text-slate-400 hover:text-white'
-        }`}
-      >
-        <span className={`w-1.5 h-1.5 rounded-full ${isRealData ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-        <span>Real Data</span>
+        <Database className="w-3.5 h-3.5" />
+        {isRealData && (
+          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        )}
       </button>
     </div>
   )
