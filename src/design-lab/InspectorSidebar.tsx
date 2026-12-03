@@ -1502,7 +1502,9 @@ function ElementInspectView({
     if (!node) return
     captureOverrideBase(node)
     captureTextOverrideBase(node)
+    const prevText = getEditableElementText(node)
     applyEditableElementText(node, next)
+    designHistory.recordText(node, prevText, next, 'Edit text')
     setHasCustomOverrides(true)
     if (frame.id) {
       const { overrideRoot, vpRoot } = resolveRoots(node)
@@ -1646,6 +1648,7 @@ function ElementInspectView({
       const { overrideRoot } = resolveRoots(node)
       const updated = computeElementSpecs(node, overrideRoot, element.screen)
       setElement(updated)
+      setContentDraft(getEditableElementText(node))
       onUpdateElement?.(updated)
     }
     window.addEventListener('scalably-history-undo', handleSync)

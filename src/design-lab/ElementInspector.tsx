@@ -379,7 +379,14 @@ export function InspectOverlay({
       if (screen?.id && detail?.node && root) {
         const key = getDeterministicDomPath(detail.node, root)
         const vp = detectViewportFromRoot(root)
-        saveElementOverride(screen.id, key, detail.node.style.cssText, vp, detail.node)
+        saveElementOverride(
+          screen.id,
+          key,
+          detail.node.style.cssText,
+          vp,
+          detail.node,
+          detail.textContent !== undefined ? { textContent: detail.textContent } : undefined
+        )
       }
 
       if (activeElement?.domNode && (activeElement.domNode === detail.node || !document.contains(activeElement.domNode))) {

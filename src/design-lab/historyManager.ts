@@ -4,10 +4,14 @@
  * Zero RAM leak risk: bounded array size, validates node presence, no DOM tree clones.
  */
 
+import { applyEditableElementText } from './elementOverrides'
+
 export interface HistoryRecord {
   node: HTMLElement
   prevCssText: string
   nextCssText: string
+  prevText?: string
+  nextText?: string
   description?: string
   timestamp: number
 }
@@ -44,14 +48,59 @@ class HistoryManager {
   }
 
   /**
+   * Record a text content edit (coalesces rapid typing on the same node within 600ms)
+   */
+  public recordText(node: HTMLElement, prevText: string, nextText: string, description = 'Edit text') {
+    if (prevText === nextText) return
+    if (!document.contains(node)) return
+
+    const now = Date.now()
+    const top = this.undoStack[this.undoStack.length - 1]
+    if (
+      top &&
+      top.node === node &&
+      top.prevText !== undefined &&
+      now - top.timestamp < 600
+    ) {
+      top.nextText = nextText
+      top.timestamp = now
+      this.redoStack = []
+      this.notify()
+      return
+    }
+
+    this.undoStack.push({
+      node,
+      prevCssText: node.style.cssText,
+      nextCssText: node.style.cssText,
+      prevText,
+      nextText,
+      description,
+      timestamp: now
+    })
+
+    if (this.undoStack.length > MAX_HISTORY) {
+      this.undoStack.shift()
+    }
+
+    this.redoStack = []
+    this.notify()
+  }
+
+  /**
    * Undo last action
    */
   public undo(): boolean {
     const record = this.undoStack.pop()
     if (!record) return false
 
+    let restoredText: string | undefined
     if (document.contains(record.node)) {
       record.node.style.cssText = record.prevCssText
+      if (record.prevText !== undefined) {
+        applyEditableElementText(record.node, record.prevText)
+        restoredText = record.prevText
+      }
     }
 
     this.redoStack.push(record)
@@ -60,7 +109,7 @@ class HistoryManager {
     }
 
     this.notify()
-    this.broadcastEvent('scalably-history-undo', record)
+    this.broadcastEvent('scalably-history-undo', record, restoredText)
     return true
   }
 
@@ -71,8 +120,13 @@ class HistoryManager {
     const record = this.redoStack.pop()
     if (!record) return false
 
+    let restoredText: string | undefined
     if (document.contains(record.node)) {
       record.node.style.cssText = record.nextCssText
+      if (record.nextText !== undefined) {
+        applyEditableElementText(record.node, record.nextText)
+        restoredText = record.nextText
+      }
     }
 
     this.undoStack.push(record)
@@ -81,7 +135,7 @@ class HistoryManager {
     }
 
     this.notify()
-    this.broadcastEvent('scalably-history-redo', record)
+    this.broadcastEvent('scalably-history-redo', record, restoredText)
     return true
   }
 
@@ -114,14 +168,15 @@ class HistoryManager {
     })
   }
 
-  private broadcastEvent(name: string, record: HistoryRecord) {
+  private broadcastEvent(name: string, record: HistoryRecord, textContent?: string) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent(name, {
           detail: {
             node: record.node,
             prevCssText: record.prevCssText,
-            nextCssText: record.nextCssText
+            nextCssText: record.nextCssText,
+            textContent
           }
         })
       )
