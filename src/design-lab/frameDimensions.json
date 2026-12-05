@@ -295,5 +295,10 @@
     "desktop": {
       "height": 931
     }
+  },
+  "figma-sync-orders": {
+    "desktop": {
+      "height": 960
+    }
   }
 }

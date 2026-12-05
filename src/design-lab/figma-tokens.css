@@ -1,1 +1,6 @@
-/* Auto-synced design tokens from Figma Main Components (via Import plugin). */
+/* Auto-synced from Figma (Pge a / Page 1) at 2026-12-05T18:26:22.737Z */
+:root {
+  --lab-primary: #1E42F3;
+}
+.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { background-color: #1E42F3 !important; border-color: #1E42F3 !important; }
+.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { border-color: #FFFFFF !important; }

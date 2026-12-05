@@ -47,7 +47,16 @@ export function FigmaComponentsTab({
   useEffect(() => {
     loadItems()
     const timer = window.setInterval(loadItems, 2500)
-    return () => window.clearInterval(timer)
+    const onOpenComp = (ev: Event) => {
+      const name = (ev as CustomEvent<{ name?: string }>).detail?.name
+      if (name) setQuery(name)
+      loadItems()
+    }
+    window.addEventListener('scalably-open-figma-component', onOpenComp)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('scalably-open-figma-component', onOpenComp)
+    }
   }, [loadItems])
 
   const filtered = useMemo(() => {

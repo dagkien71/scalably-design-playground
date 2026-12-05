@@ -134,14 +134,14 @@ export function briefSyncPlugin(): Plugin {
     imagePaths?: string[]
     /** primary = reuse Antigravity chat; parallel = new chat while busy */
     dispatchMode?: 'primary' | 'parallel'
-    scope?: 'screen' | 'element'
+    scope?: 'screen' | 'element' | 'component'
   }
 
   type PromptJob = {
     id: string
     mode: 'primary' | 'parallel'
     status: 'active' | 'done'
-    scope?: 'screen' | 'element'
+    scope?: 'screen' | 'element' | 'component'
     generatingFrameId?: string
     intent?: string
     labFrameId?: string
@@ -1295,7 +1295,7 @@ export function briefSyncPlugin(): Plugin {
               id?: string
               generatingFrameId?: string
               intent?: string
-              scope?: 'screen' | 'element'
+              scope?: 'screen' | 'element' | 'component'
             }
 
             const promptId = body.id || `ph-${Date.now()}`
@@ -1505,8 +1505,76 @@ export function briefSyncPlugin(): Plugin {
 
         const parsedUrl = new URL(req.url || '/', 'http://localhost')
 
+        const ACTIVITY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+        type SyncActivityKind =
+          | 'component-added'
+          | 'component-updated'
+          | 'screen-added'
+          | 'screen-updated'
+          | 'tokens-updated'
+          | 'pushed-to-figma'
+        interface SyncActivityEntry {
+          id: string
+          at: string
+          kind: SyncActivityKind
+          title: string
+          detail?: string
+          targetId?: string
+          targetName?: string
+          read?: boolean
+        }
+        const activityLogPath = () => path.join(outDir(), 'sync-activity-log.json')
+        const pruneActivityLogs = (list: SyncActivityEntry[]): SyncActivityEntry[] => {
+          const cutoff = Date.now() - ACTIVITY_RETENTION_MS
+          return list
+            .filter((item) => {
+              const ts = Date.parse(item.at || '')
+              return Number.isFinite(ts) && ts >= cutoff
+            })
+            .slice(0, 200)
+        }
+        const readActivityLogs = (): SyncActivityEntry[] => {
+          try {
+            if (!fs.existsSync(activityLogPath())) return []
+            const raw = JSON.parse(fs.readFileSync(activityLogPath(), 'utf8'))
+            const list = Array.isArray(raw) ? (raw as SyncActivityEntry[]) : []
+            const pruned = pruneActivityLogs(list)
+            if (pruned.length !== list.length) {
+              fs.mkdirSync(outDir(), { recursive: true })
+              fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
+            }
+            return pruned
+          } catch {
+            return []
+          }
+        }
+        const writeActivityLogs = (list: SyncActivityEntry[]) => {
+          const pruned = pruneActivityLogs(list)
+          fs.mkdirSync(outDir(), { recursive: true })
+          fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
+          return pruned
+        }
+        const appendSyncActivity = (entry: Omit<SyncActivityEntry, 'id' | 'at' | 'read'>) => {
+          const current = readActivityLogs()
+          const item: SyncActivityEntry = {
+            id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            at: new Date().toISOString(),
+            read: false,
+            ...entry
+          }
+          writeActivityLogs([item, ...current])
+          return item
+        }
+
         if (req.method === 'GET') {
           const role = parsedUrl.searchParams.get('role') || 'studio'
+          if (role === 'activity-log') {
+            const logs = readActivityLogs()
+            const unreadCount = logs.filter((l) => !l.read).length
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, logs, unreadCount, retentionDays: 7 }))
+            return
+          }
           if (role === 'figma-components') {
             const figmaCompsPath = path.join(root, 'src', 'design-lab', 'figma-components.json')
             let items: unknown[] = []
@@ -1571,6 +1639,9 @@ export function briefSyncPlugin(): Plugin {
                 | 'sync-workspace-components'
                 | 'delete-figma-component'
                 | 'sync-screen-drop'
+                | 'sync-component-drop'
+                | 'mark-activity-read'
+                | 'clear-activity-log'
               screen?: {
                 id: string
                 name: string
@@ -1580,6 +1651,20 @@ export function briefSyncPlugin(): Plugin {
                 pageName?: string
                 sig?: string
                 pngBase64?: string
+                tree?: unknown
+              }
+              component?: {
+                id: string
+                name: string
+                nodeType?: string
+                width: number
+                height: number
+                fileName?: string
+                pageName?: string
+                sig?: string
+                pngBase64?: string
+                svg?: string
+                styles?: Record<string, unknown>
                 tree?: unknown
               }
               targetName?: string
@@ -1611,6 +1696,27 @@ export function briefSyncPlugin(): Plugin {
                 cardBg?: string
                 cardBorder?: string
                 cardRadius?: number
+                styles?: Record<
+                  string,
+                  {
+                    bg?: string
+                    border?: string
+                    borderWidth?: number
+                    borderStyle?: string
+                    radius?: number
+                    radiusCss?: string
+                    height?: number
+                    width?: number
+                    padding?: string
+                    gap?: number
+                    opacity?: number
+                    shadow?: string
+                    textColor?: string
+                    fontSize?: number
+                    fontWeight?: number
+                    letterSpacing?: string
+                  }
+                >
               }
               jobId?: string
               ok?: boolean
@@ -1627,6 +1733,13 @@ export function briefSyncPlugin(): Plugin {
               const t = body.tokens
               const isHex = (v: unknown): v is string =>
                 typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
+              const isPxList = (v: unknown): v is string =>
+                typeof v === 'string' && /^(\d+px)(\s+\d+px){0,3}$/.test(v.trim())
+              const isSafeShadow = (v: unknown): v is string =>
+                typeof v === 'string' && /^[a-zA-Z0-9\s.,()#%-]+$/.test(v) && v.length < 300
+              const isSafeLetterSpacing = (v: unknown): v is string =>
+                typeof v === 'string' && /^-?\d+(\.\d+)?(px|em)$/.test(v.trim())
+
               const lines: string[] = [
                 `/* Auto-synced from Figma (${body.fileName || 'Figma'} / ${body.pageName || 'Page'}) at ${new Date().toISOString()} */`
               ]
@@ -1636,51 +1749,120 @@ export function briefSyncPlugin(): Plugin {
                 lines.push(`:root {\n${rootVars.join('\n')}\n}`)
               }
 
-              // Scoped overrides inside .design-lab-root for mapped Figma component slots
-              if (isHex(t.primaryBg) && t.primaryBg.toUpperCase() !== '#36499B') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { background-color: ${t.primaryBg} !important; border-color: ${t.primaryBg} !important; }`
-                )
+              const SLOT_SELECTORS: Record<string, { target: string; textTarget?: string; isCard?: boolean }> = {
+                'btn-primary': {
+                  target: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button',
+                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg'
+                },
+                'btn-secondary': {
+                  target: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button',
+                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button, .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button svg'
+                },
+                input: {
+                  target: '.design-lab-root [data-figma-component="Scalably / Input / Text"] input, .design-lab-root [data-figma-component="Scalably / Input / Text"] textarea'
+                },
+                search: {
+                  target: '.design-lab-root [data-figma-component="Scalably / Search / Field"] input'
+                },
+                badge: {
+                  target: '.design-lab-root [data-figma-component="Scalably / Badge / Status"] > span, .design-lab-root [data-figma-component="Scalably / Badge / Status"] > div'
+                },
+                card: {
+                  target: '.design-lab-root [data-figma-component="Scalably / Card / Item"] > div, .design-lab-root [data-figma-component="Scalably / Card / Item"] > article',
+                  isCard: true
+                }
               }
-              if (isHex(t.primaryText) && t.primaryText.toUpperCase() !== '#FFFFFF') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg { color: ${t.primaryText} !important; }`
-                )
+
+              const stylesMap = t.styles && typeof t.styles === 'object' ? t.styles : {}
+              // Merge legacy flat fields into stylesMap if styles[kind] was omitted
+              const effectiveStyles: Record<string, NonNullable<typeof t.styles>[string]> = { ...stylesMap }
+              if (!effectiveStyles['btn-primary'] && (t.primaryBg || t.primaryText || t.btnRadius !== undefined)) {
+                effectiveStyles['btn-primary'] = {
+                  bg: t.primaryBg,
+                  border: t.primaryBg,
+                  textColor: t.primaryText,
+                  radius: t.btnRadius
+                }
               }
-              if (typeof t.btnRadius === 'number' && t.btnRadius !== 6) {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { border-radius: ${t.btnRadius}px !important; }`
-                )
+              if (!effectiveStyles.input && (t.inputBg || t.inputBorder || t.inputRadius !== undefined)) {
+                effectiveStyles.input = {
+                  bg: t.inputBg,
+                  border: t.inputBorder,
+                  radius: t.inputRadius
+                }
               }
-              if (isHex(t.cardBg) && t.cardBg.toUpperCase() !== '#FFFFFF') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { background-color: ${t.cardBg} !important; }`
-                )
+              if (!effectiveStyles.badge && (t.badgeBg || t.badgeText || t.badgeRadius !== undefined)) {
+                effectiveStyles.badge = {
+                  bg: t.badgeBg,
+                  textColor: t.badgeText,
+                  radius: t.badgeRadius
+                }
               }
-              if (isHex(t.cardBorder) && t.cardBorder.toUpperCase() !== '#E6E8EC') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { border-color: ${t.cardBorder} !important; }`
-                )
+              if (!effectiveStyles.card && (t.cardBg || t.cardBorder || t.cardRadius !== undefined)) {
+                effectiveStyles.card = {
+                  bg: t.cardBg,
+                  border: t.cardBorder,
+                  radius: t.cardRadius
+                }
               }
-              if (typeof t.cardRadius === 'number' && t.cardRadius !== 6) {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Card / Item"] > div { border-radius: ${t.cardRadius}px !important; }`
-                )
-              }
-              if (isHex(t.inputBg) && t.inputBg.toUpperCase() !== '#FFFFFF') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { background-color: ${t.inputBg} !important; }`
-                )
-              }
-              if (isHex(t.inputBorder) && t.inputBorder.toUpperCase() !== '#E6E8EC') {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { border-color: ${t.inputBorder} !important; }`
-                )
-              }
-              if (typeof t.inputRadius === 'number' && t.inputRadius !== 6) {
-                lines.push(
-                  `.design-lab-root [data-figma-component="Scalably / Input / Text"] input { border-radius: ${t.inputRadius}px !important; }`
-                )
+
+              for (const [kind, meta] of Object.entries(SLOT_SELECTORS)) {
+                const st = effectiveStyles[kind]
+                if (!st) continue
+                const decls: string[] = []
+                if (st.bg === 'transparent') decls.push('background-color: transparent !important;')
+                else if (isHex(st.bg)) decls.push(`background-color: ${st.bg} !important;`)
+
+                if (isHex(st.border)) decls.push(`border-color: ${st.border} !important;`)
+                if (typeof st.borderWidth === 'number' && st.borderWidth >= 0 && st.borderWidth <= 24) {
+                  decls.push(`border-width: ${st.borderWidth}px !important;`)
+                  if (st.borderWidth > 0) {
+                    decls.push(`border-style: ${st.borderStyle === 'dashed' ? 'dashed' : 'solid'} !important;`)
+                  }
+                }
+                if (isPxList(st.radiusCss)) {
+                  decls.push(`border-radius: ${st.radiusCss.trim()} !important;`)
+                } else if (typeof st.radius === 'number' && st.radius >= 0 && st.radius <= 999) {
+                  decls.push(`border-radius: ${st.radius}px !important;`)
+                }
+                if (typeof st.height === 'number' && st.height >= 16 && st.height <= 600) {
+                  if (meta.isCard) {
+                    decls.push(`min-height: ${st.height}px !important;`)
+                  } else {
+                    decls.push(`min-height: ${st.height}px !important; height: ${st.height}px !important;`)
+                  }
+                }
+                if (isPxList(st.padding)) {
+                  decls.push(`padding: ${st.padding.trim()} !important;`)
+                }
+                if (typeof st.gap === 'number' && st.gap >= 0 && st.gap <= 120) {
+                  decls.push(`gap: ${st.gap}px !important;`)
+                }
+                if (typeof st.opacity === 'number' && st.opacity >= 0 && st.opacity < 1) {
+                  decls.push(`opacity: ${st.opacity} !important;`)
+                }
+                if (isSafeShadow(st.shadow)) {
+                  decls.push(`box-shadow: ${st.shadow} !important;`)
+                }
+                if (typeof st.fontSize === 'number' && st.fontSize >= 8 && st.fontSize <= 72) {
+                  decls.push(`font-size: ${st.fontSize}px !important;`)
+                }
+                if (typeof st.fontWeight === 'number' && st.fontWeight >= 100 && st.fontWeight <= 900) {
+                  decls.push(`font-weight: ${st.fontWeight} !important;`)
+                }
+                if (isSafeLetterSpacing(st.letterSpacing)) {
+                  decls.push(`letter-spacing: ${st.letterSpacing.trim()} !important;`)
+                }
+                if (!meta.textTarget && isHex(st.textColor)) {
+                  decls.push(`color: ${st.textColor} !important;`)
+                }
+
+                if (decls.length > 0) {
+                  lines.push(`${meta.target} { ${decls.join(' ')} }`)
+                }
+                if (meta.textTarget && isHex(st.textColor)) {
+                  lines.push(`${meta.textTarget} { color: ${st.textColor} !important; }`)
+                }
               }
 
               const nextCss = lines.join('\n') + '\n'
@@ -1690,6 +1872,36 @@ export function briefSyncPlugin(): Plugin {
               const stripComment = (s: string) => s.replace(/^\/\*[\s\S]*?\*\/\n?/, '')
               if (stripComment(prevCss) !== stripComment(nextCss)) {
                 fs.writeFileSync(cssPath, nextCss, 'utf8')
+                const extractSlotRules = (cssText: string) => {
+                  const map = new Map<string, string>()
+                  for (const ln of cssText.split('\n')) {
+                    const m = ln.match(/data-figma-component="([^"]+)"/)
+                    if (m) {
+                      const slot = m[1]
+                      map.set(slot, (map.get(slot) || '') + '\n' + ln)
+                    }
+                  }
+                  return map
+                }
+                const prevMapCss = extractSlotRules(stripComment(prevCss))
+                const nextMapCss = extractSlotRules(stripComment(nextCss))
+                const allSlotNames = new Set([...prevMapCss.keys(), ...nextMapCss.keys()])
+                const diffSlots: string[] = []
+                for (const sName of allSlotNames) {
+                  if ((prevMapCss.get(sName) || '') !== (nextMapCss.get(sName) || '')) {
+                    diffSlots.push(sName)
+                  }
+                }
+                const changedList = diffSlots.length ? diffSlots : ['Scalably / Button / Primary']
+                appendSyncActivity({
+                  kind: 'tokens-updated',
+                  title:
+                    changedList.length === 1
+                      ? `Cập nhật style: ${changedList[0]}`
+                      : `Cập nhật style (${changedList.length} components)`,
+                  detail: `${body.fileName || 'Figma'} · ${changedList.join(', ')}`,
+                  targetName: changedList[0]
+                })
               }
 
               res.setHeader('Content-Type', 'application/json')
@@ -1712,12 +1924,41 @@ export function briefSyncPlugin(): Plugin {
                 const k = String(ex.id || `${ex.fileName || ''}:${ex.figmaNodeId || ex.name}`)
                 byKey.set(k, ex)
               }
+              const addedNames: string[] = []
+              const updatedNames: string[] = []
               for (const item of body.items) {
                 const k = String(item.id || `${item.fileName || ''}:${item.figmaNodeId || item.name}`)
+                const prev = byKey.get(k)
+                if (!prev) {
+                  addedNames.push(item.name)
+                } else if (
+                  prev.svg !== item.svg ||
+                  prev.width !== item.width ||
+                  prev.height !== item.height ||
+                  prev.name !== item.name
+                ) {
+                  updatedNames.push(item.name)
+                }
                 byKey.set(k, item)
               }
               const merged = Array.from(byKey.values()).slice(0, 120)
               fs.writeFileSync(figmaCompsPath, JSON.stringify(merged, null, 2), 'utf8')
+              for (const nm of addedNames.slice(0, 3)) {
+                appendSyncActivity({
+                  kind: 'component-added',
+                  title: `Component mới: ${nm}`,
+                  detail: 'Đã thêm từ Figma Selection vào Figma Library',
+                  targetName: nm
+                })
+              }
+              for (const nm of updatedNames.slice(0, 3)) {
+                appendSyncActivity({
+                  kind: 'component-updated',
+                  title: `Cập nhật component: ${nm}`,
+                  detail: 'Thay đổi SVG / kích thước từ Figma Selection',
+                  targetName: nm
+                })
+              }
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, count: body.items.length, total: merged.length }))
               return
@@ -1733,7 +1974,24 @@ export function briefSyncPlugin(): Plugin {
               } catch {
                 existing = []
               }
+              const prevMap = new Map<string, Record<string, unknown>>()
+              for (const ex of existing) {
+                prevMap.set(String(ex.id || `${ex.fileName || ''}:${ex.figmaNodeId || ex.name}`), ex)
+              }
+              const addedNames: string[] = []
+              const updatedNames: string[] = []
+              for (const item of body.items) {
+                const k = String(item.id || `${item.fileName || ''}:${item.figmaNodeId || item.name}`)
+                const prev = prevMap.get(k)
+                if (!prev) addedNames.push(item.name)
+                else if (prev.svg !== item.svg || prev.width !== item.width || prev.height !== item.height) {
+                  updatedNames.push(item.name)
+                }
+              }
               const fileScope = String(body.fileName || '')
+              const hadExistingForFile = existing.some(
+                (x) => x.source === 'workspace' && (!fileScope || String(x.fileName || '') === fileScope)
+              )
               // Keep manual pushes + workspace items from other files; replace workspace items of current file
               const kept = existing.filter((x) => {
                 if (x.source !== 'workspace') return true
@@ -1741,6 +1999,41 @@ export function briefSyncPlugin(): Plugin {
               })
               const merged = [...body.items, ...kept].slice(0, 300)
               fs.writeFileSync(figmaCompsPath, JSON.stringify(merged, null, 2), 'utf8')
+              if (hadExistingForFile && addedNames.length > 0) {
+                appendSyncActivity({
+                  kind: 'component-added',
+                  title:
+                    addedNames.length === 1
+                      ? `Component mới trong Lab Components: ${addedNames[0]}`
+                      : `Thêm ${addedNames.length} component mới trong Lab Components`,
+                  detail: addedNames.slice(0, 4).join(', '),
+                  targetName: addedNames[0]
+                })
+              }
+              if (updatedNames.length > 0) {
+                const recentLogs = readActivityLogs()
+                const nowMs = Date.now()
+                const dedupedUpdated = updatedNames.filter((nm) => {
+                  const hasRecentTokenNotif = recentLogs.some(
+                    (l) =>
+                      l.kind === 'tokens-updated' &&
+                      l.targetName === nm &&
+                      nowMs - Date.parse(l.at || '') < 8000
+                  )
+                  return !hasRecentTokenNotif
+                })
+                if (dedupedUpdated.length > 0) {
+                  appendSyncActivity({
+                    kind: 'component-updated',
+                    title:
+                      dedupedUpdated.length === 1
+                        ? `Cập nhật component: ${dedupedUpdated[0]}`
+                        : `Cập nhật ${dedupedUpdated.length} component trong Lab Components`,
+                    detail: dedupedUpdated.slice(0, 4).join(', '),
+                    targetName: dedupedUpdated[0]
+                  })
+                }
+              }
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, count: body.items.length, total: merged.length }))
               return
@@ -1779,6 +2072,7 @@ export function briefSyncPlugin(): Plugin {
                 res.end(JSON.stringify({ ok: true, skipped: true, reason: 'unchanged' }))
                 return
               }
+              const isUpdate = Boolean(scr.id && dropCache[scr.id])
               if (scr.id && scr.sig) {
                 dropCache[scr.id] = scr.sig
                 fs.mkdirSync(outDir(), { recursive: true })
@@ -1868,8 +2162,170 @@ export function briefSyncPlugin(): Plugin {
                 entries: [entry, ...file.entries.filter((e) => e.id !== promptId)].slice(0, 30)
               })
 
+              appendSyncActivity({
+                kind: isUpdate ? 'screen-updated' : 'screen-added',
+                title: isUpdate
+                  ? `Cập nhật màn hình từ Figma: ${scr.name}`
+                  : `Màn hình mới từ Figma: ${scr.name}`,
+                detail: `${scr.width}×${scr.height}px · ${scr.pageName || 'Lab Screens'}`,
+                targetId: frameId,
+                targetName: scr.name
+              })
+
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, promptId, frameId, imagePath: relImgPath }))
+              return
+            }
+
+            if (body.action === 'sync-component-drop' && body.component) {
+              const comp = body.component
+              const dropCachePath = path.join(outDir(), 'figma-component-drops.json')
+              let dropCache: Record<string, string> = {}
+              try {
+                if (fs.existsSync(dropCachePath)) {
+                  dropCache = JSON.parse(fs.readFileSync(dropCachePath, 'utf8')) || {}
+                }
+              } catch {
+                dropCache = {}
+              }
+              if (comp.id && comp.sig && dropCache[comp.id] === comp.sig) {
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ ok: true, skipped: true, reason: 'unchanged' }))
+                return
+              }
+              const isCompUpdate = Boolean(comp.id && dropCache[comp.id])
+              if (comp.id && comp.sig) {
+                dropCache[comp.id] = comp.sig
+                fs.mkdirSync(outDir(), { recursive: true })
+                fs.writeFileSync(dropCachePath, JSON.stringify(dropCache, null, 2), 'utf8')
+              }
+
+              const slug =
+                String(comp.name || 'figma-component')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/^-+|-+$/g, '')
+                  .slice(0, 40) || 'figma-component'
+              const nodeSlug = String(comp.id || 'node').replace(/[^a-zA-Z0-9_-]+/g, '_')
+              const frameId = `figma-comp-${slug}`
+              const imgDir = path.join(outDir(), 'images')
+              fs.mkdirSync(imgDir, { recursive: true })
+              const imgFilename = `figma-comp-${nodeSlug}-${Date.now()}.png`
+              const relImgPath = `brief-active/images/${imgFilename}`
+              if (comp.pngBase64) {
+                fs.writeFileSync(path.join(imgDir, imgFilename), Buffer.from(comp.pngBase64, 'base64'))
+              }
+              const treeFilename = `figma-comp-${nodeSlug}.json`
+              const relTreePath = `brief-active/${treeFilename}`
+              fs.writeFileSync(
+                path.join(outDir(), treeFilename),
+                JSON.stringify(
+                  {
+                    id: comp.id,
+                    name: comp.name,
+                    width: comp.width,
+                    height: comp.height,
+                    styles: comp.styles || null,
+                    tree: comp.tree || null
+                  },
+                  null,
+                  2
+                ),
+                'utf8'
+              )
+
+              const promptId = `figma-comp-drop-${Date.now()}`
+              const generatingFrameId = `gen-comp-${slug.slice(0, 24)}-${Date.now().toString(36)}`
+              const nowIso = new Date().toISOString()
+              const promptText = [
+                `Auto-Code Figma Component from "Lab Components": "${comp.name}" (${comp.width}×${comp.height}px)`,
+                `Source: ${comp.fileName || 'Figma'} / ${comp.pageName || 'Lab Components'} (nodeId: ${comp.id})`,
+                `Reference screenshot: ${relImgPath}`,
+                `Extracted styles & layer tree JSON: ${relTreePath}`,
+                `Requirements:`,
+                `1. Read ${relImgPath} and ${relTreePath} carefully.`,
+                `2. Build or update an isolated component showcase (frameId: "${frameId}") wrapped in LabComponentStage (group: 'components') matching the exact Figma layout, sizing, borders, spacing, typography, and colors.`,
+                `3. If this component matches a [data-figma-component="${comp.name}"] slot used in Lab screens, update its shared component / styles too.`,
+                `4. Register in src/design-lab/registry.ts, verify with tsc + visual screenshot check, then mark brief-active/LAB_STATUS.json ready with frameId "${frameId}".`
+              ]
+                .filter(Boolean)
+                .join('\n')
+
+              fs.writeFileSync(
+                statusPath(),
+                JSON.stringify(
+                  {
+                    status: 'generating',
+                    frameId: generatingFrameId,
+                    generatingFrameId,
+                    promptId,
+                    title: comp.name,
+                    updatedAt: nowIso
+                  },
+                  null,
+                  2
+                ),
+                'utf8'
+              )
+
+              upsertJob({
+                id: promptId,
+                mode: 'primary',
+                status: 'active',
+                scope: 'component',
+                generatingFrameId,
+                intent: `Auto-code Figma component "${comp.name}"`,
+                dispatchedAt: nowIso,
+                updatedAt: nowIso
+              })
+
+              const file = readHistory()
+              const entry: HistoryEntry = {
+                id: promptId,
+                at: nowIso,
+                source: 'figma-component-drop',
+                signal: 'figma-component-drop',
+                generatingFrameId,
+                intent: `Auto-code Figma component "${comp.name}"`,
+                status: 'active',
+                prompt: promptText,
+                promptPreview: `Auto-code Figma component "${comp.name}" (${comp.width}×${comp.height})`,
+                imagePaths: comp.pngBase64 ? [relImgPath] : []
+              }
+              writeHistory({
+                version: 1,
+                latestId: promptId,
+                entries: [entry, ...file.entries.filter((e) => e.id !== promptId)].slice(0, 30)
+              })
+
+              appendSyncActivity({
+                kind: isCompUpdate ? 'component-updated' : 'component-added',
+                title: isCompUpdate
+                  ? `Cập nhật cấu trúc component: ${comp.name}`
+                  : `Component cấu trúc mới: ${comp.name}`,
+                detail: `${comp.width}×${comp.height}px · Auto-code từ Lab Components`,
+                targetId: frameId,
+                targetName: comp.name
+              })
+
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, promptId, frameId, imagePath: relImgPath }))
+              return
+            }
+
+            if (body.action === 'mark-activity-read') {
+              const logs = readActivityLogs()
+              const next = logs.map((l) => (!body.id || l.id === body.id ? { ...l, read: true } : l))
+              const saved = writeActivityLogs(next)
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, unreadCount: saved.filter((l) => !l.read).length }))
+              return
+            }
+
+            if (body.action === 'clear-activity-log') {
+              writeActivityLogs([])
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, logs: [], unreadCount: 0 }))
               return
             }
 
@@ -1908,6 +2364,12 @@ export function briefSyncPlugin(): Plugin {
               targetName: body.targetName || 'Lab Screen',
               payload: body.payload,
               createdAt: Date.now()
+            })
+            appendSyncActivity({
+              kind: 'pushed-to-figma',
+              title: `Đã đẩy sang Figma: ${body.targetName || 'Lab Screen'}`,
+              detail: 'Web → Figma Desktop sync job',
+              targetName: body.targetName || 'Lab Screen'
             })
             if (figmaSyncState.pendingJobs.length > 50) {
               figmaSyncState.pendingJobs.shift()

@@ -29,6 +29,7 @@ import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
 import { ScreenSearchPicker } from './ScreenSearchPicker'
 import { FigmaExportMenu } from './FigmaExportMenu'
+import { SyncNotificationBell } from './SyncNotificationBell'
 import { ProductDemoTour, type DemoTourActions } from './ProductDemoTour'
 import { useLabBridge } from './LabBridgeContext'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
@@ -812,6 +813,12 @@ function DesignLabInner({
                 }}
               />
             </div>
+
+            {/* Sync Activity & 7-Day Notification Bell */}
+            <SyncNotificationBell
+              onSelectFrame={onSelectFrame}
+              onStudioModeChange={onStudioModeChange}
+            />
 
             {/* Brief Tray Button */}
             <button

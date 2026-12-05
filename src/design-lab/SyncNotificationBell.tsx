@@ -1,0 +1,356 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Bell,
+  CheckCheck,
+  Clock,
+  Component,
+  Layout,
+  Palette,
+  Send,
+  Trash2
+} from 'lucide-react'
+import { showPlaygroundToast } from '../utils/toast'
+import type { LabFrameId } from './types'
+
+export type SyncActivityKind =
+  | 'component-added'
+  | 'component-updated'
+  | 'screen-added'
+  | 'screen-updated'
+  | 'tokens-updated'
+  | 'pushed-to-figma'
+
+export interface SyncActivityItem {
+  id: string
+  at: string
+  kind: SyncActivityKind
+  title: string
+  detail?: string
+  targetId?: string
+  targetName?: string
+  read?: boolean
+}
+
+type FilterTab = 'all' | 'components' | 'screens' | 'styles'
+
+function formatRelativeTime(iso: string): string {
+  const ts = Date.parse(iso)
+  if (!Number.isFinite(ts)) return ''
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+  if (diffSec < 15) return 'Vừa xong'
+  if (diffSec < 60) return `${diffSec}s trước`
+  const diffMin = Math.floor(diffSec / 60)
+  if (diffMin < 60) return `${diffMin}m trước`
+  const diffHour = Math.floor(diffMin / 60)
+  if (diffHour < 24) return `${diffHour}h trước`
+  const diffDay = Math.floor(diffHour / 24)
+  return `${diffDay}d trước`
+}
+
+function kindMeta(kind: SyncActivityKind) {
+  switch (kind) {
+    case 'component-added':
+      return {
+        Icon: Component,
+        badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+        label: 'New Component'
+      }
+    case 'component-updated':
+      return {
+        Icon: Component,
+        badge: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+        label: 'Component'
+      }
+    case 'screen-added':
+    case 'screen-updated':
+      return {
+        Icon: Layout,
+        badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
+        label: kind === 'screen-added' ? 'New Screen' : 'Screen'
+      }
+    case 'tokens-updated':
+      return {
+        Icon: Palette,
+        badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+        label: 'Styles'
+      }
+    case 'pushed-to-figma':
+    default:
+      return {
+        Icon: Send,
+        badge: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+        label: 'Figma Push'
+      }
+  }
+}
+
+export function SyncNotificationBell({
+  onSelectFrame,
+  onStudioModeChange
+}: {
+  onSelectFrame?: (id: LabFrameId) => void
+  onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [logs, setLogs] = useState<SyncActivityItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [filter, setFilter] = useState<FilterTab>('all')
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const seenIdsRef = useRef<Set<string> | null>(null)
+
+  const fetchLogs = useCallback(async () => {
+    try {
+      const res = await fetch('/__figma-sync?role=activity-log', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        ok?: boolean
+        logs?: SyncActivityItem[]
+        unreadCount?: number
+      }
+      if (!Array.isArray(data.logs)) return
+      setLogs(data.logs)
+      setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : 0)
+
+      if (seenIdsRef.current === null) {
+        seenIdsRef.current = new Set(data.logs.map((l) => l.id))
+      } else {
+        const newestUnread = data.logs.find((l) => !l.read && !seenIdsRef.current!.has(l.id))
+        for (const item of data.logs) seenIdsRef.current.add(item.id)
+        if (newestUnread) {
+          showPlaygroundToast(
+            `${newestUnread.title}${newestUnread.detail ? ` — ${newestUnread.detail}` : ''}`,
+            'info'
+          )
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchLogs()
+    const timer = window.setInterval(fetchLogs, 2500)
+    const onRefresh = () => {
+      fetchLogs()
+    }
+    window.addEventListener('scalably-sync-activity-refresh', onRefresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('scalably-sync-activity-refresh', onRefresh)
+    }
+  }, [fetchLogs])
+
+  useEffect(() => {
+    if (!open) return
+    const onClickOutside = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [open])
+
+  const filteredLogs = useMemo(() => {
+    if (filter === 'all') return logs
+    if (filter === 'components') {
+      return logs.filter((l) => l.kind === 'component-added' || l.kind === 'component-updated')
+    }
+    if (filter === 'screens') {
+      return logs.filter(
+        (l) => l.kind === 'screen-added' || l.kind === 'screen-updated' || l.kind === 'pushed-to-figma'
+      )
+    }
+    return logs.filter((l) => l.kind === 'tokens-updated')
+  }, [logs, filter])
+
+  const markAllRead = async () => {
+    try {
+      await fetch('/__figma-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mark-activity-read' })
+      })
+      setLogs((prev) => prev.map((l) => ({ ...l, read: true })))
+      setUnreadCount(0)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const clearAll = async () => {
+    try {
+      await fetch('/__figma-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear-activity-log' })
+      })
+      setLogs([])
+      setUnreadCount(0)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return (
+    <div ref={wrapRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => {
+          const next = !open
+          setOpen(next)
+          if (next) fetchLogs()
+        }}
+        className={`relative flex items-center justify-center w-8 h-8 rounded-md border transition cursor-pointer select-none ${
+          open
+            ? 'bg-[#36499B] text-white border-[#36499B]'
+            : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`}
+        title="Sync Activity & Notifications (7-day auto-retention)"
+      >
+        <Bell className="w-3.5 h-3.5" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center shadow-xs">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-10 z-50 w-[360px] max-w-[92vw] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl overflow-hidden">
+          <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[12px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <span>Thông báo Sync</span>
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[9.5px] font-medium text-slate-500 dark:text-slate-400">
+                  <Clock className="w-2.5 h-2.5" /> Tự xoá sau 7 ngày
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-[#36499B] cursor-pointer"
+                  title="Đánh dấu đã đọc tất cả"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {logs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-rose-600 cursor-pointer"
+                  title="Xoá toàn bộ log"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 bg-slate-50/70 dark:bg-slate-950/40">
+            {(
+              [
+                { id: 'all', label: 'Tất cả' },
+                { id: 'components', label: 'Components' },
+                { id: 'screens', label: 'Screens' },
+                { id: 'styles', label: 'Styles' }
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`px-2 py-1 rounded text-[10.5px] font-medium cursor-pointer transition ${
+                  filter === tab.id
+                    ? 'bg-[#36499B] text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="max-h-[320px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredLogs.length === 0 ? (
+              <div className="px-4 py-8 text-center text-[11.5px] text-slate-400 dark:text-slate-500">
+                Chưa có hoạt động sync nào trong 7 ngày qua.
+              </div>
+            ) : (
+              filteredLogs.map((item) => {
+                const meta = kindMeta(item.kind)
+                const Icon = meta.Icon
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (!item.read) {
+                        fetch('/__figma-sync', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ action: 'mark-activity-read', id: item.id })
+                        }).catch(() => null)
+                        setLogs((prev) => prev.map((l) => (l.id === item.id ? { ...l, read: true } : l)))
+                        setUnreadCount((c) => Math.max(0, c - 1))
+                      }
+                      if (
+                        item.kind === 'tokens-updated' ||
+                        item.kind === 'component-added' ||
+                        item.kind === 'component-updated'
+                      ) {
+                        onStudioModeChange?.('ui')
+                        window.setTimeout(() => {
+                          window.dispatchEvent(
+                            new CustomEvent('scalably-open-figma-component', {
+                              detail: { name: item.targetName || '' }
+                            })
+                          )
+                        }, 80)
+                        setOpen(false)
+                        return
+                      }
+
+                      if (item.targetId && onSelectFrame) {
+                        onSelectFrame(item.targetId as LabFrameId)
+                        setOpen(false)
+                      }
+                    }}
+                    className={`w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer ${
+                      !item.read ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''
+                    }`}
+                  >
+                    <div className={`mt-0.5 w-6 h-6 rounded border flex items-center justify-center shrink-0 ${meta.badge}`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] font-medium text-slate-900 dark:text-slate-100 truncate">
+                          {item.title}
+                        </span>
+                        {!item.read && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />}
+                      </div>
+                      {item.detail && (
+                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          {item.detail}
+                        </p>
+                      )}
+                      <div className="text-[9.5px] text-slate-400 dark:text-slate-500 mt-1">
+                        {meta.label} · {formatRelativeTime(item.at)}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

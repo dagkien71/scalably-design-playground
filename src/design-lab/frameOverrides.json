@@ -87,5 +87,13 @@
         "updatedAt": 1795765863563
       }
     }
+  },
+  "flow-store-detail": {
+    "desktop": {
+      "div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > aside:nth-child(1) > div:nth-child(2) > div:nth-child(1) > div:nth-child(2) > div:nth-child(3)": {
+        "cssText": "display: none !important;",
+        "updatedAt": 1795753942374
+      }
+    }
   }
 }

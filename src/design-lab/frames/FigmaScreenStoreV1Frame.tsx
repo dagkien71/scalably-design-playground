@@ -98,11 +98,10 @@ export default function FigmaScreenStoreV1Frame() {
                     setPage(1)
                   }}
                   title={st.name}
-                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#EEF2FF] text-[#36499B] border border-[#36499B]'
-                      : 'bg-[#F8FAFF] text-[#5B6370] border border-[#E6E8EC] hover:border-[#36499B]/40'
-                  }`}
+                  className={`w-8 h-8 rounded-md text-[11px] font-semibold flex items-center justify-center overflow-hidden transition-colors cursor-pointer ${active
+                    ? 'bg-[#EEF2FF] text-[#36499B] border border-[#36499B]'
+                    : 'bg-[#F8FAFF] text-[#5B6370] border border-[#E6E8EC] hover:border-[#36499B]/40'
+                    }`}
                 >
                   {st.avatar ? (
                     <img src={st.avatar} alt={st.name} className="w-full h-full object-cover" />
@@ -148,16 +147,14 @@ export default function FigmaScreenStoreV1Frame() {
                         key={nav.id}
                         type="button"
                         onClick={() => setActiveNav(nav.id as typeof activeNav)}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#EEF2FF] text-[#36499B] font-medium'
-                            : 'text-[#4B5563] hover:bg-[#F8FAFF]'
-                        }`}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer ${active
+                          ? 'bg-[#EEF2FF] text-[#36499B] font-medium'
+                          : 'text-[#4B5563] hover:bg-[#F8FAFF]'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-sm shrink-0 ${
-                            active ? 'bg-[#36499B]' : 'bg-transparent'
-                          }`}
+                          className={`w-1.5 h-1.5 rounded-sm shrink-0 ${active ? 'bg-[#36499B]' : 'bg-transparent'
+                            }`}
                         />
                         <span className="truncate">{nav.label}</span>
                       </button>
@@ -179,11 +176,10 @@ export default function FigmaScreenStoreV1Frame() {
                           setCategory(cat)
                           setPage(1)
                         }}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center justify-between transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#F8FAFF] text-[#36499B] font-medium'
-                            : 'text-[#4B5563] hover:bg-[#F8FAFF]'
-                        }`}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] flex items-center justify-between transition-colors cursor-pointer ${active
+                          ? 'bg-[#F8FAFF] text-[#36499B] font-medium'
+                          : 'text-[#4B5563] hover:bg-[#F8FAFF]'
+                          }`}
                       >
                         <span className="truncate">{cat === 'All' ? 'All Products' : cat}</span>
                         {active && <span className="w-1.5 h-1.5 rounded-sm bg-[#36499B] shrink-0" />}
@@ -295,11 +291,10 @@ export default function FigmaScreenStoreV1Frame() {
                     setCategory(cat)
                     setPage(1)
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${
-                    active
-                      ? 'bg-[#36499B] text-white border-[#36499B]'
-                      : 'bg-white text-[#5B6370] border-[#E6E8EC]'
-                  }`}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border cursor-pointer ${active
+                    ? 'bg-[#36499B] text-white border-[#36499B]'
+                    : 'bg-white text-[#5B6370] border-[#E6E8EC]'
+                    }`}
                 >
                   {cat}
                 </button>
@@ -313,11 +308,10 @@ export default function FigmaScreenStoreV1Frame() {
                   setCategory(cat)
                   setPage(1)
                 }}
-                className={`pb-2 text-[12px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#36499B] text-[#36499B]'
-                    : 'border-transparent text-[#7D848F] hover:text-[#232323]'
-                }`}
+                className={`pb-2 text-[12px] font-medium border-b-2 -mb-px transition-colors cursor-pointer ${active
+                  ? 'border-[#36499B] text-[#36499B]'
+                  : 'border-transparent text-[#7D848F] hover:text-[#232323]'
+                  }`}
               >
                 {cat}
               </button>
@@ -333,9 +327,8 @@ export default function FigmaScreenStoreV1Frame() {
         )}
         {loadingProducts ? (
           <div
-            className={`grid ${
-              isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
-            }`}
+            className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
+              }`}
           >
             {Array.from({ length: STORE_PAGE_SIZE }).map((_, idx) => (
               <div
@@ -375,9 +368,8 @@ export default function FigmaScreenStoreV1Frame() {
           </div>
         ) : (
           <div
-            className={`grid ${
-              isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
-            }`}
+            className={`grid ${isMobile ? 'grid-cols-1 gap-2.5' : isTablet ? 'grid-cols-2 gap-3.5' : 'grid-cols-3 gap-4'
+              }`}
           >
             {displayedProducts.map((item) => {
               const liked = !!likedIds[item.id]
@@ -397,11 +389,10 @@ export default function FigmaScreenStoreV1Frame() {
                       type="button"
                       onClick={() => toggleLike(item.id)}
                       aria-label={`Like ${item.name}`}
-                      className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-md border flex items-center justify-center cursor-pointer transition-colors ${
-                        liked
-                          ? 'bg-[#36499B] text-white border-[#36499B]'
-                          : 'bg-white/95 text-[#5B6370] border-[#E6E8EC] hover:text-[#36499B]'
-                      }`}
+                      className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-md border flex items-center justify-center cursor-pointer transition-colors ${liked
+                        ? 'bg-[#36499B] text-white border-[#36499B]'
+                        : 'bg-white/95 text-[#5B6370] border-[#E6E8EC] hover:text-[#36499B]'
+                        }`}
                     >
                       <ThumbsUp className="w-3.5 h-3.5" />
                     </button>

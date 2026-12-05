@@ -401,6 +401,7 @@
         parent.postMessage({ pluginMessage: { type: 'check-tokens' } }, '*')
         parent.postMessage({ pluginMessage: { type: 'check-workspace' } }, '*')
         parent.postMessage({ pluginMessage: { type: 'check-screen-drops' } }, '*')
+        parent.postMessage({ pluginMessage: { type: 'check-component-drops' } }, '*')
       }, 1800)
       setTimeout(pollLabSync, 200)
 
@@ -610,6 +611,26 @@
             .then((d) => {
               if (d && d.ok) {
                 setStatus(`Queued “${msg.screen.name}” for AI coding`, 'ok')
+              }
+            })
+            .catch(() => {})
+          return
+        }
+
+        if (msg.type === 'component-drop-ready' && msg.component) {
+          setStatus(`Auto-coding component “${msg.component.name}” → Lab…`, 'ok')
+          fetch(SYNC_BASE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sync-component-drop',
+              component: msg.component
+            })
+          })
+            .then((r) => r.json())
+            .then((d) => {
+              if (d && d.ok && !d.skipped) {
+                setStatus(`Queued component “${msg.component.name}” for AI sync`, 'ok')
               }
             })
             .catch(() => {})

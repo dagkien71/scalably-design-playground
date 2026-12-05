@@ -1137,34 +1137,140 @@ async function findFuzzyComponentAcrossPages(role) {
   return null
 }
 
+function fontStyleToWeight(style) {
+  const s = String(style || '').toLowerCase()
+  if (s.indexOf('thin') >= 0 || s.indexOf('hairline') >= 0) return 100
+  if (s.indexOf('extralight') >= 0 || s.indexOf('ultra light') >= 0) return 200
+  if (s.indexOf('light') >= 0) return 300
+  if (s.indexOf('semibold') >= 0 || s.indexOf('semi bold') >= 0 || s.indexOf('demibold') >= 0) return 600
+  if (s.indexOf('extrabold') >= 0 || s.indexOf('ultra bold') >= 0) return 800
+  if (s.indexOf('bold') >= 0) return 700
+  if (s.indexOf('medium') >= 0) return 500
+  if (s.indexOf('black') >= 0 || s.indexOf('heavy') >= 0) return 900
+  return 400
+}
+
+function effectToCssShadow(effects) {
+  if (!Array.isArray(effects) || !effects.length) return null
+  const parts = []
+  for (let i = 0; i < effects.length; i++) {
+    const ef = effects[i]
+    if (!ef || ef.visible === false) continue
+    if (ef.type !== 'DROP_SHADOW' && ef.type !== 'INNER_SHADOW') continue
+    const x = Math.round((ef.offset && ef.offset.x) || 0)
+    const y = Math.round((ef.offset && ef.offset.y) || 0)
+    const blur = Math.round(ef.radius || 0)
+    const spread = Math.round(ef.spread || 0)
+    const c = ef.color || { r: 0, g: 0, b: 0, a: 0.1 }
+    const r = Math.round((c.r || 0) * 255)
+    const g = Math.round((c.g || 0) * 255)
+    const b = Math.round((c.b || 0) * 255)
+    const a = Math.round((typeof c.a === 'number' ? c.a : 1) * 100) / 100
+    parts.push((ef.type === 'INNER_SHADOW' ? 'inset ' : '') + x + 'px ' + y + 'px ' + blur + 'px ' + spread + 'px rgba(' + r + ',' + g + ',' + b + ',' + a + ')')
+  }
+  return parts.length ? parts.join(', ') : null
+}
+
+function extractNodeStyleProps(main) {
+  if (!main) return {}
+  const props = {}
+  const bg = 'fills' in main ? paintToHex(main.fills) : null
+  if (bg) props.bg = bg
+  else if ('fills' in main && Array.isArray(main.fills) && main.fills.length === 0) props.bg = 'transparent'
+
+  const border = 'strokes' in main ? paintToHex(main.strokes) : null
+  if (border) {
+    props.border = border
+    if (typeof main.strokeWeight === 'number') {
+      props.borderWidth = Math.round(main.strokeWeight * 10) / 10
+    } else if ('strokeTopWeight' in main && typeof main.strokeTopWeight === 'number') {
+      props.borderWidth = Math.round(main.strokeTopWeight * 10) / 10
+    }
+    if (Array.isArray(main.dashPattern) && main.dashPattern.length > 0) {
+      props.borderStyle = 'dashed'
+    } else {
+      props.borderStyle = 'solid'
+    }
+  } else if ('strokes' in main && Array.isArray(main.strokes) && main.strokes.length === 0) {
+    props.borderWidth = 0
+  }
+
+  if (typeof main.cornerRadius === 'number') {
+    props.radius = Math.round(main.cornerRadius)
+  } else if ('topLeftRadius' in main && typeof main.topLeftRadius === 'number') {
+    props.radiusCss =
+      Math.round(main.topLeftRadius || 0) + 'px ' +
+      Math.round(main.topRightRadius || 0) + 'px ' +
+      Math.round(main.bottomRightRadius || 0) + 'px ' +
+      Math.round(main.bottomLeftRadius || 0) + 'px'
+  }
+
+  if (typeof main.height === 'number' && main.height > 0) props.height = Math.round(main.height)
+  if (typeof main.width === 'number' && main.width > 0) props.width = Math.round(main.width)
+
+  if ('layoutMode' in main && main.layoutMode && main.layoutMode !== 'NONE') {
+    const pt = Math.round(main.paddingTop || 0)
+    const pr = Math.round(main.paddingRight || 0)
+    const pb = Math.round(main.paddingBottom || 0)
+    const pl = Math.round(main.paddingLeft || 0)
+    props.padding = pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px'
+    if (typeof main.itemSpacing === 'number') {
+      props.gap = Math.round(main.itemSpacing)
+    }
+  }
+
+  if (typeof main.opacity === 'number' && main.opacity < 0.995) {
+    props.opacity = Math.round(main.opacity * 100) / 100
+  }
+
+  if ('effects' in main) {
+    const shadow = effectToCssShadow(main.effects)
+    if (shadow) props.shadow = shadow
+  }
+
+  const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
+  if (txtNode) {
+    const fg = paintToHex(txtNode.fills)
+    if (fg) props.textColor = fg
+    if (typeof txtNode.fontSize === 'number') props.fontSize = Math.round(txtNode.fontSize)
+    if (txtNode.fontName && txtNode.fontName !== figma.mixed && txtNode.fontName.style) {
+      props.fontWeight = fontStyleToWeight(txtNode.fontName.style)
+    }
+    if (txtNode.letterSpacing && txtNode.letterSpacing !== figma.mixed && typeof txtNode.letterSpacing.value === 'number') {
+      if (txtNode.letterSpacing.unit === 'PIXELS' && txtNode.letterSpacing.value !== 0) {
+        props.letterSpacing = Math.round(txtNode.letterSpacing.value * 10) / 10 + 'px'
+      } else if (txtNode.letterSpacing.unit === 'PERCENT' && txtNode.letterSpacing.value !== 0) {
+        props.letterSpacing = Math.round((txtNode.letterSpacing.value / 100) * 1000) / 1000 + 'em'
+      }
+    }
+  }
+  return props
+}
+
 function applyNodeTokensForKind(kind, main, out) {
   if (!main) return
+  const props = extractNodeStyleProps(main)
+  if (!out.styles) out.styles = {}
+  if (!out.styles[kind]) out.styles[kind] = props
+
   if (kind === 'btn-primary') {
-    const bg = paintToHex(main.fills)
-    const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
-    const fg = txtNode ? paintToHex(txtNode.fills) : null
-    if (!out.primaryBg && bg) out.primaryBg = bg
-    if (!out.primaryText && fg) out.primaryText = fg
-    if (out.btnRadius === undefined && typeof main.cornerRadius === 'number') out.btnRadius = Math.round(main.cornerRadius)
-  } else if (kind === 'input') {
-    const bg = paintToHex(main.fills)
-    const stroke = paintToHex(main.strokes)
-    if (!out.inputBg && bg) out.inputBg = bg
-    if (!out.inputBorder && stroke) out.inputBorder = stroke
-    if (out.inputRadius === undefined && typeof main.cornerRadius === 'number') out.inputRadius = Math.round(main.cornerRadius)
+    if (!out.primaryBg && props.bg && props.bg !== 'transparent') out.primaryBg = props.bg
+    if (!out.primaryText && props.textColor) out.primaryText = props.textColor
+    if (out.btnRadius === undefined && typeof props.radius === 'number') out.btnRadius = props.radius
+  } else if (kind === 'input' || kind === 'search') {
+    if (kind === 'input') {
+      if (!out.inputBg && props.bg && props.bg !== 'transparent') out.inputBg = props.bg
+      if (!out.inputBorder && props.border) out.inputBorder = props.border
+      if (out.inputRadius === undefined && typeof props.radius === 'number') out.inputRadius = props.radius
+    }
   } else if (kind === 'badge') {
-    const bg = paintToHex(main.fills)
-    const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
-    const fg = txtNode ? paintToHex(txtNode.fills) : null
-    if (!out.badgeBg && bg) out.badgeBg = bg
-    if (!out.badgeText && fg) out.badgeText = fg
-    if (out.badgeRadius === undefined && typeof main.cornerRadius === 'number') out.badgeRadius = Math.round(main.cornerRadius)
+    if (!out.badgeBg && props.bg && props.bg !== 'transparent') out.badgeBg = props.bg
+    if (!out.badgeText && props.textColor) out.badgeText = props.textColor
+    if (out.badgeRadius === undefined && typeof props.radius === 'number') out.badgeRadius = props.radius
   } else if (kind === 'card') {
-    const bg = paintToHex(main.fills)
-    const stroke = paintToHex(main.strokes)
-    if (!out.cardBg && bg) out.cardBg = bg
-    if (!out.cardBorder && stroke) out.cardBorder = stroke
-    if (out.cardRadius === undefined && typeof main.cornerRadius === 'number') out.cardRadius = Math.round(main.cornerRadius)
+    if (!out.cardBg && props.bg && props.bg !== 'transparent') out.cardBg = props.bg
+    if (!out.cardBorder && props.border) out.cardBorder = props.border
+    if (out.cardRadius === undefined && typeof props.radius === 'number') out.cardRadius = props.radius
   }
 }
 
@@ -1177,22 +1283,17 @@ async function extractLibraryTokens() {
   for (let i = 0; i < LIBRARY_SPECS.length; i++) {
     const spec = LIBRARY_SPECS[i]
     const byName = figma.currentPage.findOne(function (n) {
-      return n.type === 'COMPONENT' && n.name === spec.name
+      return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME') && n.name === spec.name
     })
     const main = byName || (await findMainAcrossPages(spec.name, spec.preferId || null))
     if (main) applyNodeTokensForKind(spec.kind, main, out)
   }
 
   // Tier 3: Fuzzy component name fallback across all pages for any remaining token roles
-  const roles = ['btn-primary', 'input', 'badge', 'card']
+  const roles = ['btn-primary', 'btn-secondary', 'input', 'search', 'badge', 'card']
   for (let i = 0; i < roles.length; i++) {
     const role = roles[i]
-    const needsCheck =
-      (role === 'btn-primary' && !out.primaryBg) ||
-      (role === 'input' && (!out.inputBg || !out.inputBorder)) ||
-      (role === 'badge' && !out.badgeBg) ||
-      (role === 'card' && !out.cardBg)
-    if (!needsCheck) continue
+    if (out.styles && out.styles[role]) continue
     const fuzzy = await findFuzzyComponentAcrossPages(role)
     if (fuzzy) applyNodeTokensForKind(role, fuzzy, out)
   }
@@ -1255,9 +1356,36 @@ async function collectWatchWorkspaceNodes() {
 function buildNodeSignature(n) {
   const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
   const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
+  const strokeW = 'strokeWeight' in n && typeof n.strokeWeight === 'number' ? Math.round(n.strokeWeight * 10) : ''
   const childCount = 'children' in n && Array.isArray(n.children) ? n.children.length : 0
   const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
-  return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, radius].join(':')
+  const pad = 'paddingTop' in n ? [n.paddingTop, n.paddingRight, n.paddingBottom, n.paddingLeft].map(function (v) { return Math.round(v || 0) }).join(',') : ''
+  const gap = 'itemSpacing' in n && typeof n.itemSpacing === 'number' ? Math.round(n.itemSpacing) : ''
+  const op = 'opacity' in n && typeof n.opacity === 'number' ? Math.round(n.opacity * 100) : ''
+  const eff = 'effects' in n && Array.isArray(n.effects) ? n.effects.length : 0
+  return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, strokeW, radius, pad, gap, op, eff].join(':')
+}
+
+function buildStructuralSignature(n, depth, budget) {
+  if (!n || depth > 3 || budget.count >= 40) return ''
+  budget.count += 1
+  const parts = [
+    n.type,
+    n.name || '',
+    Math.round(n.width || 0),
+    Math.round(n.height || 0),
+    'layoutMode' in n ? n.layoutMode || '' : '',
+    'children' in n && Array.isArray(n.children) ? n.children.length : 0
+  ]
+  if (n.type === 'TEXT' && typeof n.characters === 'string') {
+    parts.push(n.characters.slice(0, 30))
+  }
+  if ('children' in n && Array.isArray(n.children)) {
+    for (let i = 0; i < n.children.length && budget.count < 40; i++) {
+      parts.push(buildStructuralSignature(n.children[i], depth + 1, budget))
+    }
+  }
+  return parts.join('|')
 }
 
 function buildWorkspaceSignature(nodes) {
@@ -1382,6 +1510,13 @@ async function saveScreenDropSig(nodeId, sig) {
   } catch (e) {
     /* ignore */
   }
+}
+
+const componentDropState = {
+  baselined: false,
+  lastSigById: {},
+  lastChangeAtById: {},
+  exportedSigById: {}
 }
 
 async function createWatchZoneOnPage(zoneType) {
@@ -1585,6 +1720,67 @@ figma.ui.onmessage = async function (msg) {
               pageName: pageName,
               sig: nsig,
               pngBase64: pngBase64,
+              tree: tree
+            }
+          })
+          break
+        }
+      }
+      return
+    }
+
+    if (msg.type === 'check-component-drops') {
+      const found = await collectWatchWorkspaceNodes()
+      const nodes = found.nodes || []
+      const now = Date.now()
+      const fileName = (figma.root && figma.root.name) || 'Figma File'
+      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Lab Components'
+      const limit = Math.min(nodes.length, 60)
+
+      if (!componentDropState.baselined) {
+        componentDropState.baselined = true
+        for (let i = 0; i < limit; i++) {
+          const node = nodes[i]
+          const ssig = buildStructuralSignature(node, 0, { count: 0 })
+          componentDropState.lastSigById[node.id] = ssig
+          componentDropState.exportedSigById[node.id] = ssig
+        }
+        return
+      }
+
+      for (let i = 0; i < limit; i++) {
+        const node = nodes[i]
+        if (!('exportAsync' in node)) continue
+        const ssig = buildStructuralSignature(node, 0, { count: 0 })
+        if (componentDropState.lastSigById[node.id] !== ssig) {
+          componentDropState.lastSigById[node.id] = ssig
+          componentDropState.lastChangeAtById[node.id] = now
+          continue
+        }
+        if (
+          componentDropState.exportedSigById[node.id] !== ssig &&
+          now - (componentDropState.lastChangeAtById[node.id] || now) >= 4000
+        ) {
+          componentDropState.exportedSigById[node.id] = ssig
+          const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } })
+          const pngBase64 = figma.base64Encode(pngBytes)
+          const svg = await node.exportAsync({ format: 'SVG_STRING' })
+          const tree = extractScreenTreeSummary(node, 0, { count: 0 })
+          const styles = extractNodeStyleProps(node)
+          figma.ui.postMessage({
+            type: 'component-drop-ready',
+            component: {
+              id: node.id,
+              name: node.name || 'Figma Component',
+              nodeType: node.type,
+              width: Math.round(node.width || 0),
+              height: Math.round(node.height || 0),
+              fileName: fileName,
+              pageName: pageName,
+              sig: ssig,
+              pngBase64: pngBase64,
+              svg: svg,
+              styles: styles,
               tree: tree
             }
           })

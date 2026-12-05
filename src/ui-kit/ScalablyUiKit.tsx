@@ -263,6 +263,9 @@ export default function ScalablyUiKit() {
         if (d && Array.isArray(d.items)) setFigmaCount(d.items.length)
       })
       .catch(() => null)
+    const onOpenFigmaComp = () => setCatalogTab('figma')
+    window.addEventListener('scalably-open-figma-component', onOpenFigmaComp)
+    return () => window.removeEventListener('scalably-open-figma-component', onOpenFigmaComp)
   }, [])
 
   const selectOptions = useMemo(

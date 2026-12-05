@@ -93,6 +93,8 @@ const FlowE2eAccountProfileFrame = React.lazy(() => import('./frames/FlowE2eAcco
 const FlowE2eNotificationsFrame = React.lazy(() => import('./frames/FlowE2eNotificationsFrame'))
 const FlowE2eCreatorShopFrame = React.lazy(() => import('./frames/FlowE2eCreatorShopFrame'))
 const FlowE2eCreatorOrdersFrame = React.lazy(() => import('./frames/FlowE2eCreatorOrdersFrame'))
+const SyncDemoCockpitFrame = React.lazy(() => import('./frames/SyncDemoCockpitFrame'))
+const SyncDemoStorefrontFrame = React.lazy(() => import('./frames/SyncDemoStorefrontFrame'))
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -959,6 +961,24 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:figma-screens',
     notes: 'Auto-coded from Figma Lab Screens drop: Create Identity Migration Campaign',
     Component: FigmaScreenMigrationCampaignFrame
+  },
+  {
+    id: 'sync-demo-cockpit',
+    title: 'Sync Demo (1) · Live Control & Component Kit',
+    shortLabel: '1. Demo Cockpit',
+    version: 'v1',
+    group: 'flow:sync-demo',
+    notes: '1-click Monday Sync Demo: Push to Figma, apply live theme/size/border tokens, simulate new component drops & notifications',
+    Component: SyncDemoCockpitFrame
+  },
+  {
+    id: 'sync-demo-storefront',
+    title: 'Sync Demo (2) · Member Storefront Preview',
+    shortLabel: '2. Demo Storefront',
+    version: 'v1',
+    group: 'flow:sync-demo',
+    notes: 'Live-synced storefront using all 6 Figma slots (Button Primary/Secondary, Input, Search, Badge, Card)',
+    Component: SyncDemoStorefrontFrame
   }
 ]
 
