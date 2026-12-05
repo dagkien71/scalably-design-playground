@@ -19,6 +19,7 @@ import {
   X
 } from 'lucide-react'
 import { useBrief } from './BriefContext'
+import { useLabLocale } from '../design-lab/labLocale'
 import { BRIEF_COMPONENT_CATALOG, SCALABLY_PALETTE } from './catalog'
 import { exportBriefImagesPayload } from './imageDb'
 import { isWeakBriefIntent, serializeBriefPrompt } from './serialize'
@@ -221,6 +222,7 @@ export function BriefTray({
   activeLabFrameLabel,
   onPrepareLab
 }: BriefTrayProps) {
+  const { t } = useLabLocale()
   const {
     brief,
     open,
@@ -588,10 +590,15 @@ export function BriefTray({
     <aside className="brief-tray" data-demo="brief-tray" aria-label="Design Brief">
       <header className="brief-tray-header">
         <div>
-          <p className="brief-eyebrow">Design Brief</p>
-          <h2>Brief</h2>
+          <p className="brief-eyebrow">{t({ en: 'Design Brief', ja: 'デザインブリーフ', vi: 'Design Brief' })}</p>
+          <h2>{t({ en: 'Brief', ja: 'ブリーフ', vi: 'Brief' })}</h2>
         </div>
-        <button type="button" className="brief-icon-btn" onClick={() => setOpen(false)} title="Close">
+        <button
+          type="button"
+          className="brief-icon-btn"
+          onClick={() => setOpen(false)}
+          title={t({ en: 'Close', ja: '閉じる', vi: 'Đóng' })}
+        >
           <X className="w-4 h-4" />
         </button>
       </header>
@@ -618,7 +625,7 @@ export function BriefTray({
       <div className="brief-tray-scroll">
         <BriefSection
           id="intent"
-          title="Intent"
+          title={t({ en: 'Intent', ja: '目的・指示', vi: 'Mục tiêu' })}
           badge={
             weakIntent
               ? 'thin'
@@ -630,7 +637,7 @@ export function BriefTray({
           onToggle={toggleSection}
         >
           <label className="brief-label brief-label-inline" htmlFor="brief-intent">
-            What should change
+            {t({ en: 'What should change', ja: '変更したい内容', vi: 'Nội dung cần thay đổi' })}
           </label>
           <div
             className={`brief-intent-composer${intentDragOver ? ' is-drag' : ''}${
@@ -656,7 +663,11 @@ export function BriefTray({
               data-demo="brief-intent"
               className="brief-intent brief-intent-field"
               rows={3}
-              placeholder="e.g. Projects tab → table + create wizard; keep passes/gifts"
+              placeholder={t({
+                en: 'e.g. Projects tab → table + create wizard; keep passes/gifts',
+                ja: '例: プロジェクトタブ → テーブル + 作成ウィザード',
+                vi: 'VD: Tab Dự án → bảng + tạo mới; giữ nguyên thẻ/quà'
+              })}
               value={brief.intent}
               onChange={(e) => setIntent(e.target.value)}
               onPaste={(e) => {
@@ -719,7 +730,7 @@ export function BriefTray({
 
         <BriefSection
           id="flow"
-          title="Flow"
+          title={t({ en: 'Flow', ja: 'フロー', vi: 'Luồng' })}
           badge={BRIEF_FLOW_META[brief.flow].label}
           open={sectionOpen.flow}
           onToggle={toggleSection}
@@ -734,7 +745,7 @@ export function BriefTray({
                 title={BRIEF_FLOW_META['redesign-page'].hint}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Redesign</span>
+                <span>{t({ en: 'Redesign', ja: '再デザイン', vi: 'Thiết kế lại' })}</span>
               </button>
               <button
                 type="button"
@@ -744,7 +755,7 @@ export function BriefTray({
                 title={BRIEF_FLOW_META['new-screen'].hint}
               >
                 <SquarePlus className="w-3.5 h-3.5" />
-                <span>New</span>
+                <span>{t({ en: 'New', ja: '新規', vi: 'Tạo mới' })}</span>
               </button>
               <button
                 type="button"
@@ -754,7 +765,7 @@ export function BriefTray({
                 title={BRIEF_FLOW_META['ui-component'].hint}
               >
                 <Component className="w-3.5 h-3.5" />
-                <span>Component</span>
+                <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Thành phần' })}</span>
               </button>
             </div>
 
@@ -843,7 +854,7 @@ export function BriefTray({
         {(studioMode === 'reference' || studioMode === 'lab') && (
           <BriefSection
             id="base"
-            title="Base screens"
+            title={t({ en: 'Base screens', ja: 'ベース画面', vi: 'Màn hình gốc' })}
             badge={baseCount || undefined}
             open={sectionOpen.base}
             onToggle={toggleSection}
@@ -931,7 +942,7 @@ export function BriefTray({
 
         <BriefSection
           id="colors"
-          title="Scalably colors"
+          title={t({ en: 'Scalably colors', ja: 'Scalably カラー', vi: 'Bảng màu Scalably' })}
           badge={selectedColors.size || undefined}
           open={sectionOpen.colors}
           onToggle={toggleSection}
@@ -1007,7 +1018,7 @@ export function BriefTray({
 
         <BriefSection
           id="components"
-          title="Components"
+          title={t({ en: 'Components', ja: 'コンポーネント', vi: 'Thành phần UI' })}
           badge={selectedComponents.size || undefined}
           open={sectionOpen.components}
           onToggle={toggleSection}
@@ -1018,7 +1029,11 @@ export function BriefTray({
               className="brief-input"
               value={compQuery}
               onChange={(e) => setCompQuery(e.target.value)}
-              placeholder="Search Button, Table, Modal…"
+              placeholder={t({
+                en: 'Search Button, Table, Modal…',
+                ja: 'Button, Table, Modal などを検索…',
+                vi: 'Tìm Button, Table, Modal…'
+              })}
             />
           </div>
           <div className="brief-comp-grid" data-demo="brief-ui">
@@ -1038,14 +1053,20 @@ export function BriefTray({
               )
             })}
             {filteredComponents.length === 0 ? (
-              <p className="brief-hint">No matching components.</p>
+              <p className="brief-hint">
+                {t({
+                  en: 'No matching components.',
+                  ja: '一致するコンポーネントがありません。',
+                  vi: 'Không có thành phần nào khớp.'
+                })}
+              </p>
             ) : null}
           </div>
         </BriefSection>
 
         <BriefSection
           id="collected"
-          title="Collected"
+          title={t({ en: 'Collected', ja: '収集済み', vi: 'Đã chọn' })}
           badge={itemCount || undefined}
           open={sectionOpen.collected}
           onToggle={toggleSection}
@@ -1053,11 +1074,11 @@ export function BriefTray({
           <div data-demo="brief-collected">
           <div className="brief-items-head">
             <span className="brief-hint" style={{ margin: 0 }}>
-              In Brief
+              {t({ en: 'In Brief', ja: 'ブリーフ内', vi: 'Trong Brief' })}
             </span>
             {itemCount > 0 ? (
               <button type="button" className="brief-text-btn" onClick={clearItems}>
-                Clear
+                {t({ en: 'Clear', ja: 'クリア', vi: 'Xoá' })}
               </button>
             ) : null}
           </div>
@@ -1076,7 +1097,11 @@ export function BriefTray({
                 display: 'block'
               }}
             >
-              Nothing collected yet
+              {t({
+                en: 'Nothing collected yet',
+                ja: 'まだ何も追加されていません',
+                vi: 'Chưa có mục nào được chọn'
+              })}
             </p>
           ) : (
             <div className="brief-collected">
@@ -1127,37 +1152,49 @@ export function BriefTray({
             )}
             {aiStarted
               ? isAiGenerating
-                ? 'Parallel Started!'
-                : 'AI Started!'
+                ? t({ en: 'Parallel Started!', ja: '並列実行開始！', vi: 'Đã chạy song song!' })
+                : t({ en: 'AI Started!', ja: 'AI 開始！', vi: 'Đã bật AI!' })
               : runningAI
-                ? 'Starting AI...'
+                ? t({ en: 'Starting AI...', ja: 'AI 起動中...', vi: 'Đang khởi chạy AI...' })
                 : isAiGenerating
-                  ? 'Run Parallel AI'
-                  : 'Run AI'}
+                  ? t({ en: 'Run Parallel AI', ja: '並列 AI 実行', vi: 'Chạy AI song song' })
+                  : t({ en: 'Run AI', ja: 'AI 実行', vi: 'Chạy AI' })}
           </button>
           <div className="brief-footer-subrow">
             <button
               type="button"
               className="brief-secondary brief-copy-btn"
               onClick={handleCopy}
-              title="Copy prompt (queued until AI starts)"
+              title={t({
+                en: 'Copy prompt (queued until AI starts)',
+                ja: 'プロンプトをコピー',
+                vi: 'Sao chép prompt AI'
+              })}
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied' : 'Copy AI prompt'}
+              {copied
+                ? t({ en: 'Copied', ja: 'コピー済み', vi: 'Đã chép' })
+                : t({ en: 'Copy AI prompt', ja: 'プロンプトをコピー', vi: 'Chép AI prompt' })}
             </button>
             <button
               type="button"
               className="brief-secondary brief-clear-btn"
               onClick={requestClearAll}
               disabled={!brief.intent.trim() && itemCount === 0 && !brief.interactive}
-              title="Clear Brief"
+              title={t({ en: 'Clear Brief', ja: 'ブリーフをクリア', vi: 'Xoá Brief' })}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
         <p className="brief-saved">
-          {savedAt ? `Saved · ${new Date(savedAt).toLocaleString()}` : 'Autosave'}
+          {savedAt
+            ? t({
+                en: `Saved · ${new Date(savedAt).toLocaleString()}`,
+                ja: `保存済み · ${new Date(savedAt).toLocaleString()}`,
+                vi: `Đã lưu · ${new Date(savedAt).toLocaleString()}`
+              })
+            : t({ en: 'Autosave', ja: '自動保存', vi: 'Tự động lưu' })}
         </p>
       </footer>
 
@@ -1165,9 +1202,11 @@ export function BriefTray({
         <div className="brief-confirm" role="dialog" aria-modal="true" aria-labelledby="brief-clear-title">
           <div className="brief-confirm-card">
             <p id="brief-clear-title" className="brief-confirm-title">
-              Clear Brief?
+              {t({ en: 'Clear Brief?', ja: 'ブリーフをクリアしますか？', vi: 'Xoá toàn bộ Brief?' })}
             </p>
-            <p className="brief-confirm-body">Cannot undo.</p>
+            <p className="brief-confirm-body">
+              {t({ en: 'Cannot undo.', ja: '元に戻せません。', vi: 'Không thể hoàn tác.' })}
+            </p>
             <div className="brief-confirm-actions">
               <button
                 type="button"
@@ -1185,7 +1224,7 @@ export function BriefTray({
                 }}
                 onClick={() => setConfirmClear(false)}
               >
-                Cancel
+                {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
               </button>
               <button
                 type="button"
@@ -1203,7 +1242,7 @@ export function BriefTray({
                 }}
                 onClick={confirmClearAll}
               >
-                Clear all
+                {t({ en: 'Clear all', ja: 'すべて削除', vi: 'Xoá hết' })}
               </button>
             </div>
           </div>

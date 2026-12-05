@@ -60,13 +60,12 @@ export function LabUserMenu({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`h-7 pl-1 pr-2 rounded-full border flex items-center gap-1.5 transition-all cursor-pointer ${
+        className={`h-7 pl-1 pr-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer ${
           open
-            ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20 bg-black/5 dark:bg-white/5'
-            : 'border-[var(--chrome-border)] hover:border-[var(--chrome-border-soft)] hover:bg-black/5 dark:hover:bg-white/5'
+            ? 'ring-2 ring-[#8B5CF6]/20 bg-black/5 dark:bg-white/10'
+            : 'hover:bg-slate-100 dark:hover:bg-slate-800'
         }`}
         style={{
-          backgroundColor: 'var(--chrome-bg)',
           color: 'var(--chrome-text)'
         }}
         title="User profile, Language & Theme"
@@ -114,7 +113,11 @@ export function LabUserMenu({
                   {profile.name}
                 </span>
                 <span className="block text-[10px] text-[var(--chrome-text-3)] truncate">
-                  Community Designer
+                  {locale === 'ja'
+                    ? 'コミュニティデザイナー'
+                    : locale === 'vi'
+                      ? 'Nhà thiết kế Cộng đồng'
+                      : 'Community Designer'}
                 </span>
               </div>
             </div>
@@ -126,7 +129,13 @@ export function LabUserMenu({
                 onOpenProfile()
               }}
               className="p-1 rounded-md text-[var(--chrome-text-2)] hover:text-[var(--chrome-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-              title="Edit profile & avatar"
+              title={
+                locale === 'ja'
+                  ? 'プロフィール・アバターを編集'
+                  : locale === 'vi'
+                    ? 'Chỉnh sửa hồ sơ & ảnh đại diện'
+                    : 'Edit profile & avatar'
+              }
             >
               <Settings className="w-3.5 h-3.5" />
             </button>
@@ -138,10 +147,12 @@ export function LabUserMenu({
           <div className="px-2 py-1.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-[var(--chrome-text)]">
               <Globe className="w-3.5 h-3.5 text-[#36499B]" />
-              <span className="font-medium text-[11px]">Language</span>
+              <span className="font-medium text-[11px]">
+                {locale === 'ja' ? '言語' : locale === 'vi' ? 'Ngôn ngữ' : 'Language'}
+              </span>
             </div>
 
-            {/* JA / EN Segmented Toggle */}
+            {/* JA / EN / VI Segmented Toggle */}
             <div
               className="flex items-center p-0.5 rounded-lg border"
               style={{
@@ -149,28 +160,20 @@ export function LabUserMenu({
                 borderColor: 'var(--chrome-border)'
               }}
             >
-              <button
-                type="button"
-                onClick={() => setLocale('ja')}
-                className={`h-6 px-2 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
-                  locale === 'ja'
-                    ? 'bg-[#36499B] text-white shadow-2xs'
-                    : 'text-[var(--chrome-text-3)] hover:text-[var(--chrome-text)]'
-                }`}
-              >
-                JA
-              </button>
-              <button
-                type="button"
-                onClick={() => setLocale('en')}
-                className={`h-6 px-2 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
-                  locale === 'en'
-                    ? 'bg-[#36499B] text-white shadow-2xs'
-                    : 'text-[var(--chrome-text-3)] hover:text-[var(--chrome-text)]'
-                }`}
-              >
-                EN
-              </button>
+              {(['ja', 'en', 'vi'] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setLocale(lang)}
+                  className={`h-6 px-2 rounded-md text-[10px] font-semibold transition-all cursor-pointer uppercase ${
+                    locale === lang
+                      ? 'bg-[#36499B] text-white shadow-2xs'
+                      : 'text-[var(--chrome-text-3)] hover:text-[var(--chrome-text)]'
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -184,7 +187,9 @@ export function LabUserMenu({
               ) : (
                 <Moon className="w-3.5 h-3.5 text-indigo-400" />
               )}
-              <span className="font-medium text-[11px]">Theme</span>
+              <span className="font-medium text-[11px]">
+                {locale === 'ja' ? 'テーマ' : locale === 'vi' ? 'Giao diện' : 'Theme'}
+              </span>
             </div>
 
             {/* Dark / Light Toggle Button */}
@@ -201,12 +206,12 @@ export function LabUserMenu({
               {chromeTheme === 'light' ? (
                 <>
                   <Sun className="w-3 h-3 text-amber-500" />
-                  <span>Light</span>
+                  <span>{locale === 'ja' ? 'ライト' : locale === 'vi' ? 'Sáng' : 'Light'}</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3 h-3 text-indigo-400" />
-                  <span>Dark</span>
+                  <span>{locale === 'ja' ? 'ダーク' : locale === 'vi' ? 'Tối' : 'Dark'}</span>
                 </>
               )}
             </button>

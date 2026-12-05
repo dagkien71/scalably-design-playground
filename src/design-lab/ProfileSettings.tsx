@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Check, Dices, User, X } from 'lucide-react'
+import { useLabLocale } from './labLocale'
 import {
   AVATAR_HUES,
   DEFAULT_PROFILE,
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
+  const { t } = useLabLocale()
   const [name, setName] = useState(profile.name)
   const [hue, setHue] = useState(profile.hue)
 
@@ -63,7 +65,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           <div className="flex items-center gap-2">
             <User className="w-3.5 h-3.5 text-[#A78BFA]" />
             <h2 id="lab-profile-title" className="text-[13px] font-semibold">
-              Designer Profile
+              {t({ en: 'Designer Profile', ja: 'デザイナープロフィール', vi: 'Hồ sơ Designer' })}
             </h2>
           </div>
           <button
@@ -88,15 +90,21 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
               type="button"
               onClick={randomize}
               className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/15 bg-white/5 hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-white/80 hover:text-white"
-              title="Generate random name and avatar color"
+              title={t({
+                en: 'Generate random name and avatar color',
+                ja: 'ランダムな名前とアバター色を生成',
+                vi: 'Tạo tên và màu avatar ngẫu nhiên'
+              })}
             >
               <Dices className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span>Randomize</span>
+              <span>{t({ en: 'Randomize', ja: 'ランダム', vi: 'Ngẫu nhiên' })}</span>
             </button>
           </div>
 
           <label className="w-full">
-            <span className="block text-[11px] text-white/45 mb-1.5">Display name</span>
+            <span className="block text-[11px] text-white/45 mb-1.5">
+              {t({ en: 'Display name', ja: '表示名', vi: 'Tên hiển thị' })}
+            </span>
             <input
               autoFocus
               value={name}
@@ -106,13 +114,15 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
                 if (e.key === 'Escape') onClose()
               }}
               maxLength={40}
-              placeholder="Your name"
+              placeholder={t({ en: 'Your name', ja: 'あなたの名前', vi: 'Tên của bạn' })}
               className="lab-chrome-input w-full h-9 rounded-lg px-3 text-[13px] outline-none"
             />
           </label>
 
           <div className="w-full">
-            <span className="block text-[11px] text-white/45 mb-2">Avatar color</span>
+            <span className="block text-[11px] text-white/45 mb-2">
+              {t({ en: 'Avatar color', ja: 'アバターカラー', vi: 'Màu avatar' })}
+            </span>
             <div className="flex flex-wrap gap-2">
               {AVATAR_HUES.map((h) => {
                 const selected = hue === h
@@ -138,7 +148,11 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           </div>
 
           <p className="text-[11px] text-white/35 text-center leading-relaxed">
-            Comments and activity will display this profile.
+            {t({
+              en: 'Comments and activity will display this profile.',
+              ja: 'コメントとアクティビティにこのプロフィールが表示されます。',
+              vi: 'Bình luận và hoạt động sẽ hiển thị hồ sơ này.'
+            })}
           </p>
         </div>
 
@@ -148,14 +162,14 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
             className="h-8 px-3 rounded-lg text-[12px] text-white/55 hover:bg-white/8"
             onClick={onClose}
           >
-            Cancel
+            {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
           </button>
           <button
             type="button"
             className="h-8 px-3.5 rounded-lg text-[12px] font-medium bg-[#7C3AED] text-white hover:bg-[#6D28D9]"
             onClick={save}
           >
-            Save
+            {t({ en: 'Save', ja: '保存', vi: 'Lưu' })}
           </button>
         </div>
       </div>

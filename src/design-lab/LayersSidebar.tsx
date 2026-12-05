@@ -961,13 +961,14 @@ export function LayersSidebar({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const title = t({ en: 'Layers', ja: 'レイヤー' })
+  const title = t({ en: 'Layers', ja: 'レイヤー', vi: 'Layers' })
   const emptyLabel = t({
     en: 'No frame content yet. Select an artboard on the canvas.',
-    ja: 'フレームの内容がありません。キャンバスでアートボードを選択してください。'
+    ja: 'フレームの内容がありません。キャンバスでアートボードを選択してください。',
+    vi: 'Chưa có nội dung khung. Hãy chọn một màn hình trên canvas.'
   })
-  const searchPlaceholder = t({ en: 'Search layers', ja: 'レイヤーを検索' })
-  const collapseLabel = t({ en: 'Collapse layers', ja: 'すべて折りたたむ' })
+  const searchPlaceholder = t({ en: 'Search layers', ja: 'レイヤーを検索', vi: 'Tìm layer...' })
+  const collapseLabel = t({ en: 'Collapse layers', ja: 'すべて折りたたむ', vi: 'Thu gọn tất cả' })
 
   return (
     <aside
@@ -1014,7 +1015,7 @@ export function LayersSidebar({
             onClick={onClose}
             className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             style={{ color: 'var(--chrome-text-2)' }}
-            title={t({ en: 'Close Layers', ja: 'レイヤーを閉じる' })}
+            title={t({ en: 'Close Layers', ja: 'レイヤーを閉じる', vi: 'Đóng Layers' })}
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>

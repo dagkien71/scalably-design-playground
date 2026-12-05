@@ -10,6 +10,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { showPlaygroundToast } from '../utils/toast'
+import { useLabLocale, type LabLocale } from './labLocale'
 import type { LabFrameId } from './types'
 
 export type SyncActivityKind =
@@ -33,53 +34,56 @@ export interface SyncActivityItem {
 
 type FilterTab = 'all' | 'components' | 'screens' | 'styles'
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string, locale: LabLocale): string {
   const ts = Date.parse(iso)
   if (!Number.isFinite(ts)) return ''
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000))
-  if (diffSec < 15) return 'Vừa xong'
-  if (diffSec < 60) return `${diffSec}s trước`
+  if (diffSec < 15) return locale === 'ja' ? 'たった今' : locale === 'vi' ? 'Vừa xong' : 'Just now'
+  if (diffSec < 60) return locale === 'ja' ? `${diffSec}秒前` : locale === 'vi' ? `${diffSec}s trước` : `${diffSec}s ago`
   const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin}m trước`
+  if (diffMin < 60) return locale === 'ja' ? `${diffMin}分前` : locale === 'vi' ? `${diffMin}m trước` : `${diffMin}m ago`
   const diffHour = Math.floor(diffMin / 60)
-  if (diffHour < 24) return `${diffHour}h trước`
+  if (diffHour < 24) return locale === 'ja' ? `${diffHour}時間前` : locale === 'vi' ? `${diffHour}h trước` : `${diffHour}h ago`
   const diffDay = Math.floor(diffHour / 24)
-  return `${diffDay}d trước`
+  return locale === 'ja' ? `${diffDay}日前` : locale === 'vi' ? `${diffDay}d trước` : `${diffDay}d ago`
 }
 
-function kindMeta(kind: SyncActivityKind) {
+function kindMeta(kind: SyncActivityKind, t: <T>(d: { en: T; ja: T; vi: T }) => T) {
   switch (kind) {
     case 'component-added':
       return {
         Icon: Component,
         badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-        label: 'New Component'
+        label: t({ en: 'New Component', ja: '新規コンポーネント', vi: 'Component mới' })
       }
     case 'component-updated':
       return {
         Icon: Component,
         badge: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
-        label: 'Component'
+        label: t({ en: 'Component', ja: 'コンポーネント', vi: 'Component' })
       }
     case 'screen-added':
     case 'screen-updated':
       return {
         Icon: Layout,
         badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
-        label: kind === 'screen-added' ? 'New Screen' : 'Screen'
+        label:
+          kind === 'screen-added'
+            ? t({ en: 'New Screen', ja: '新規画面', vi: 'Màn hình mới' })
+            : t({ en: 'Screen', ja: '画面', vi: 'Màn hình' })
       }
     case 'tokens-updated':
       return {
         Icon: Palette,
         badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-        label: 'Styles'
+        label: t({ en: 'Styles', ja: 'スタイル', vi: 'Styles' })
       }
     case 'pushed-to-figma':
     default:
       return {
         Icon: Send,
         badge: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-        label: 'Figma Push'
+        label: t({ en: 'Figma Push', ja: 'Figma送信', vi: 'Đẩy Figma' })
       }
   }
 }
@@ -91,6 +95,7 @@ export function SyncNotificationBell({
   onSelectFrame?: (id: LabFrameId) => void
   onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
 }) {
+  const { locale, t } = useLabLocale()
   const [open, setOpen] = useState(false)
   const [logs, setLogs] = useState<SyncActivityItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -202,12 +207,16 @@ export function SyncNotificationBell({
           setOpen(next)
           if (next) fetchLogs()
         }}
-        className={`relative flex items-center justify-center w-8 h-8 rounded-md border transition cursor-pointer select-none ${
+        className={`relative flex items-center justify-center w-7 h-7 rounded-md transition cursor-pointer select-none ${
           open
-            ? 'bg-[#36499B] text-white border-[#36499B]'
-            : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            ? 'bg-[#36499B] text-white'
+            : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
         }`}
-        title="Sync Activity & Notifications (7-day auto-retention)"
+        title={t({
+          en: 'Sync Activity & Notifications (7-day auto-retention)',
+          ja: '同期アクティビティと通知（7日間自動保持）',
+          vi: 'Hoạt động Sync & Thông báo (tự xoá sau 7 ngày)'
+        })}
       >
         <Bell className="w-3.5 h-3.5" />
         {unreadCount > 0 && (
@@ -222,9 +231,10 @@ export function SyncNotificationBell({
           <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
               <div className="text-[12px] font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <span>Thông báo Sync</span>
+                <span>{t({ en: 'Sync Notifications', ja: '同期通知', vi: 'Thông báo Sync' })}</span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[9.5px] font-medium text-slate-500 dark:text-slate-400">
-                  <Clock className="w-2.5 h-2.5" /> Tự xoá sau 7 ngày
+                  <Clock className="w-2.5 h-2.5" />{' '}
+                  {t({ en: '7-day retention', ja: '7日間で自動削除', vi: 'Tự xoá sau 7 ngày' })}
                 </span>
               </div>
             </div>
@@ -234,7 +244,11 @@ export function SyncNotificationBell({
                   type="button"
                   onClick={markAllRead}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-[#36499B] cursor-pointer"
-                  title="Đánh dấu đã đọc tất cả"
+                  title={t({
+                    en: 'Mark all as read',
+                    ja: 'すべて既読にする',
+                    vi: 'Đánh dấu đã đọc tất cả'
+                  })}
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                 </button>
@@ -244,7 +258,11 @@ export function SyncNotificationBell({
                   type="button"
                   onClick={clearAll}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-rose-600 cursor-pointer"
-                  title="Xoá toàn bộ log"
+                  title={t({
+                    en: 'Clear all logs',
+                    ja: 'すべてのログを削除',
+                    vi: 'Xoá toàn bộ log'
+                  })}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -255,10 +273,10 @@ export function SyncNotificationBell({
           <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 bg-slate-50/70 dark:bg-slate-950/40">
             {(
               [
-                { id: 'all', label: 'Tất cả' },
-                { id: 'components', label: 'Components' },
-                { id: 'screens', label: 'Screens' },
-                { id: 'styles', label: 'Styles' }
+                { id: 'all', label: t({ en: 'All', ja: 'すべて', vi: 'Tất cả' }) },
+                { id: 'components', label: t({ en: 'Components', ja: 'コンポーネント', vi: 'Components' }) },
+                { id: 'screens', label: t({ en: 'Screens', ja: '画面', vi: 'Screens' }) },
+                { id: 'styles', label: t({ en: 'Styles', ja: 'スタイル', vi: 'Styles' }) }
               ] as const
             ).map((tab) => (
               <button
@@ -279,11 +297,15 @@ export function SyncNotificationBell({
           <div className="max-h-[320px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {filteredLogs.length === 0 ? (
               <div className="px-4 py-8 text-center text-[11.5px] text-slate-400 dark:text-slate-500">
-                Chưa có hoạt động sync nào trong 7 ngày qua.
+                {t({
+                  en: 'No sync activity in the last 7 days.',
+                  ja: '過去7日間の同期アクティビティはありません。',
+                  vi: 'Chưa có hoạt động sync nào trong 7 ngày qua.'
+                })}
               </div>
             ) : (
               filteredLogs.map((item) => {
-                const meta = kindMeta(item.kind)
+                const meta = kindMeta(item.kind, t)
                 const Icon = meta.Icon
                 return (
                   <button
@@ -341,7 +363,7 @@ export function SyncNotificationBell({
                         </p>
                       )}
                       <div className="text-[9.5px] text-slate-400 dark:text-slate-500 mt-1">
-                        {meta.label} · {formatRelativeTime(item.at)}
+                        {meta.label} · {formatRelativeTime(item.at, locale)}
                       </div>
                     </div>
                   </button>

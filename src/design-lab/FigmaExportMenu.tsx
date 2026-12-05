@@ -13,6 +13,7 @@ import {
   type FigmaSyncStatus
 } from './exportToFigma'
 import { showPlaygroundToast } from '../utils/toast'
+import { useLabLocale } from './labLocale'
 
 interface WorkspaceFrameRef {
   id: string
@@ -42,6 +43,7 @@ export function FigmaExportMenu({
   onEnsureBoardMode,
   variant = 'lab'
 }: Props) {
+  const { t } = useLabLocale()
   const [open, setOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<
     'push' | 'push-all' | 'setup-5' | 'svg' | 'copy' | 'png' | 'component' | null
@@ -290,7 +292,7 @@ export function FigmaExportMenu({
   const triggerClass =
     variant === 'dark-nav'
       ? 'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium bg-[#36499B] hover:bg-[#2E3E84] text-white border border-white/15 transition cursor-pointer shrink-0 select-none box-border'
-      : 'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border border-[#36499B]/35 bg-[#36499B]/10 hover:bg-[#36499B]/15 text-[#36499B] dark:bg-[#36499B]/30 dark:border-[#60A5FA]/35 dark:text-blue-200 dark:hover:bg-[#36499B]/45 box-border'
+      : 'flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold transition cursor-pointer select-none border border-[#C7D2FE] bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#36499B] dark:bg-[#36499B]/30 dark:border-[#60A5FA]/35 dark:text-blue-200 dark:hover:bg-[#36499B]/45 box-border'
 
   return (
     <div ref={wrapRef} className="relative shrink-0" data-export-ignore="1">
@@ -299,7 +301,11 @@ export function FigmaExportMenu({
         onClick={() => setOpen((v) => !v)}
         disabled={!!busyAction}
         className={triggerClass}
-        title="Export UI sang file SVG chỉnh sửa được trên Figma"
+        title={t({
+          en: 'Export UI to Figma',
+          ja: 'FigmaへUIを書き出し',
+          vi: 'Xuất UI sang Figma'
+        })}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -312,10 +318,14 @@ export function FigmaExportMenu({
         )}
         <span>
           {busyAction === 'push-all' && batchProgress
-            ? `Pushing ${batchProgress.done}/${batchProgress.total}…`
+            ? t({
+                en: `Pushing ${batchProgress.done}/${batchProgress.total}…`,
+                ja: `送信中 ${batchProgress.done}/${batchProgress.total}…`,
+                vi: `Đang đẩy ${batchProgress.done}/${batchProgress.total}…`
+              })
             : busyAction
-              ? 'Exporting…'
-              : 'Export Figma'}
+              ? t({ en: 'Exporting…', ja: '書き出し中…', vi: 'Đang xuất…' })
+              : t({ en: 'Export Figma', ja: 'Figma書き出し', vi: 'Xuất Figma' })}
         </span>
         <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -328,7 +338,7 @@ export function FigmaExportMenu({
           {/* Header */}
           <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-[#F8FAFF] dark:bg-slate-900/60">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#777E90]">
-              Export to Figma
+              {t({ en: 'Export to Figma', ja: 'Figmaへ書き出し', vi: 'Xuất sang Figma' })}
             </div>
             <div className="text-[12px] font-medium text-[#232323] dark:text-white truncate mt-0.5">
               {targetName}
@@ -353,7 +363,13 @@ export function FigmaExportMenu({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-1.5 text-[12px] font-medium text-[#232323] dark:text-white">
-                  <span>Push to Figma (1-Click)</span>
+                  <span>
+                    {t({
+                      en: 'Push to Figma (1-Click)',
+                      ja: 'Figmaへ送信（1クリック）',
+                      vi: 'Đẩy sang Figma (1-Click)'
+                    })}
+                  </span>
                   <span
                     className={`inline-block w-2 h-2 rounded-full shrink-0 ${
                       syncStatus.pluginOnline ? 'bg-[#22BC4D]' : 'bg-slate-300 dark:bg-slate-600'
@@ -363,7 +379,11 @@ export function FigmaExportMenu({
                 <span className="block text-[11px] leading-snug mt-0.5 truncate text-[#777E90]">
                   {syncStatus.pluginOnline && syncStatus.pluginTarget
                     ? `● ${syncStatus.pluginTarget.fileName} / ${syncStatus.pluginTarget.pageName}`
-                    : 'Đẩy thẳng Frame + Instance (mở plugin Import để nối)'}
+                    : t({
+                        en: 'Push Frame + Instances directly to Figma plugin',
+                        ja: 'Frame + Instanceをプラグインへ直接送信',
+                        vi: 'Đẩy thẳng Frame + Instance sang plugin Figma'
+                      })}
                 </span>
               </span>
             </button>
@@ -385,10 +405,18 @@ export function FigmaExportMenu({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                    Push All ({workspaceFrames.length} Screens + 6 Mains)
+                    {t({
+                      en: `Push All (${workspaceFrames.length} Screens + 6 Mains)`,
+                      ja: `すべて送信（${workspaceFrames.length}画面 + 6メイン）`,
+                      vi: `Đẩy tất cả (${workspaceFrames.length} màn + 6 Mains)`
+                    })}
                   </span>
                   <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                    Tạo 6 Main Component dùng chung + đẩy toàn bộ {workspaceFrames.length} màn vào lưới 4 cột Figma
+                    {t({
+                      en: `Setup 6 shared Mains + push all ${workspaceFrames.length} screens in 4-col grid`,
+                      ja: `共通6メイン作成 + ${workspaceFrames.length}画面を4列グリッドで配置`,
+                      vi: `Tạo 6 Main dùng chung + đẩy toàn bộ ${workspaceFrames.length} màn vào lưới 4 cột`
+                    })}
                   </span>
                 </span>
               </button>
@@ -399,9 +427,9 @@ export function FigmaExportMenu({
               role="menuitem"
               disabled={!!busyAction}
               onClick={() => runExport('setup-5')}
-              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
             >
-              <span className="mt-0.5 w-7 h-7 rounded-md bg-[#36499B]/10 dark:bg-[#36499B]/30 text-[#36499B] dark:text-blue-300 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-md bg-[#36499B]/10 dark:bg-[#36499B]/30 text-[#36499B] dark:text-blue-300 flex items-center justify-center shrink-0">
                 {busyAction === 'setup-5' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
@@ -410,116 +438,77 @@ export function FigmaExportMenu({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Create 6 Main Components
+                  {t({
+                    en: 'Setup 6 Main Components',
+                    ja: '6つのメインコンポーネントを作成',
+                    vi: 'Khởi tạo 6 Main Components'
+                  })}
                 </span>
-                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Tạo 6 Main Component dùng chung (Primary/Secondary Btn, Input, Search, Badge, Card)
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!!busyAction}
-              onClick={() => runExport('component')}
-              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              <span className="mt-0.5 w-7 h-7 rounded-md bg-[#22BC4D]/12 dark:bg-[#22BC4D]/20 text-[#22BC4D] flex items-center justify-center shrink-0">
-                {busyAction === 'component' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Component className="w-3.5 h-3.5" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Copy Screen + Instances (plugin)
-                </span>
-                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Cả màn + Button map Figma Main → dán trong plugin (không Ctrl+V canvas).
+                <span className="block text-[10.5px] text-[#777E90] truncate">
+                  Primary/Secondary Btn, Input, Search, Badge, Card
                 </span>
               </span>
             </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!!busyAction}
-              onClick={() => runExport('svg')}
-              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              <span className="mt-0.5 w-7 h-7 rounded-md bg-[#36499B]/10 dark:bg-[#36499B]/30 text-[#36499B] dark:text-blue-300 flex items-center justify-center shrink-0">
-                {busyAction === 'svg' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <FileCode2 className="w-3.5 h-3.5" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Download .svg (Figma Editable)
-                </span>
-                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Tải file vector giữ layer, text, icon, màu — kéo thả vào Figma
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!!busyAction}
-              onClick={() => runExport('copy')}
-              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#E1EAF8]/60 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              <span className="mt-0.5 w-7 h-7 rounded-md bg-[#2772F0]/10 dark:bg-[#2772F0]/25 text-[#2772F0] dark:text-blue-300 flex items-center justify-center shrink-0">
-                {busyAction === 'copy' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <ClipboardCopy className="w-3.5 h-3.5" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Copy SVG → Paste Figma (Ctrl+V)
-                </span>
-                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Copy vào clipboard rồi sang Figma dán trực tiếp lên canvas
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!!busyAction}
-              onClick={() => runExport('png')}
-              className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              <span className="mt-0.5 w-7 h-7 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
-                {busyAction === 'png' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <ImageIcon className="w-3.5 h-3.5" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-[#232323] dark:text-white">
-                  Download .png @2x
-                </span>
-                <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                  Ảnh chất lượng cao để đối chiếu pixel bên cạnh bản SVG
-                </span>
-              </span>
-            </button>
+            {/* Compact Quick-Export Row */}
+            <div className="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!!busyAction}
+                onClick={() => runExport('svg')}
+                className="flex-1 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium text-[#232323] dark:text-slate-200 inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                title={t({
+                  en: 'Download editable .svg for Figma',
+                  ja: 'Figmaで編集可能な.svgをダウンロード',
+                  vi: 'Tải file .svg chỉnh sửa được trên Figma'
+                })}
+              >
+                <FileCode2 className="w-3 h-3 text-[#36499B]" />
+                <span>.SVG</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!!busyAction}
+                onClick={() => runExport('copy')}
+                className="flex-1 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium text-[#232323] dark:text-slate-200 inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                title={t({
+                  en: 'Copy SVG to paste in Figma (Ctrl+V)',
+                  ja: 'SVGをコピーしてFigmaへ貼り付け',
+                  vi: 'Copy SVG để Ctrl+V thẳng vào Figma'
+                })}
+              >
+                <ClipboardCopy className="w-3 h-3 text-[#2772F0]" />
+                <span>{t({ en: 'Copy SVG', ja: 'SVGコピー', vi: 'Copy SVG' })}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!!busyAction}
+                onClick={() => runExport('png')}
+                className="flex-1 h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium text-[#232323] dark:text-slate-200 inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                title={t({
+                  en: 'Download high-res PNG @2x',
+                  ja: '高解像度PNG (@2x) をダウンロード',
+                  vi: 'Tải ảnh PNG @2x'
+                })}
+              >
+                <ImageIcon className="w-3 h-3 text-slate-500" />
+                <span>.PNG</span>
+              </button>
+            </div>
           </div>
 
           {/* Options Footer */}
           <div className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40">
             <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
               <span className="text-[11px] text-[#777E90] dark:text-slate-400">
-                Capture full scrollable height
+                {t({
+                  en: 'Capture full scrollable height',
+                  ja: 'スクロール全体を含めてキャプチャ',
+                  vi: 'Chụp toàn bộ chiều cao cuộn'
+                })}
               </span>
               <input
                 type="checkbox"

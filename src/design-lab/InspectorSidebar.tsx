@@ -116,18 +116,20 @@ function MultiSelectInspectView({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-medium uppercase tracking-wide text-[#777E90]">
-            {t({ en: 'Multi-select', ja: '複数選択' })}
+            {t({ en: 'Multi-select', ja: '複数選択', vi: 'Chọn nhiều' })}
           </div>
           <div className="text-[15px] font-medium text-[#232323] dark:text-white mt-0.5">
             {t({
               en: `${elements.length} selected`,
-              ja: `${elements.length} 件選択中`
+              ja: `${elements.length} 件選択中`,
+              vi: `Đã chọn ${elements.length}`
             })}
           </div>
           <p className="text-[11px] text-[#777E90] mt-1 leading-relaxed">
             {t({
               en: 'Same screen only · Cmd/Ctrl+click to toggle · Shift+click in Layers for range · Content text edit requires a single selection',
-              ja: '同一画面のみ · Cmd/Ctrl+クリックで切替 · Layers で Shift+クリック範囲選択 · テキスト編集は単一選択時のみ'
+              ja: '同一画面のみ · Cmd/Ctrl+クリックで切替 · Layers で Shift+クリック範囲選択 · テキスト編集は単一選択時のみ',
+              vi: 'Cùng màn hình · Cmd/Ctrl+click để chọn thêm · Shift+click ở Layers để chọn dải · Sửa chữ chỉ dùng khi chọn 1 phần tử'
             })}
           </p>
         </div>
@@ -136,7 +138,7 @@ function MultiSelectInspectView({
           onClick={onClear}
           className="shrink-0 p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
           style={{ color: 'var(--chrome-text-2)' }}
-          title={t({ en: 'Clear selection', ja: '選択を解除' })}
+          title={t({ en: 'Clear selection', ja: '選択を解除', vi: 'Bỏ chọn' })}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -168,7 +170,7 @@ function MultiSelectInspectView({
               </span>
               {isPrimary ? (
                 <span className="text-[9px] font-medium uppercase tracking-wide text-[#36499B] shrink-0">
-                  {t({ en: 'Primary', ja: '主対象' })}
+                  {t({ en: 'Primary', ja: '主対象', vi: 'Chính' })}
                 </span>
               ) : null}
             </div>
@@ -179,7 +181,7 @@ function MultiSelectInspectView({
       {shared && shared.length > 0 ? (
         <div className="space-y-1.5">
           <div className="text-[11px] font-medium uppercase tracking-wide text-[#777E90]">
-            {t({ en: 'Shared properties', ja: '共通プロパティ' })}
+            {t({ en: 'Shared properties', ja: '共通プロパティ', vi: 'Thuộc tính chung' })}
           </div>
           <div
             className="rounded-lg border divide-y"
@@ -1021,25 +1023,28 @@ function AiPromptSection({
     : scope === 'element' && primary
       ? t({
           en: `Edit <${primary.tag}> with AI`,
-          ja: `<${primary.tag}> を AI で編集`
+          ja: `<${primary.tag}> を AI で編集`,
+          vi: `Sửa <${primary.tag}> với AI`
         })
-      : t({ en: 'Edit Screen with AI', ja: '画面を AI で編集' })
+      : t({ en: 'Edit Screen with AI', ja: '画面を AI で編集', vi: 'Sửa màn hình với AI' })
 
   const defaultPlaceholder = isMulti
     ? t({
         en: 'Ask AI to edit selected…',
-        ja: '選択中を AI で編集…'
+        ja: '選択中を AI で編集…',
+        vi: 'Yêu cầu AI sửa các phần đã chọn…'
       })
     : t({
         en: 'Ask AI to edit…',
-        ja: 'AI で編集…'
+        ja: 'AI で編集…',
+        vi: 'Yêu cầu AI chỉnh sửa…'
       })
 
   const scopeBadge = isMulti
-    ? t({ en: `${targets.length} Elements`, ja: `${targets.length} 要素` })
+    ? t({ en: `${targets.length} Elements`, ja: `${targets.length} 要素`, vi: `${targets.length} phần tử` })
     : scope === 'element'
-      ? t({ en: 'Element', ja: '要素' })
-      : t({ en: 'Page', ja: '画面' })
+      ? t({ en: 'Element', ja: '要素', vi: 'Phần tử' })
+      : t({ en: 'Page', ja: '画面', vi: 'Trang' })
 
   return (
     <div
@@ -1147,7 +1152,7 @@ function AiPromptSection({
             })}
           >
             <ImageIcon className="w-3 h-3 text-[#36499B]" />
-            <span>{t({ en: 'Image', ja: '画像' })}</span>
+            <span>{t({ en: 'Image', ja: '画像', vi: 'Ảnh' })}</span>
           </button>
           <span className="text-[9px] text-[#777E90] font-mono ml-0.5">⌘↵</span>
         </div>
@@ -1166,17 +1171,17 @@ function AiPromptSection({
           {isSending ? (
             <>
               <Loader2 className="w-3 h-3 animate-spin" />
-              <span>{t({ en: 'Running…', ja: '実行中…' })}</span>
+              <span>{t({ en: 'Running…', ja: '実行中…', vi: 'Đang chạy…' })}</span>
             </>
           ) : success ? (
             <>
               <Check className="w-3 h-3" />
-              <span>{t({ en: 'Sent', ja: '送信済み' })}</span>
+              <span>{t({ en: 'Sent', ja: '送信済み', vi: 'Đã gửi' })}</span>
             </>
           ) : (
             <>
               <Send className="w-3 h-3" />
-              <span>{t({ en: 'Run AI', ja: 'AI 実行' })}</span>
+              <span>{t({ en: 'Run AI', ja: 'AI 実行', vi: 'Chạy AI' })}</span>
             </>
           )}
         </button>
@@ -1299,6 +1304,7 @@ function ElementInspectView({
   onUpdateElement?: (specs: ElementComputedSpecs) => void
   onClear: () => void
 }) {
+  const { t } = useLabLocale()
   const [element, setElement] = useState<ElementComputedSpecs>(initialElement)
   const [hasCustomOverrides, setHasCustomOverrides] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
@@ -1785,7 +1791,7 @@ function ElementInspectView({
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <div className="flex items-center gap-1.5">
             <Type className="w-3.5 h-3.5 text-[#36499B]" />
-            <span>Typography</span>
+            <span>{t({ en: 'Typography', ja: 'タイポグラフィ', vi: 'Kiểu chữ' })}</span>
           </div>
           <span className="text-[10px] font-mono text-slate-400 font-normal truncate max-w-[120px]">
             {element.fontFamily}
@@ -1877,7 +1883,9 @@ function ElementInspectView({
 
           {contentEditorOpen && (
             <div>
-              <span className="block text-[10px] text-slate-500 mb-1">Content</span>
+              <span className="block text-[10px] text-slate-500 mb-1">
+                {t({ en: 'Content', ja: 'コンテンツ', vi: 'Nội dung' })}
+              </span>
               <textarea
                 value={contentDraft}
                 onChange={(e) => handleUpdateContentText(e.target.value)}
@@ -1899,7 +1907,7 @@ function ElementInspectView({
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <div className="flex items-center gap-1.5 min-w-0">
             <Box className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
-            <span className="truncate">Layout & Flexbox</span>
+            <span className="truncate">{t({ en: 'Layout & Flexbox', ja: 'レイアウト・Flexbox', vi: 'Bố cục & Flexbox' })}</span>
           </div>
           <button
             type="button"
@@ -2063,7 +2071,7 @@ function ElementInspectView({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-500">Border / Stroke</span>
+            <span className="text-slate-500">{t({ en: 'Border / Stroke', ja: '枠線 / ストローク', vi: 'Viền / Stroke' })}</span>
             <span className="font-mono text-[10px] text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
               {element.border}
             </span>
@@ -2176,6 +2184,7 @@ function FrameInspectView({
   layout?: BoardArtboardLayout
   viewport?: FrameViewport
 }) {
+  const { t } = useLabLocale()
   const currentDims = getFrameDimensions(frame.id, viewport)
   const isMobile = viewport === 'mobile' || frame.group === 'flow:register'
   const isComponent = frame.group === 'components' || frame.group?.startsWith('component:')
@@ -2259,7 +2268,7 @@ function FrameInspectView({
             className="text-[11px] font-semibold uppercase tracking-wider"
             style={{ color: 'var(--chrome-text-3)' }}
           >
-            Screen Title
+            {t({ en: 'Screen Title', ja: '画面タイトル', vi: 'Tên màn hình' })}
           </span>
           <span
             className="text-[10px] font-mono px-1.5 py-0.2 rounded-xs"
@@ -2309,7 +2318,7 @@ function FrameInspectView({
             className="text-[11px] font-semibold uppercase tracking-wider"
             style={{ color: 'var(--chrome-text-3)' }}
           >
-            Dimensions
+            {t({ en: 'Dimensions', ja: 'サイズ', vi: 'Kích thước' })}
             <span className="ml-1.5 normal-case tracking-normal font-medium text-[#36499B]">
               · {viewport}
             </span>
@@ -2524,6 +2533,7 @@ export const InspectorSidebar = React.memo(
     onFocusMode,
     viewport = 'desktop'
   }: Props) {
+    const { t } = useLabLocale()
     const [canUndo, setCanUndo] = useState(() => designHistory.canUndo())
     const [canRedo, setCanRedo] = useState(() => designHistory.canRedo())
 
@@ -2567,7 +2577,9 @@ export const InspectorSidebar = React.memo(
         >
           <div className="flex items-center gap-2 min-w-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#36499B] shrink-0" />
-            <span className="font-semibold text-[12px] tracking-tight shrink-0">Inspector</span>
+            <span className="font-semibold text-[12px] tracking-tight shrink-0">
+              {t({ en: 'Inspector', ja: 'インスペクター', vi: 'Inspector' })}
+            </span>
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-sm font-mono border truncate"
               style={{
@@ -2649,7 +2661,7 @@ export const InspectorSidebar = React.memo(
                       : 'text-[#7D848F] hover:text-[#232323]'
                   }`}
                 >
-                  Figma Props
+                  {t({ en: 'Figma Props', ja: 'Figma プロパティ', vi: 'Thuộc tính Figma' })}
                 </button>
                 <button
                   type="button"
@@ -2661,7 +2673,7 @@ export const InspectorSidebar = React.memo(
                   }`}
                 >
                   <Database className="w-3 h-3" />
-                  <span>API & Logic</span>
+                  <span>{t({ en: 'API & Logic', ja: 'APIとロジック', vi: 'API & Logic' })}</span>
                 </button>
               </div>
               {screenTab === 'api' ? (

@@ -648,10 +648,14 @@ function DesignLabInner({
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                   }`}
-                  title="View original Web UI Reference cloned screens"
+                  title={t({
+                    en: 'View original Web UI Reference cloned screens',
+                    ja: '元のWeb UIリファレンス画面を表示',
+                    vi: 'Xem giao diện Web gốc tham chiếu'
+                  })}
                 >
                   <Globe className="w-3.5 h-3.5" />
-                  <span>Web UI</span>
+                  <span>{t({ en: 'Web UI', ja: 'Web UI', vi: 'Giao diện Web' })}</span>
                 </button>
                 <button
                   type="button"
@@ -663,10 +667,14 @@ function DesignLabInner({
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                   }`}
-                  title="Design Lab canvas & artboards"
+                  title={t({
+                    en: 'Design Lab canvas & artboards',
+                    ja: 'デザインラボのキャンバスとアートボード',
+                    vi: 'Canvas & màn hình Design Lab'
+                  })}
                 >
                   <Frame className="w-3.5 h-3.5 text-[#36499B]" />
-                  <span>Design</span>
+                  <span>{t({ en: 'Design', ja: 'デザイン', vi: 'Thiết kế' })}</span>
                 </button>
                 <button
                   type="button"
@@ -678,10 +686,14 @@ function DesignLabInner({
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                   }`}
-                  title="Scalably UI component catalog showcase"
+                  title={t({
+                    en: 'Scalably UI component catalog showcase',
+                    ja: 'Scalably UIコンポーネント一覧',
+                    vi: 'Thư viện thành phần UI Scalably'
+                  })}
                 >
                   <Layers className="w-3.5 h-3.5" />
-                  <span>Component</span>
+                  <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Thành phần' })}</span>
                 </button>
                 <button
                   type="button"
@@ -693,7 +705,11 @@ function DesignLabInner({
                       ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                   }`}
-                  title="Swagger / OpenAPI Explorer & Live API Proxy"
+                  title={t({
+                    en: 'Swagger / OpenAPI Explorer & Live API Proxy',
+                    ja: 'Swagger / OpenAPIエクスプローラー＆APIプロキシ',
+                    vi: 'Trình khám phá API Swagger & Proxy trực tiếp'
+                  })}
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span>API</span>
@@ -723,10 +739,14 @@ function DesignLabInner({
                     ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                 }`}
-                title="All frames on one canvas (Board view)"
+                title={t({
+                  en: 'All frames on one canvas (Board view)',
+                  ja: 'すべての画面をキャンバスに表示（ボード表示）',
+                  vi: 'Hiển thị tất cả màn hình trên cùng canvas (Board)'
+                })}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Board</span>
+                <span>{t({ en: 'Board', ja: 'ボード', vi: 'Bảng' })}</span>
               </button>
               <button
                 type="button"
@@ -739,10 +759,14 @@ function DesignLabInner({
                     ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
                 }`}
-                title="Single frame · auto Fit"
+                title={t({
+                  en: 'Single frame · auto Fit',
+                  ja: '単一画面 · 自動フィット',
+                  vi: 'Xem 1 màn hình · tự động Fit'
+                })}
               >
                 <Focus className="w-3.5 h-3.5" />
-                <span>Focus</span>
+                <span>{t({ en: 'Focus', ja: 'フォーカス', vi: 'Tập trung' })}</span>
               </button>
             </div>
 
@@ -754,48 +778,7 @@ function DesignLabInner({
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 h-8">
-            {/* Comment Tool */}
-            <button
-              type="button"
-              onClick={() => {
-                setCommentModeOn(!commentMode)
-                if (!commentMode) setInspectMode(false)
-              }}
-              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none border box-border ${
-                commentMode
-                  ? 'bg-[#8B5CF6]/10 border-[#8B5CF6] text-[#8B5CF6] font-semibold shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-              title="Comment mode"
-            >
-              <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${commentMode ? 'text-[#8b5cf6]' : 'text-slate-400'}`} />
-              <span>Comment</span>
-              {openCount > 0 && (
-                <span className="min-w-[16px] h-4 px-1 rounded text-[10px] font-semibold bg-[#7C3AED] text-white flex items-center justify-center">
-                  {openCount}
-                </span>
-              )}
-            </button>
-
-            <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0 self-center">|</span>
-
-            {/* Product Demo Tour — New flow (default) */}
-            <button
-              type="button"
-              data-demo="tour-btn"
-              onClick={() => setDemoOpen(true)}
-              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border shrink-0 ${
-                demoOpen
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-              }`}
-              title="Demo · New flow Check-in (Brief → Run AI)"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Demo</span>
-            </button>
-
+          <div className="flex items-center gap-1.5 shrink-0 h-8">
             {/* Export to Figma Menu */}
             <div data-demo="export" className="inline-flex h-8 items-center">
               <FigmaExportMenu
@@ -814,43 +797,79 @@ function DesignLabInner({
               />
             </div>
 
+            {/* Brief Primary CTA */}
+            <button
+              type="button"
+              data-demo="brief"
+              onClick={toggleBriefOpen}
+              className={`flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-semibold transition cursor-pointer select-none shadow-xs ${
+                isBriefOpen
+                  ? 'bg-[#2A3B85] text-white ring-2 ring-[#36499B]/25'
+                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white dark:bg-[#8B5CF6] dark:hover:bg-[#7C3AED]'
+              }`}
+              title={t({
+                en: 'Open Design Brief tray',
+                ja: 'デザインブリーフを開く',
+                vi: 'Mở khay Design Brief'
+              })}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>{t({ en: 'Brief', ja: 'ブリーフ', vi: 'Brief' })}</span>
+              {brief.items.length > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center bg-white text-[#36499B]">
+                  {brief.items.length}
+                </span>
+              )}
+            </button>
+
+            <span className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
+
+            {/* Comment Tool (Compact Ghost Icon + Badge) */}
+            <button
+              type="button"
+              onClick={() => {
+                setCommentModeOn(!commentMode)
+                if (!commentMode) setInspectMode(false)
+              }}
+              className={`relative flex items-center justify-center w-8 h-8 rounded-md transition cursor-pointer select-none ${
+                commentMode
+                  ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                  : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
+              }`}
+              title={`${t({ en: 'Comment mode', ja: 'コメントモード', vi: 'Chế độ bình luận' })}${openCount > 0 ? ` (${openCount})` : ''}`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              {openCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full text-[9.5px] font-bold bg-[#7C3AED] text-white flex items-center justify-center shadow-2xs">
+                  {openCount}
+                </span>
+              )}
+            </button>
+
             {/* Sync Activity & 7-Day Notification Bell */}
             <SyncNotificationBell
               onSelectFrame={onSelectFrame}
               onStudioModeChange={onStudioModeChange}
             />
 
-            {/* Brief Tray Button */}
-            <button
-              type="button"
-              data-demo="brief"
-              onClick={toggleBriefOpen}
-              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer select-none border shadow-xs box-border ${
-                isBriefOpen
-                  ? 'bg-[#36499B] text-white border-[#36499B]'
-                  : 'bg-[#36499B]/10 hover:bg-[#36499B]/15 border-[#36499B]/30 text-[#36499B] dark:bg-[#8B5CF6]/15 dark:border-[#8B5CF6]/40 dark:text-[#a78bfa]'
-              }`}
-              title="Open Design Brief tray"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
-              <span>Brief</span>
-              {brief.items.length > 0 && (
-                <span
-                  className={`min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center ${
-                    isBriefOpen ? 'bg-white text-[#36499B]' : 'bg-[#36499B] text-white dark:bg-[#8B5CF6]'
-                  }`}
-                >
-                  {brief.items.length}
-                </span>
-              )}
-            </button>
+            {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
+            <LabUserMenu
+              profile={profile}
+              locale={locale}
+              setLocale={setLocale}
+              chromeTheme={chromeTheme}
+              toggleChromeTheme={toggleChromeTheme}
+              onOpenProfile={() => setProfileOpen(true)}
+            />
           </div>
         </div>
 
         {/* Row 2: Size Presets, Custom Width, Zoom, Inspector & Profile */}
         <div className="flex items-center justify-between gap-2 min-w-0 pt-1 border-t border-[var(--chrome-border-soft)]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0 font-semibold text-slate-400 dark:text-slate-500">Size</span>
+            <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0 font-semibold text-slate-400 dark:text-slate-500">
+              {t({ en: 'Size', ja: 'サイズ', vi: 'Cỡ' })}
+            </span>
             <div
               data-demo="size-presets"
               className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
@@ -869,13 +888,15 @@ function DesignLabInner({
                     }`}
                     title={p.label}
                   >
-                    {p.shortLabel}
+                    {p.id === 'fluid'
+                      ? t({ en: 'Fluid', ja: '可変', vi: 'Tự do' })
+                      : p.shortLabel}
                   </button>
                 )
               })}
             </div>
             <label className="lab-chrome-field shrink-0 flex items-center gap-1 text-[11px] text-slate-500">
-              <span>W</span>
+              <span>{t({ en: 'W', ja: '幅', vi: 'Rộng' })}</span>
               <input
                 type="number"
                 min={280}
@@ -887,7 +908,7 @@ function DesignLabInner({
               />
             </label>
             <label className="lab-chrome-field shrink-0 flex items-center gap-1 text-[11px] text-slate-500 ml-2">
-              <span>Zoom</span>
+              <span>{t({ en: 'Zoom', ja: 'ズーム', vi: 'Thu phóng' })}</span>
               <select
                 value={zoom}
                 onChange={(e) => handleZoomChange(Number(e.target.value))}
@@ -905,48 +926,46 @@ function DesignLabInner({
             </label>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Layers Sidebar Toggle (Figma-like structure tree) */}
+          <div className="flex items-center gap-1 shrink-0">
+            {/* Layers Sidebar Toggle (Ghost) */}
             <button
               type="button"
               data-demo="layers"
               onClick={toggleLayers}
-              className={`flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${
                 layersOpen
-                  ? 'border-[#36499B]/45 bg-[#36499B]/10 text-[#36499B]'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#EEF2FF] text-[#36499B] font-semibold dark:bg-[#36499B]/20 dark:text-[#93C5FD]'
+                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
               }`}
-              title={t({ en: 'Toggle Layers sidebar', ja: 'レイヤーパネルを開閉' })}
+              title={t({
+                en: 'Toggle Layers sidebar',
+                ja: 'レイヤーパネルを開閉',
+                vi: 'Bật/tắt thanh Layers'
+              })}
             >
               <PanelLeft className="w-3.5 h-3.5" />
-              <span>{t({ en: 'Layers', ja: 'レイヤー' })}</span>
+              <span>{t({ en: 'Layers', ja: 'レイヤー', vi: 'Layers' })}</span>
             </button>
 
-            {/* Inspector Sidebar Toggle */}
+            {/* Inspector Sidebar Toggle (Ghost) */}
             <button
               type="button"
               data-demo="inspector"
               onClick={toggleInspector}
-              className={`flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[11px] font-semibold transition cursor-pointer border ${
+              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${
                 inspectorOpen
-                  ? 'border-[#8B5CF6]/50 bg-[#8B5CF6]/15 text-[#8B5CF6]'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] font-semibold'
+                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
               }`}
-              title="Toggle Figma Inspector sidebar"
+              title={t({
+                en: 'Toggle Figma Inspector sidebar',
+                ja: 'インスペクターパネルを開閉',
+                vi: 'Bật/tắt thanh Inspector'
+              })}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Inspector</span>
+              <span>{t({ en: 'Inspector', ja: 'インスペクター', vi: 'Inspector' })}</span>
             </button>
-
-            {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
-            <LabUserMenu
-              profile={profile}
-              locale={locale}
-              setLocale={setLocale}
-              chromeTheme={chromeTheme}
-              toggleChromeTheme={toggleChromeTheme}
-              onOpenProfile={() => setProfileOpen(true)}
-            />
           </div>
         </div>
       </header>
@@ -963,7 +982,7 @@ function DesignLabInner({
         ) : (
           <LayersRail
             onOpen={handleOpenLayers}
-            label={t({ en: 'Layers', ja: 'レイヤー' })}
+            label={t({ en: 'Layers', ja: 'レイヤー', vi: 'Layers' })}
           />
         )}
 

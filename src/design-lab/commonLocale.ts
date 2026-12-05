@@ -61,6 +61,33 @@ const FALLBACK: Record<LabLocale, Record<string, string>> = {
     'nav.price': '価格',
     'memberCard.taxIncluded': '税込み',
     'management.viewStore': 'ストアを見る'
+  },
+  vi: {
+    'label.chooseCommunity': 'Chọn Cộng đồng',
+    'label.all': 'Tất cả',
+    'label.public': 'công khai',
+    'label.private': 'riêng tư',
+    'label.members': 'Thành viên',
+    'label.membersOnly': 'Chỉ Thành viên nhóm',
+    'label.memberCardHolder': 'Người giữ Thẻ số',
+    'label.search': 'Tìm kiếm...',
+    'label.loading': 'Đang tải...',
+    'label.back': 'Quay lại',
+    'label.detail': 'Chi tiết',
+    'label.stock': 'Tồn kho',
+    'label.quantity': 'Số lượng',
+    'label.total': 'Tổng cộng',
+    'label.close': 'Đóng',
+    'label.confirm': 'Xác nhận',
+    'label.orderSummary': 'Tóm tắt đơn hàng',
+    'label.noResultsFound': 'Không tìm thấy kết quả',
+    'label.community': 'Nhóm',
+    'label.exploreGroupStore': 'Khám phá Cửa hàng nhóm',
+    'label.backToStore': 'Quay lại Cửa hàng',
+    'message.nothingOnSale': 'Hiện chưa có sản phẩm đang bán',
+    'nav.price': 'Giá',
+    'memberCard.taxIncluded': 'Đã bao gồm thuế',
+    'management.viewStore': 'Xem Cửa hàng'
   }
 }
 

@@ -2,15 +2,17 @@ import React, { useMemo, useState } from 'react'
 import { Check, MessageSquare, Trash2, X } from 'lucide-react'
 import type { LabComment } from './comments'
 import { Avatar, resolveAuthor } from './avatar'
+import { useLabLocale, type LabLocale } from './labLocale'
 
-function relativeTime(iso: string) {
+function relativeTime(iso: string, locale: LabLocale) {
   const diff = Date.now() - new Date(iso).getTime()
   const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Just now'
-  if (m < 60) return `${m}m ago`
+  if (m < 1) return locale === 'ja' ? 'たった今' : locale === 'vi' ? 'Vừa xong' : 'Just now'
+  if (m < 60) return locale === 'ja' ? `${m}分前` : locale === 'vi' ? `${m}m trước` : `${m}m ago`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  return `${Math.floor(h / 24)}d ago`
+  if (h < 24) return locale === 'ja' ? `${h}時間前` : locale === 'vi' ? `${h}h trước` : `${h}h ago`
+  const d = Math.floor(h / 24)
+  return locale === 'ja' ? `${d}日前` : locale === 'vi' ? `${d}d trước` : `${d}d ago`
 }
 
 type Filter = 'open' | 'resolved'
@@ -32,6 +34,7 @@ export function CommentsPanel({
   onResolve,
   onClose
 }: Props) {
+  const { locale, t } = useLabLocale()
   const [filter, setFilter] = useState<Filter>('open')
 
   const indexed = useMemo(
@@ -55,7 +58,7 @@ export function CommentsPanel({
         <div className="flex items-center gap-2 mb-2.5">
           <MessageSquare className="w-3.5 h-3.5" style={{ color: '#8B5CF6' }} />
           <h2 className="text-[13px] font-semibold" style={{ color: 'var(--chrome-text)' }}>
-            Comments
+            {t({ en: 'Comments', ja: 'コメント', vi: 'Bình luận' })}
           </h2>
           <span className="text-[11px] tabular-nums" style={{ color: 'var(--chrome-text-3)' }}>
             {comments.length}
@@ -65,7 +68,7 @@ export function CommentsPanel({
               type="button"
               className="ml-auto w-7 h-7 rounded-md inline-flex items-center justify-center hover:opacity-80"
               style={{ color: 'var(--chrome-text-2)' }}
-              title="Close sidebar"
+              title={t({ en: 'Close sidebar', ja: 'サイドバーを閉じる', vi: 'Đóng thanh bình luận' })}
               onClick={onClose}
             >
               <X className="w-3.5 h-3.5" />
@@ -77,8 +80,8 @@ export function CommentsPanel({
         <div className="lab-chrome-seg flex gap-1 p-0.5 rounded-lg">
           {(
             [
-              ['open', `Open (${openCount})`],
-              ['resolved', `Resolved (${resolvedCount})`]
+              ['open', t({ en: `Open (${openCount})`, ja: `未解決 (${openCount})`, vi: `Đang mở (${openCount})` })],
+              ['resolved', t({ en: `Resolved (${resolvedCount})`, ja: `解決済み (${resolvedCount})`, vi: `Đã xong (${resolvedCount})` })]
             ] as const
           ).map(([id, label]) => (
             <button
@@ -99,11 +102,17 @@ export function CommentsPanel({
         {list.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <p className="text-[12px]" style={{ color: 'var(--chrome-text-3)' }}>
-              {filter === 'open' ? 'No open comments' : 'No resolved comments'}
+              {filter === 'open'
+                ? t({ en: 'No open comments', ja: '未解決のコメントはありません', vi: 'Chưa có bình luận nào' })
+                : t({ en: 'No resolved comments', ja: '解決済みのコメントはありません', vi: 'Chưa có bình luận đã xử lý' })}
             </p>
             {filter === 'open' && (
               <p className="text-[11px] mt-1.5" style={{ color: 'var(--chrome-muted)' }}>
-                Click the artboard to leave a note
+                {t({
+                  en: 'Click the artboard to leave a note',
+                  ja: 'アートボードをクリックしてメモを残す',
+                  vi: 'Nhấn lên màn hình để để lại ghi chú'
+                })}
               </p>
             )}
           </div>
@@ -151,7 +160,7 @@ export function CommentsPanel({
                             className="text-[10px] shrink-0"
                             style={{ color: 'var(--chrome-text-3)' }}
                           >
-                            {relativeTime(c.createdAt)}
+                            {relativeTime(c.createdAt, locale)}
                           </span>
                         </div>
                         <p
@@ -180,7 +189,9 @@ export function CommentsPanel({
                         onClick={() => onResolve(c.id, !c.resolved)}
                       >
                         <Check className="w-3 h-3" />
-                        {c.resolved ? 'Re-open' : 'Resolve'}
+                        {c.resolved
+                          ? t({ en: 'Re-open', ja: '再オープン', vi: 'Mở lại' })
+                          : t({ en: 'Resolve', ja: '解決', vi: 'Đã xong' })}
                       </button>
                       <button
                         type="button"
@@ -188,7 +199,7 @@ export function CommentsPanel({
                         onClick={() => onDelete(c.id)}
                       >
                         <Trash2 className="w-3 h-3" />
-                        Delete
+                        {t({ en: 'Delete', ja: '削除', vi: 'Xoá' })}
                       </button>
                     </div>
                   )}

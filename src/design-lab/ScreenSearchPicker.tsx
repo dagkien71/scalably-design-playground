@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { Search, X, Check, Layers, ChevronDown } from 'lucide-react'
+import { useLabLocale } from './labLocale'
 import type { LabFrame, LabFrameId } from './types'
 
 interface ScreenSearchPickerProps {
@@ -15,6 +16,7 @@ export function ScreenSearchPicker({
   onSelectFrame,
   onNavigateToFrame
 }: ScreenSearchPickerProps) {
+  const { t } = useLabLocale()
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
@@ -170,7 +172,9 @@ export function ScreenSearchPicker({
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Search className="w-4 h-4 text-slate-400 group-hover:text-[#36499B] transition-colors shrink-0" />
             <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
-              {currentFrame ? (currentFrame.shortLabel || currentFrame.title) : 'Search screens...'}
+              {currentFrame
+                ? currentFrame.shortLabel || currentFrame.title
+                : t({ en: 'Search screens...', ja: '画面を検索...', vi: 'Tìm màn hình...' })}
             </span>
             {currentFrame?.version && (
               <span className="text-[10px] font-mono font-semibold text-[#36499B] dark:text-indigo-300 bg-[#E1EAF8] dark:bg-[#36499B]/30 px-1.5 py-0.5 rounded-md shrink-0">
@@ -195,7 +199,11 @@ export function ScreenSearchPicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Type screen name, flow or version..."
+            placeholder={t({
+              en: 'Type screen name, flow or version...',
+              ja: '画面名・フロー・バージョンを入力...',
+              vi: 'Nhập tên màn hình, luồng hoặc phiên bản...'
+            })}
             className="w-full bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none"
             autoFocus
           />
@@ -227,15 +235,43 @@ export function ScreenSearchPicker({
           {/* Header Stats */}
           <div className="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">
             <span>
-              {query ? `Matching screens (${filteredFrames.length})` : `All Screens (${frames.length})`}
+              {query
+                ? t({
+                    en: `Matching screens (${filteredFrames.length})`,
+                    ja: `一致する画面 (${filteredFrames.length})`,
+                    vi: `Màn hình khớp (${filteredFrames.length})`
+                  })
+                : t({
+                    en: `All Screens (${frames.length})`,
+                    ja: `すべての画面 (${frames.length})`,
+                    vi: `Tất cả màn hình (${frames.length})`
+                  })}
             </span>
-            <span className="text-[9px] text-slate-400">Press ↑↓ to navigate · ↵ to select</span>
+            <span className="text-[9px] text-slate-400">
+              {t({
+                en: 'Press ↑↓ to navigate · ↵ to select',
+                ja: '↑↓で移動 · ↵で選択',
+                vi: '↑↓ để chọn · ↵ để mở'
+              })}
+            </span>
           </div>
 
           {filteredFrames.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-slate-400">
-              <p>No screens found matching &ldquo;{query}&rdquo;</p>
-              <p className="text-[10px] text-slate-400 mt-1">Try searching by screen title, version, or flow name.</p>
+              <p>
+                {t({
+                  en: `No screens found matching "${query}"`,
+                  ja: `「${query}」に一致する画面が見つかりません`,
+                  vi: `Không tìm thấy màn hình nào khớp "${query}"`
+                })}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                {t({
+                  en: 'Try searching by screen title, version, or flow name.',
+                  ja: '画面タイトル、バージョン、フロー名で検索してください。',
+                  vi: 'Thử tìm theo tên màn hình, phiên bản hoặc luồng.'
+                })}
+              </p>
             </div>
           ) : (
             <div className="py-1">

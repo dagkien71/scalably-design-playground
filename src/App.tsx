@@ -5,6 +5,7 @@ import CrowdfundingPage from './components/pages/CrowdfundingPage'
 import ClonedHtmlView from './components/ClonedHtmlView'
 import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
+import { LabLocaleProvider, useLabLocale } from './design-lab/labLocale'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
 import type { ForkToLabOptions } from './design-lab/LabBridgeContext'
@@ -374,6 +375,7 @@ function StudioTopNav({
   onForkToLab?: (pageId: PageId) => void
 }) {
   const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
+  const { t } = useLabLocale()
 
   return (
     <header className="relative z-30 h-12 px-4 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md border-b border-[#E6E8EC] text-[#232323] select-none shrink-0 shadow-[0_1px_0_rgba(3,7,18,0.04)]">
@@ -396,7 +398,7 @@ function StudioTopNav({
               }`}
           >
             <Globe className="w-3.5 h-3.5" />
-            <span>Web UI</span>
+            <span>{t({ en: 'Web UI', ja: 'Web UI', vi: 'Giao diện Web' })}</span>
           </button>
           <button
             type="button"
@@ -407,7 +409,7 @@ function StudioTopNav({
               }`}
           >
             <Frame className={`w-3.5 h-3.5 ${studioMode === 'lab' ? 'text-white' : 'text-[#36499B]'}`} />
-            <span>Design</span>
+            <span>{t({ en: 'Design', ja: 'デザイン', vi: 'Thiết kế' })}</span>
           </button>
           <button
             type="button"
@@ -418,7 +420,7 @@ function StudioTopNav({
               }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Component</span>
+            <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Thành phần' })}</span>
           </button>
           <button
             type="button"
@@ -478,7 +480,7 @@ function StudioTopNav({
                 title="Fork this reference screen into Lab"
               >
                 <GitFork className="w-3.5 h-3.5" />
-                <span>Fork to Lab</span>
+                <span>{t({ en: 'Fork to Lab', ja: 'Labへ複製', vi: 'Nhân bản vào Lab' })}</span>
               </button>
             )}
           </>
@@ -497,7 +499,7 @@ function StudioTopNav({
             }`}
         >
           <Sparkles className={`w-3.5 h-3.5 ${isBriefOpen ? 'text-white' : 'text-[#36499B]'}`} />
-          <span>Brief</span>
+          <span>{t({ en: 'Brief', ja: 'ブリーフ', vi: 'Brief' })}</span>
           {brief.items.length > 0 && (
             <span className={`min-w-[16px] h-4 px-1 rounded text-[10px] font-medium flex items-center justify-center ${isBriefOpen ? 'bg-white text-[#36499B]' : 'bg-[#E1EAF8] text-[#36499B]'}`}>
               {brief.items.length}
@@ -1365,6 +1367,7 @@ export function App() {
 
   return (
     <BriefProvider>
+      <LabLocaleProvider>
       <ScreenDataModeProvider>
       <PresenceProvider>
         <LabBridgeProvider
@@ -1479,6 +1482,7 @@ export function App() {
         </LabBridgeProvider>
       </PresenceProvider>
       </ScreenDataModeProvider>
+      </LabLocaleProvider>
     </BriefProvider>
   )
 }
