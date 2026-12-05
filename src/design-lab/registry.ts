@@ -60,6 +60,9 @@ const FigmaCatalogScreenFrame = React.lazy(() => import('./frames/FigmaCatalogSc
 const FigmaItemEditorFrame = React.lazy(() => import('./frames/FigmaItemEditorFrame'))
 const FigmaOrdersHubFrame = React.lazy(() => import('./frames/FigmaOrdersHubFrame'))
 const FigmaScreenStoreV1Frame = React.lazy(() => import('./frames/FigmaScreenStoreV1Frame'))
+const FigmaScreenDetailV1Frame = React.lazy(() => import('./frames/FigmaScreenDetailV1Frame'))
+const FigmaScreenGroupSettingsFrame = React.lazy(() => import('./frames/FigmaScreenGroupSettingsFrame'))
+const FigmaScreenMigrationCampaignFrame = React.lazy(() => import('./frames/FigmaScreenMigrationCampaignFrame'))
 const FlowCheckinScanXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinScanXw1xcFrame'))
 const FlowCheckinConfirmXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinConfirmXw1xcFrame'))
 const FlowCheckinDoneXw1xcFrame = React.lazy(() => import('./frames/FlowCheckinDoneXw1xcFrame'))
@@ -929,6 +932,33 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:e2e-creator',
     notes: 'GET /orders/for-community + /reviews/summary + POST /brand-marketer/products',
     Component: FlowE2eCreatorOrdersFrame
+  },
+  {
+    id: 'figma-screen-detail-v1',
+    title: 'Detail v1 (Figma Auto-Code)',
+    shortLabel: 'Detail v1',
+    version: 'v1',
+    group: 'flow:figma-screens',
+    notes: 'Auto-coded from Figma Lab Screens drop: Vacuum Titanium Tumbler 480ml Product Detail',
+    Component: FigmaScreenDetailV1Frame
+  },
+  {
+    id: 'figma-screen-frame-1261158217',
+    title: 'Group Settings · Channels (Figma Auto-Code)',
+    shortLabel: 'Group Settings',
+    version: 'v1',
+    group: 'flow:figma-screens',
+    notes: 'Auto-coded from Figma Lab Screens drop: Group Settings & Channel Settings (LINE / Email)',
+    Component: FigmaScreenGroupSettingsFrame
+  },
+  {
+    id: 'figma-screen-frame',
+    title: 'Identity Migration Campaign (Figma Auto-Code)',
+    shortLabel: 'Migration Campaign',
+    version: 'v1',
+    group: 'flow:figma-screens',
+    notes: 'Auto-coded from Figma Lab Screens drop: Create Identity Migration Campaign',
+    Component: FigmaScreenMigrationCampaignFrame
   }
 ]
 
