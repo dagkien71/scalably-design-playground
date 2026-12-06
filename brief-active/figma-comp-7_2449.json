@@ -1,0 +1,51 @@
+{
+  "id": "7:2449",
+  "name": "Scalably / Button / Primary",
+  "width": 140,
+  "height": 36,
+  "styles": {
+    "bg": "#7879F1",
+    "borderWidth": 0,
+    "radius": 6,
+    "height": 36,
+    "width": 140,
+    "padding": "8px 14px 8px 14px",
+    "gap": 6,
+    "textColor": "#FFFFFF",
+    "fontSize": 13,
+    "fontWeight": 500
+  },
+  "tree": {
+    "name": "Scalably / Button / Primary",
+    "type": "COMPONENT",
+    "w": 140,
+    "h": 36,
+    "bg": "#7879F1",
+    "radius": 6,
+    "children": [
+      {
+        "name": "Icon",
+        "type": "FRAME",
+        "w": 14,
+        "h": 14,
+        "children": [
+          {
+            "name": "Vector",
+            "type": "VECTOR",
+            "w": 9,
+            "h": 9,
+            "border": "#FFFFFF"
+          }
+        ]
+      },
+      {
+        "name": "Primary Action",
+        "type": "TEXT",
+        "w": 92,
+        "h": 16,
+        "text": "Primary Action",
+        "bg": "#FFFFFF"
+      }
+    ]
+  }
+}

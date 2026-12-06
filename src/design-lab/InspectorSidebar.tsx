@@ -1003,6 +1003,7 @@ function AiPromptSection({
           images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl }))
         })
       })
+      window.dispatchEvent(new Event('scalably-prompt-history-changed'))
 
       setSuccess(true)
       setPrompt('')

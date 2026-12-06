@@ -31,6 +31,15 @@ brief-active/PROMPT_LATEST.json
 brief-active/PROMPT_JOBS.json
 brief-active/LAB_STATUS.json
 brief-active/AI_DISPATCH_ACK.json
+brief-active/WEBUI_SYNC_STATUS.json
+brief-active/WEBUI_SYNC_RESULT.json
+brief-active/WEBUI_SYNC_SHOTS.json
+brief-active/.webui-crawl-cookies.json
+brief-active/webui-sync-latest.css
+brief-active/sync-activity-log.json
+brief-active/lab-shared-state.json
+brief-active/figma-screen-drops.json
+brief-active/figma-component-drops.json
 brief-active/images/
 brief-active/swagger-cache.json
 

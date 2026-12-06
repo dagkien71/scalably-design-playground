@@ -298,6 +298,7 @@
         </div>
         <div class="footer-row secondary">
           <button class="btn btn-ghost" id="btn-list" type="button">Components</button>
+          <button class="btn btn-ghost" id="btn-ui-zone" type="button">@scalably/ui Zone</button>
           <button class="btn btn-ghost" id="btn-watch-zone" type="button">Watch Zone</button>
           <button class="btn btn-ghost" id="btn-screens-zone" type="button">Screens Zone</button>
           <button class="btn btn-ghost" id="btn-push-selection" type="button">Push → Lab</button>
@@ -321,6 +322,7 @@
       const drawerEl = document.getElementById('drawer')
       const btnImport = document.getElementById('btn-import')
       const btnList = document.getElementById('btn-list')
+      const btnUiZone = document.getElementById('btn-ui-zone')
       const btnWatchZone = document.getElementById('btn-watch-zone')
       const btnScreensZone = document.getElementById('btn-screens-zone')
       const btnPushSelection = document.getElementById('btn-push-selection')
@@ -495,6 +497,12 @@
         parent.postMessage({ pluginMessage: { type: 'sync-tokens-to-lab' } }, '*')
       }
 
+      btnUiZone.onclick = () => {
+        btnUiZone.disabled = true
+        setStatus('Creating @scalably/ui zone…')
+        parent.postMessage({ pluginMessage: { type: 'create-ui-zone' } }, '*')
+      }
+
       btnWatchZone.onclick = () => {
         btnWatchZone.disabled = true
         setStatus('Creating Lab Components zone…')
@@ -580,6 +588,7 @@
         if (!msg) return
         btnImport.disabled = false
         btnList.disabled = false
+        btnUiZone.disabled = false
         btnWatchZone.disabled = false
         btnScreensZone.disabled = false
         btnPushSelection.disabled = false
@@ -587,8 +596,13 @@
         btnSetup.disabled = false
 
         if (msg.type === 'watch-zone-ready') {
-          const hint = msg.zoneType === 'screens' ? 'drop screen Frames inside to auto-code!' : 'drop components inside!'
-          setStatus(`Watching “${msg.name || 'Lab Zone'}” — ${hint}`, 'ok')
+          const hint =
+            msg.zoneType === 'screens'
+              ? 'drop screen Frames inside to auto-code!'
+              : msg.zoneType === 'ui'
+                ? 'pushed @scalably/ui components land neatly inside!'
+                : 'drop components inside!'
+          setStatus(`Zone ready: “${msg.name || 'Lab Zone'}” — ${hint}`, 'ok')
           return
         }
 
@@ -679,6 +693,7 @@
             sendSyncAck(msg.jobId, true, {
               mode: r.mode,
               name: r.name,
+              zoneName: r.zoneName || null,
               instanceCount: r.instanceCount || 0,
               createdMainsCount: (r.createdMains || []).length
             })
@@ -705,9 +720,15 @@
           } else if (r.mode === 'instance') {
             setStatus(`Placed instance of “${r.mainName || r.name}”`, 'ok')
           } else if (r.mode === 'component') {
-            setStatus(`Created “${r.name}”`, 'ok')
+            setStatus(
+              r.zoneName ? `Created “${r.name}” in zone “${r.zoneName}”` : `Created “${r.name}”`,
+              'ok'
+            )
           } else {
-            setStatus(`Created “${r.name || 'frame'}”`, 'ok')
+            setStatus(
+              r.zoneName ? `Created “${r.name || 'frame'}” in zone “${r.zoneName}”` : `Created “${r.name || 'frame'}”`,
+              'ok'
+            )
           }
         }
 

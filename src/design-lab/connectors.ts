@@ -1,4 +1,5 @@
 /** Board flow connectors — element→element, orthogonal elbows (draggable). */
+import { pushSharedLabPatch } from './sharedLabState'
 
 export type FlowConnectorSide = 'left' | 'right' | 'top' | 'bottom'
 
@@ -121,6 +122,7 @@ function save(list: FlowConnector[]) {
   } catch {
     /* ignore */
   }
+  pushSharedLabPatch({ connectors: list })
   notify()
 }
 

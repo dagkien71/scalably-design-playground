@@ -43,7 +43,7 @@ const I18N = {
 
 export function FlowRegisterAccountFrame() {
   const { locale, setLocale } = useLabLocale()
-  const t = I18N[locale]
+  const t = I18N[locale === "ja" ? "ja" : "en"]
 
   const [email, setEmail] = useState('alice@gmail.com')
 

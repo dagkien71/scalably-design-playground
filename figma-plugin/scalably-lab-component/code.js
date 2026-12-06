@@ -824,7 +824,17 @@ async function createComponentFromPayload(data) {
     mode = 'component'
   }
 
-  placeWithoutOverlap(resultNode, 320)
+  let placedZone = null
+  if (!data.noZone) {
+    const targetZoneName =
+      (data.zoneName && String(data.zoneName).trim()) ||
+      (data.asComponent !== false ? '@scalably/ui' : 'Lab Screens')
+    placedZone = await ensurePushZoneOnPage(targetZoneName)
+    placeInsideZone(placedZone, resultNode)
+  } else {
+    placeWithoutOverlap(resultNode, 320)
+  }
+
   figma.viewport.scrollAndZoomIntoView([resultNode])
   figma.currentPage.selection = [resultNode]
 
@@ -833,6 +843,8 @@ async function createComponentFromPayload(data) {
     name: resultNode.name,
     id: resultNode.id,
     key: resultNode.type === 'COMPONENT' ? resultNode.key : null,
+    zoneName: placedZone ? placedZone.name : null,
+    zoneId: placedZone ? placedZone.id : null,
     width: Math.round(resultNode.width),
     height: Math.round(resultNode.height)
   }
@@ -1519,8 +1531,105 @@ const componentDropState = {
   exportedSigById: {}
 }
 
+async function ensurePushZoneOnPage(rawZoneName) {
+  await loadUiFonts()
+  const displayName = String(rawZoneName || '@scalably/ui').trim() || '@scalably/ui'
+  const norm = displayName.toLowerCase()
+  const aliases =
+    norm === '@scalably/ui' || norm === 'scalably/ui' || norm === 'scalably ui'
+      ? ['@scalably/ui', 'scalably/ui', 'scalably ui', '@scalably/ui zone']
+      : [norm]
+
+  const existing = figma.currentPage.children.find(function (n) {
+    const nm = String(n.name || '').trim().toLowerCase()
+    return (n.type === 'SECTION' || n.type === 'FRAME') && aliases.indexOf(nm) !== -1
+  })
+  if (existing) return existing
+
+  let zone
+  const zoneW = 1280
+  const zoneH = 560
+  if (typeof figma.createSection === 'function') {
+    zone = figma.createSection()
+    zone.name = displayName
+    zone.resizeWithoutConstraints(zoneW, zoneH)
+    zone.fills = [hexPaint('#F4F7FC')]
+  } else {
+    zone = figma.createFrame()
+    zone.name = displayName
+    zone.resize(zoneW, zoneH)
+    zone.fills = [hexPaint('#F4F7FC')]
+    zone.strokes = [hexPaint('#36499B')]
+    zone.strokeWeight = 1.5
+    zone.dashPattern = [6, 4]
+    zone.cornerRadius = 12
+  }
+  figma.currentPage.appendChild(zone)
+  placeWithoutOverlap(zone, 120)
+  return zone
+}
+
+function placeInsideZone(zone, node) {
+  const pad = 48
+  const gap = 32
+  const maxRowRight = Math.max(1480, Math.round(zone.width || 1280) - pad)
+  const siblings = ('children' in zone && Array.isArray(zone.children) ? zone.children : []).filter(
+    function (c) {
+      return c && c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
+    }
+  )
+
+  let nextX = pad
+  let nextY = pad
+  if (siblings.length > 0) {
+    let maxRowY = pad
+    let lastRowBottom = pad
+    for (let i = 0; i < siblings.length; i++) {
+      const s = siblings[i]
+      if (s.y > maxRowY) maxRowY = s.y
+      if (s.y + s.height > lastRowBottom) lastRowBottom = s.y + s.height
+    }
+    let rowRight = pad
+    for (let i = 0; i < siblings.length; i++) {
+      const s = siblings[i]
+      if (Math.abs(s.y - maxRowY) <= 48) {
+        rowRight = Math.max(rowRight, s.x + s.width)
+      }
+    }
+    if (rowRight === pad) {
+      nextX = pad
+      nextY = maxRowY
+    } else if (rowRight + gap + node.width <= maxRowRight) {
+      nextX = Math.round(rowRight + gap)
+      nextY = Math.round(maxRowY)
+    } else {
+      nextX = pad
+      nextY = Math.round(lastRowBottom + gap)
+    }
+  }
+
+  zone.appendChild(node)
+  node.x = nextX
+  node.y = nextY
+
+  // Auto-grow zone bounds neatly around all components inside
+  const needW = Math.max(Math.round(zone.width || 1280), Math.round(nextX + node.width + pad))
+  const needH = Math.max(Math.round(zone.height || 560), Math.round(nextY + node.height + pad))
+  if (zone.type === 'SECTION' && typeof zone.resizeWithoutConstraints === 'function') {
+    zone.resizeWithoutConstraints(needW, needH)
+  } else if (typeof zone.resize === 'function') {
+    zone.resize(needW, needH)
+  }
+}
+
 async function createWatchZoneOnPage(zoneType) {
   await loadUiFonts()
+  if (zoneType === 'ui') {
+    const zone = await ensurePushZoneOnPage('@scalably/ui')
+    figma.viewport.scrollAndZoomIntoView([zone])
+    figma.currentPage.selection = [zone]
+    return zone
+  }
   const isScreens = zoneType === 'screens'
   const targetNames = isScreens
     ? ['lab screens', 'figma screens']
@@ -1620,6 +1729,17 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'watch-zone-ready',
         zoneType: 'components',
+        name: zone.name,
+        id: zone.id
+      })
+      return
+    }
+
+    if (msg.type === 'create-ui-zone') {
+      const zone = await createWatchZoneOnPage('ui')
+      figma.ui.postMessage({
+        type: 'watch-zone-ready',
+        zoneType: 'ui',
         name: zone.name,
         id: zone.id
       })

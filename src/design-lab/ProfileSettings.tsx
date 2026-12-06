@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Dices, User, X } from 'lucide-react'
 import { useLabLocale } from './labLocale'
 import {
@@ -28,7 +29,16 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
     }
   }, [open, profile])
 
-  if (!open) return null
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open || typeof document === 'undefined') return null
 
   const initials = initialsFromName(name || 'You')
 
@@ -48,40 +58,44 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
     onClose()
   }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[11000] flex items-center justify-center p-4">
       <button
         type="button"
-        className="absolute inset-0 bg-black/55"
+        className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-[2px] cursor-default"
         aria-label="Close"
         onClick={onClose}
       />
       <div
-        className="relative w-full max-w-[360px] rounded-2xl bg-[#161B24] border border-white/10 text-white shadow-2xl overflow-hidden"
+        className="relative w-full max-w-[380px] rounded-xl bg-white border border-[#E6E8EC] text-[#232323] shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] overflow-hidden studio-screen-enter"
         role="dialog"
+        aria-modal="true"
         aria-labelledby="lab-profile-title"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/8">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#EEF1F5] bg-[#F8FAFF]">
           <div className="flex items-center gap-2">
-            <User className="w-3.5 h-3.5 text-[#A78BFA]" />
-            <h2 id="lab-profile-title" className="text-[13px] font-semibold">
+            <span className="w-6 h-6 rounded-md bg-[#E1EAF8] text-[#36499B] flex items-center justify-center">
+              <User className="w-3.5 h-3.5" strokeWidth={1.85} />
+            </span>
+            <h2 id="lab-profile-title" className="text-[13px] font-semibold text-[#232323]">
               {t({ en: 'Designer Profile', ja: 'デザイナープロフィール', vi: 'Hồ sơ Designer' })}
             </h2>
           </div>
           <button
             type="button"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-white/45 hover:bg-white/8 hover:text-white"
+            className="w-7 h-7 rounded-md flex items-center justify-center text-[#646D82] hover:bg-white hover:text-[#232323] border border-transparent hover:border-[#E6E8EC] transition-colors cursor-pointer"
             onClick={onClose}
+            aria-label="Close"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5" strokeWidth={1.85} />
           </button>
         </div>
 
-        <div className="p-4 flex flex-col items-center gap-4">
-          <div className="flex flex-col items-center gap-2">
+        <div className="p-5 flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-2.5">
             <div
-              className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-semibold shadow-lg transition-colors"
-              style={{ background: `hsl(${hue} 62% 52%)` }}
+              className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-semibold shadow-[0_8px_20px_-4px_rgba(15,23,42,0.25)] transition-colors ring-4 ring-[#F8FAFF]"
+              style={{ background: `hsl(${hue} 65% 48%)` }}
             >
               {initials}
             </div>
@@ -89,20 +103,20 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
             <button
               type="button"
               onClick={randomize}
-              className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/15 bg-white/5 hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-white/80 hover:text-white"
+              className="h-7 px-3 rounded-full text-[11px] font-medium border border-[#E6E8EC] bg-[#F8FAFF] hover:bg-white hover:border-[#36499B]/40 flex items-center gap-1.5 transition-colors cursor-pointer text-[#36499B]"
               title={t({
                 en: 'Generate random name and avatar color',
                 ja: 'ランダムな名前とアバター色を生成',
                 vi: 'Tạo tên và màu avatar ngẫu nhiên'
               })}
             >
-              <Dices className="w-3.5 h-3.5 text-[#A78BFA]" />
+              <Dices className="w-3.5 h-3.5" strokeWidth={1.85} />
               <span>{t({ en: 'Randomize', ja: 'ランダム', vi: 'Ngẫu nhiên' })}</span>
             </button>
           </div>
 
           <label className="w-full">
-            <span className="block text-[11px] text-white/45 mb-1.5">
+            <span className="block text-[11px] font-medium text-[#646D82] mb-1.5">
               {t({ en: 'Display name', ja: '表示名', vi: 'Tên hiển thị' })}
             </span>
             <input
@@ -115,15 +129,15 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
               }}
               maxLength={40}
               placeholder={t({ en: 'Your name', ja: 'あなたの名前', vi: 'Tên của bạn' })}
-              className="lab-chrome-input w-full h-9 rounded-lg px-3 text-[13px] outline-none"
+              className="w-full h-9 rounded-lg px-3 text-[13px] bg-white border border-[#D7DCE5] text-[#232323] placeholder:text-[#9CA3AF] outline-none focus:border-[#36499B] focus:ring-2 focus:ring-[#36499B]/15 transition"
             />
           </label>
 
           <div className="w-full">
-            <span className="block text-[11px] text-white/45 mb-2">
+            <span className="block text-[11px] font-medium text-[#646D82] mb-2">
               {t({ en: 'Avatar color', ja: 'アバターカラー', vi: 'Màu avatar' })}
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {AVATAR_HUES.map((h) => {
                 const selected = hue === h
                 return (
@@ -131,10 +145,10 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
                     key={h}
                     type="button"
                     onClick={() => setHue(h)}
-                    className="w-8 h-8 rounded-full relative transition scale-100 hover:scale-105"
+                    className="w-7 h-7 rounded-full relative transition-transform hover:scale-105 cursor-pointer"
                     style={{
-                      background: `hsl(${h} 62% 52%)`,
-                      boxShadow: selected ? '0 0 0 2px #161B24, 0 0 0 3.5px #A78BFA' : undefined
+                      background: `hsl(${h} 65% 48%)`,
+                      boxShadow: selected ? '0 0 0 2px #FFFFFF, 0 0 0 4px #36499B' : undefined
                     }}
                     aria-label={`Color ${h}`}
                   >
@@ -147,7 +161,7 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
             </div>
           </div>
 
-          <p className="text-[11px] text-white/35 text-center leading-relaxed">
+          <p className="text-[11px] text-[#777E90] text-center leading-relaxed">
             {t({
               en: 'Comments and activity will display this profile.',
               ja: 'コメントとアクティビティにこのプロフィールが表示されます。',
@@ -156,24 +170,25 @@ export function ProfileSettings({ open, profile, onClose, onSave }: Props) {
           </p>
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-white/8 bg-black/20">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#EEF1F5] bg-[#F8FAFF]">
           <button
             type="button"
-            className="h-8 px-3 rounded-lg text-[12px] text-white/55 hover:bg-white/8"
+            className="h-8 px-3 rounded-lg text-[12px] font-medium text-[#646D82] hover:text-[#232323] hover:bg-white border border-transparent hover:border-[#E6E8EC] transition-colors cursor-pointer"
             onClick={onClose}
           >
             {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
           </button>
           <button
             type="button"
-            className="h-8 px-3.5 rounded-lg text-[12px] font-medium bg-[#7C3AED] text-white hover:bg-[#6D28D9]"
+            className="h-8 px-4 rounded-lg text-[12px] font-medium bg-[#36499B] text-white hover:bg-[#2E3E84] shadow-xs transition-colors cursor-pointer"
             onClick={save}
           >
             {t({ en: 'Save', ja: '保存', vi: 'Lưu' })}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

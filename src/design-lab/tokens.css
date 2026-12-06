@@ -374,3 +374,14 @@
 .lab-fork-html .h-full {
   height: 100%;
 }
+
+/* Shed expensive GPU compositing layers on Board artboards when zoomed < 35% */
+.board-world[data-low-zoom='1'] .design-lab-root {
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+.board-world[data-low-zoom='1'] .design-lab-root *,
+.board-world[data-low-zoom='1'] .design-lab-root {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

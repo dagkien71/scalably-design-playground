@@ -33,6 +33,10 @@ interface Props {
   onEnsureBoardMode?: () => void
   /** Optional dark-bar styling (used inside StudioTopNav for Web UI Reference mode) */
   variant?: 'lab' | 'dark-nav'
+  /** Compact icon-only trigger button with hover tooltip */
+  compact?: boolean
+  buttonSize?: 'sm' | 'md'
+  disabled?: boolean
 }
 
 export function FigmaExportMenu({
@@ -41,7 +45,10 @@ export function FigmaExportMenu({
   getTargetElement,
   workspaceFrames,
   onEnsureBoardMode,
-  variant = 'lab'
+  variant = 'lab',
+  compact = false,
+  buttonSize = 'md',
+  disabled = false
 }: Props) {
   const { t } = useLabLocale()
   const [open, setOpen] = useState(false)
@@ -289,48 +296,72 @@ export function FigmaExportMenu({
     }
   }
 
-  const triggerClass =
-    variant === 'dark-nav'
+  const triggerClass = compact
+    ? `relative flex items-center justify-center ${
+        buttonSize === 'sm' ? 'w-7 h-7' : 'w-8 h-8'
+      } rounded-full border transition select-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+        disabled
+          ? 'opacity-35 cursor-not-allowed bg-[#F8FAFF] border-[#E2E8F0] text-[#777E90]'
+          : open
+            ? 'cursor-pointer bg-gradient-to-b from-[#4E66CC] via-[#36499B] to-[#273880] border-[#36499B] text-white shadow-[0_2px_6px_rgba(54,73,155,0.28)]'
+            : 'cursor-pointer bg-white border-[#E2E8F0] text-[#36499B] hover:border-[#36499B]/45 hover:bg-[#F8FAFF]'
+      }`
+    : variant === 'dark-nav'
       ? 'flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium bg-[#36499B] hover:bg-[#2E3E84] text-white border border-white/15 transition cursor-pointer shrink-0 select-none box-border'
       : 'flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold transition cursor-pointer select-none border border-[#C7D2FE] bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#36499B] dark:bg-[#36499B]/30 dark:border-[#60A5FA]/35 dark:text-blue-200 dark:hover:bg-[#36499B]/45 box-border'
 
+  const tooltipLabel =
+    busyAction === 'push-all' && batchProgress
+      ? t({
+          en: `Pushing ${batchProgress.done}/${batchProgress.total}…`,
+          ja: `送信中 ${batchProgress.done}/${batchProgress.total}…`,
+          vi: `Đang đẩy ${batchProgress.done}/${batchProgress.total}…`
+        })
+      : busyAction
+        ? t({ en: 'Exporting to Figma…', ja: 'Figmaへ書き出し中…', vi: 'Đang xuất sang Figma…' })
+        : t({ en: 'Export Figma', ja: 'Figma書き出し', vi: 'Xuất Figma' })
+
   return (
-    <div ref={wrapRef} className="relative shrink-0" data-export-ignore="1">
+    <div ref={wrapRef} className="relative group shrink-0" data-export-ignore="1">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        disabled={!!busyAction}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        disabled={disabled || !!busyAction}
         className={triggerClass}
-        title={t({
-          en: 'Export UI to Figma',
-          ja: 'FigmaへUIを書き出し',
-          vi: 'Xuất UI sang Figma'
-        })}
+        title={disabled ? t({ en: 'Export Figma (Design tab only)', ja: 'Figma書き出し（Designのみ）', vi: 'Xuất Figma (chỉ dùng ở tab Design)' }) : tooltipLabel}
+        aria-label={tooltipLabel}
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={open && !disabled}
       >
         {busyAction ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+          <Loader2 className={`${compact && buttonSize === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} animate-spin shrink-0`} strokeWidth={1.85} />
         ) : justCopied ? (
-          <Check className="w-3.5 h-3.5 text-[#22BC4D] shrink-0" />
+          <Check className={`${compact && buttonSize === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} text-[#22BC4D] shrink-0`} strokeWidth={2} />
         ) : (
-          <Download className="w-3.5 h-3.5 shrink-0" />
+          <Download className={`${compact && buttonSize === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} shrink-0`} strokeWidth={1.85} />
         )}
-        <span>
-          {busyAction === 'push-all' && batchProgress
-            ? t({
-                en: `Pushing ${batchProgress.done}/${batchProgress.total}…`,
-                ja: `送信中 ${batchProgress.done}/${batchProgress.total}…`,
-                vi: `Đang đẩy ${batchProgress.done}/${batchProgress.total}…`
-              })
-            : busyAction
-              ? t({ en: 'Exporting…', ja: '書き出し中…', vi: 'Đang xuất…' })
-              : t({ en: 'Export Figma', ja: 'Figma書き出し', vi: 'Xuất Figma' })}
-        </span>
-        <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`} />
+        {!compact && (
+          <>
+            <span>{tooltipLabel}</span>
+            <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </>
+        )}
+        {compact && busyAction === 'push-all' && batchProgress && (
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#36499B] text-white text-[9px] font-bold flex items-center justify-center ring-[1.5px] ring-white tabular-nums">
+            {batchProgress.done}
+          </span>
+        )}
       </button>
 
-      {open && (
+      {compact && (!open || disabled) && (
+        <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+          {disabled
+            ? t({ en: 'Export Figma (Design tab only)', ja: 'Figma書き出し（Designのみ）', vi: 'Xuất Figma (chỉ dùng ở tab Design)' })
+            : tooltipLabel}
+        </span>
+      )}
+
+      {open && !disabled && (
         <div
           role="menu"
           className="absolute right-0 mt-1.5 w-[300px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#161B26] text-[#232323] dark:text-slate-100 shadow-2xl z-[200] overflow-hidden"

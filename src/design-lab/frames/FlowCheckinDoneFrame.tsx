@@ -65,7 +65,7 @@ export default function FlowCheckinDoneFrame() {
       nextGuestBtn: 'Check-in Next Guest',
       footerRight: 'Scalably Ticket Engine'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   const handleCopyWifi = () => {
     void navigator.clipboard?.writeText('Web3Summit-VIP / summit2026vip').catch(() => null)

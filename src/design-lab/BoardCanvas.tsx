@@ -194,6 +194,8 @@ export function BoardCanvas({
   const [localZoom, setLocalZoom] = useState(zoom)
   const zoomRef = useRef(zoom)
   const zoomLabelRef = useRef<HTMLSpanElement>(null)
+  /** Latch mounted frames so zooming in/out never unmounts & reloads already-mounted frames. */
+  const everMountedIdsRef = useRef<Set<string>>(new Set())
   /** True while pan/zoom is driven via DOM only — skip React sync that would thrash artboards. */
   const cameraGestureRef = useRef(false)
   if (!cameraGestureRef.current) {
@@ -222,6 +224,9 @@ export function BoardCanvas({
       world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
       // Comment pins read this for inverse screen-scale without React re-renders.
       world.style.setProperty('--lab-board-zoom', String(z))
+      // Shed heavy backdrop-blur / nested overflow-auto / shadow-2xl GPU layers below 35% zoom
+      // so Chrome's compositor tile cache does not overflow and blank out sidebars/frames.
+      world.dataset.lowZoom = z < 35 ? '1' : '0'
     }
     if (vp) {
       vp.style.backgroundPosition = `${x}px ${y}px`
@@ -1266,7 +1271,7 @@ export function BoardCanvas({
     >
       <div
         ref={boardWorldRef}
-        className="board-world absolute top-0 left-0 origin-top-left will-change-transform"
+        className="board-world absolute top-0 left-0 origin-top-left"
         style={{
           width: content.width,
           height: content.height,
@@ -1451,6 +1456,7 @@ export function BoardCanvas({
             const connectSource = connectFrom?.frameId === frame.id
             const keepMounted =
               exportForceMountAll ||
+              everMountedIdsRef.current.has(frame.id) ||
               selected ||
               moving ||
               connectSource ||
@@ -1462,6 +1468,9 @@ export function BoardCanvas({
                 layout.x > viewRight ||
                 layout.y + layout.height < viewTop ||
                 layout.y > viewBottom)
+            if (!culled) {
+              everMountedIdsRef.current.add(frame.id)
+            }
 
             return (
               <BoardArtboard
@@ -1951,9 +1960,7 @@ const BoardArtboard = memo(
           width: layout.width,
           zIndex: moving ? 20 : selected || connectSource ? 5 : 1,
           opacity: moving ? 0.92 : 1,
-          contain: forceVisible ? 'none' : 'layout style',
-          contentVisibility: selected || moving || forceVisible ? 'visible' : 'auto',
-          containIntrinsicSize: `${layout.width}px ${layout.height}px`
+          contain: forceVisible ? 'none' : 'layout style'
         }}
       onPointerDown={(e) => {
         if (spaceHeld || e.button === 1 || e.altKey) return

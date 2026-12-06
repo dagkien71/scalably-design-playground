@@ -649,7 +649,7 @@ export default function FocusCanvas({
           ref={setPortalEl}
           data-export-frame-id={frame.id}
           data-lab-preview-device={previewDevice}
-          className="design-lab-root shadow-2xl rounded-xl border bg-white overflow-hidden pointer-events-auto transition-shadow"
+          className="design-lab-root shadow-2xl rounded-xl border bg-white overflow-hidden pointer-events-auto transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
             width: artboardWidth,
             minHeight: artboardMinHeight,
@@ -690,7 +690,9 @@ export default function FocusCanvas({
                     </div>
                   }
                 >
-                  <FrameComponent />
+                  <div key={frame.id} className="studio-screen-enter">
+                    <FrameComponent />
+                  </div>
                 </React.Suspense>
               </CommentOverlay>
             </InspectOverlay>

@@ -722,3 +722,189 @@ button.bg-\[\#36499B\]:active {
   flex: 1 1 0%;
   min-width: 0;
 }
+
+/* Smooth Studio Spatial Depth Push/Pop, Screen & Compare Transitions */
+@keyframes studioPageEnterForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0) scale(0.996);
+    box-shadow: -20px 0 40px -14px rgba(15, 23, 42, 0.16);
+  }
+  70% {
+    box-shadow: -8px 0 20px -10px rgba(15, 23, 42, 0.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 0 0 0 rgba(15, 23, 42, 0);
+  }
+}
+
+@keyframes studioPageExitForward {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px) brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0) scale(0.982);
+    filter: blur(1.5px) brightness(0.96);
+  }
+}
+
+@keyframes studioPageEnterBack {
+  0% {
+    opacity: 0.2;
+    transform: translate3d(-26px, 0, 0) scale(0.982);
+    filter: blur(1.5px) brightness(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px) brightness(1);
+  }
+}
+
+@keyframes studioPageExitBack {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: -18px 0 36px -14px rgba(15, 23, 42, 0.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0) scale(0.996);
+    box-shadow: -4px 0 12px -8px rgba(15, 23, 42, 0);
+  }
+}
+
+@keyframes studioScreenEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+    filter: blur(2.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes studioProgressSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(250%, 0, 0);
+  }
+}
+
+@keyframes studioTabEnterForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studioTabEnterBack {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studioHeaderGroupEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 2px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studioCompareFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.studio-page-enter-forward {
+  animation: studioPageEnterForward 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.studio-page-exit-forward {
+  animation: studioPageExitForward 280ms cubic-bezier(0.32, 0, 0.67, 0.2) both;
+  will-change: transform, opacity, filter;
+}
+
+.studio-page-enter-back {
+  animation: studioPageEnterBack 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.studio-page-exit-back {
+  animation: studioPageExitBack 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  will-change: transform, opacity;
+}
+
+.studio-screen-enter {
+  animation: studioScreenEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.studio-progress-sweep {
+  animation: studioProgressSweep 900ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.studio-tab-enter,
+.studio-tab-enter-forward {
+  animation: studioTabEnterForward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.studio-tab-enter-back {
+  animation: studioTabEnterBack 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.studio-header-enter {
+  animation: studioHeaderGroupEnter 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.studio-compare-fade {
+  animation: studioCompareFade 180ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-page-enter-forward,
+  .studio-page-exit-forward,
+  .studio-page-enter-back,
+  .studio-page-exit-back,
+  .studio-screen-enter,
+  .studio-progress-sweep,
+  .studio-tab-enter,
+  .studio-tab-enter-forward,
+  .studio-tab-enter-back,
+  .studio-header-enter,
+  .studio-compare-fade {
+    animation: none !important;
+  }
+}

@@ -61,7 +61,7 @@ export default function ClaimPassCelebrationFrame() {
       footer: 'Pass is accessible anytime in your profile or connected wallet.',
       reopen: 'Open Popup'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   return (
     <ScalablyUIProvider>

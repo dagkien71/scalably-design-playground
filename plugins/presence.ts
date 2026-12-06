@@ -21,6 +21,7 @@ type ClientMsg =
   | { type: 'join'; id: string; name: string; hue: number; mode?: string; page?: string; frameId?: string }
   | { type: 'meta'; mode?: string; page?: string; frameId?: string }
   | { type: 'pointer'; x: number; y: number; worldX?: number; worldY?: number }
+  | { type: 'lab-state-updated'; scopes?: string[]; updatedAt?: string }
   | { type: 'ping' }
 
 /**
@@ -146,6 +147,19 @@ export function presencePlugin(): Plugin {
                 y: self.y,
                 worldX: self.worldX,
                 worldY: self.worldY
+              },
+              ws
+            )
+            return
+          }
+
+          if (msg.type === 'lab-state-updated') {
+            broadcast(
+              {
+                type: 'lab-state-updated',
+                fromId: self.id,
+                scopes: Array.isArray(msg.scopes) ? msg.scopes : [],
+                updatedAt: msg.updatedAt || new Date().toISOString()
               },
               ws
             )

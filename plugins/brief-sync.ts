@@ -134,14 +134,14 @@ export function briefSyncPlugin(): Plugin {
     imagePaths?: string[]
     /** primary = reuse Antigravity chat; parallel = new chat while busy */
     dispatchMode?: 'primary' | 'parallel'
-    scope?: 'screen' | 'element' | 'component'
+    scope?: 'screen' | 'element' | 'component' | 'webui-sync'
   }
 
   type PromptJob = {
     id: string
     mode: 'primary' | 'parallel'
     status: 'active' | 'done'
-    scope?: 'screen' | 'element' | 'component'
+    scope?: 'screen' | 'element' | 'component' | 'webui-sync'
     generatingFrameId?: string
     intent?: string
     labFrameId?: string
@@ -202,8 +202,9 @@ export function briefSyncPlugin(): Plugin {
 
   const upsertJob = (job: PromptJob) => {
     const file = readJobs()
+    const existing = file.jobs.find((j) => j.id === job.id) || ({} as Partial<PromptJob>)
     const rest = file.jobs.filter((j) => j.id !== job.id)
-    const nextJob: PromptJob = { ...job, updatedAt: new Date().toISOString() }
+    const nextJob: PromptJob = { ...existing, ...job, updatedAt: new Date().toISOString() }
     const jobs = [nextJob, ...rest].slice(0, 40)
     let primaryId = file.primaryId
     if (nextJob.mode === 'primary' && nextJob.status === 'active') primaryId = nextJob.id
@@ -284,6 +285,102 @@ export function briefSyncPlugin(): Plugin {
       ),
       'utf8'
     )
+  }
+
+  const ACTIVITY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+  type SyncActivityKind =
+    | 'component-added'
+    | 'component-updated'
+    | 'screen-added'
+    | 'screen-updated'
+    | 'tokens-updated'
+    | 'pushed-to-figma'
+  interface SyncActivityEntry {
+    id: string
+    at: string
+    kind: SyncActivityKind
+    title: string
+    detail?: string
+    targetId?: string
+    targetName?: string
+    targetMode?: 'reference' | 'lab' | 'ui'
+    read?: boolean
+  }
+  const activityLogPath = () => path.join(outDir(), 'sync-activity-log.json')
+  const pruneActivityLogs = (list: SyncActivityEntry[]): SyncActivityEntry[] => {
+    const cutoff = Date.now() - ACTIVITY_RETENTION_MS
+    return list
+      .filter((item) => {
+        const ts = Date.parse(item.at || '')
+        return Number.isFinite(ts) && ts >= cutoff
+      })
+      .slice(0, 200)
+  }
+  const readActivityLogs = (): SyncActivityEntry[] => {
+    try {
+      if (!fs.existsSync(activityLogPath())) return []
+      const raw = JSON.parse(fs.readFileSync(activityLogPath(), 'utf8'))
+      const list = Array.isArray(raw) ? (raw as SyncActivityEntry[]) : []
+      const pruned = pruneActivityLogs(list)
+      if (pruned.length !== list.length) {
+        fs.mkdirSync(outDir(), { recursive: true })
+        fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
+      }
+      return pruned
+    } catch {
+      return []
+    }
+  }
+  const writeActivityLogs = (list: SyncActivityEntry[]) => {
+    const pruned = pruneActivityLogs(list)
+    fs.mkdirSync(outDir(), { recursive: true })
+    fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
+    return pruned
+  }
+  const appendSyncActivity = (entry: Omit<SyncActivityEntry, 'id' | 'at' | 'read'>) => {
+    const current = readActivityLogs()
+    const item: SyncActivityEntry = {
+      id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      read: false,
+      ...entry
+    }
+    writeActivityLogs([item, ...current])
+    return item
+  }
+
+  const webuiStatusPath = () => path.join(outDir(), 'WEBUI_SYNC_STATUS.json')
+  const reconcileWebuiSyncCompletion = () => {
+    try {
+      if (!fs.existsSync(webuiStatusPath())) return
+      const ws = JSON.parse(fs.readFileSync(webuiStatusPath(), 'utf8')) as {
+        status?: string
+        promptId?: string
+        message?: string
+        currentPageId?: string
+      }
+      if (!ws?.promptId || (ws.status !== 'done' && ws.status !== 'error')) return
+      const targetPromptId = ws.promptId
+      const msg = ws.message || (ws.status === 'done' ? 'Web UI 1-1 sync verified' : 'Web UI sync failed')
+
+      const jobsFile = readJobs()
+      const job = jobsFile.jobs.find((j) => j.id === targetPromptId)
+      if (job && job.status === 'active') {
+        markJobDone(targetPromptId, { message: msg })
+      }
+
+      const hist = readHistory()
+      const histEntry = hist.entries.find((e) => e.id === targetPromptId)
+      if (histEntry && histEntry.status !== 'done') {
+        const nowIso = new Date().toISOString()
+        const updated = hist.entries.map((e) =>
+          e.id === targetPromptId ? { ...e, status: 'done', message: msg, updatedAt: nowIso } : e
+        )
+        writeHistory({ ...hist, entries: updated })
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   const triggerAntigravityChat = (prompt: string): Promise<{ ok: boolean; message?: string }> => {
@@ -387,6 +484,7 @@ export function briefSyncPlugin(): Plugin {
           return
         }
         try {
+          reconcileWebuiSyncCompletion()
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.end(JSON.stringify(readJobs()))
         } catch (e) {
@@ -406,6 +504,7 @@ export function briefSyncPlugin(): Plugin {
 
         if (req.method === 'GET') {
           try {
+            reconcileWebuiSyncCompletion()
             const file = readHistory()
             if (wantLatest) {
               const latest =
@@ -1033,8 +1132,14 @@ export function briefSyncPlugin(): Plugin {
         if (req.method === 'GET') {
           try {
             const status = fs.existsSync(statusPath())
-              ? JSON.parse(fs.readFileSync(statusPath(), 'utf8'))
+              ? (JSON.parse(fs.readFileSync(statusPath(), 'utf8')) as Record<string, unknown>)
               : { status: 'idle' }
+            if ((status.status === 'ready' || status.status === 'idle') && typeof status.promptId === 'string' && status.promptId) {
+              markJobDone(status.promptId, {
+                labFrameId: typeof status.frameId === 'string' ? status.frameId : undefined,
+                message: typeof status.message === 'string' ? status.message : undefined
+              })
+            }
             res.setHeader('Content-Type', 'application/json; charset=utf-8')
             res.end(JSON.stringify(status))
           } catch (e) {
@@ -1097,6 +1202,18 @@ export function briefSyncPlugin(): Plugin {
                   message: body.message as string | undefined
                 })
               }
+            } else if (body.status === 'idle') {
+              const jobs = readJobs()
+              const pid = typeof body.promptId === 'string' ? body.promptId : ''
+              let changed = false
+              for (const j of jobs.jobs) {
+                if (j.status === 'active' && (!pid || j.id === pid)) {
+                  j.status = 'done'
+                  j.updatedAt = new Date().toISOString()
+                  changed = true
+                }
+              }
+              if (changed) writeJobs(jobs)
             }
 
             res.setHeader('Content-Type', 'application/json')
@@ -1505,70 +1622,10 @@ export function briefSyncPlugin(): Plugin {
 
         const parsedUrl = new URL(req.url || '/', 'http://localhost')
 
-        const ACTIVITY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
-        type SyncActivityKind =
-          | 'component-added'
-          | 'component-updated'
-          | 'screen-added'
-          | 'screen-updated'
-          | 'tokens-updated'
-          | 'pushed-to-figma'
-        interface SyncActivityEntry {
-          id: string
-          at: string
-          kind: SyncActivityKind
-          title: string
-          detail?: string
-          targetId?: string
-          targetName?: string
-          read?: boolean
-        }
-        const activityLogPath = () => path.join(outDir(), 'sync-activity-log.json')
-        const pruneActivityLogs = (list: SyncActivityEntry[]): SyncActivityEntry[] => {
-          const cutoff = Date.now() - ACTIVITY_RETENTION_MS
-          return list
-            .filter((item) => {
-              const ts = Date.parse(item.at || '')
-              return Number.isFinite(ts) && ts >= cutoff
-            })
-            .slice(0, 200)
-        }
-        const readActivityLogs = (): SyncActivityEntry[] => {
-          try {
-            if (!fs.existsSync(activityLogPath())) return []
-            const raw = JSON.parse(fs.readFileSync(activityLogPath(), 'utf8'))
-            const list = Array.isArray(raw) ? (raw as SyncActivityEntry[]) : []
-            const pruned = pruneActivityLogs(list)
-            if (pruned.length !== list.length) {
-              fs.mkdirSync(outDir(), { recursive: true })
-              fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
-            }
-            return pruned
-          } catch {
-            return []
-          }
-        }
-        const writeActivityLogs = (list: SyncActivityEntry[]) => {
-          const pruned = pruneActivityLogs(list)
-          fs.mkdirSync(outDir(), { recursive: true })
-          fs.writeFileSync(activityLogPath(), JSON.stringify(pruned, null, 2), 'utf8')
-          return pruned
-        }
-        const appendSyncActivity = (entry: Omit<SyncActivityEntry, 'id' | 'at' | 'read'>) => {
-          const current = readActivityLogs()
-          const item: SyncActivityEntry = {
-            id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-            at: new Date().toISOString(),
-            read: false,
-            ...entry
-          }
-          writeActivityLogs([item, ...current])
-          return item
-        }
-
         if (req.method === 'GET') {
           const role = parsedUrl.searchParams.get('role') || 'studio'
           if (role === 'activity-log') {
+            reconcileWebuiSyncCompletion()
             const logs = readActivityLogs()
             const unreadCount = logs.filter((l) => !l.read).length
             res.setHeader('Content-Type', 'application/json')
@@ -2978,6 +3035,452 @@ if ($wshell.AppActivate('Figma')) {
             }
 
             throw new Error('Unknown action')
+          } catch (e) {
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      // Live 1-1 Web UI Sync from https://test-membership.scalably.com
+      const webuiResultPath = () => path.join(outDir(), 'WEBUI_SYNC_RESULT.json')
+      const webuiShotsPath = () => path.join(outDir(), 'WEBUI_SYNC_SHOTS.json')
+      let activeWebuiCrawlProc: ReturnType<typeof spawn> | null = null
+
+      const readWebuiSyncStatus = () => {
+        try {
+          if (!fs.existsSync(webuiStatusPath())) {
+            return { status: 'idle', updatedAt: null }
+          }
+          return JSON.parse(fs.readFileSync(webuiStatusPath(), 'utf8'))
+        } catch {
+          return { status: 'idle', updatedAt: null }
+        }
+      }
+
+      const writeWebuiSyncStatus = (patch: Record<string, unknown>) => {
+        fs.mkdirSync(outDir(), { recursive: true })
+        const prev = readWebuiSyncStatus()
+        const next = {
+          ...prev,
+          ...patch,
+          updatedAt: new Date().toISOString()
+        }
+        fs.writeFileSync(webuiStatusPath(), JSON.stringify(next, null, 2), 'utf8')
+        return next
+      }
+
+      server.middlewares.use('/__sync-webui', (req, res, next) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        res.setHeader('Cache-Control', 'no-store')
+
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method === 'GET') {
+          reconcileWebuiSyncCompletion()
+          const status = readWebuiSyncStatus()
+          let result = null
+          let shots: Record<string, unknown> = {}
+          try {
+            if (fs.existsSync(webuiResultPath())) {
+              result = JSON.parse(fs.readFileSync(webuiResultPath(), 'utf8'))
+            }
+          } catch {
+            result = null
+          }
+          try {
+            if (fs.existsSync(webuiShotsPath())) {
+              shots = JSON.parse(fs.readFileSync(webuiShotsPath(), 'utf8')) || {}
+            }
+          } catch {
+            shots = {}
+          }
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ ok: true, status, result, shots }))
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as {
+              action?: 'sync' | 'complete' | 'error' | 'reset'
+              mode?: 'ai' | 'crawl-only'
+              scope?: 'current' | 'custom' | 'all'
+              pageId?: string
+              pageTitle?: string
+              route?: string
+              viewport?: 'desktop' | 'tablet' | 'mobile' | 'both' | 'all'
+              customUrl?: string
+              newPageTitle?: string
+              promptId?: string
+              message?: string
+            }
+
+            const action = body.action || 'sync'
+
+            if (action === 'reset') {
+              if (activeWebuiCrawlProc) {
+                try {
+                  activeWebuiCrawlProc.kill('SIGTERM')
+                } catch {
+                  /* ignore */
+                }
+                activeWebuiCrawlProc = null
+              }
+              const nextStatus = writeWebuiSyncStatus({
+                status: 'idle',
+                error: undefined,
+                message: 'Reset to idle'
+              })
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, status: nextStatus }))
+              return
+            }
+
+            if (action === 'complete') {
+              const nowIso = new Date().toISOString()
+              if (body.promptId) {
+                markJobDone(body.promptId, {
+                  message: body.message || 'Web UI 1-1 sync verified'
+                })
+                const hist = readHistory()
+                const updated = hist.entries.map((e) =>
+                  e.id === body.promptId
+                    ? { ...e, status: 'done', message: body.message || 'Web UI 1-1 sync verified', updatedAt: nowIso }
+                    : e
+                )
+                writeHistory({ ...hist, entries: updated })
+              } else {
+                appendSyncActivity({
+                  kind: 'screen-updated',
+                  title: `Web UI 1-1 Synced: ${body.pageTitle || body.pageId || 'test-membership'}`,
+                  detail: body.message || body.route || '1-1 UI & CSS verified',
+                  targetId: body.pageId,
+                  targetName: body.pageTitle || body.pageId,
+                  targetMode: 'reference'
+                })
+              }
+              const nextStatus = writeWebuiSyncStatus({
+                status: 'done',
+                completedAt: nowIso,
+                message: body.message || `Synced 1-1: ${body.pageTitle || body.pageId || 'Web UI'}`
+              })
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, status: nextStatus }))
+              return
+            }
+
+            if (action === 'error') {
+              const nextStatus = writeWebuiSyncStatus({
+                status: 'error',
+                error: body.message || 'Sync error',
+                message: body.message || 'Sync error'
+              })
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: true, status: nextStatus }))
+              return
+            }
+
+            // action === 'sync'
+            if (activeWebuiCrawlProc) {
+              res.statusCode = 409
+              res.setHeader('Content-Type', 'application/json')
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error: 'A live crawl is already running. Please wait for it to finish.'
+                })
+              )
+              return
+            }
+
+            const mode: 'ai' | 'crawl-only' = body.mode === 'crawl-only' ? 'crawl-only' : 'ai'
+            const scope: 'current' | 'custom' | 'all' = body.scope || 'current'
+            const viewport = body.viewport || 'desktop'
+            const jobId = `webui-sync-${Date.now()}`
+            const scriptPath = path.join(root, 'scripts', 'sync-live-webui.mjs')
+
+            const args = [
+              scriptPath,
+              `--viewport=${viewport}`,
+              `--mode=${mode}`,
+              `--job-id=${jobId}`,
+              `--status-file=brief-active/WEBUI_SYNC_STATUS.json`
+            ]
+
+            if (scope === 'all') {
+              args.push('--all')
+            } else if (scope === 'custom' && body.customUrl?.trim()) {
+              args.push(`--url=${body.customUrl.trim()}`)
+              if (body.newPageTitle?.trim()) {
+                const slug = body.newPageTitle
+                  .trim()
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .replace(/^-+|-+$/g, '')
+                if (slug) args.push(`--slug=${slug}`)
+              }
+            } else if (body.pageId) {
+              args.push(`--page=${body.pageId}`)
+            } else if (body.route) {
+              args.push(`--url=${body.route}`)
+            } else {
+              throw new Error('Missing pageId or customUrl for Web UI sync')
+            }
+
+            const initialStatus = writeWebuiSyncStatus({
+              status: 'crawling',
+              jobId,
+              mode,
+              scope,
+              currentPageId: body.pageId || 'custom',
+              currentRoute: body.customUrl || body.route || '',
+              viewport,
+              error: undefined,
+              startedAt: new Date().toISOString(),
+              message: `Launching headless Chrome to crawl ${body.pageTitle || body.customUrl || body.pageId || 'Web UI'}...`
+            })
+
+            const child = spawn(process.execPath, args, {
+              cwd: root,
+              stdio: ['ignore', 'pipe', 'pipe']
+            })
+            activeWebuiCrawlProc = child
+
+            let stderrBuf = ''
+            child.stderr?.on('data', (d) => {
+              stderrBuf += d.toString()
+            })
+
+            child.on('error', (err) => {
+              if (activeWebuiCrawlProc === child) activeWebuiCrawlProc = null
+              writeWebuiSyncStatus({
+                status: 'error',
+                error: String(err),
+                message: `Crawler failed to start: ${String(err)}`
+              })
+            })
+
+            child.on('close', (code) => {
+              if (activeWebuiCrawlProc === child) activeWebuiCrawlProc = null
+              if (code !== 0) {
+                const current = readWebuiSyncStatus()
+                if (current.status !== 'error') {
+                  writeWebuiSyncStatus({
+                    status: 'error',
+                    error: stderrBuf.trim() || `Crawler exited with code ${code}`,
+                    message: `Crawl failed (exit ${code})`
+                  })
+                }
+                return
+              }
+
+              let crawlSummary: {
+                count?: number
+                results?: Array<{
+                  id: string
+                  title?: string
+                  route: string
+                  finalUrl: string
+                  viewport: string
+                  htmlPath: string
+                  screenshotPath: string
+                  cssPath?: string
+                  sizeKb: number
+                }>
+              } | null = null
+              try {
+                if (fs.existsSync(webuiResultPath())) {
+                  crawlSummary = JSON.parse(fs.readFileSync(webuiResultPath(), 'utf8'))
+                }
+              } catch {
+                crawlSummary = null
+              }
+
+              const results = crawlSummary?.results || []
+              const primaryResult = results[0]
+              const displayLabel =
+                scope === 'all'
+                  ? `All Web UI pages (${results.length})`
+                  : body.newPageTitle || body.pageTitle || primaryResult?.title || body.pageId || 'Web UI'
+
+              if (mode === 'crawl-only') {
+                appendSyncActivity({
+                  kind: 'screen-updated',
+                  title: `Web UI Synced: ${displayLabel}`,
+                  detail: `${results.length} snapshot(s) crawled 1-1 from test-membership.scalably.com`,
+                  targetId: primaryResult?.id || body.pageId,
+                  targetName: displayLabel,
+                  targetMode: 'reference'
+                })
+                return
+              }
+
+              // mode === 'ai': wake AI agent via PROMPT_LATEST / PROMPT_HISTORY / PROMPT_JOBS
+              const nowIso = new Date().toISOString()
+              const promptId = jobId
+              const dispatchMode: 'primary' | 'parallel' = hasActiveScreenJob() ? 'parallel' : 'primary'
+              const imagePaths = results.map((r) => r.screenshotPath).filter(Boolean)
+              const cssPath = results.find((r) => r.cssPath)?.cssPath || 'brief-active/webui-sync-latest.css'
+              const targetSummaryLines = results
+                .map(
+                  (r, idx) =>
+                    `${idx + 1}. \`${r.id}\` (${r.viewport}) — Live URL: ${r.finalUrl}\n   - Crawled HTML: \`${r.htmlPath}\` (${r.sizeKb} KB)\n   - Live Screenshot: \`${r.screenshotPath}\``
+                )
+                .join('\n')
+
+              const promptText = [
+                `[WEBUI_SYNC_1_1] Sync Studio Web UI 1-1 with live https://test-membership.scalably.com`,
+                `Target: ${displayLabel} (scope: ${scope}, viewport: ${viewport})`,
+                ``,
+                `Freshly crawled snapshots:`,
+                targetSummaryLines || '- Check brief-active/WEBUI_SYNC_RESULT.json',
+                `Extracted live CSS bundle: \`${cssPath}\``,
+                ``,
+                `Requirements for 1-1 Sync:`,
+                `1. Inspect the live screenshot(s) using \`read_file\` and compare with the crawled HTML & \`${cssPath}\`.`,
+                `2. Check if any CSS classes/styles from \`${cssPath}\` are missing or outdated in \`src/styles/index.css\` or route-specific \`src/styles/*-exact.css\` (or \`src/components/ClonedHtmlView.tsx\`), and update them so \`http://localhost:5173/#${primaryResult?.id || body.pageId || 'community-147'}\` matches the live screenshot 1-1.`,
+                `3. Special cases:`,
+                `   - If syncing \`home\` (\`/en\`), update \`src/components/LiveOriginalHome.tsx\` (and \`src/styles/live-exact.css\`) 1-1 from the crawled HTML & screenshot.`,
+                `   - If syncing a custom/new route not yet in \`src/types/pages.ts\` and \`src/App.tsx\`, register its \`PageId\`, metadata, and HTML import cleanly so it appears in Studio Web UI.`,
+                `4. Verify visual parity by capturing \`http://localhost:5173/#${primaryResult?.id || body.pageId || 'community-147'}\` via Puppeteer, comparing against the live screenshot, and deleting temporary verification screenshots after checking.`,
+                `5. IMPORTANT: Do NOT spawn Design Lab skeletons or modify \`brief-active/LAB_STATUS.json\`. When finished, mark this sync complete by POSTing \`{ "action": "complete", "promptId": "${promptId}", "pageId": "${primaryResult?.id || body.pageId || ''}", "pageTitle": "${displayLabel}", "message": "Synced 1-1 with test-membership" }\` to \`http://localhost:5173/__sync-webui\` (or updating \`brief-active/WEBUI_SYNC_STATUS.json\` & \`PROMPT_HISTORY.json\` / \`PROMPT_LATEST.json\` to \`done\`).`
+              ].join('\n')
+
+              writeWebuiSyncStatus({
+                status: 'ai-syncing',
+                promptId,
+                dispatchMode,
+                results,
+                message: `Crawled ${results.length} snapshot(s). AI is verifying CSS & 1-1 UI parity...`
+              })
+
+              upsertJob({
+                id: promptId,
+                mode: dispatchMode,
+                status: 'active',
+                scope: 'webui-sync',
+                generatingFrameId: primaryResult?.id || body.pageId || 'webui-sync',
+                intent: `Sync Web UI 1-1: ${displayLabel}`,
+                dispatchedAt: nowIso,
+                updatedAt: nowIso
+              })
+
+              const file = readHistory()
+              const entry: HistoryEntry = {
+                id: promptId,
+                at: nowIso,
+                source: 'webui-sync',
+                signal: 'active',
+                generatingFrameId: primaryResult?.id || body.pageId || 'webui-sync',
+                intent: `Sync Web UI 1-1: ${displayLabel}`,
+                status: 'active',
+                prompt: promptText,
+                promptPreview: `Sync Web UI 1-1: ${displayLabel} (${viewport})`,
+                dispatchMode,
+                scope: 'webui-sync',
+                ...(imagePaths.length > 0 ? { imagePaths } : {})
+              }
+              writeHistory({
+                version: 1,
+                latestId: promptId,
+                entries: [entry, ...file.entries.filter((e) => e.id !== promptId)].slice(0, 30)
+              })
+            })
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, jobId, status: initialStatus }))
+          } catch (e) {
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      // Shared Team Lab State (connectors, comments, overrides) synced across LAN peers
+      const sharedLabStatePath = () => path.join(outDir(), 'lab-shared-state.json')
+      const readSharedLabState = () => {
+        try {
+          if (!fs.existsSync(sharedLabStatePath())) {
+            return { version: 1, updatedAt: null }
+          }
+          return JSON.parse(fs.readFileSync(sharedLabStatePath(), 'utf8')) as {
+            version?: number
+            updatedAt?: string | null
+            connectors?: unknown[]
+            commentsByFrame?: Record<string, unknown[]>
+            overrides?: Record<string, unknown>
+          }
+        } catch {
+          return { version: 1, updatedAt: null }
+        }
+      }
+
+      server.middlewares.use('/__lab-state', (req, res, next) => {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+        res.setHeader('Cache-Control', 'no-store')
+
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+
+        if (req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ ok: true, state: readSharedLabState() }))
+          return
+        }
+
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', () => {
+          try {
+            const patch = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as {
+              connectors?: unknown[]
+              commentsByFrame?: Record<string, unknown[]>
+              overrides?: Record<string, unknown>
+            }
+            const prev = readSharedLabState()
+            const next = {
+              version: 1,
+              connectors: Array.isArray(patch.connectors) ? patch.connectors : prev.connectors,
+              commentsByFrame:
+                patch.commentsByFrame && typeof patch.commentsByFrame === 'object'
+                  ? { ...(prev.commentsByFrame || {}), ...patch.commentsByFrame }
+                  : prev.commentsByFrame,
+              overrides:
+                patch.overrides && typeof patch.overrides === 'object'
+                  ? patch.overrides
+                  : prev.overrides,
+              updatedAt: new Date().toISOString()
+            }
+            fs.mkdirSync(outDir(), { recursive: true })
+            fs.writeFileSync(sharedLabStatePath(), JSON.stringify(next, null, 2), 'utf8')
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true, state: next }))
           } catch (e) {
             res.statusCode = 400
             res.setHeader('Content-Type', 'application/json')

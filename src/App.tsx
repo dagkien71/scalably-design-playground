@@ -1,16 +1,34 @@
-import { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react'
+import { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef, useCallback, useTransition } from 'react'
+import { createPortal } from 'react-dom'
 import LiveOriginalHome from './components/LiveOriginalHome'
 
 import CrowdfundingPage from './components/pages/CrowdfundingPage'
 import ClonedHtmlView from './components/ClonedHtmlView'
+import { WebUiSyncButton } from './components/WebUiSyncButton'
+import { WebUiDiffStage, WebUiDiffToggleButton } from './components/WebUiDiffOverlay'
+import { IframeViewportFrame } from './components/IframeViewportFrame'
 import type { StudioMode } from './components/FastPageNavigator'
 import DesignLab from './design-lab/DesignLab'
+import { SyncNotificationBell } from './design-lab/SyncNotificationBell'
+import { LabUserMenu } from './design-lab/LabUserMenu'
+import { WorkspaceSwitcher } from './design-lab/WorkspaceSwitcher'
+import { ScreenSearchPicker } from './design-lab/ScreenSearchPicker'
+import { FigmaExportMenu } from './design-lab/FigmaExportMenu'
+import {
+  LAB_CHROME_THEME_EVENT,
+  type LabHeaderActions,
+  type LabHeaderSnapshot
+} from './design-lab/labHeaderBridge'
+import { ProfileSettings } from './design-lab/ProfileSettings'
+import { loadProfile, saveProfile, type LabProfile } from './design-lab/profile'
+import { loadLabTheme, saveLabTheme, type LabChromeTheme } from './design-lab/labTheme'
 import { LabLocaleProvider, useLabLocale } from './design-lab/labLocale'
 import { LabBridgeProvider } from './design-lab/LabBridgeContext'
 import { createFork, getFork, updateForkPage } from './design-lab/forks'
 import type { ForkToLabOptions } from './design-lab/LabBridgeContext'
 import { prepareForkRedesignFromId } from './design-lab/prepareRedesignWithAi'
 import { getAllLabFrames, isLabFrameId, LAB_FRAMES } from './design-lab/registry'
+import type { LabFrameId } from './design-lab/types'
 import {
   beginGeneratingRevealPack,
   clearGeneratingSessions,
@@ -49,7 +67,22 @@ import {
 import { BriefProvider, BriefTray, useBrief } from './brief'
 import { PresenceProvider, usePresenceOptional } from './presence/PresenceContext'
 import { PresenceBar, PresenceCursors } from './presence/PresenceUI'
-import { Sparkles, Globe, Frame, Layers, Laptop, Smartphone, GitFork, Database } from 'lucide-react'
+import {
+  Sparkles,
+  Globe,
+  Frame,
+  Layers,
+  Laptop,
+  Tablet,
+  Smartphone,
+  GitFork,
+  Database,
+  LayoutGrid,
+  Focus,
+  Play,
+  MessageSquare,
+  X
+} from 'lucide-react'
 import { ScreenDataModeProvider } from './design-lab/ScreenDataModeContext'
 
 /** Heavy @scalably/ui catalog — only load when Studio · UI is open */
@@ -59,281 +92,393 @@ import { PageId, PAGES_CATALOG } from './types/pages'
 import { UserRole } from './types/roles'
 import { showPlaygroundToast } from './utils/toast'
 
-// 1. Auth & Public (100% Live Crawled HTML/CSS)
-import loginHtml from './cloned-pages/login.html?raw'
-import registerHtml from './cloned-pages/register.html?raw'
-import inviteAntHtml from './cloned-pages/invite-ant.html?raw'
-import inviteLumarisHtml from './cloned-pages/invite-lumaris.html?raw'
-import termsHtml from './cloned-pages/terms.html?raw'
-import privacyHtml from './cloned-pages/privacy.html?raw'
-import pricingHtml from './cloned-pages/pricing.html?raw'
-
-// 2. Community & Card Detail (100% Live Crawled)
-import community147Html from './cloned-pages/auth-community-147.html?raw'
-import community147ItemsHtml from './cloned-pages/auth-community-147-items.html?raw'
-import community147MembershipHtml from './cloned-pages/auth-community-147-membership.html?raw'
-import community147ProjectsHtml from './cloned-pages/auth-community-147-projects.html?raw'
-import community147PromotionHtml from './cloned-pages/auth-community-147-promotionCode.html?raw'
-import community147PromotionCreateHtml from './cloned-pages/auth-community-147-promotion-create.html?raw'
-import community147GiftEventHtml from './cloned-pages/auth-community-147-giftEvent.html?raw'
-import community147GiftEventCreateHtml from './cloned-pages/auth-community-147-giftEvent-create.html?raw'
-import community147MembersHtml from './cloned-pages/auth-community-147-members.html?raw'
-import cardDetailHtml from './cloned-pages/auth-card-detail.html?raw'
-import cardDetailMobileHtml from './cloned-pages/auth-card-detail-mobile.html?raw'
-import aboutUsHtml from './cloned-pages/auth-community-about-us.html?raw'
-import archivedHtml from './cloned-pages/auth-community-archived.html?raw'
-import shopItemDetailHtml from './cloned-pages/auth-shop-item-detail.html?raw'
-import shopItemDetailMobileHtml from './cloned-pages/auth-shop-item-detail-mobile.html?raw'
-import shopItemDetail2Html from './cloned-pages/auth-shop-item-detail-2.html?raw'
-import accessLimitedCardsHtml from './cloned-pages/auth-access-limited-cards.html?raw'
-import accessLimitedDetailHtml from './cloned-pages/auth-access-limited-detail.html?raw'
-
-// 3. Checkout & Cart (100% Live Crawled)
-import checkoutHtml from './cloned-pages/auth-community-checkout.html?raw'
-import checkoutMobileHtml from './cloned-pages/auth-community-checkout-mobile.html?raw'
-
-// 4. Project & Campaigns (100% Live Crawled)
-import campaignsHtml from './cloned-pages/auth-community-campaigns.html?raw'
-import campaignMgmtHtml from './cloned-pages/auth-campaign-mgmt.html?raw'
-import campaignMgmtListHtml from './cloned-pages/campaign-mgmt-list.html?raw'
-import campaignMgmtCommunityHtml from './cloned-pages/campaign-mgmt-community.html?raw'
-import campaignMgmtNotificationHtml from './cloned-pages/campaign-mgmt-notification.html?raw'
-import campaignMgmtProfileHtml from './cloned-pages/campaign-mgmt-profile.html?raw'
-import campaignDevListHtml from './cloned-pages/campaign-dev-list.html?raw'
-import campaignDevHomeHtml from './cloned-pages/campaign-dev-home.html?raw'
-import campaignDevOffersHtml from './cloned-pages/campaign-dev-offers.html?raw'
-import campaignDevCommunityHtml from './cloned-pages/campaign-dev-community.html?raw'
-import campaignDevNotificationHtml from './cloned-pages/campaign-dev-notification.html?raw'
-import campaignDevProfileHtml from './cloned-pages/campaign-dev-profile.html?raw'
-import modalPassShareHtml from './cloned-pages/modal-pass-share.html?raw'
-import modalPassShareMobileHtml from './cloned-pages/modal-pass-share-mobile.html?raw'
-import modalPassGalleryAllHtml from './cloned-pages/modal-pass-gallery-all.html?raw'
-import modalPassGalleryAllMobileHtml from './cloned-pages/modal-pass-gallery-all-mobile.html?raw'
-import modalShopShareHtml from './cloned-pages/modal-shop-share.html?raw'
-import modalShopBuyHtml from './cloned-pages/modal-shop-buy.html?raw'
-import modalProjectPassMoreHtml from './cloned-pages/modal-project-pass-more.html?raw'
-import modalInviteCreateHtml from './cloned-pages/modal-invite-create.html?raw'
-import modalMembersInviteHtml from './cloned-pages/modal-members-invite.html?raw'
-import projectHtml from './cloned-pages/auth-community-project.html?raw'
-import projectDetailHtml from './cloned-pages/auth-community-project-detail.html?raw'
-import projectDetailGiftHtml from './cloned-pages/auth-community-project-detail-gift.html?raw'
-import projectDetailProductsHtml from './cloned-pages/auth-community-project-detail-products.html?raw'
-import projectDetailCrowdfundingHtml from './cloned-pages/auth-community-project-detail-crowdfunding.html?raw'
-import projectDetailOrdersHtml from './cloned-pages/auth-community-project-detail-orders.html?raw'
-import projectDetailMembersHtml from './cloned-pages/auth-community-project-detail-members.html?raw'
-import projectCreateHtml from './cloned-pages/auth-community-project-create.html?raw'
-import projectEditHtml from './cloned-pages/auth-community-project-edit.html?raw'
-import projectCreatePassHtml from './cloned-pages/auth-community-project-create-pass.html?raw'
-import projectCreateGiftHtml from './cloned-pages/auth-community-project-create-gift.html?raw'
-import projectCreateCrowdfundingHtml from './cloned-pages/auth-community-project-create-crowdfunding.html?raw'
-import projectPreviewAddItemHtml from './cloned-pages/auth-community-project-preview-add-item.html?raw'
-import projectPassDetailHtml from './cloned-pages/auth-community-project-pass-detail.html?raw'
-import projectGiftDetailHtml from './cloned-pages/auth-community-project-gift-detail.html?raw'
-import projectItemDetailHtml from './cloned-pages/auth-community-project-item-detail.html?raw'
-
-// 5. Creator Dashboard & Subpages (100% Live Crawled)
-import dashboard147Html from './cloned-pages/auth-dashboard-147.html?raw'
-import dashboardOrdersHtml from './cloned-pages/auth-dashboard-orders.html?raw'
-import dashboardStatsHtml from './cloned-pages/auth-dashboard-stats.html?raw'
-import dashboardMemberHtml from './cloned-pages/auth-dashboard-member.html?raw'
-import dashboardIssuanceHtml from './cloned-pages/auth-dashboard-issuance.html?raw'
-import communityInvitesHtml from './cloned-pages/auth-community-invites.html?raw'
-import communitySettingsHtml from './cloned-pages/auth-community-settings.html?raw'
-import communityReviewHtml from './cloned-pages/auth-community-review.html?raw'
-import communityReviewBannerHtml from './cloned-pages/auth-community-review-banner.html?raw'
-import communityReviewShopHtml from './cloned-pages/auth-community-review-shop.html?raw'
-
-// 6. User Space & Wallet (100% Live Crawled)
-import walletHtml from './cloned-pages/auth-my-wallet.html?raw'
-import walletMobileHtml from './cloned-pages/auth-my-wallet-mobile.html?raw'
-import notificationsHtml from './cloned-pages/auth-notifications.html?raw'
-import orderHistoryHtml from './cloned-pages/auth-order-history.html?raw'
-import settingsHtml from './cloned-pages/auth-settings.html?raw'
-import settingsMobileHtml from './cloned-pages/auth-settings-mobile.html?raw'
-import profileHtml from './cloned-pages/auth-profile.html?raw'
-import rewardsHtml from './cloned-pages/auth-my-rewards.html?raw'
-import rewardsMobileHtml from './cloned-pages/auth-my-rewards-mobile.html?raw'
-
-// 7. Gap-fill crawl (transfer / DM / reviews / invites / NFT / …)
-import transferHtml from './cloned-pages/auth-transfer.html?raw'
-import withdrawHtml from './cloned-pages/auth-withdraw.html?raw'
-import paymentHtml from './cloned-pages/auth-payment.html?raw'
-import paymentCompletedHtml from './cloned-pages/auth-payment-completed.html?raw'
-import offersHtml from './cloned-pages/auth-offers.html?raw'
-import nftDetailHtml from './cloned-pages/auth-nft-placeholder.html?raw'
-import communityNftGiftingTabHtml from './cloned-pages/auth-community-147-nftGifting.html?raw'
-import communityNftGiftingHtml from './cloned-pages/auth-community-nft-gifting.html?raw'
-import communityPolicyHtml from './cloned-pages/auth-community-policy.html?raw'
-import communityOnboardingHtml from './cloned-pages/auth-community-onboarding.html?raw'
-import communityEditHtml from './cloned-pages/auth-community-edit.html?raw'
-import communityRequestMemberHtml from './cloned-pages/auth-community-request-member.html?raw'
-import communityMembersPageHtml from './cloned-pages/auth-community-members-page.html?raw'
-import communityCampaignMgmtHtml from './cloned-pages/auth-community-campaign-management.html?raw'
-import communityMemberDetailHtml from './cloned-pages/auth-community-147-member-detail.html?raw'
-import dashboardSubscriptionHtml from './cloned-pages/auth-dashboard-subscription.html?raw'
-import dashboardFeedAllHtml from './cloned-pages/auth-dashboard-feed-all.html?raw'
-import dashboardDirectMarketingHtml from './cloned-pages/auth-dashboard-direct-marketing.html?raw'
-import dashboardTrackingLinkHtml from './cloned-pages/auth-dashboard-tracking-link.html?raw'
-import dashboardReviewsTemplatesHtml from './cloned-pages/auth-dashboard-reviews-templates.html?raw'
-import dashboardReviewsShopsHtml from './cloned-pages/auth-dashboard-reviews-shops.html?raw'
-import dashboardReviewsItemsHtml from './cloned-pages/auth-dashboard-reviews-items.html?raw'
-import dashboardReviewsCampaignsHtml from './cloned-pages/auth-dashboard-reviews-campaigns.html?raw'
-import dashboardReviewsArticlesHtml from './cloned-pages/auth-dashboard-reviews-articles.html?raw'
-import dashboardReviewsReportHtml from './cloned-pages/auth-dashboard-reviews-report.html?raw'
-import dashboardReviewsDigitalCardsHtml from './cloned-pages/auth-dashboard-reviews-digital-cards.html?raw'
-import dmCreateHtml from './cloned-pages/auth-dm-create.html?raw'
-import reviewWriteHtml from './cloned-pages/auth-community-review-write.html?raw'
-import reviewTipsHtml from './cloned-pages/auth-community-review-tips.html?raw'
-import reviewMembershipHtml from './cloned-pages/auth-community-review-membership.html?raw'
-import reviewItemHtml from './cloned-pages/auth-community-review-item.html?raw'
-import reviewCampaignsHtml from './cloned-pages/auth-community-review-campaigns.html?raw'
-import reviewArticlesHtml from './cloned-pages/auth-community-review-articles.html?raw'
-import reviewSearchHtml from './cloned-pages/auth-community-review-search.html?raw'
-import inviteAntItemHtml from './cloned-pages/invite-ant-item.html?raw'
-import inviteAntNftHtml from './cloned-pages/invite-ant-nft.html?raw'
-import inviteAntCrowdfundingHtml from './cloned-pages/invite-ant-crowdfunding.html?raw'
-import inviteLumarisItemHtml from './cloned-pages/invite-lumaris-item.html?raw'
-import inviteLumarisNftHtml from './cloned-pages/invite-lumaris-nft.html?raw'
-import inviteLumarisCrowdfundingHtml from './cloned-pages/invite-lumaris-crowdfunding.html?raw'
-
-import { Sliders } from 'lucide-react'
+import {
+  CLONED_PAGE_FILES,
+  VIEWPORT_WIDTHS,
+  type StudioViewport,
+  getCachedClonedHtml,
+  invalidateClonedHtmlCache,
+  loadClonedPageHtml
+} from './clonedPagesLoader'
 
 /** Skeleton stays until the agent is actually done. Changing this rebinds the poll. */
 const LAB_WATCHDOG_MS = 6 * 60 * 1000
 
-const GAP_HTML: Partial<Record<PageId, string>> = {
-  'invite-ant-item': inviteAntItemHtml,
-  'invite-ant-nft': inviteAntNftHtml,
-  'invite-ant-crowdfunding': inviteAntCrowdfundingHtml,
-  'invite-lumaris-item': inviteLumarisItemHtml,
-  'invite-lumaris-nft': inviteLumarisNftHtml,
-  'invite-lumaris-crowdfunding': inviteLumarisCrowdfundingHtml,
-  'auth-community-147-member-detail': communityMemberDetailHtml,
-  'auth-community-147-nftGifting': communityNftGiftingTabHtml,
-  'auth-community-nft-gifting': communityNftGiftingHtml,
-  'auth-community-policy': communityPolicyHtml,
-  'auth-community-onboarding': communityOnboardingHtml,
-  'auth-community-edit': communityEditHtml,
-  'auth-community-request-member': communityRequestMemberHtml,
-  'auth-community-members-page': communityMembersPageHtml,
-  'auth-community-campaign-management': communityCampaignMgmtHtml,
-  'auth-dashboard-subscription': dashboardSubscriptionHtml,
-  'auth-dashboard-feed-all': dashboardFeedAllHtml,
-  'auth-dashboard-direct-marketing': dashboardDirectMarketingHtml,
-  'auth-dashboard-tracking-link': dashboardTrackingLinkHtml,
-  'auth-dashboard-reviews-templates': dashboardReviewsTemplatesHtml,
-  'auth-dashboard-reviews-shops': dashboardReviewsShopsHtml,
-  'auth-dashboard-reviews-items': dashboardReviewsItemsHtml,
-  'auth-dashboard-reviews-campaigns': dashboardReviewsCampaignsHtml,
-  'auth-dashboard-reviews-articles': dashboardReviewsArticlesHtml,
-  'auth-dashboard-reviews-report': dashboardReviewsReportHtml,
-  'auth-dashboard-reviews-digital-cards': dashboardReviewsDigitalCardsHtml,
-  'auth-dm-create': dmCreateHtml,
-  'auth-community-review-write': reviewWriteHtml,
-  'auth-community-review-tips': reviewTipsHtml,
-  'auth-community-review-membership': reviewMembershipHtml,
-  'auth-community-review-item': reviewItemHtml,
-  'auth-community-review-campaigns': reviewCampaignsHtml,
-  'auth-community-review-articles': reviewArticlesHtml,
-  'auth-community-review-search': reviewSearchHtml,
-  'auth-transfer': transferHtml,
-  'auth-withdraw': withdrawHtml,
-  'auth-payment': paymentHtml,
-  'auth-payment-completed': paymentCompletedHtml,
-  'auth-offers': offersHtml,
-  'auth-nft-detail': nftDetailHtml
-}
-
-/** Resolve clone HTML without leaving Lab (fork in-sandbox navigation). */
+/** Resolve cached clone HTML synchronously if already loaded. */
 function resolvePageHtml(
   pageId: PageId,
-  viewport: 'desktop' | 'mobile'
+  viewport: StudioViewport
 ): string | undefined {
-  const desktopOrMobile = (desktop: string, mobile: string) =>
-    viewport === 'mobile' ? mobile : desktop
+  return getCachedClonedHtml(pageId, viewport)
+}
 
-  const map: Partial<Record<PageId, string>> = {
-    login: loginHtml,
-    register: registerHtml,
-    'invite-ant': inviteAntHtml,
-    'invite-lumaris': inviteLumarisHtml,
-    terms: termsHtml,
-    privacy: privacyHtml,
-    pricing: pricingHtml,
-    'community-147': community147Html,
-    'auth-community-147-items': community147ItemsHtml,
-    'auth-community-147-membership': community147MembershipHtml,
-    'auth-community-147-projects': community147ProjectsHtml,
-    'auth-community-147-promotionCode': community147PromotionHtml,
-    'auth-community-147-promotion-create': community147PromotionCreateHtml,
-    'auth-community-147-giftEvent': community147GiftEventHtml,
-    'auth-community-147-giftEvent-create': community147GiftEventCreateHtml,
-    'auth-community-147-members': community147MembersHtml,
-    'auth-card-detail': desktopOrMobile(cardDetailHtml, cardDetailMobileHtml),
-    'auth-shop-item-detail': desktopOrMobile(shopItemDetailHtml, shopItemDetailMobileHtml),
-    'auth-shop-item-detail-2': shopItemDetail2Html,
-    'auth-access-limited-cards': accessLimitedCardsHtml,
-    'auth-access-limited-detail': accessLimitedDetailHtml,
-    'auth-community-about-us': aboutUsHtml,
-    'auth-community-archived': archivedHtml,
-    'auth-community-checkout': desktopOrMobile(checkoutHtml, checkoutMobileHtml),
-    'auth-community-campaigns': campaignsHtml,
-    'auth-campaign-mgmt': campaignMgmtHtml,
-    'campaign-mgmt-list': campaignMgmtListHtml,
-    'campaign-mgmt-community': campaignMgmtCommunityHtml,
-    'campaign-mgmt-notification': campaignMgmtNotificationHtml,
-    'campaign-mgmt-profile': campaignMgmtProfileHtml,
-    'campaign-dev-list': campaignDevListHtml,
-    'campaign-dev-home': campaignDevHomeHtml,
-    'campaign-dev-offers': campaignDevOffersHtml,
-    'campaign-dev-community': campaignDevCommunityHtml,
-    'campaign-dev-notification': campaignDevNotificationHtml,
-    'campaign-dev-profile': campaignDevProfileHtml,
-    'modal-pass-share': modalPassShareHtml,
-    'modal-pass-share-mobile': modalPassShareMobileHtml,
-    'modal-pass-gallery-all': modalPassGalleryAllHtml,
-    'modal-pass-gallery-all-mobile': modalPassGalleryAllMobileHtml,
-    'modal-shop-share': modalShopShareHtml,
-    'modal-shop-buy': modalShopBuyHtml,
-    'modal-project-pass-more': modalProjectPassMoreHtml,
-    'modal-invite-create': modalInviteCreateHtml,
-    'modal-members-invite': modalMembersInviteHtml,
-    'auth-community-project': projectHtml,
-    'auth-community-project-detail': projectDetailHtml,
-    'auth-community-project-detail-gift': projectDetailGiftHtml,
-    'auth-community-project-detail-products': projectDetailProductsHtml,
-    'auth-community-project-detail-crowdfunding': projectDetailCrowdfundingHtml,
-    'auth-community-project-detail-orders': projectDetailOrdersHtml,
-    'auth-community-project-detail-members': projectDetailMembersHtml,
-    'auth-community-project-create': projectCreateHtml,
-    'auth-community-project-edit': projectEditHtml,
-    'auth-community-project-create-pass': projectCreatePassHtml,
-    'auth-community-project-create-gift': projectCreateGiftHtml,
-    'auth-community-project-create-crowdfunding': projectCreateCrowdfundingHtml,
-    'auth-community-project-preview-add-item': projectPreviewAddItemHtml,
-    'auth-community-project-pass-detail': projectPassDetailHtml,
-    'auth-community-project-gift-detail': projectGiftDetailHtml,
-    'auth-community-project-item-detail': projectItemDetailHtml,
-    'auth-dashboard': dashboard147Html,
-    'auth-dashboard-orders': dashboardOrdersHtml,
-    'auth-dashboard-stats': dashboardStatsHtml,
-    'auth-dashboard-member': dashboardMemberHtml,
-    'auth-dashboard-issuance': dashboardIssuanceHtml,
-    'auth-community-invites': communityInvitesHtml,
-    'auth-community-settings': communitySettingsHtml,
-    'auth-community-review': communityReviewHtml,
-    'auth-community-review-banner': communityReviewBannerHtml,
-    'auth-community-review-shop': communityReviewShopHtml,
-    'auth-wallet': desktopOrMobile(walletHtml, walletMobileHtml),
-    'auth-notifications': notificationsHtml,
-    'auth-order-history': orderHistoryHtml,
-    'auth-settings': desktopOrMobile(settingsHtml, settingsMobileHtml),
-    'auth-profile': profileHtml,
-    'auth-my-rewards': desktopOrMobile(rewardsHtml, rewardsMobileHtml),
-    ...GAP_HTML
+/** Order of top tabs so panel transitions glide left/right naturally */
+const STUDIO_TAB_ORDER: Record<StudioMode, number> = {
+  reference: 0,
+  lab: 1,
+  ui: 2,
+  api: 3
+}
+
+/** GPU-accelerated liquid water-droplet indicator ("bóng nước") for segmented switchers */
+function useSlidingIndicator<T extends string>(activeKey: T, depsKey = '') {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const dropletRef = useRef<HTMLSpanElement | null>(null)
+  const lastContainerRef = useRef<HTMLDivElement | null>(null)
+  const lastXRef = useRef<number | null>(null)
+  const itemRefs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({})
+  const [pill, setPill] = useState<{ x: number; w: number; ready: boolean; animate: boolean }>({
+    x: 0,
+    w: 0,
+    ready: false,
+    animate: false
+  })
+
+  const setItemRef = useCallback(
+    (key: T) => (el: HTMLButtonElement | null) => {
+      itemRefs.current[key] = el
+    },
+    []
+  )
+
+  const measure = useCallback(
+    (fromLayout: boolean) => {
+      const container = containerRef.current
+      const el = itemRefs.current[activeKey]
+      if (!container || !el) return
+      const x = el.offsetLeft
+      const w = el.offsetWidth
+      if (!w) return
+      const isSameContainer = lastContainerRef.current === container
+      lastContainerRef.current = container
+      const prevX = lastXRef.current
+      lastXRef.current = x
+
+      // Surface-tension liquid squash-and-stretch droplet wobble on switch
+      if (
+        isSameContainer &&
+        fromLayout &&
+        prevX !== null &&
+        Math.abs(x - prevX) > 1 &&
+        dropletRef.current &&
+        typeof dropletRef.current.animate === 'function' &&
+        !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const dist = Math.abs(x - prevX)
+        const stretch = Math.min(0.28, Math.max(0.11, dist / 240))
+        const squash = stretch * 0.68
+        dropletRef.current.getAnimations().forEach((a) => a.cancel())
+        dropletRef.current.animate(
+          [
+            { transform: 'scale3d(1, 1, 1)' },
+            { transform: `scale3d(${(1 + stretch).toFixed(3)}, ${(1 - squash).toFixed(3)}, 1)`, offset: 0.26 },
+            { transform: `scale3d(${(1 - stretch * 0.42).toFixed(3)}, ${(1 + squash * 0.55).toFixed(3)}, 1)`, offset: 0.6 },
+            { transform: `scale3d(${(1 + stretch * 0.16).toFixed(3)}, ${(1 - squash * 0.2).toFixed(3)}, 1)`, offset: 0.82 },
+            { transform: 'scale3d(1, 1, 1)' }
+          ],
+          {
+            duration: 420,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        )
+      }
+
+      setPill((prev) => {
+        // Keep `animate` armed once the newly mounted container has painted its first frame
+        const nextAnimate = !isSameContainer && fromLayout ? false : prev.animate
+        if (prev.x === x && prev.w === w && prev.ready && prev.animate === nextAnimate) {
+          return prev
+        }
+        return { x, w, ready: true, animate: nextAnimate }
+      })
+    },
+    [activeKey]
+  )
+
+  useLayoutEffect(() => {
+    measure(true)
+  }, [measure, depsKey])
+
+  // Arm CSS transitions on the frame after first paint so the next click slides from frame 0
+  useEffect(() => {
+    if (!pill.ready || pill.animate) return
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setPill((prev) => (prev.ready && !prev.animate ? { ...prev, animate: true } : prev))
+      })
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      if (raf2) cancelAnimationFrame(raf2)
+    }
+  }, [pill.ready, pill.animate])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => measure(false))
+    ro.observe(container)
+    Object.values(itemRefs.current).forEach((el) => {
+      if (el instanceof Element) ro.observe(el)
+    })
+    return () => ro.disconnect()
+  }, [measure, depsKey])
+
+  const indicatorStyle: React.CSSProperties = {
+    width: pill.w,
+    transform: `translate3d(${pill.x}px, 0, 0)`,
+    opacity: pill.ready ? 1 : 0,
+    transition: pill.animate
+      ? 'transform 340ms cubic-bezier(0.28, 1.14, 0.44, 1), width 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms ease'
+      : 'none',
+    willChange: 'transform, width'
   }
 
-  return map[pageId]
+  return { containerRef, dropletRef, setItemRef, indicatorStyle }
+}
+
+/** Smooth directional cross-transition between Web UI pages (zero loading-flash, scroll-preserved exit) */
+function PageCrossfadeStage({
+  pageKey,
+  isReady,
+  direction,
+  scrollContainerRef,
+  children
+}: {
+  pageKey: string
+  isReady: boolean
+  direction: 'forward' | 'back'
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>
+  children: React.ReactNode
+}) {
+  const committedRef = useRef<{ key: string; node: React.ReactNode; dir: 'forward' | 'back'; seq: number }>({
+    key: pageKey,
+    node: children,
+    dir: direction,
+    seq: 0
+  })
+  const [exiting, setExiting] = useState<{
+    key: string
+    node: React.ReactNode
+    dir: 'forward' | 'back'
+    scrollTop: number
+    seq: number
+  } | null>(null)
+  const clearTimerRef = useRef<number | null>(null)
+
+  if (committedRef.current.key === pageKey && isReady) {
+    committedRef.current.node = children
+  }
+
+  useLayoutEffect(() => {
+    if (!isReady || committedRef.current.key === pageKey) return
+    const prevScrollTop = scrollContainerRef?.current?.scrollTop || 0
+    if (scrollContainerRef?.current) {
+      scrollContainerRef.current.scrollTop = 0
+    }
+    const nextSeq = committedRef.current.seq + 1
+    const snapshot = {
+      key: committedRef.current.key,
+      node: committedRef.current.node,
+      dir: direction,
+      scrollTop: prevScrollTop,
+      seq: nextSeq
+    }
+    committedRef.current = { key: pageKey, node: children, dir: direction, seq: nextSeq }
+    setExiting(snapshot)
+    if (clearTimerRef.current != null) window.clearTimeout(clearTimerRef.current)
+    clearTimerRef.current = window.setTimeout(() => {
+      setExiting((curr) => (curr?.seq === nextSeq ? null : curr))
+    }, 350)
+  }, [pageKey, isReady, direction, children, scrollContainerRef])
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current != null) window.clearTimeout(clearTimerRef.current)
+    }
+  }, [])
+
+  const active =
+    committedRef.current.key === pageKey
+      ? { key: pageKey, node: isReady ? children : committedRef.current.node, dir: committedRef.current.dir, seq: committedRef.current.seq }
+      : isReady
+        ? { key: pageKey, node: children, dir: direction, seq: committedRef.current.seq + 1 }
+        : committedRef.current
+
+  const enterClass =
+    active.dir === 'back' ? 'studio-page-enter-back' : 'studio-page-enter-forward'
+  const exitClass =
+    exiting?.dir === 'back' ? 'studio-page-exit-back' : 'studio-page-exit-forward'
+  // On Forward (Push), incoming card slides OVER receding outgoing card; on Back (Pop), top outgoing card peels off
+  const exitZ = exiting?.dir === 'back' ? 'z-20' : 'z-10'
+  const enterZ = exiting?.dir === 'back' ? 'z-10' : 'z-20'
+
+  return (
+    <div className="relative min-h-full overflow-x-clip">
+      {!isReady && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] z-30 overflow-hidden bg-[#36499B]/10"
+        >
+          <div className="h-full w-2/5 bg-gradient-to-r from-transparent via-[#36499B] to-transparent studio-progress-sweep" />
+        </div>
+      )}
+      {exiting && (
+        <div
+          key={`exit-${exiting.key}-${exiting.seq}`}
+          aria-hidden="true"
+          className={`pointer-events-none select-none absolute inset-x-0 bg-white ${exitZ} ${exitClass}`}
+          style={{ top: -exiting.scrollTop }}
+        >
+          {exiting.node}
+        </div>
+      )}
+      <div
+        key={`enter-${active.key}-${active.seq}`}
+        className={`relative min-h-full bg-white ${enterZ} ${active.seq > 0 ? enterClass : ''}`}
+      >
+        {active.node}
+      </div>
+    </div>
+  )
+}
+
+/** Styled Scalably modal replacing native window.prompt for Fork to Lab */
+function ForkToLabModal({
+  target,
+  onCancel,
+  onConfirm
+}: {
+  target: { title: string; shortLabel: string; initialIntent: string } | null
+  onCancel: () => void
+  onConfirm: (intent: string) => void
+}) {
+  const { t } = useLabLocale()
+  const [intent, setIntent] = useState('')
+
+  useEffect(() => {
+    if (target) setIntent(target.initialIntent || '')
+  }, [target])
+
+  useEffect(() => {
+    if (!target) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [target, onCancel])
+
+  if (!target || typeof document === 'undefined') return null
+
+  const quickChips = [
+    'Restyle with Scalably tokens · full parity',
+    'Mobile-first 390px responsive cleanup',
+    'Compact card hierarchy & clearer CTA'
+  ]
+
+  return createPortal(
+    <div className="fixed inset-0 z-[11000] flex items-center justify-center p-4">
+      <button
+        type="button"
+        className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-[2px] cursor-default"
+        aria-label="Close"
+        onClick={onCancel}
+      />
+      <div
+        className="relative w-full max-w-[440px] rounded-xl bg-white border border-[#E6E8EC] text-[#232323] shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] overflow-hidden studio-screen-enter"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fork-to-lab-title"
+      >
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#EEF1F5] bg-[#F8FAFF]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-md bg-[#E1EAF8] text-[#36499B] flex items-center justify-center shrink-0">
+              <GitFork className="w-3.5 h-3.5" strokeWidth={1.85} />
+            </span>
+            <h2 id="fork-to-lab-title" className="text-[13px] font-semibold text-[#232323] truncate">
+              {t({ en: 'Fork to Design Lab', ja: 'Design Labへ複製', vi: 'Nhân bản vào Design Lab' })}
+            </h2>
+            <span className="px-1.5 py-0.5 rounded bg-white border border-[#E6E8EC] text-[10.5px] font-medium text-[#646D82] truncate max-w-[140px]">
+              {target.shortLabel}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-7 h-7 rounded-md flex items-center justify-center text-[#646D82] hover:bg-white hover:text-[#232323] border border-transparent hover:border-[#E6E8EC] transition-colors cursor-pointer shrink-0"
+            aria-label="Close"
+          >
+            <X className="w-3.5 h-3.5" strokeWidth={1.85} />
+          </button>
+        </div>
+
+        <div className="p-4 flex flex-col gap-3">
+          <p className="text-[11.5px] text-[#646D82] leading-relaxed">
+            {t({
+              en: `Creates an editable copy of "${target.title}" in Design Lab. Add optional AI redesign notes below:`,
+              ja: `「${target.title}」の編集用コピーをDesign Labに作成します。AIリデザイン用のメモを任意で入力してください：`,
+              vi: `Tạo bản sao chỉnh sửa của "${target.title}" trong Design Lab. Thêm ghi chú thiết kế lại (không bắt buộc):`
+            })}
+          </p>
+
+          <label className="block">
+            <span className="block text-[11px] font-medium text-[#646D82] mb-1.5">
+              {t({
+                en: 'Redesign notes (optional)',
+                ja: 'リデザインメモ（任意）',
+                vi: 'Ghi chú redesign (tuỳ chọn)'
+              })}
+            </span>
+            <input
+              autoFocus
+              value={intent}
+              onChange={(e) => setIntent(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') onConfirm(intent.trim())
+                if (e.key === 'Escape') onCancel()
+              }}
+              placeholder="e.g. restyle with Scalably tokens · full parity"
+              className="w-full h-9 rounded-lg px-3 text-[12.5px] bg-white border border-[#D7DCE5] text-[#232323] placeholder:text-[#9CA3AF] outline-none focus:border-[#36499B] focus:ring-2 focus:ring-[#36499B]/15 transition"
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-1.5">
+            {quickChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setIntent(chip)}
+                className="px-2 py-1 rounded-md text-[10.5px] font-medium bg-[#F8FAFF] hover:bg-[#E1EAF8]/60 text-[#36499B] border border-[#E6E8EC] hover:border-[#36499B]/35 transition-colors cursor-pointer"
+              >
+                + {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-[#EEF1F5] bg-[#F8FAFF]">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="h-8 px-3 rounded-lg text-[12px] font-medium text-[#646D82] hover:text-[#232323] hover:bg-white border border-transparent hover:border-[#E6E8EC] transition-colors cursor-pointer"
+          >
+            {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm(intent.trim())}
+            className="h-8 px-4 rounded-lg text-[12px] font-medium bg-[#36499B] text-white hover:bg-[#2E3E84] shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <GitFork className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>{t({ en: 'Fork to Lab', ja: 'Labへ複製', vi: 'Nhân bản vào Lab' })}</span>
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
 }
 
 /** Push Studio location into presence so peers see where you are. */
@@ -364,85 +509,167 @@ function StudioTopNav({
   onSelectPage,
   viewport,
   onViewportChange,
-  onForkToLab
+  onForkToLab,
+  onSelectLabFrame,
+  labFrameId,
+  compareOpen,
+  onToggleCompare,
+  labSnapshot,
+  labActionsRef
 }: {
   studioMode: StudioMode
   onStudioModeChange: (m: StudioMode) => void
   activePage: PageId
   onSelectPage: (p: PageId) => void
-  viewport: 'desktop' | 'mobile'
-  onViewportChange: (v: 'desktop' | 'mobile') => void
+  viewport: StudioViewport
+  onViewportChange: (v: StudioViewport) => void
   onForkToLab?: (pageId: PageId) => void
+  onSelectLabFrame?: (id: string) => void
+  labFrameId: string
+  compareOpen?: boolean
+  onToggleCompare?: () => void
+  labSnapshot: LabHeaderSnapshot | null
+  labActionsRef: React.MutableRefObject<LabHeaderActions | null>
 }) {
   const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
-  const { t } = useLabLocale()
+  const { locale, setLocale, t } = useLabLocale()
+  const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
+  const [chromeTheme, setChromeTheme] = useState<LabChromeTheme>(() => loadLabTheme())
+  const [profileOpen, setProfileOpen] = useState(false)
+
+  const toggleChromeTheme = () => {
+    setChromeTheme((prev) => {
+      const next: LabChromeTheme = prev === 'dark' ? 'light' : 'dark'
+      saveLabTheme(next)
+      window.dispatchEvent(new CustomEvent(LAB_CHROME_THEME_EVENT, { detail: next }))
+      return next
+    })
+  }
+
+  const isWebUi = studioMode === 'reference'
+  const isDesign = studioMode === 'lab'
+  const activeMeta = PAGES_CATALOG.find((p) => p.id === activePage)
+  const labFrames = labSnapshot?.frames || LAB_FRAMES
+  const activeLabFrame =
+    labSnapshot?.activeFrame || labFrames.find((f) => f.id === labFrameId) || labFrames[0] || null
+  const viewMode = labSnapshot?.viewMode || 'board'
+  const commentMode = Boolean(labSnapshot?.commentMode)
+  const openCommentCount = labSnapshot?.openCommentCount || 0
+  const connectorCount = labSnapshot?.connectorCount || 0
+
+  const modeTabs = useSlidingIndicator<StudioMode>(studioMode, locale)
+  const boardFocusTabs = useSlidingIndicator<'board' | 'focus'>(
+    viewMode,
+    `${isDesign ? '1' : '0'}-${locale}`
+  )
+  const viewportTabs = useSlidingIndicator<StudioViewport>(viewport, studioMode)
 
   return (
-    <header className="relative z-30 h-12 px-4 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md border-b border-[#E6E8EC] text-[#232323] select-none shrink-0 shadow-[0_1px_0_rgba(3,7,18,0.04)]">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+    <header className="relative z-40 h-12 px-3 flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md border-b border-[#E6E8EC] text-[#232323] select-none shrink-0 shadow-[0_1px_0_rgba(3,7,18,0.04)]">
+      {/* ZONE 1 (LEFT): Brand · Primary Tabs · Location Context (Workspace / Page / Screen) */}
+      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
         <div className="flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider text-[#36499B] shrink-0">
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-4 h-4" strokeWidth={1.85} />
           <span>Studio</span>
         </div>
 
-        <span className="text-[#E6E8EC] text-xs shrink-0">|</span>
+        <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
 
-        {/* 3 Main Mode Tabs */}
-        <div className="flex p-0.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC] text-xs shrink-0">
+        {/* 4 Main Mode Tabs with liquid water-droplet indicator ("bóng nước") */}
+        <div
+          ref={modeTabs.containerRef}
+          role="tablist"
+          aria-label="Studio mode"
+          className="relative flex items-center p-[3px] rounded-full bg-[#F1F5FB] border border-[#E2E8F0] shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)] text-xs shrink-0"
+        >
+          <span
+            aria-hidden="true"
+            style={modeTabs.indicatorStyle}
+            className="pointer-events-none absolute left-0 top-[3px] bottom-[3px] z-0"
+          >
+            <span
+              ref={modeTabs.dropletRef}
+              className="relative block w-full h-full rounded-full bg-gradient-to-b from-[#4E66CC] via-[#36499B] to-[#273880] shadow-[0_2px_8px_rgba(54,73,155,0.34),inset_0_1px_1.5px_rgba(255,255,255,0.45),inset_0_-1.5px_2px_rgba(9,15,42,0.35)]"
+            >
+              <span className="pointer-events-none absolute inset-x-1.5 top-[2px] h-[44%] rounded-full bg-gradient-to-b from-white/35 to-transparent" />
+            </span>
+          </span>
           <button
+            ref={modeTabs.setItemRef('reference')}
             type="button"
+            role="tab"
+            aria-selected={studioMode === 'reference'}
             onClick={() => onStudioModeChange('reference')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'reference'
-              ? 'bg-[#36499B] text-white shadow-xs'
-              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
+            className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${studioMode === 'reference'
+              ? 'text-white'
+              : 'text-[#646D82] hover:text-[#232323]'
               }`}
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>{t({ en: 'Web UI', ja: 'Web UI', vi: 'Giao diện Web' })}</span>
+            <Globe className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>{t({ en: 'Web UI', ja: 'Web UI', vi: 'Web UI' })}</span>
           </button>
           <button
+            ref={modeTabs.setItemRef('lab')}
             type="button"
+            role="tab"
+            aria-selected={studioMode === 'lab'}
             onClick={() => onStudioModeChange('lab')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'lab'
-              ? 'bg-[#36499B] text-white shadow-xs'
-              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
+            className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${studioMode === 'lab'
+              ? 'text-white'
+              : 'text-[#646D82] hover:text-[#232323]'
               }`}
           >
-            <Frame className={`w-3.5 h-3.5 ${studioMode === 'lab' ? 'text-white' : 'text-[#36499B]'}`} />
-            <span>{t({ en: 'Design', ja: 'デザイン', vi: 'Thiết kế' })}</span>
+            <Frame
+              className={`w-3.5 h-3.5 transition-colors duration-200 ${studioMode === 'lab' ? 'text-white' : 'text-[#36499B]'
+                }`}
+              strokeWidth={1.85}
+            />
+            <span>{t({ en: 'Design', ja: 'デザイン', vi: 'Design' })}</span>
           </button>
           <button
+            ref={modeTabs.setItemRef('ui')}
             type="button"
+            role="tab"
+            aria-selected={studioMode === 'ui'}
+            onMouseEnter={() => {
+              void import('./ui-kit/ScalablyUiKit')
+            }}
             onClick={() => onStudioModeChange('ui')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'ui'
-              ? 'bg-[#36499B] text-white shadow-xs'
-              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
+            className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${studioMode === 'ui'
+              ? 'text-white'
+              : 'text-[#646D82] hover:text-[#232323]'
               }`}
           >
-            <Layers className="w-3.5 h-3.5" />
-            <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Thành phần' })}</span>
+            <Layers className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Component' })}</span>
           </button>
           <button
+            ref={modeTabs.setItemRef('api')}
             type="button"
+            role="tab"
+            aria-selected={studioMode === 'api'}
+            onMouseEnter={() => {
+              void import('./ui-kit/ApiSwaggerTab')
+            }}
             onClick={() => onStudioModeChange('api')}
-            className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md font-medium transition cursor-pointer ${studioMode === 'api'
-              ? 'bg-[#36499B] text-white shadow-xs'
-              : 'text-[#777E90] hover:text-[#232323] hover:bg-white'
+            className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${studioMode === 'api'
+              ? 'text-white'
+              : 'text-[#646D82] hover:text-[#232323]'
               }`}
           >
-            <Database className="w-3.5 h-3.5" />
+            <Database className="w-3.5 h-3.5" strokeWidth={1.85} />
             <span>API</span>
           </button>
         </div>
 
-        {/* If Reference Mode: Page Selector Dropdown + Viewport toggle + Fork button */}
-        {studioMode === 'reference' && (
-          <>
-            <span className="text-[#E6E8EC] text-xs shrink-0">|</span>
+        {/* Location Breadcrumb (Page in Web UI · Workspace / Screen in Design) */}
+        {isWebUi && (
+          <div key="loc-webui" className="studio-header-enter flex items-center gap-2 shrink-0">
+            <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
             <select
               value={activePage}
               onChange={(e) => onSelectPage(e.target.value as PageId)}
-              className="h-7 rounded-md px-2 text-xs font-medium bg-white border border-[#E6E8EC] text-[#232323] outline-none cursor-pointer max-w-xs truncate hover:border-[#36499B]/40 focus:border-[#36499B]"
+              className="h-8 rounded-full px-3.5 text-[11.5px] font-medium bg-white border border-[#E2E8F0] text-[#232323] shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none cursor-pointer w-[225px] xl:w-[285px] shrink-0 truncate hover:border-[#36499B]/40 focus:border-[#36499B] focus:ring-2 focus:ring-[#36499B]/15 transition"
             >
               {PAGES_CATALOG.map((p) => (
                 <option key={p.id} value={p.id} className="bg-white text-[#232323]">
@@ -450,63 +677,344 @@ function StudioTopNav({
                 </option>
               ))}
             </select>
+          </div>
+        )}
 
-            {/* Viewport switch: Desktop / Mobile */}
-            <div className="flex p-0.5 rounded-lg bg-[#F8FAFF] border border-[#E6E8EC] text-xs shrink-0">
-              <button
-                type="button"
-                onClick={() => onViewportChange('desktop')}
-                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'desktop' ? 'bg-white text-[#36499B] shadow-xs' : 'text-[#777E90] hover:text-[#232323]'}`}
-                title="Desktop viewport"
-              >
-                <Laptop className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewportChange('mobile')}
-                className={`p-1.5 rounded transition cursor-pointer ${viewport === 'mobile' ? 'bg-white text-[#36499B] shadow-xs' : 'text-[#777E90] hover:text-[#232323]'}`}
-                title="Mobile viewport"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-              </button>
+        {isDesign && (
+          <div key="loc-design" className="studio-header-enter flex items-center gap-2 shrink-0">
+            <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <WorkspaceSwitcher
+                size="md"
+                onChange={(wsId) => labActionsRef.current?.selectWorkspace(wsId)}
+              />
+              <ScreenSearchPicker
+                frames={labFrames}
+                currentFrameId={labFrameId as LabFrameId}
+                onSelectFrame={(id) => onSelectLabFrame?.(id)}
+              />
             </div>
-
-            {/* Fork to Lab button */}
-            {onForkToLab && (
-              <button
-                type="button"
-                onClick={() => onForkToLab(activePage)}
-                className="flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-medium bg-[#E1EAF8] hover:bg-[#d4e0f5] text-[#36499B] border border-[#36499B]/25 transition cursor-pointer shrink-0"
-                title="Fork this reference screen into Lab"
-              >
-                <GitFork className="w-3.5 h-3.5" />
-                <span>{t({ en: 'Fork to Lab', ja: 'Labへ複製', vi: 'Nhân bản vào Lab' })}</span>
-              </button>
-            )}
-          </>
+          </div>
         )}
       </div>
 
-      {/* Right side: Presence & Brief trigger button */}
-      <div className="flex items-center gap-2 shrink-0">
-        <PresenceBar />
-        <button
-          type="button"
-          onClick={toggleBriefOpen}
-          className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium transition cursor-pointer border shadow-xs ${isBriefOpen
-            ? 'bg-[#36499B] text-white border-[#36499B]'
-            : 'bg-white hover:bg-[#F8FAFF] border-[#E6E8EC] text-[#232323]'
-            }`}
-        >
-          <Sparkles className={`w-3.5 h-3.5 ${isBriefOpen ? 'text-white' : 'text-[#36499B]'}`} />
-          <span>{t({ en: 'Brief', ja: 'ブリーフ', vi: 'Brief' })}</span>
-          {brief.items.length > 0 && (
-            <span className={`min-w-[16px] h-4 px-1 rounded text-[10px] font-medium flex items-center justify-center ${isBriefOpen ? 'bg-white text-[#36499B]' : 'bg-[#E1EAF8] text-[#36499B]'}`}>
-              {brief.items.length}
-            </span>
-          )}
-        </button>
+      {/* ZONE 2 (CENTER): View Controls + Workspace Actions (balanced middle group) */}
+      <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
+        {isWebUi && (
+          <div key="z2-webui" className="studio-header-enter flex items-center gap-2 shrink-0">
+            <div
+              ref={viewportTabs.containerRef}
+              className="relative flex p-[3px] rounded-full bg-[#F1F5FB] border border-[#E2E8F0] shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] text-xs shrink-0"
+            >
+              <span
+                aria-hidden="true"
+                style={viewportTabs.indicatorStyle}
+                className="pointer-events-none absolute left-0 top-[3px] bottom-[3px] z-0"
+              >
+                <span
+                  ref={viewportTabs.dropletRef}
+                  className="block w-full h-full rounded-full bg-gradient-to-b from-white to-[#F7F9FF] ring-1 ring-[#36499B]/14 shadow-[0_1px_5px_rgba(15,23,42,0.12),inset_0_1px_1px_rgba(255,255,255,1)]"
+                />
+              </span>
+              <button
+                ref={viewportTabs.setItemRef('desktop')}
+                type="button"
+                onClick={() => onViewportChange('desktop')}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'desktop' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Desktop viewport (1440px)"
+              >
+                <Laptop className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+              <button
+                ref={viewportTabs.setItemRef('tablet')}
+                type="button"
+                onClick={() => onViewportChange('tablet')}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'tablet' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Tablet viewport (768px)"
+              >
+                <Tablet className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+              <button
+                ref={viewportTabs.setItemRef('mobile')}
+                type="button"
+                onClick={() => onViewportChange('mobile')}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'mobile' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Mobile viewport (390px)"
+              >
+                <Smartphone className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+            </div>
+
+            <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="relative group shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onForkToLab?.(activePage)}
+                  className="flex items-center justify-center w-8 h-8 rounded-full border transition cursor-pointer bg-[#EEF2FA] hover:bg-[#E1EAF8] text-[#36499B] border-[#36499B]/20 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                  title={t({ en: 'Fork to Lab', ja: 'Labへ複製', vi: 'Nhân bản vào Lab' })}
+                  aria-label="Fork to Lab"
+                >
+                  <GitFork className="w-3.5 h-3.5" strokeWidth={1.85} />
+                </button>
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+                  {t({ en: 'Fork to Lab', ja: 'Labへ複製', vi: 'Nhân bản vào Lab' })}
+                </span>
+              </div>
+
+              <WebUiSyncButton
+                activePage={activePage}
+                activePageTitle={activeMeta?.title || activePage}
+                activePageRoute={activeMeta?.route || '/en'}
+                viewport={viewport}
+              />
+
+              <WebUiDiffToggleButton
+                compact
+                active={Boolean(compareOpen)}
+                onToggle={() => onToggleCompare?.()}
+              />
+            </div>
+          </div>
+        )}
+
+        {isDesign && (
+          <div key="z2-design" className="studio-header-enter flex items-center gap-2 shrink-0">
+            {/* View Mode FIRST (Board | Focus), then Device (Desktop | Tablet | Mobile) */}
+            <div
+              ref={boardFocusTabs.containerRef}
+              className="relative shrink-0 flex items-center p-[3px] rounded-full bg-[#F1F5FB] border border-[#E2E8F0] shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] text-xs"
+              role="tablist"
+              aria-label="Lab view mode"
+            >
+              <span
+                aria-hidden="true"
+                style={boardFocusTabs.indicatorStyle}
+                className="pointer-events-none absolute left-0 top-[3px] bottom-[3px] z-0"
+              >
+                <span
+                  ref={boardFocusTabs.dropletRef}
+                  className="block w-full h-full rounded-full bg-gradient-to-b from-white to-[#F7F9FF] ring-1 ring-[#36499B]/14 shadow-[0_1px_5px_rgba(15,23,42,0.12),inset_0_1px_1px_rgba(255,255,255,1)]"
+                />
+              </span>
+              <button
+                ref={boardFocusTabs.setItemRef('board')}
+                type="button"
+                role="tab"
+                data-demo="view-board"
+                aria-selected={viewMode === 'board'}
+                onClick={() => labActionsRef.current?.setViewMode('board')}
+                className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer ${viewMode === 'board'
+                  ? 'text-[#36499B]'
+                  : 'text-[#646D82] hover:text-[#232323]'
+                  }`}
+                title={t({ en: 'Board View (All screens)', ja: 'ボード表示', vi: 'Chế độ Bảng (Tất cả)' })}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>{t({ en: 'Board', ja: 'ボード', vi: 'Bảng' })}</span>
+              </button>
+              <button
+                ref={boardFocusTabs.setItemRef('focus')}
+                type="button"
+                role="tab"
+                data-demo="view-focus"
+                aria-selected={viewMode === 'focus'}
+                onClick={() => labActionsRef.current?.setViewMode('focus')}
+                className={`relative z-10 flex items-center gap-1 h-[26px] px-2 rounded-full text-[11px] font-medium transition-colors duration-200 cursor-pointer ${viewMode === 'focus'
+                  ? 'text-[#36499B]'
+                  : 'text-[#646D82] hover:text-[#232323]'
+                  }`}
+                title={t({ en: 'Focus View (Single screen)', ja: 'フォーカス表示', vi: 'Tập trung 1 màn hình' })}
+              >
+                <Focus className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>{t({ en: 'Focus', ja: 'フォーカス', vi: 'Tập trung' })}</span>
+              </button>
+            </div>
+
+            <div
+              ref={viewportTabs.containerRef}
+              className="relative flex p-[3px] rounded-full bg-[#F1F5FB] border border-[#E2E8F0] shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] text-xs shrink-0"
+            >
+              <span
+                aria-hidden="true"
+                style={viewportTabs.indicatorStyle}
+                className="pointer-events-none absolute left-0 top-[3px] bottom-[3px] z-0"
+              >
+                <span
+                  ref={viewportTabs.dropletRef}
+                  className="block w-full h-full rounded-full bg-gradient-to-b from-white to-[#F7F9FF] ring-1 ring-[#36499B]/14 shadow-[0_1px_5px_rgba(15,23,42,0.12),inset_0_1px_1px_rgba(255,255,255,1)]"
+                />
+              </span>
+              <button
+                ref={viewportTabs.setItemRef('desktop')}
+                type="button"
+                onClick={() => {
+                  onViewportChange('desktop')
+                  labActionsRef.current?.applyViewportPreset('desktop')
+                }}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'desktop' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Desktop viewport (1440px)"
+              >
+                <Laptop className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+              <button
+                ref={viewportTabs.setItemRef('tablet')}
+                type="button"
+                onClick={() => {
+                  onViewportChange('tablet')
+                  labActionsRef.current?.applyViewportPreset('tablet')
+                }}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'tablet' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Tablet viewport (768px)"
+              >
+                <Tablet className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+              <button
+                ref={viewportTabs.setItemRef('mobile')}
+                type="button"
+                onClick={() => {
+                  onViewportChange('mobile')
+                  labActionsRef.current?.applyViewportPreset('mobile')
+                }}
+                className={`relative z-10 flex items-center justify-center w-[26px] h-[26px] rounded-full transition-colors duration-200 cursor-pointer ${viewport === 'mobile' ? 'text-[#36499B]' : 'text-[#646D82] hover:text-[#232323]'}`}
+                title="Mobile viewport (390px)"
+              >
+                <Smartphone className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+            </div>
+
+            <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
+
+            {/* Design Action Tools grouped cleanly together: Prototype · Export · Comments */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="relative group shrink-0">
+                <button
+                  type="button"
+                  onClick={() => labActionsRef.current?.openPrototype()}
+                  className="relative flex items-center justify-center w-8 h-8 rounded-full border transition cursor-pointer bg-white border-[#E2E8F0] text-[#36499B] hover:border-[#36499B]/45 hover:bg-[#F8FAFF] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                  title={t({ en: 'Prototype', ja: 'プロトタイプ', vi: 'Chạy Prototype' })}
+                  aria-label="Prototype"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.85} />
+                  {connectorCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] leading-none font-bold flex items-center justify-center bg-[#36499B] text-white ring-[1.5px] ring-white shadow-xs tabular-nums">
+                      {connectorCount > 99 ? '99+' : connectorCount}
+                    </span>
+                  )}
+                </button>
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+                  {t({ en: 'Prototype', ja: 'プロトタイプ', vi: 'Prototype' })}
+                  {connectorCount > 0 ? ` (${connectorCount})` : ''}
+                </span>
+              </div>
+
+              <div data-demo="export" className="inline-flex items-center">
+                <FigmaExportMenu
+                  compact
+                  buttonSize="md"
+                  targetName={
+                    activeLabFrame
+                      ? `${activeLabFrame.shortLabel}${activeLabFrame.version ? ` ${activeLabFrame.version}` : ''}`
+                      : labFrameId
+                  }
+                  frameId={labFrameId}
+                  getTargetElement={() => labActionsRef.current?.getExportTargetElement() ?? null}
+                  workspaceFrames={labFrames
+                    .filter((f) => f.group !== 'generating' && !String(f.id).startsWith('gen-'))
+                    .map((f) => ({
+                      id: f.id,
+                      name: `${f.shortLabel}${f.version ? ` ${f.version}` : ''}`
+                    }))}
+                  onEnsureBoardMode={() => labActionsRef.current?.ensureBoardMode()}
+                />
+              </div>
+
+              <div className="relative group shrink-0">
+                <button
+                  type="button"
+                  onClick={() => labActionsRef.current?.toggleCommentMode()}
+                  className={`relative flex items-center justify-center w-8 h-8 rounded-full border transition cursor-pointer shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${commentMode
+                    ? 'bg-[#7C3AED]/12 border-[#7C3AED]/45 text-[#7C3AED]'
+                    : 'bg-white border-[#E2E8F0] text-[#5E6577] hover:border-[#7C3AED]/40 hover:text-[#7C3AED]'
+                    }`}
+                  title={t({ en: 'Comments', ja: 'コメント', vi: 'Bình luận' })}
+                  aria-label="Comments"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.85} />
+                  {openCommentCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9.5px] leading-none font-bold bg-[#7C3AED] text-white flex items-center justify-center ring-[1.5px] ring-white shadow-xs tabular-nums">
+                      {openCommentCount > 99 ? '99+' : openCommentCount}
+                    </span>
+                  )}
+                </button>
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+                  {t({ en: 'Comments', ja: 'コメント', vi: 'Bình luận' })}
+                  {openCommentCount > 0 ? ` (${openCommentCount})` : ''}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* ZONE 3 (RIGHT): Brief · Live Presence · Notifications · Account */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <div className="relative group shrink-0">
+          <button
+            type="button"
+            data-demo="brief"
+            onClick={toggleBriefOpen}
+            className={`relative flex items-center justify-center w-8 h-8 rounded-full border transition cursor-pointer shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${isBriefOpen
+              ? 'bg-gradient-to-b from-[#4E66CC] via-[#36499B] to-[#273880] border-[#36499B] text-white shadow-[0_2px_6px_rgba(54,73,155,0.28)]'
+              : 'bg-white hover:bg-[#F8FAFF] border-[#E2E8F0] hover:border-[#36499B]/40 text-[#36499B]'
+              }`}
+            title={t({ en: 'Design Brief', ja: 'デザインブリーフ', vi: 'Design Brief' })}
+            aria-label="Brief"
+          >
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.85} />
+            {brief.items.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9.5px] leading-none font-bold flex items-center justify-center bg-[#36499B] text-white ring-[1.5px] ring-white shadow-xs tabular-nums">
+                {brief.items.length > 99 ? '99+' : brief.items.length}
+              </span>
+            )}
+          </button>
+          <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 top-full mt-1.5 px-2 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+            {t({ en: 'Design Brief', ja: 'デザインブリーフ', vi: 'Design Brief' })}
+            {brief.items.length > 0 ? ` (${brief.items.length})` : ''}
+          </span>
+        </div>
+
+        <span className="w-px h-4 bg-[#E6E8EC] shrink-0" />
+
+        <PresenceBar />
+
+        <SyncNotificationBell
+          size="md"
+          onSelectFrame={(id) => onSelectLabFrame?.(id)}
+          onSelectPage={onSelectPage}
+          onStudioModeChange={onStudioModeChange}
+        />
+
+        <LabUserMenu
+          profile={profile}
+          locale={locale}
+          setLocale={setLocale}
+          chromeTheme={chromeTheme}
+          toggleChromeTheme={toggleChromeTheme}
+          onOpenProfile={() => setProfileOpen(true)}
+        />
+      </div>
+
+      <ProfileSettings
+        open={profileOpen}
+        profile={profile}
+        onSave={(next) => {
+          setProfile(next)
+          saveProfile(next)
+        }}
+        onClose={() => setProfileOpen(false)}
+      />
     </header>
   )
 }
@@ -525,6 +1033,48 @@ export function App() {
       return 'reference'
     }
   })
+  const [renderedMode, setRenderedMode] = useState<StudioMode>(studioMode)
+  const [visitedModes, setVisitedModes] = useState<Set<StudioMode>>(() => new Set([studioMode]))
+  const visitedModesRef = useRef<Set<StudioMode>>(visitedModes)
+  visitedModesRef.current = visitedModes
+  const pendingTabRafRef = useRef<number>(0)
+  const [, startTabTransition] = useTransition()
+  const tabDirectionRef = useRef<'forward' | 'back'>('forward')
+
+  const switchStudioMode = useCallback((next: StudioMode) => {
+    setStudioMode((prev) => {
+      if (next === prev) return prev
+      tabDirectionRef.current =
+        STUDIO_TAB_ORDER[next] >= STUDIO_TAB_ORDER[prev] ? 'forward' : 'back'
+      return next
+    })
+    if (pendingTabRafRef.current) {
+      cancelAnimationFrame(pendingTabRafRef.current)
+      pendingTabRafRef.current = 0
+    }
+    const commitView = () => {
+      startTabTransition(() => {
+        setVisitedModes((prev) => {
+          if (prev.has(next)) return prev
+          const copy = new Set(prev)
+          copy.add(next)
+          return copy
+        })
+        setRenderedMode((prev) => (prev === next ? prev : next))
+      })
+    }
+    // On first visit to an unmounted heavy tab, yield 2 animation frames so the header pill glides at 60fps immediately
+    if (!visitedModesRef.current.has(next)) {
+      pendingTabRafRef.current = requestAnimationFrame(() => {
+        pendingTabRafRef.current = requestAnimationFrame(() => {
+          pendingTabRafRef.current = 0
+          commitView()
+        })
+      })
+    } else {
+      commitView()
+    }
+  }, [])
   const [labFrameId, setLabFrameId] = useState(() => {
     try {
       const h = window.location.hash.replace(/^#lab\/?/, '')
@@ -537,17 +1087,33 @@ export function App() {
   const [activePage, setActivePage] = useState<PageId>('community-147')
   const [lastReferencePage, setLastReferencePage] = useState<PageId>('community-147')
   const [historyStack, setHistoryStack] = useState<PageId[]>(['community-147'])
-  const [viewport, setViewport] = useState<'desktop' | 'mobile'>(() => {
+  const [viewport, setViewport] = useState<StudioViewport>(() => {
     try {
-      return new URLSearchParams(window.location.search).get('viewport') === 'mobile' ? 'mobile' : 'desktop'
+      const vp = new URLSearchParams(window.location.search).get('viewport')
+      if (vp === 'mobile' || vp === 'tablet') return vp
+      return 'desktop'
     } catch {
       return 'desktop'
     }
   })
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [forkModal, setForkModal] = useState<{
+    pageId: PageId
+    html: string
+    title: string
+    shortLabel: string
+    initialIntent: string
+    opts?: ForkToLabOptions
+  } | null>(null)
+  const [htmlReloadTick, setHtmlReloadTick] = useState(0)
+  const [labSnapshot, setLabSnapshot] = useState<LabHeaderSnapshot | null>(null)
+  const labActionsRef = useRef<LabHeaderActions | null>(null)
+  const refScrollContainerRef = useRef<HTMLDivElement | null>(null)
   /** Cache HTML of visited Reference pages so Fork can snapshot without a full map */
   const htmlCacheRef = useRef<Partial<Record<PageId, string>>>({})
   /** Per-fork navigation stack (page ids) for back inside sandbox */
   const forkHistoryRef = useRef<Record<string, PageId[]>>({})
+  const navDirectionRef = useRef<'forward' | 'back'>('forward')
   const [, bumpForks] = useState(0)
 
   // Keep Studio Lab chips in sync when board rename / hide / duplicate / fork changes.
@@ -577,7 +1143,7 @@ export function App() {
         ? id
         : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
     setLabFrameId(nextId)
-    setStudioMode('lab')
+    switchStudioMode('lab')
     const next = `#lab/${nextId}`
     if (window.location.hash !== next) {
       window.history.pushState({ studioMode: 'lab', labFrameId: nextId }, '', next)
@@ -682,18 +1248,18 @@ export function App() {
         void writeLabStatus(
           remaining.length
             ? {
-                status: 'generating',
-                frameId: remaining[0].id,
-                frameIds: remaining.map((s) => s.id),
-                promptId: remaining[0].promptId,
-                message: 'Other parallel AI jobs still running…'
-              }
+              status: 'generating',
+              frameId: remaining[0].id,
+              frameIds: remaining.map((s) => s.id),
+              promptId: remaining[0].promptId,
+              message: 'Other parallel AI jobs still running…'
+            }
             : {
-                status: 'idle',
-                frameId: readyFrameId,
-                frameIds: toIds,
-                promptId: opts?.promptId
-              }
+              status: 'idle',
+              frameId: readyFrameId,
+              frameIds: toIds,
+              promptId: opts?.promptId
+            }
         )
       }
       // Give React + Vite HMR one frame to mount the ready component before gen teardown
@@ -720,11 +1286,14 @@ export function App() {
         status.status === 'generating' || status.status === 'ready' ? 800 : 2500
       if (nextPoll !== pollMs) schedulePoll(nextPoll)
 
-      // Check if this action is an element-level edit (from inspector popover)
+      // Check if this action is an element-level edit or Web UI 1-1 sync (must not spawn Lab skeletons)
       const isElementScope =
         status.scope === 'element' ||
+        status.scope === 'webui-sync' ||
         (latest as any)?.source === 'inspect-element' ||
-        (latest as any)?.scope === 'element'
+        (latest as any)?.source === 'webui-sync' ||
+        (latest as any)?.scope === 'element' ||
+        (latest as any)?.scope === 'webui-sync'
 
       // AI started → show skeleton(s) (not on Copy / queued)
       // IMPORTANT: If editing an element, do NOT navigate away or spawn full-screen skeletons!
@@ -758,7 +1327,7 @@ export function App() {
         const jobsFile = await fetchPromptJobs()
         const liveJobIds = new Set(
           (jobsFile?.jobs || [])
-            .filter((j) => j && j.status === 'active' && j.scope !== 'element')
+            .filter((j) => j && j.status === 'active' && j.scope !== 'element' && (j.scope as string) !== 'webui-sync')
             .map((j) => j.id)
         )
         const fromJobs = (hist?.entries || []).filter(
@@ -768,7 +1337,9 @@ export function App() {
             e.status === 'active' &&
             e.generatingFrameId &&
             (e as { scope?: string }).scope !== 'element' &&
-            (e as { source?: string }).source !== 'inspect-element'
+            (e as { scope?: string }).scope !== 'webui-sync' &&
+            (e as { source?: string }).source !== 'inspect-element' &&
+            (e as { source?: string }).source !== 'webui-sync'
         )
         // Fallback: jobs ledger has gens but history row missing
         const ledgerOnly = (jobsFile?.jobs || [])
@@ -776,6 +1347,7 @@ export function App() {
             (j) =>
               j.status === 'active' &&
               j.scope !== 'element' &&
+              (j.scope as string) !== 'webui-sync' &&
               j.generatingFrameId &&
               !fromJobs.some((e) => e.id === j.id)
           )
@@ -791,23 +1363,23 @@ export function App() {
           activeJobs.length > 0
             ? [...activeJobs].sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')))
             : latest?.status === 'active' &&
-                latest.generatingFrameId &&
-                liveJobIds.has(latest.id)
+              latest.generatingFrameId &&
+              liveJobIds.has(latest.id)
               ? [latest]
               : status.status === 'generating' &&
-                  status.promptId &&
-                  status.frameId &&
-                  liveJobIds.has(status.promptId)
+                status.promptId &&
+                status.frameId &&
+                liveJobIds.has(status.promptId)
                 ? [
-                    {
-                      id: status.promptId,
-                      generatingFrameId:
-                        (Array.isArray(status.jobFrameIds) && status.jobFrameIds[0]) ||
-                        status.frameId,
-                      intent: status.message || '',
-                      status: 'active' as const
-                    }
-                  ]
+                  {
+                    id: status.promptId,
+                    generatingFrameId:
+                      (Array.isArray(status.jobFrameIds) && status.jobFrameIds[0]) ||
+                      status.frameId,
+                    intent: status.message || '',
+                    status: 'active' as const
+                  }
+                ]
                 : []
 
         const brief = loadBrief()
@@ -941,17 +1513,17 @@ export function App() {
         // Prefer real ready frame ids from status; jobFrameIds are skeleton ids
         const revealToIds =
           Array.isArray(status.frameIds) &&
-          status.frameIds.length &&
-          !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
+            status.frameIds.length &&
+            !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
             ? status.frameIds
             : [readyFrameId]
         const jobSkeletonIds =
           Array.isArray(status.jobFrameIds) && status.jobFrameIds.length
             ? status.jobFrameIds
             : gens
-                .filter((g) => (status.promptId ? g.promptId === status.promptId : true))
-                .map((g) => g.id)
-                .slice(0, revealToIds.length)
+              .filter((g) => (status.promptId ? g.promptId === status.promptId : true))
+              .map((g) => g.id)
+              .slice(0, revealToIds.length)
         const genId = jobSkeletonIds[0] || gens[0]?.id
         if (!genId) {
           // Agent skipped skeleton — open ready frame directly
@@ -1029,22 +1601,13 @@ export function App() {
     }
   }, [LAB_WATCHDOG_MS])
 
-  const handleForkToLab = (pageId?: PageId, opts?: ForkToLabOptions): string | null => {
-    const target = pageId || activePage
-    const html =
-      htmlCacheRef.current[target] || resolvePageHtml(target, viewport)
-    if (!html) {
-      window.alert('Open the Reference page first to let it render, then click Fork.')
-      return null
-    }
-    htmlCacheRef.current[target] = html
+  const commitForkToLab = (
+    target: PageId,
+    html: string,
+    intent: string,
+    opts?: ForkToLabOptions
+  ): string => {
     const meta = PAGES_CATALOG.find((p) => p.id === target)
-    const intent = opts?.skipPrompt
-      ? (opts.intent || '').trim()
-      : window.prompt(
-          'What would you like to redesign? (optional notes for AI)',
-          opts?.intent || 'e.g. restyle with Scalably tokens · full parity'
-        ) || ''
     const fork = createFork({
       sourcePageId: target,
       title: meta?.title || target,
@@ -1073,8 +1636,36 @@ export function App() {
     return fork.id
   }
 
+  const handleForkToLab = (pageId?: PageId, opts?: ForkToLabOptions): string | null => {
+    const target = pageId || activePage
+    const html =
+      htmlCacheRef.current[target] || resolvePageHtml(target, viewport)
+    if (!html) {
+      showPlaygroundToast(
+        'Open the Reference page first to let it render, then click Fork.',
+        'warning'
+      )
+      return null
+    }
+    htmlCacheRef.current[target] = html
+    const meta = PAGES_CATALOG.find((p) => p.id === target)
+    if (opts?.skipPrompt) {
+      return commitForkToLab(target, html, (opts.intent || '').trim(), opts)
+    }
+    setForkModal({
+      pageId: target,
+      html,
+      title: meta?.title || target,
+      shortLabel: meta?.shortLabel || target,
+      initialIntent: opts?.intent || '',
+      opts
+    })
+    return null
+  }
+
   const openReferencePage = (pageId: PageId) => {
-    setStudioMode('reference')
+    navDirectionRef.current = 'forward'
+    switchStudioMode('reference')
     setActivePage(pageId)
     setLastReferencePage(pageId)
     window.history.pushState(
@@ -1086,28 +1677,36 @@ export function App() {
 
   const navigateInFork = (forkId: string, pageId: PageId): 'swapped' | 'missing' => {
     const meta = PAGES_CATALOG.find((p) => p.id === pageId)
-    const html =
-      htmlCacheRef.current[pageId] || resolvePageHtml(pageId, viewport)
-    if (!html) {
-      showPlaygroundToast(
-        `Lab fork: no cloned HTML available for ${meta?.shortLabel || pageId}`,
-        'info'
-      )
-      return 'missing'
+    const applyHtml = (html: string) => {
+      htmlCacheRef.current[pageId] = html
+      updateForkPage(forkId, {
+        sourcePageId: pageId,
+        title: meta?.title || pageId,
+        html
+      })
+      const stack = forkHistoryRef.current[forkId] || []
+      if (stack[stack.length - 1] !== pageId) {
+        forkHistoryRef.current[forkId] = [...stack, pageId]
+      }
+      bumpForks((n) => n + 1)
     }
-    htmlCacheRef.current[pageId] = html
-    updateForkPage(forkId, {
-      sourcePageId: pageId,
-      title: meta?.title || pageId,
-      html
-    })
-    const stack = forkHistoryRef.current[forkId] || []
-    if (stack[stack.length - 1] !== pageId) {
-      forkHistoryRef.current[forkId] = [...stack, pageId]
+
+    const html = htmlCacheRef.current[pageId] || resolvePageHtml(pageId, viewport)
+    if (html) {
+      applyHtml(html)
+      return 'swapped'
     }
-    bumpForks((n) => n + 1)
-    // Stay in Lab — never kick out to Reference
-    return 'swapped'
+    if (CLONED_PAGE_FILES[pageId]) {
+      void loadClonedPageHtml(pageId, viewport).then((loaded) => {
+        if (loaded) applyHtml(loaded)
+      })
+      return 'swapped'
+    }
+    showPlaygroundToast(
+      `Lab fork: no cloned HTML available for ${meta?.shortLabel || pageId}`,
+      'info'
+    )
+    return 'missing'
   }
 
   const goBackInFork = (forkId: string) => {
@@ -1116,24 +1715,32 @@ export function App() {
     const nextStack = stack.slice(0, -1)
     const prev = nextStack[nextStack.length - 1]
     const meta = PAGES_CATALOG.find((p) => p.id === prev)
-    const html =
-      htmlCacheRef.current[prev] || resolvePageHtml(prev, viewport)
-    if (!html) {
-      showPlaygroundToast(`Lab fork: cannot navigate back · ${prev}`, 'info')
+    const applyBack = (html: string) => {
+      htmlCacheRef.current[prev] = html
+      updateForkPage(forkId, {
+        sourcePageId: prev,
+        title: meta?.title || prev,
+        html
+      })
+      forkHistoryRef.current[forkId] = nextStack
+      bumpForks((n) => n + 1)
+    }
+    const html = htmlCacheRef.current[prev] || resolvePageHtml(prev, viewport)
+    if (html) {
+      applyBack(html)
       return
     }
-    htmlCacheRef.current[prev] = html
-    updateForkPage(forkId, {
-      sourcePageId: prev,
-      title: meta?.title || prev,
-      html
-    })
-    forkHistoryRef.current[forkId] = nextStack
-    bumpForks((n) => n + 1)
+    if (CLONED_PAGE_FILES[prev]) {
+      void loadClonedPageHtml(prev, viewport).then((loaded) => {
+        if (loaded) applyBack(loaded)
+      })
+      return
+    }
+    showPlaygroundToast(`Lab fork: cannot navigate back · ${prev}`, 'info')
   }
 
   const handleStudioModeChange = (mode: StudioMode) => {
-    setStudioMode(mode)
+    switchStudioMode(mode)
     if (mode === 'lab') {
       goLabFrame(labFrameId)
     } else if (mode === 'ui') {
@@ -1147,17 +1754,30 @@ export function App() {
     }
   }
 
-  const handleViewportChange = (next: 'desktop' | 'mobile') => {
+  const handleViewportChange = (next: StudioViewport) => {
     setViewport(next)
     const url = new URL(window.location.href)
-    if (next === 'mobile') url.searchParams.set('viewport', 'mobile')
+    if (next === 'mobile' || next === 'tablet') url.searchParams.set('viewport', next)
     else url.searchParams.delete('viewport')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }
 
   // Native In-UI Navigation Handler with History Tracking
-  const handleNavigate = (pageId: PageId) => {
-    setStudioMode('reference')
+  const handleNavigate = (
+    pageId: PageId,
+    opts?: { direction?: 'forward' | 'back' | 'auto' }
+  ) => {
+    if (opts?.direction === 'back') {
+      navDirectionRef.current = 'back'
+    } else if (opts?.direction === 'auto') {
+      const curIdx = PAGES_CATALOG.findIndex((p) => p.id === activePage)
+      const nextIdx = PAGES_CATALOG.findIndex((p) => p.id === pageId)
+      navDirectionRef.current =
+        curIdx >= 0 && nextIdx >= 0 && nextIdx < curIdx ? 'back' : 'forward'
+    } else {
+      navDirectionRef.current = 'forward'
+    }
+    switchStudioMode('reference')
     setLastReferencePage(pageId)
     setHistoryStack((prev) => [...prev, pageId])
     setActivePage(pageId)
@@ -1168,6 +1788,7 @@ export function App() {
 
   // Smart Go Back Handler
   const handleGoBack = () => {
+    navDirectionRef.current = 'back'
     if (historyStack.length > 1) {
       const newStack = [...historyStack]
       newStack.pop() // remove current
@@ -1181,12 +1802,13 @@ export function App() {
     }
   }
 
-  // Reset scroll when switching page or desktop/mobile dump
+  // Reset scroll on viewport switch (page crossfade handles its own scroll snapshot + reset)
   useEffect(() => {
+    refScrollContainerRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
-  }, [activePage, viewport])
+  }, [viewport])
 
   // Sync with browser Back/Forward buttons via HTML5 History
   useEffect(() => {
@@ -1194,16 +1816,20 @@ export function App() {
       const raw = window.location.hash.replace('#', '')
       if (raw.startsWith('lab/') || raw === 'lab') {
         const id = raw === 'lab' ? LAB_FRAMES[0]?.id : raw.slice(4)
-        setStudioMode('lab')
+        switchStudioMode('lab')
         if (id && isLabFrameId(id)) setLabFrameId(id)
         return
       }
       if (raw === 'ui' || raw.startsWith('ui/')) {
-        setStudioMode('ui')
+        switchStudioMode('ui')
+        return
+      }
+      if (raw === 'api' || raw.startsWith('api/')) {
+        switchStudioMode('api')
         return
       }
       if (raw && PAGES_CATALOG.some((p) => p.id === raw)) {
-        setStudioMode('reference')
+        switchStudioMode('reference')
         setActivePage(raw as PageId)
         setLastReferencePage(raw as PageId)
         setHistoryStack([raw as PageId])
@@ -1220,12 +1846,48 @@ export function App() {
     }
   }, [])
 
+  const [activeClonedHtml, setActiveClonedHtml] = useState<{
+    key: string
+    html: string
+  } | null>(null)
+
+  useEffect(() => {
+    const onRefresh = () => {
+      invalidateClonedHtmlCache()
+      setHtmlReloadTick((n) => n + 1)
+    }
+    window.addEventListener('scalably-sync-activity-refresh', onRefresh)
+    return () => window.removeEventListener('scalably-sync-activity-refresh', onRefresh)
+  }, [])
+
+  useEffect(() => {
+    if (studioMode !== 'reference') return
+    if (activePage === 'home' || activePage === 'crowdfunding-page') return
+    if (!CLONED_PAGE_FILES[activePage]) return
+    const key = `${activePage}:${viewport}:${htmlReloadTick}`
+    const cached = getCachedClonedHtml(activePage, viewport)
+    if (cached !== undefined) {
+      htmlCacheRef.current[activePage] = cached
+      setActiveClonedHtml({ key, html: cached })
+      return
+    }
+    let cancelled = false
+    void loadClonedPageHtml(activePage, viewport).then((html) => {
+      if (cancelled || html === undefined) return
+      htmlCacheRef.current[activePage] = html
+      setActiveClonedHtml({ key, html })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [studioMode, activePage, viewport, htmlReloadTick])
+
   // Helper for rendering cloned HTML views with uniform auth & action delegation
   const renderClonedPage = (html: string, title: string, pageId: PageId) => {
     htmlCacheRef.current[pageId] = html
-    return (
+    const view = (
       <ClonedHtmlView
-        key={`${pageId}-${viewport}`}
+        key={`${pageId}-${viewport}-${htmlReloadTick}`}
         html={html}
         title={title}
         pageId={pageId}
@@ -1236,127 +1898,61 @@ export function App() {
         onLogout={() => setRole('guest')}
       />
     )
+    if (viewport === 'mobile' || viewport === 'tablet') {
+      return (
+        <IframeViewportFrame
+          key={`iframe-${pageId}-${viewport}-${htmlReloadTick}`}
+          width={VIEWPORT_WIDTHS[viewport]}
+          minHeight={viewport === 'mobile' ? 844 : 1024}
+          title={`${title} (${viewport})`}
+        >
+          {view}
+        </IframeViewportFrame>
+      )
+    }
+    return view
   }
 
   const renderActivePageContent = () => {
+    let inner: React.ReactNode
+    let isReady = true
     // 1. Auth & Public
     // Home = live landing (/en), not the old fake Admin/Member playground shells
     if (activePage === 'home') {
-      return <LiveOriginalHome onNavigate={handleNavigate} />
-    }
-    if (activePage === 'login') return renderClonedPage(loginHtml, 'Login Screen', 'login')
-    if (activePage === 'register') return renderClonedPage(registerHtml, 'Register Screen', 'register')
-    if (activePage === 'invite-ant') return renderClonedPage(inviteAntHtml, 'Ant Community Invite', 'invite-ant')
-    if (activePage === 'invite-lumaris') return renderClonedPage(inviteLumarisHtml, 'Lumaris Event Invite', 'invite-lumaris')
-    if (activePage === 'terms') return renderClonedPage(termsHtml, 'Terms of Service', 'terms')
-    if (activePage === 'privacy') return renderClonedPage(privacyHtml, 'Privacy Policy', 'privacy')
-    if (activePage === 'pricing') return renderClonedPage(pricingHtml, 'Pricing Plans', 'pricing')
-
-    // 2. Community & Card / Shop Detail
-    if (activePage === 'community-147') return renderClonedPage(community147Html, 'Community 147 (Lumaris)', 'community-147')
-    if (activePage === 'auth-community-147-items') return renderClonedPage(community147ItemsHtml, 'Shop Product List', 'auth-community-147-items')
-    if (activePage === 'auth-community-147-membership') return renderClonedPage(community147MembershipHtml, 'Member Card Store', 'auth-community-147-membership')
-    if (activePage === 'auth-community-147-projects') return renderClonedPage(community147ProjectsHtml, 'Management Projects', 'auth-community-147-projects')
-    if (activePage === 'auth-community-147-promotionCode') return renderClonedPage(community147PromotionHtml, 'Management Promotions', 'auth-community-147-promotionCode')
-    if (activePage === 'auth-community-147-promotion-create') return renderClonedPage(community147PromotionCreateHtml, 'Create Promotion Code', 'auth-community-147-promotion-create')
-    if (activePage === 'auth-community-147-giftEvent') return renderClonedPage(community147GiftEventHtml, 'Management Gift Event', 'auth-community-147-giftEvent')
-    if (activePage === 'auth-community-147-giftEvent-create') return renderClonedPage(community147GiftEventCreateHtml, 'Create Gift Event', 'auth-community-147-giftEvent-create')
-    if (activePage === 'auth-community-147-members') return renderClonedPage(community147MembersHtml, 'Management Members', 'auth-community-147-members')
-    if (activePage === 'auth-card-detail') {
-      const html = viewport === 'mobile' ? cardDetailMobileHtml : cardDetailHtml
-      return renderClonedPage(html, 'Member Pass Detail', 'auth-card-detail')
-    }
-    if (activePage === 'auth-shop-item-detail') {
-      const html = viewport === 'mobile' ? shopItemDetailMobileHtml : shopItemDetailHtml
-      return renderClonedPage(html, 'Shop Item Detail 1', 'auth-shop-item-detail')
-    }
-    if (activePage === 'auth-shop-item-detail-2') return renderClonedPage(shopItemDetail2Html, 'Shop Item Detail 2', 'auth-shop-item-detail-2')
-    if (activePage === 'auth-access-limited-cards') return renderClonedPage(accessLimitedCardsHtml, 'Access Limited Cards', 'auth-access-limited-cards')
-    if (activePage === 'auth-access-limited-detail') return renderClonedPage(accessLimitedDetailHtml, 'Access Limited Detail', 'auth-access-limited-detail')
-    if (activePage === 'auth-community-about-us') return renderClonedPage(aboutUsHtml, 'Community About Us', 'auth-community-about-us')
-    if (activePage === 'auth-community-archived') return renderClonedPage(archivedHtml, 'Archived Groups', 'auth-community-archived')
-
-    // 3. Checkout & Cart
-    if (activePage === 'auth-community-checkout') {
-      const selectedCheckoutHtml = viewport === 'mobile' ? checkoutMobileHtml : checkoutHtml
-      return renderClonedPage(selectedCheckoutHtml, 'Checkout Screen', 'auth-community-checkout')
-    }
-    // 4. Project & Campaigns
-    if (activePage === 'auth-community-campaigns') return renderClonedPage(campaignsHtml, 'Campaign Mgmt · List', 'auth-community-campaigns')
-    if (activePage === 'auth-campaign-mgmt') return renderClonedPage(campaignMgmtHtml, 'Campaign Dev · List', 'auth-campaign-mgmt')
-    if (activePage === 'campaign-mgmt-list') return renderClonedPage(campaignMgmtListHtml, 'Campaign Management · List', 'campaign-mgmt-list')
-    if (activePage === 'campaign-mgmt-community') return renderClonedPage(campaignMgmtCommunityHtml, 'Campaign Management · Community', 'campaign-mgmt-community')
-    if (activePage === 'campaign-mgmt-notification') return renderClonedPage(campaignMgmtNotificationHtml, 'Campaign Management · Notifications', 'campaign-mgmt-notification')
-    if (activePage === 'campaign-mgmt-profile') return renderClonedPage(campaignMgmtProfileHtml, 'Campaign Management · Profile', 'campaign-mgmt-profile')
-    if (activePage === 'campaign-dev-list') return renderClonedPage(campaignDevListHtml, 'Campaign Dev · List', 'campaign-dev-list')
-    if (activePage === 'campaign-dev-home') return renderClonedPage(campaignDevHomeHtml, 'Campaign Dev · Home', 'campaign-dev-home')
-    if (activePage === 'campaign-dev-offers') return renderClonedPage(campaignDevOffersHtml, 'Campaign Dev · Offers', 'campaign-dev-offers')
-    if (activePage === 'campaign-dev-community') return renderClonedPage(campaignDevCommunityHtml, 'Campaign Dev · Community', 'campaign-dev-community')
-    if (activePage === 'campaign-dev-notification') return renderClonedPage(campaignDevNotificationHtml, 'Campaign Dev · Notifications', 'campaign-dev-notification')
-    if (activePage === 'campaign-dev-profile') return renderClonedPage(campaignDevProfileHtml, 'Campaign Dev · Profile', 'campaign-dev-profile')
-    if (activePage === 'modal-pass-share') return renderClonedPage(modalPassShareHtml, 'Modal · Pass Share', 'modal-pass-share')
-    if (activePage === 'modal-pass-share-mobile') return renderClonedPage(modalPassShareMobileHtml, 'Modal · Pass Share Mobile', 'modal-pass-share-mobile')
-    if (activePage === 'modal-pass-gallery-all') return renderClonedPage(modalPassGalleryAllHtml, 'Modal · Gallery All', 'modal-pass-gallery-all')
-    if (activePage === 'modal-pass-gallery-all-mobile') return renderClonedPage(modalPassGalleryAllMobileHtml, 'Modal · Gallery All Mobile', 'modal-pass-gallery-all-mobile')
-    if (activePage === 'modal-shop-share') return renderClonedPage(modalShopShareHtml, 'Modal · Shop Share', 'modal-shop-share')
-    if (activePage === 'modal-shop-buy') return renderClonedPage(modalShopBuyHtml, 'Modal · Shop Buy', 'modal-shop-buy')
-    if (activePage === 'modal-project-pass-more') return renderClonedPage(modalProjectPassMoreHtml, 'Modal · Project Pass More', 'modal-project-pass-more')
-    if (activePage === 'modal-invite-create') return renderClonedPage(modalInviteCreateHtml, 'Modal · Invite Create', 'modal-invite-create')
-    if (activePage === 'modal-members-invite') return renderClonedPage(modalMembersInviteHtml, 'Modal · Members Invite', 'modal-members-invite')
-    if (activePage === 'crowdfunding-page') return <CrowdfundingPage />
-    if (activePage === 'auth-community-project') return renderClonedPage(projectHtml, 'Community Projects', 'auth-community-project')
-    if (activePage === 'auth-community-project-detail') return renderClonedPage(projectDetailHtml, 'Project Detail · Pass', 'auth-community-project-detail')
-    if (activePage === 'auth-community-project-detail-gift') return renderClonedPage(projectDetailGiftHtml, 'Project Detail · Gift', 'auth-community-project-detail-gift')
-    if (activePage === 'auth-community-project-detail-products') return renderClonedPage(projectDetailProductsHtml, 'Project Detail · Products', 'auth-community-project-detail-products')
-    if (activePage === 'auth-community-project-detail-crowdfunding') return renderClonedPage(projectDetailCrowdfundingHtml, 'Project Detail · Crowdfunding', 'auth-community-project-detail-crowdfunding')
-    if (activePage === 'auth-community-project-detail-orders') return renderClonedPage(projectDetailOrdersHtml, 'Project Detail · Orders', 'auth-community-project-detail-orders')
-    if (activePage === 'auth-community-project-detail-members') return renderClonedPage(projectDetailMembersHtml, 'Project Detail · Members', 'auth-community-project-detail-members')
-    if (activePage === 'auth-community-project-create') return renderClonedPage(projectCreateHtml, 'Create Project Wizard', 'auth-community-project-create')
-    if (activePage === 'auth-community-project-edit') return renderClonedPage(projectEditHtml, 'Edit Project', 'auth-community-project-edit')
-    if (activePage === 'auth-community-project-create-pass') return renderClonedPage(projectCreatePassHtml, 'Create Pass', 'auth-community-project-create-pass')
-    if (activePage === 'auth-community-project-create-gift') return renderClonedPage(projectCreateGiftHtml, 'Create Gift', 'auth-community-project-create-gift')
-    if (activePage === 'auth-community-project-create-crowdfunding') return renderClonedPage(projectCreateCrowdfundingHtml, 'Create Crowdfunding', 'auth-community-project-create-crowdfunding')
-    if (activePage === 'auth-community-project-preview-add-item') return renderClonedPage(projectPreviewAddItemHtml, 'Add Product', 'auth-community-project-preview-add-item')
-    if (activePage === 'auth-community-project-pass-detail') return renderClonedPage(projectPassDetailHtml, 'Project Pass Detail', 'auth-community-project-pass-detail')
-    if (activePage === 'auth-community-project-gift-detail') return renderClonedPage(projectGiftDetailHtml, 'Project Gift Detail', 'auth-community-project-gift-detail')
-    if (activePage === 'auth-community-project-item-detail') return renderClonedPage(projectItemDetailHtml, 'Project Product Detail', 'auth-community-project-item-detail')
-
-    // 5. Creator Dashboard & Admin Tools
-    if (activePage === 'auth-dashboard') return renderClonedPage(dashboard147Html, 'Creator Dashboard', 'auth-dashboard')
-    if (activePage === 'auth-dashboard-orders') return renderClonedPage(dashboardOrdersHtml, 'Dashboard Orders', 'auth-dashboard-orders')
-    if (activePage === 'auth-dashboard-stats') return renderClonedPage(dashboardStatsHtml, 'Sales Statistic', 'auth-dashboard-stats')
-    if (activePage === 'auth-dashboard-member') return renderClonedPage(dashboardMemberHtml, 'Member Management', 'auth-dashboard-member')
-    if (activePage === 'auth-dashboard-issuance') return renderClonedPage(dashboardIssuanceHtml, 'Pass Issuance', 'auth-dashboard-issuance')
-    if (activePage === 'auth-community-invites') return renderClonedPage(communityInvitesHtml, 'Invitation Links Management', 'auth-community-invites')
-    if (activePage === 'auth-community-settings') return renderClonedPage(communitySettingsHtml, 'Community Settings', 'auth-community-settings')
-    if (activePage === 'auth-community-review') return renderClonedPage(communityReviewHtml, 'Community Reviews', 'auth-community-review')
-    if (activePage === 'auth-community-review-banner') return renderClonedPage(communityReviewBannerHtml, 'Review Banner Config', 'auth-community-review-banner')
-    if (activePage === 'auth-community-review-shop') return renderClonedPage(communityReviewShopHtml, 'Shop Review Detail', 'auth-community-review-shop')
-
-    // 6. User Space & Profile
-    if (activePage === 'auth-wallet') {
-      const html = viewport === 'mobile' ? walletMobileHtml : walletHtml
-      return renderClonedPage(html, 'My Wallet', 'auth-wallet')
-    }
-    if (activePage === 'auth-notifications') return renderClonedPage(notificationsHtml, 'Notifications Center', 'auth-notifications')
-    if (activePage === 'auth-order-history') return renderClonedPage(orderHistoryHtml, 'Order History', 'auth-order-history')
-    if (activePage === 'auth-settings') {
-      const html = viewport === 'mobile' ? settingsMobileHtml : settingsHtml
-      return renderClonedPage(html, 'Account Settings (Profile · Live)', 'auth-settings')
-    }
-    if (activePage === 'auth-profile') return renderClonedPage(profileHtml, 'User Profile', 'auth-profile')
-    if (activePage === 'auth-my-rewards') {
-      const html = viewport === 'mobile' ? rewardsMobileHtml : rewardsHtml
-      return renderClonedPage(html, 'My Rewards', 'auth-my-rewards')
-    }
-
-    const gapHtml = GAP_HTML[activePage]
-    if (gapHtml) {
+      inner = <LiveOriginalHome onNavigate={handleNavigate} />
+    } else if (activePage === 'crowdfunding-page') {
+      inner = <CrowdfundingPage />
+    } else if (CLONED_PAGE_FILES[activePage]) {
+      const key = `${activePage}:${viewport}:${htmlReloadTick}`
       const meta = PAGES_CATALOG.find((p) => p.id === activePage)
-      return renderClonedPage(gapHtml, meta?.title || activePage, activePage)
+      const html =
+        activeClonedHtml?.key === key
+          ? activeClonedHtml.html
+          : getCachedClonedHtml(activePage, viewport) ?? htmlCacheRef.current[activePage]
+      if (html !== undefined) {
+        inner = renderClonedPage(html, meta?.title || activePage, activePage)
+      } else {
+        isReady = false
+        inner = (
+          <div className="min-h-[420px] flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+            Loading {meta?.shortLabel || activePage}…
+          </div>
+        )
+      }
+    } else {
+      inner = <LiveOriginalHome onNavigate={handleNavigate} />
     }
 
-    return <LiveOriginalHome onNavigate={handleNavigate} />
+    return (
+      <PageCrossfadeStage
+        pageKey={`${activePage}:${htmlReloadTick}`}
+        isReady={isReady}
+        direction={navDirectionRef.current}
+        scrollContainerRef={refScrollContainerRef}
+      >
+        {inner}
+      </PageCrossfadeStage>
+    )
   }
 
   const cycleRole = () => {
@@ -1368,120 +1964,189 @@ export function App() {
   return (
     <BriefProvider>
       <LabLocaleProvider>
-      <ScreenDataModeProvider>
-      <PresenceProvider>
-        <LabBridgeProvider
-          value={{
-            isLoggedIn,
-            getCachedHtml: (id) => htmlCacheRef.current[id],
-            navigateInFork,
-            goBackInFork,
-            openReferencePage,
-            forkPageToLab: (pageId, opts) => handleForkToLab(pageId, opts),
-            onLoginSuccess: () => setRole('admin'),
-            onLogout: () => setRole('guest')
-          }}
-        >
-          <PresenceViewSync
-            studioMode={studioMode}
-            activePage={activePage}
-            labFrameId={labFrameId}
-          />
-          <PresenceCursors />
-          <div
-            className={
-              studioMode === 'lab'
-                ? 'relative h-screen max-h-screen overflow-hidden bg-[#07090E] text-white'
-                : 'relative h-screen max-h-screen overflow-hidden flex flex-col bg-[#F8FAFF] text-[#232323]'
-            }
-          >
-            <main
-              className={
-                studioMode === 'lab'
-                  ? 'h-screen max-h-screen overflow-hidden text-[#232323]'
-                  : 'flex-1 min-h-0 overflow-hidden text-[#232323] flex flex-col'
-              }
+        <ScreenDataModeProvider>
+          <PresenceProvider>
+            <LabBridgeProvider
+              value={{
+                isLoggedIn,
+                getCachedHtml: (id) => htmlCacheRef.current[id],
+                navigateInFork,
+                goBackInFork,
+                openReferencePage,
+                forkPageToLab: (pageId, opts) => handleForkToLab(pageId, opts),
+                onLoginSuccess: () => setRole('admin'),
+                onLogout: () => setRole('guest')
+              }}
             >
-              {studioMode !== 'lab' && (
-                <StudioTopNav
-                  studioMode={studioMode}
-                  onStudioModeChange={handleStudioModeChange}
-                  activePage={activePage}
-                  onSelectPage={handleNavigate}
-                  viewport={viewport}
-                  onViewportChange={handleViewportChange}
-                  onForkToLab={handleForkToLab}
-                />
-              )}
+              <PresenceViewSync
+                studioMode={studioMode}
+                activePage={activePage}
+                labFrameId={labFrameId}
+              />
+              <PresenceCursors />
+              <div
+                className="relative h-screen max-h-screen overflow-hidden flex flex-col bg-[#F8FAFF] text-[#232323]"
+              >
+                <main
+                  className="flex-1 min-h-0 overflow-hidden text-[#232323] flex flex-col"
+                >
+                  <StudioTopNav
+                    studioMode={studioMode}
+                    onStudioModeChange={handleStudioModeChange}
+                    activePage={activePage}
+                    onSelectPage={(id) => handleNavigate(id, { direction: 'auto' })}
+                    viewport={viewport}
+                    onViewportChange={handleViewportChange}
+                    onForkToLab={handleForkToLab}
+                    onSelectLabFrame={goLabFrame}
+                    labFrameId={labFrameId}
+                    compareOpen={compareOpen}
+                    onToggleCompare={() => setCompareOpen((v) => !v)}
+                    labSnapshot={labSnapshot}
+                    labActionsRef={labActionsRef}
+                  />
 
-              {studioMode === 'lab' ? (
-                <DesignLab
-                  frameId={labFrameId}
-                  onSelectFrame={goLabFrame}
-                  viewport={viewport}
-                  studioMode={studioMode}
-                  onStudioModeChange={handleStudioModeChange}
-                />
-              ) : studioMode === 'ui' ? (
-                <div className="studio-content-stage">
-                  <div className="studio-content-scroll">
-                    <Suspense
-                      fallback={
-                        <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
-                          Loading @scalably/ui catalog…
-                        </div>
-                      }
-                    >
-                      <ScalablyUiKit />
-                    </Suspense>
-                  </div>
-                </div>
-              ) : studioMode === 'api' ? (
-                <div className="studio-content-stage">
-                  <div className="studio-content-scroll">
-                    <Suspense
-                      fallback={
-                        <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
-                          Loading Swagger / OpenAPI Explorer…
-                        </div>
-                      }
-                    >
-                      <ApiSwaggerTab />
-                    </Suspense>
-                  </div>
-                </div>
-              ) : (
-                <div className="studio-content-stage">
-                  <div className="studio-content-scroll">
-                    <div
-                      className={
-                        viewport === 'mobile'
-                          ? 'mobile-device-frame max-w-[420px] mx-auto min-h-full shadow-2xl border-x border-[#E6E8EC] bg-white overflow-x-hidden text-[#232323]'
-                          : 'desktop-layout-sim w-full min-h-full min-w-[1280px] text-[#232323]'
-                      }
-                    >
-                      {renderActivePageContent()}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </main>
+                  <div className="relative flex-1 min-h-0 overflow-hidden bg-[#F8FAFF]">
+                    {visitedModes.has('lab') && (
+                      <div
+                        key="tab-lab"
+                        aria-hidden={renderedMode !== 'lab'}
+                        className={`absolute inset-0 flex flex-col min-h-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${renderedMode === 'lab'
+                          ? 'opacity-100 translate-y-0 pointer-events-auto z-10 visible'
+                          : 'opacity-0 translate-y-1 pointer-events-none z-0 invisible'
+                          }`}
+                      >
+                        <DesignLab
+                          frameId={labFrameId}
+                          onSelectFrame={goLabFrame}
+                          viewport={viewport}
+                          onHeaderSnapshot={setLabSnapshot}
+                          headerActionsRef={labActionsRef}
+                          isActive={renderedMode === 'lab'}
+                        />
+                      </div>
+                    )}
 
-            <BriefTray
-              studioMode={studioMode}
-              activePageId={activePage}
-              activePageTitle={PAGES_CATALOG.find((p) => p.id === activePage)?.title || activePage}
-              activePageRoute={PAGES_CATALOG.find((p) => p.id === activePage)?.route}
-              activeLabFrameId={labFrameId}
-              activeLabFrameLabel={
-                getAllLabFrames().find((f) => f.id === labFrameId)?.shortLabel || labFrameId
-              }
-              onPrepareLab={prepareLabForBrief}
-            />
-          </div>
-        </LabBridgeProvider>
-      </PresenceProvider>
-      </ScreenDataModeProvider>
+                    {visitedModes.has('ui') && (
+                      <div
+                        key="tab-ui"
+                        aria-hidden={renderedMode !== 'ui'}
+                        className={`absolute inset-0 flex flex-col min-h-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${renderedMode === 'ui'
+                          ? 'opacity-100 translate-y-0 pointer-events-auto z-10 visible'
+                          : 'opacity-0 translate-y-1 pointer-events-none z-0 invisible'
+                          }`}
+                      >
+                        <div className="studio-content-stage">
+                          <div ref={refScrollContainerRef} className="studio-content-scroll">
+                            <Suspense
+                              fallback={
+                                <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+                                  Loading @scalably/ui catalog…
+                                </div>
+                              }
+                            >
+                              <ScalablyUiKit />
+                            </Suspense>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {visitedModes.has('api') && (
+                      <div
+                        key="tab-api"
+                        aria-hidden={renderedMode !== 'api'}
+                        className={`absolute inset-0 flex flex-col min-h-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${renderedMode === 'api'
+                          ? 'opacity-100 translate-y-0 pointer-events-auto z-10 visible'
+                          : 'opacity-0 translate-y-1 pointer-events-none z-0 invisible'
+                          }`}
+                      >
+                        <div className="studio-content-stage">
+                          <div ref={refScrollContainerRef} className="studio-content-scroll">
+                            <Suspense
+                              fallback={
+                                <div className="h-full min-h-full flex items-center justify-center bg-[#F8FAFF] text-[#777E90] text-sm">
+                                  Loading Swagger / OpenAPI Explorer…
+                                </div>
+                              }
+                            >
+                              <ApiSwaggerTab />
+                            </Suspense>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {visitedModes.has('reference') && (
+                      <div
+                        key="tab-ref"
+                        aria-hidden={renderedMode !== 'reference'}
+                        className={`absolute inset-0 flex flex-col min-h-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${renderedMode === 'reference'
+                          ? 'opacity-100 translate-y-0 pointer-events-auto z-10 visible'
+                          : 'opacity-0 translate-y-1 pointer-events-none z-0 invisible'
+                          }`}
+                      >
+                        <div className="studio-content-stage">
+                          <div ref={refScrollContainerRef} className="studio-content-scroll">
+                            <div
+                              className={
+                                compareOpen
+                                  ? 'w-full min-h-full text-[#232323]'
+                                  : viewport === 'mobile'
+                                    ? 'mobile-device-frame w-[390px] mx-auto min-h-full shadow-2xl border-x border-[#E6E8EC] bg-white overflow-x-hidden text-[#232323] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+                                    : viewport === 'tablet'
+                                      ? 'tablet-device-frame w-[768px] mx-auto min-h-full shadow-2xl border-x border-[#E6E8EC] bg-white overflow-x-hidden text-[#232323] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+                                      : 'desktop-layout-sim w-full min-h-full min-w-[1280px] text-[#232323] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+                              }
+                            >
+                              {compareOpen ? (
+                                <WebUiDiffStage
+                                  activePage={activePage}
+                                  activePageTitle={PAGES_CATALOG.find((p) => p.id === activePage)?.title || activePage}
+                                  activePageRoute={PAGES_CATALOG.find((p) => p.id === activePage)?.route || '/en'}
+                                  viewport={viewport}
+                                  onViewportChange={handleViewportChange}
+                                  onClose={() => setCompareOpen(false)}
+                                >
+                                  {renderActivePageContent()}
+                                </WebUiDiffStage>
+                              ) : (
+                                renderActivePageContent()
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </main>
+
+                <BriefTray
+                  studioMode={studioMode}
+                  activePageId={activePage}
+                  activePageTitle={PAGES_CATALOG.find((p) => p.id === activePage)?.title || activePage}
+                  activePageRoute={PAGES_CATALOG.find((p) => p.id === activePage)?.route}
+                  activeLabFrameId={labFrameId}
+                  activeLabFrameLabel={
+                    getAllLabFrames().find((f) => f.id === labFrameId)?.shortLabel || labFrameId
+                  }
+                  onPrepareLab={prepareLabForBrief}
+                />
+
+                <ForkToLabModal
+                  target={forkModal}
+                  onCancel={() => setForkModal(null)}
+                  onConfirm={(intent) => {
+                    if (!forkModal) return
+                    const current = forkModal
+                    setForkModal(null)
+                    commitForkToLab(current.pageId, current.html, intent, current.opts)
+                  }}
+                />
+              </div>
+            </LabBridgeProvider>
+          </PresenceProvider>
+        </ScreenDataModeProvider>
       </LabLocaleProvider>
     </BriefProvider>
   )

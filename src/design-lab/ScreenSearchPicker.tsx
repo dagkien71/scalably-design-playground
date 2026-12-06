@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
-import { Search, X, Check, Layers, ChevronDown } from 'lucide-react'
+import { Search, X, Check, Layers } from 'lucide-react'
 import { useLabLocale } from './labLocale'
 import type { LabFrame, LabFrameId } from './types'
 
@@ -151,7 +151,7 @@ export function ScreenSearchPicker({
   let flatIndexCounter = 0
 
   return (
-    <div ref={containerRef} className="relative flex-1 min-w-[140px] max-w-[260px]">
+    <div ref={containerRef} className="relative w-[144px] xl:w-[174px] shrink-0">
       {/* Sleek Command Trigger / Input */}
       {!isOpen ? (
         <div
@@ -167,31 +167,28 @@ export function ScreenSearchPicker({
               setTimeout(() => inputRef.current?.focus(), 50)
             }
           }}
-          className="group flex items-center justify-between gap-2 h-8 px-2.5 rounded-md border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-900 hover:border-[#36499B]/40 hover:shadow-xs transition-all cursor-pointer select-none box-border"
+          className="group flex items-center justify-between gap-1 h-8 px-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#36499B]/40 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all cursor-pointer select-none box-border"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Search className="w-4 h-4 text-slate-400 group-hover:text-[#36499B] transition-colors shrink-0" />
-            <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <Search className="w-3.5 h-3.5 text-[#646D82] group-hover:text-[#36499B] transition-colors shrink-0" strokeWidth={1.85} />
+            <span className="text-[11.5px] font-medium text-[#232323] truncate">
               {currentFrame
                 ? currentFrame.shortLabel || currentFrame.title
                 : t({ en: 'Search screens...', ja: '画面を検索...', vi: 'Tìm màn hình...' })}
             </span>
             {currentFrame?.version && (
-              <span className="text-[10px] font-mono font-semibold text-[#36499B] dark:text-indigo-300 bg-[#E1EAF8] dark:bg-[#36499B]/30 px-1.5 py-0.5 rounded-md shrink-0">
+              <span className="text-[9.5px] font-mono font-medium text-[#36499B] bg-[#E1EAF8]/80 px-1.5 py-0.5 rounded-full shrink-0">
                 {currentFrame.version}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
-            <kbd className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 group-hover:border-slate-300 transition-colors">
-              ⌘K
-            </kbd>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-colors" />
-          </div>
+          <kbd className="inline-flex items-center px-1.5 py-0.5 text-[9.5px] font-medium font-mono text-[#646D82] bg-[#F8FAFF] rounded-full border border-[#E2E8F0] group-hover:border-[#36499B]/30 transition-colors shrink-0">
+            ⌘K
+          </kbd>
         </div>
       ) : (
-        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-[#36499B] bg-white dark:bg-slate-900 shadow-xs ring-2 ring-[#36499B]/15 transition-all box-border">
+        <div className="flex items-center gap-2 h-8 px-3 rounded-full border border-[#36499B] bg-white shadow-xs ring-2 ring-[#36499B]/15 transition-all box-border">
           <Search className="w-4 h-4 text-[#36499B] shrink-0" />
           <input
             ref={inputRef}

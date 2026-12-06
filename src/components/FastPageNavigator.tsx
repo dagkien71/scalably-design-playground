@@ -154,8 +154,8 @@ interface Props {
   onStudioModeChange: (mode: StudioMode) => void
   activePage: PageId
   onSelectPage: (id: PageId) => void
-  viewport: 'desktop' | 'mobile'
-  onViewportChange: (v: 'desktop' | 'mobile') => void
+  viewport: 'desktop' | 'tablet' | 'mobile'
+  onViewportChange: (v: 'desktop' | 'tablet' | 'mobile') => void
   onClose: () => void
   /** Lab artboard chips (only used in Lab mode) */
   labFrameChips?: { id: string; shortLabel: string }[]

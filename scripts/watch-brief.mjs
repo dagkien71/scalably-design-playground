@@ -66,6 +66,7 @@ function triggerAntigravity(prompt, promptId, opts = {}) {
   }
 
   const parallel = Boolean(opts.parallel)
+  const scope = opts.scope || 'screen'
   inFlight.add(promptId)
 
   const isWin = process.platform === 'win32'
@@ -129,7 +130,9 @@ function triggerAntigravity(prompt, promptId, opts = {}) {
     })
 
     const banner = parallel
-      ? `[PARALLEL_JOB] PROMPT_ID: ${promptId}\nThis is a PARALLEL Studio Run AI job. Do NOT wait on other agents. Use a unique Lab frameId. When done write LAB_STATUS ready with promptId \"${promptId}\".\n\n`
+      ? scope === 'webui-sync'
+        ? `[PARALLEL_JOB][WEBUI_SYNC] PROMPT_ID: ${promptId}\nThis is a PARALLEL Web UI 1-1 Sync job. Do NOT spawn Lab skeletons or modify LAB_STATUS.json. When done complete via /__sync-webui.\n\n`
+        : `[PARALLEL_JOB] PROMPT_ID: ${promptId}\nThis is a PARALLEL Studio Run AI job. Do NOT wait on other agents. Use a unique Lab frameId. When done write LAB_STATUS ready with promptId \"${promptId}\".\n\n`
       : `[PRIMARY_JOB] PROMPT_ID: ${promptId}\n\n`
 
     proc.stdin?.write(banner + prompt)
@@ -175,7 +178,7 @@ function considerEntry(entry) {
   console.log(
     `\n\x1b[35m[AI TRIGGER]\x1b[0m ${entry.id} (${entry.intent || 'Element Inspect'}) → ${parallel ? 'PARALLEL new chat' : 'PRIMARY reuse'}`
   )
-  triggerAntigravity(fullPrompt, entry.id, { parallel })
+  triggerAntigravity(fullPrompt, entry.id, { parallel, scope: entry.scope })
 }
 
 // Seed delivered with EVERY known id at boot — never re-fire stale history
@@ -212,17 +215,27 @@ setInterval(() => {
   if (latest?.id && !delivered.has(latest.id)) considerEntry(latest)
 }, 500)
 
-// Optional: if a job is marked done via LAB_STATUS path elsewhere, keep ledger tidy
+// Optional: if a job is marked done via LAB_STATUS or WEBUI_SYNC_STATUS elsewhere, keep ledger tidy
 setInterval(() => {
   try {
     const statusPath = path.resolve(process.cwd(), 'brief-active/LAB_STATUS.json')
-    if (!fs.existsSync(statusPath)) return
-    const status = JSON.parse(fs.readFileSync(statusPath, 'utf8'))
-    if (status?.status === 'ready' && status.promptId) {
-      markJobDone(status.promptId, {
-        labFrameId: status.frameId,
-        message: status.message
-      })
+    if (fs.existsSync(statusPath)) {
+      const status = JSON.parse(fs.readFileSync(statusPath, 'utf8'))
+      if (status?.status === 'ready' && status.promptId) {
+        markJobDone(status.promptId, {
+          labFrameId: status.frameId,
+          message: status.message
+        })
+      }
+    }
+    const webuiStatusPath = path.resolve(process.cwd(), 'brief-active/WEBUI_SYNC_STATUS.json')
+    if (fs.existsSync(webuiStatusPath)) {
+      const ws = JSON.parse(fs.readFileSync(webuiStatusPath, 'utf8'))
+      if ((ws?.status === 'done' || ws?.status === 'error') && ws.promptId) {
+        markJobDone(ws.promptId, {
+          message: ws.message
+        })
+      }
     }
   } catch {
     /* ignore */

@@ -53,8 +53,10 @@ export function hasActiveScreenJob(file = readJobs()) {
 export function upsertJob(job) {
   const file = readJobs()
   const id = job.id
+  const existing = file.jobs.find((j) => j.id === id) || {}
   const rest = file.jobs.filter((j) => j.id !== id)
   const nextJob = {
+    ...existing,
     ...job,
     updatedAt: new Date().toISOString()
   }

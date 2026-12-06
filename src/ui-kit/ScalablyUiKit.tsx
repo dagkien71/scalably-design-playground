@@ -1,6 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Check, Crosshair, Loader2, Upload } from 'lucide-react'
 import { FigmaComponentsTab } from './FigmaComponentsTab'
 import { AddComponentToBrief } from '../brief/AddToBrief'
+import { pushFigmaScreenToPlugin } from '../design-lab/exportToFigma'
+import { showPlaygroundToast } from '../utils/toast'
 import '../brief/brief.css'
 import {
   Accordion,
@@ -150,6 +154,111 @@ export const UI_KIT_SECTIONS = [
   { id: 'icons', label: 'Icons' }
 ] as const
 
+const FIGMA_ZONE_KEY = 'scalably-figma-ui-zone'
+const DEFAULT_FIGMA_ZONE = '@scalably/ui'
+const FIGMA_ZONE_PRESETS = ['@scalably/ui', 'Lab Components', 'Design System']
+
+const SectionTitleCtx = createContext<string>('')
+const FigmaZoneCtx = createContext<string>(DEFAULT_FIGMA_ZONE)
+
+async function pushShowcaseNodeToFigma(
+  el: HTMLElement,
+  rawName: string,
+  zoneName = DEFAULT_FIGMA_ZONE
+): Promise<boolean> {
+  const cleanName = rawName.trim() || '@scalably/ui Component'
+  const cleanZone = zoneName.trim() || DEFAULT_FIGMA_ZONE
+  const figmaName = cleanName.startsWith('@scalably/ui') ? cleanName : `@scalably/ui / ${cleanName}`
+  const res = await pushFigmaScreenToPlugin(el, {
+    name: figmaName,
+    zoneName: cleanZone,
+    syncMode: 'create',
+    skipClipboard: false,
+    waitForAckMs: 4500
+  })
+  const actualZone = res.ack?.zoneName || cleanZone
+  if (res.ack?.ok) {
+    showPlaygroundToast(
+      `Đã đẩy "${cleanName}" vào Zone "${actualZone}" (${res.ack.fileName || 'Figma'}${res.ack.pageName ? ` · ${res.ack.pageName}` : ''}) + copy JSON.`,
+      'success'
+    )
+    return true
+  }
+  if (res.pluginOnline || res.autoLaunched) {
+    showPlaygroundToast(
+      `Đã gửi "${cleanName}" → Zone "${actualZone}" + copy JSON vào clipboard.`,
+      'success'
+    )
+    return true
+  }
+  showPlaygroundToast(
+    `Đã copy Figma JSON "${cleanName}" (Zone "${actualZone}")! Mở plugin Scalably Lab → Ctrl/Cmd+V.`,
+    'info'
+  )
+  return true
+}
+
+function PushToFigmaPill({
+  getElement,
+  name,
+  label = 'Figma',
+  className = ''
+}: {
+  getElement: () => HTMLElement | null
+  name: string
+  label?: string
+  className?: string
+}) {
+  const figmaZone = useContext(FigmaZoneCtx)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+
+  const handlePush = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (busy) return
+    const el = getElement()
+    if (!el) return
+    setBusy(true)
+    try {
+      await pushShowcaseNodeToFigma(el, name, figmaZone)
+      setDone(true)
+      window.setTimeout(() => setDone(false), 1800)
+    } catch (err) {
+      console.error('[ScalablyUiKit] Push to Figma failed:', err)
+      showPlaygroundToast('Không thể đẩy component sang Figma. Vui lòng thử lại.', 'warning')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      data-export-ignore="1"
+      disabled={busy}
+      onClick={handlePush}
+      title={`Đẩy "${name}" sang Figma Component (+ copy JSON)`}
+      className={`h-6 px-2.5 rounded-full border text-[10.5px] font-medium inline-flex items-center gap-1 transition cursor-pointer select-none shadow-2xs ${
+        done
+          ? 'bg-[#22BC4D]/12 border-[#22BC4D]/35 text-[#15803D]'
+          : busy
+            ? 'bg-[#36499B] border-[#36499B] text-white'
+            : 'bg-[#F8FAFF] hover:bg-[#E1EAF8] border-[#E2E8F0] hover:border-[#36499B]/40 text-[#36499B]'
+      } ${className}`}
+    >
+      {busy ? (
+        <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+      ) : done ? (
+        <Check className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+      ) : (
+        <Upload className="w-3 h-3 shrink-0" strokeWidth={1.9} />
+      )}
+      <span>{done ? 'Sent' : busy ? 'Pushing…' : label}</span>
+    </button>
+  )
+}
+
 function Section({
   id,
   title,
@@ -164,35 +273,87 @@ function Section({
   components?: string[]
   children: React.ReactNode
 }) {
+  const bodyRef = useRef<HTMLDivElement>(null)
   return (
-    <section id={id} className="scroll-mt-24 mb-12 text-[#232323]">
-      <div className="mb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-[#232323]">{title}</h2>
-          {components?.map((name) => (
-            <AddComponentToBrief key={name} componentName={name} />
-          ))}
+    <SectionTitleCtx.Provider value={title}>
+      <section id={id} className="scroll-mt-24 mb-12 text-[#232323]">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold text-[#232323]">{title}</h2>
+              {components?.map((name) => (
+                <AddComponentToBrief key={name} componentName={name} />
+              ))}
+            </div>
+            {hint ? <p className="text-sm text-[#777E90] mt-1">{hint}</p> : null}
+          </div>
+          <PushToFigmaPill
+            getElement={() => bodyRef.current}
+            name={title}
+            label="Push Section"
+            className="shrink-0 mt-0.5"
+          />
         </div>
-        {hint ? <p className="text-sm text-[#777E90] mt-1">{hint}</p> : null}
-      </div>
-      {children}
-    </section>
+        <div ref={bodyRef}>{children}</div>
+      </section>
+    </SectionTitleCtx.Provider>
   )
 }
 
-function Panel({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+function Panel({
+  children,
+  className = '',
+  figmaName
+}: {
+  children: React.ReactNode
+  className?: string
+  figmaName?: string
+}) {
+  const sectionTitle = useContext(SectionTitleCtx)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [resolvedName, setResolvedName] = useState(() => figmaName || sectionTitle || 'Component')
+
+  useEffect(() => {
+    if (figmaName) {
+      setResolvedName(figmaName)
+      return
+    }
+    const root = contentRef.current
+    if (!root) return
+    const labelEl = root.querySelector('[data-sui-panel-label="1"]')
+    const text = labelEl?.textContent?.trim()
+    if (text) setResolvedName(text)
+    else if (sectionTitle) setResolvedName(sectionTitle)
+  }, [figmaName, sectionTitle])
+
   return (
-    <div
-      className={`rounded-xl border border-[#E6E8EC] bg-white text-[#232323] p-5 ${className}`}
-    >
-      {children}
+    <div className="relative group/panel rounded-xl border border-[#E6E8EC] bg-white text-[#232323] overflow-hidden">
+      <div
+        data-export-ignore="1"
+        className="flex items-center justify-between gap-2 px-4 py-2 border-b border-[#F1F5F9] bg-[#FAFCFF]"
+      >
+        <span className="text-[11px] font-medium text-[#646D82] truncate">
+          {resolvedName}
+        </span>
+        <PushToFigmaPill getElement={() => contentRef.current} name={resolvedName} />
+      </div>
+      <div
+        ref={contentRef}
+        data-sui-panel-body="1"
+        className={`p-5 ${className}`}
+      >
+        {children}
+      </div>
     </div>
   )
 }
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#777E90] mb-2">
+    <p
+      data-sui-panel-label="1"
+      className="text-[11px] font-semibold uppercase tracking-wide text-[#777E90] mb-2"
+    >
       {children}
     </p>
   )
@@ -255,6 +416,141 @@ export default function ScalablyUiKit() {
   const [multiActive, setMultiActive] = useState(false)
   const [catalogTab, setCatalogTab] = useState<'scalably' | 'figma'>('scalably')
   const [figmaCount, setFigmaCount] = useState<number>(0)
+  const [figmaZone, setFigmaZone] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(FIGMA_ZONE_KEY)
+      return saved && saved.trim() ? saved.trim() : DEFAULT_FIGMA_ZONE
+    } catch {
+      return DEFAULT_FIGMA_ZONE
+    }
+  })
+  const [zoneMenuOpen, setZoneMenuOpen] = useState(false)
+  const zoneWrapRef = useRef<HTMLDivElement>(null)
+  const [pickMode, setPickMode] = useState(false)
+  const [pickPushing, setPickPushing] = useState(false)
+  const [hoveredPick, setHoveredPick] = useState<{
+    el: HTMLElement
+    label: string
+    rect: { left: number; top: number; width: number; height: number }
+  } | null>(null)
+  const showcaseRootRef = useRef<HTMLDivElement>(null)
+
+  const updateFigmaZone = useCallback((nextZone: string) => {
+    const cleaned = nextZone.trim() || DEFAULT_FIGMA_ZONE
+    setFigmaZone(cleaned)
+    try {
+      localStorage.setItem(FIGMA_ZONE_KEY, cleaned)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!zoneMenuOpen) return
+    const onDocClick = (e: MouseEvent) => {
+      if (zoneWrapRef.current && !zoneWrapRef.current.contains(e.target as Node)) {
+        setZoneMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [zoneMenuOpen])
+
+  const resolvePickTarget = useCallback((raw: EventTarget | null): { el: HTMLElement; label: string } | null => {
+    const scope = showcaseRootRef.current
+    if (!(raw instanceof Element) || !scope || !scope.contains(raw)) return null
+    if (raw.closest('[data-export-ignore="1"]')) return null
+
+    // Find closest interactive/component candidate or direct showcase slot child
+    let cur: HTMLElement | null = raw instanceof HTMLElement ? raw : raw.parentElement
+    while (cur && cur !== scope) {
+      if (cur.hasAttribute('data-sui-panel-label') || cur.hasAttribute('data-export-ignore')) {
+        return null
+      }
+      const parent = cur.parentElement
+      if (!parent) break
+      const isRowWrapper =
+        parent.classList.contains('sui-flex') ||
+        parent.classList.contains('sui-grid') ||
+        parent.hasAttribute('data-sui-panel-body') ||
+        parent.classList.contains('sui-space-y-4')
+      const tag = cur.tagName.toLowerCase()
+      const isShowcaseWrapper =
+        cur.hasAttribute('data-sui-panel-body') ||
+        (cur.classList.contains('sui-w-full') && cur.classList.contains('sui-flex')) ||
+        cur.classList.contains('sui-space-y-4')
+      if (!isShowcaseWrapper && isRowWrapper && !cur.matches('section')) {
+        const textHint = (cur.getAttribute('aria-label') || cur.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 32)
+        const secTitle = cur.closest('section')?.querySelector('h2')?.textContent?.trim() || 'Component'
+        const label = textHint && textHint.length <= 28 ? textHint : `${secTitle} · ${tag}`
+        return { el: cur, label }
+      }
+      if (parent.hasAttribute('data-sui-panel-body')) {
+        const panelLabel = parent.querySelector('[data-sui-panel-label="1"]')?.textContent?.trim()
+        return { el: cur, label: panelLabel || cur.tagName.toLowerCase() }
+      }
+      cur = parent
+    }
+    return null
+  }, [])
+
+  useEffect(() => {
+    if (!pickMode || catalogTab !== 'scalably') {
+      setHoveredPick(null)
+      return
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickMode(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [pickMode, catalogTab])
+
+  const handleShowcaseMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!pickMode || pickPushing) return
+      const found = resolvePickTarget(e.target)
+      if (!found) {
+        setHoveredPick(null)
+        return
+      }
+      const r = found.el.getBoundingClientRect()
+      if (r.width < 6 || r.height < 6) {
+        setHoveredPick(null)
+        return
+      }
+      setHoveredPick({
+        el: found.el,
+        label: found.label,
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height }
+      })
+    },
+    [pickMode, pickPushing, resolvePickTarget]
+  )
+
+  const handleShowcaseClickCapture = useCallback(
+    async (e: React.MouseEvent) => {
+      if (!pickMode || pickPushing) return
+      const found = resolvePickTarget(e.target)
+      if (!found) return
+      e.preventDefault()
+      e.stopPropagation()
+      setPickPushing(true)
+      try {
+        await pushShowcaseNodeToFigma(found.el, found.label, figmaZone)
+        if (!e.shiftKey) {
+          setPickMode(false)
+          setHoveredPick(null)
+        }
+      } catch (err) {
+        console.error('[ScalablyUiKit] Pick push failed:', err)
+        showPlaygroundToast('Không thể đẩy element sang Figma.', 'warning')
+      } finally {
+        setPickPushing(false)
+      }
+    },
+    [pickMode, pickPushing, resolvePickTarget, figmaZone]
+  )
 
   useEffect(() => {
     fetch('/__figma-sync?role=figma-components', { cache: 'no-store' })
@@ -339,34 +635,133 @@ export default function ScalablyUiKit() {
                 </button>
               </div>
             </div>
-            <a
-              href="https://scalably.com/dev/storybook"
-              target="_blank"
-              rel="noreferrer"
-              className="text-[12px] font-medium text-[#2772F0] hover:underline shrink-0"
-            >
-              Storybook ↗
-            </a>
+            <div className="flex items-center gap-2 shrink-0">
+              {catalogTab === 'scalably' && (
+                <>
+                  <div ref={zoneWrapRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setZoneMenuOpen((v) => !v)}
+                      className="h-8 px-3 rounded-full border border-[#E2E8F0] hover:border-[#36499B]/40 bg-white hover:bg-[#F8FAFF] text-[11.5px] font-medium text-[#232323] inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                      title="Section / Zone đích trên Figma để gom component đẩy lên"
+                    >
+                      <span className="text-[#646D82]">Zone:</span>
+                      <span className="font-mono text-[#36499B] max-w-[130px] truncate">{figmaZone}</span>
+                    </button>
+                    {zoneMenuOpen && (
+                      <div className="absolute right-0 top-full mt-1.5 w-[250px] rounded-xl border border-[#E6E8EC] bg-white shadow-[0_14px_34px_-8px_rgba(15,23,42,0.16)] p-2.5 z-50 text-xs">
+                        <p className="text-[10.5px] font-medium text-[#646D82] mb-1.5">
+                          Figma Target Section / Zone
+                        </p>
+                        <input
+                          value={figmaZone}
+                          onChange={(e) => updateFigmaZone(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === 'Escape') setZoneMenuOpen(false)
+                          }}
+                          placeholder="@scalably/ui"
+                          className="w-full h-8 rounded-lg px-2.5 text-[12px] font-mono bg-white border border-[#D7DCE5] text-[#232323] outline-none focus:border-[#36499B] focus:ring-2 focus:ring-[#36499B]/15 mb-2"
+                        />
+                        <div className="flex flex-wrap gap-1">
+                          {FIGMA_ZONE_PRESETS.map((z) => (
+                            <button
+                              key={z}
+                              type="button"
+                              onClick={() => {
+                                updateFigmaZone(z)
+                                setZoneMenuOpen(false)
+                              }}
+                              className={`px-2 py-0.5 rounded-full text-[10.5px] font-medium border cursor-pointer transition ${
+                                figmaZone === z
+                                  ? 'bg-[#36499B] border-[#36499B] text-white'
+                                  : 'bg-[#F8FAFF] border-[#E2E8F0] text-[#646D82] hover:text-[#36499B]'
+                              }`}
+                            >
+                              {z}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPickMode((v) => !v)}
+                    className={`h-8 px-3 rounded-full border text-[11.5px] font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      pickMode
+                        ? 'bg-gradient-to-b from-[#4E66CC] via-[#36499B] to-[#273880] border-[#36499B] text-white shadow-[0_2px_8px_rgba(54,73,155,0.3)]'
+                        : 'bg-white hover:bg-[#F8FAFF] border-[#E2E8F0] hover:border-[#36499B]/40 text-[#36499B] shadow-2xs'
+                    }`}
+                    title="Chọn bất kỳ component đơn lẻ nào trên trang để đẩy thẳng thành Component trên Figma (Shift+Click để chọn nhiều)"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" strokeWidth={1.85} />
+                    <span>{pickMode ? 'Picking Component… (Esc)' : 'Pick → Figma'}</span>
+                  </button>
+                </>
+              )}
+              <a
+                href="https://scalably.com/dev/storybook"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[12px] font-medium text-[#2772F0] hover:underline shrink-0"
+              >
+                Storybook ↗
+              </a>
+            </div>
           </div>
           {catalogTab === 'scalably' && (
-            <div className="max-w-[1100px] mx-auto px-5 md:px-8 pb-3 flex gap-1 overflow-x-auto">
-              {UI_KIT_SECTIONS.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[#777E90] hover:bg-[#E1EAF8] hover:text-[#36499B]"
-                >
-                  {s.label}
-                </a>
-              ))}
+            <div className="max-w-[1100px] mx-auto px-5 md:px-8 pb-3 flex flex-col gap-2">
+              <div className="flex gap-1 overflow-x-auto no-scrollbar">
+                {UI_KIT_SECTIONS.map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium text-[#646D82] hover:bg-[#E1EAF8] hover:text-[#36499B] transition-colors"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </div>
+              {pickMode && (
+                <div className="w-fit text-[11px] text-[#36499B] font-medium bg-[#E1EAF8]/80 px-3 py-1 rounded-full border border-[#36499B]/20">
+                  Rê chuột &amp; bấm vào từng nút / input / card bất kỳ để đẩy sang Figma (giữ Shift+Click để chọn liên tiếp · Esc để thoát)
+                </div>
+              )}
             </div>
           )}
         </header>
 
+        {pickMode && hoveredPick && typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed z-[9990] rounded-lg border-2 border-[#36499B] bg-[#36499B]/8 shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-all duration-75"
+              style={{
+                left: hoveredPick.rect.left - 3,
+                top: hoveredPick.rect.top - 3,
+                width: hoveredPick.rect.width + 6,
+                height: hoveredPick.rect.height + 6
+              }}
+            >
+              <span className="absolute -top-6 left-0 px-2.5 py-0.5 rounded-full bg-[#36499B] text-white text-[10px] font-medium whitespace-nowrap shadow">
+                → Figma: {hoveredPick.label} · {Math.round(hoveredPick.rect.width)}×{Math.round(hoveredPick.rect.height)}
+              </span>
+            </div>,
+            document.body
+          )}
+
         {catalogTab === 'figma' ? (
           <FigmaComponentsTab onCountChange={setFigmaCount} />
         ) : (
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-8">
+        <div
+          ref={showcaseRootRef}
+          onMouseMove={handleShowcaseMouseMove}
+          onMouseLeave={() => pickMode && setHoveredPick(null)}
+          onClickCapture={handleShowcaseClickCapture}
+          className={`max-w-[1100px] mx-auto px-5 md:px-8 py-8 ${pickMode ? 'cursor-crosshair select-none' : ''}`}
+        >
+          <FigmaZoneCtx.Provider value={figmaZone}>
           {/* Theme */}
           <Section id="theme" title="ThemeStudio" hint="Built-in theme workbench from package" components={['ThemeStudio']}>
             <div className="rounded-xl border border-[#E6E8EC] overflow-hidden bg-white min-h-[480px] text-[#232323]">
@@ -985,6 +1380,7 @@ export default function ScalablyUiKit() {
               scalably.com/dev/storybook
             </a>
           </p>
+          </FigmaZoneCtx.Provider>
         </div>
         )}
       </div>

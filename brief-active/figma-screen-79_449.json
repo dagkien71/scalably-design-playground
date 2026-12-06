@@ -1,0 +1,813 @@
+{
+  "name": "Frame 1261158217",
+  "type": "FRAME",
+  "w": 1351,
+  "h": 439,
+  "children": [
+    {
+      "name": "Frame 1707481130",
+      "type": "FRAME",
+      "w": 1480,
+      "h": 48,
+      "children": [
+        {
+          "name": "Frame 1707481199",
+          "type": "FRAME",
+          "w": 1406,
+          "h": 30,
+          "children": [
+            {
+              "name": "Frame 1707481184",
+              "type": "FRAME",
+              "w": 1406,
+              "h": 30,
+              "children": [
+                {
+                  "name": "Frame 1707481190",
+                  "type": "FRAME",
+                  "w": 88,
+                  "h": 30,
+                  "children": [
+                    {
+                      "name": "About Us",
+                      "type": "TEXT",
+                      "w": 88,
+                      "h": 30,
+                      "text": "About Us",
+                      "bg": "#23262F"
+                    }
+                  ]
+                },
+                {
+                  "name": "Tag & Status",
+                  "type": "INSTANCE",
+                  "w": 91,
+                  "h": 26,
+                  "bg": "#DAECFF",
+                  "radius": 8,
+                  "children": [
+                    {
+                      "name": "Dot",
+                      "type": "ELLIPSE",
+                      "w": 8,
+                      "h": 8,
+                      "bg": "#2772F0"
+                    },
+                    {
+                      "name": "🔤 Text",
+                      "type": "TEXT",
+                      "w": 112,
+                      "h": 24,
+                      "text": "On Blockchain",
+                      "bg": "#2772F0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Frame 1707481323",
+          "type": "FRAME",
+          "w": 58,
+          "h": 48,
+          "children": [
+            {
+              "name": "Buttons/Fill/(Icon L + Label)",
+              "type": "INSTANCE",
+              "w": 182,
+              "h": 48,
+              "children": [
+                {
+                  "name": "Button",
+                  "type": "FRAME",
+                  "w": 90,
+                  "h": 48,
+                  "bg": "#36499B",
+                  "radius": 8,
+                  "children": [
+                    {
+                      "name": "Content",
+                      "type": "FRAME",
+                      "w": 58,
+                      "h": 21
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Buttons",
+              "type": "INSTANCE",
+              "w": 58,
+              "h": 48,
+              "children": [
+                {
+                  "name": "Button",
+                  "type": "FRAME",
+                  "w": 58,
+                  "h": 48,
+                  "bg": "#FFFFFF",
+                  "border": "#36499B",
+                  "radius": 8,
+                  "children": [
+                    {
+                      "name": "Content",
+                      "type": "FRAME",
+                      "w": 26,
+                      "h": 21
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Icon",
+              "type": "INSTANCE",
+              "w": 25,
+              "h": 27,
+              "children": [
+                {
+                  "name": "Group",
+                  "type": "GROUP",
+                  "w": 21,
+                  "h": 7,
+                  "children": [
+                    {
+                      "name": "Combined Shape",
+                      "type": "BOOLEAN_OPERATION",
+                      "w": 21,
+                      "h": 7,
+                      "bg": "#23262F"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frame 1261158108",
+      "type": "FRAME",
+      "w": 350,
+      "h": 252,
+      "children": [
+        {
+          "name": "edit",
+          "type": "FRAME",
+          "w": 350,
+          "h": 56,
+          "bg": "#C9DAF4",
+          "radius": 8,
+          "children": [
+            {
+              "name": "About Us Content",
+              "type": "TEXT",
+              "w": 137,
+              "h": 24,
+              "text": "About Us Content",
+              "bg": "#262D33"
+            },
+            {
+              "name": "arrow-right",
+              "type": "INSTANCE",
+              "w": 24,
+              "h": 24,
+              "children": [
+                {
+                  "name": "vuesax/linear/arrow-right",
+                  "type": "GROUP",
+                  "w": 24,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "arrow-right",
+                      "type": "GROUP",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "favorites",
+          "type": "FRAME",
+          "w": 350,
+          "h": 56,
+          "children": [
+            {
+              "name": "General Information",
+              "type": "TEXT",
+              "w": 157,
+              "h": 24,
+              "text": "General Information",
+              "bg": "#262D33"
+            },
+            {
+              "name": "arrow-right",
+              "type": "INSTANCE",
+              "w": 24,
+              "h": 24,
+              "children": [
+                {
+                  "name": "vuesax/linear/arrow-right",
+                  "type": "GROUP",
+                  "w": 24,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "arrow-right",
+                      "type": "GROUP",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frame 1707482126",
+      "type": "FRAME",
+      "w": 350,
+      "h": 270,
+      "children": [
+        {
+          "name": "title",
+          "type": "FRAME",
+          "w": 350,
+          "h": 30,
+          "children": [
+            {
+              "name": "arrow-left",
+              "type": "INSTANCE",
+              "w": 24,
+              "h": 24,
+              "children": [
+                {
+                  "name": "vuesax/linear/arrow-left",
+                  "type": "GROUP",
+                  "w": 24,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "arrow-left",
+                      "type": "GROUP",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "New Collection",
+              "type": "TEXT",
+              "w": 145,
+              "h": 30,
+              "text": "Group Settings",
+              "bg": "#1A202C"
+            }
+          ]
+        },
+        {
+          "name": "Frame 1261158106",
+          "type": "FRAME",
+          "w": 350,
+          "h": 224,
+          "children": [
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 56,
+              "bg": "#FFFFFF",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 288,
+                      "h": 24,
+                      "text": "Group Alias",
+                      "bg": "#1A202C"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 18,
+                  "text": "Supporting Text",
+                  "bg": "#777E90"
+                }
+              ]
+            },
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 56,
+              "bg": "#FFFFFF",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 288,
+                      "h": 24,
+                      "text": "Analytics & Tracking",
+                      "bg": "#1A202C"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 126,
+                  "text": "Monitor group activity, gather audience insights, and manage third-party tracking integrations.",
+                  "bg": "#777E90"
+                }
+              ]
+            },
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 56,
+              "bg": "#E1EAF8",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 288,
+                      "h": 24,
+                      "text": "Channel Settings",
+                      "bg": "#1A202C"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 126,
+                  "text": "Monitor group activity, gather audience insights, and manage third-party tracking integrations.",
+                  "bg": "#777E90"
+                }
+              ]
+            },
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 56,
+              "bg": "#FFFFFF",
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 288,
+                      "h": 24,
+                      "text": "Login/Register Requirement",
+                      "bg": "#1A202C"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 18,
+                  "text": "Supporting Text",
+                  "bg": "#777E90"
+                }
+              ]
+            },
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 56,
+              "bg": "#FFFFFF",
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 228,
+                      "h": 24,
+                      "text": "System Language",
+                      "bg": "#1A202C"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 18,
+                  "text": "Supporting Text",
+                  "bg": "#777E90"
+                }
+              ]
+            },
+            {
+              "name": "Tab vertical base ",
+              "type": "INSTANCE",
+              "w": 350,
+              "h": 64,
+              "bg": "#FFFFFF",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Frame 1707481821",
+                  "type": "FRAME",
+                  "w": 318,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "more-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "w": 228,
+                      "h": 48,
+                      "text": "Preferred Language for Article Display",
+                      "bg": "#23262F"
+                    },
+                    {
+                      "name": "warning-circle",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "English",
+                      "type": "TEXT",
+                      "w": 54,
+                      "h": 24,
+                      "text": "English",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Arrow / Arrow Right 2",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Supporting Text",
+                  "type": "TEXT",
+                  "w": 91,
+                  "h": 441,
+                  "text": "This setting allows viewers to choose their preferred language for article display. Ensure that articles have translated versions available ",
+                  "bg": "#777E90"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frame 1261158353",
+      "type": "FRAME",
+      "w": 809,
+      "h": 289,
+      "bg": "#FFFFFF",
+      "radius": 8,
+      "children": [
+        {
+          "name": "List",
+          "type": "FRAME",
+          "w": 809,
+          "h": 289,
+          "children": [
+            {
+              "name": "Header",
+              "type": "FRAME",
+              "w": 809,
+              "h": 55,
+              "children": [
+                {
+                  "name": "Leading element",
+                  "type": "FRAME",
+                  "w": 40,
+                  "h": 40,
+                  "children": [
+                    {
+                      "name": "Building Blocks/Monogram",
+                      "type": "INSTANCE",
+                      "w": 40,
+                      "h": 40,
+                      "bg": "#EADDFF",
+                      "radius": 100
+                    }
+                  ]
+                },
+                {
+                  "name": "Content",
+                  "type": "FRAME",
+                  "w": 809,
+                  "h": 55,
+                  "children": [
+                    {
+                      "name": "Overline",
+                      "type": "TEXT",
+                      "w": 224,
+                      "h": 16,
+                      "text": "Overline",
+                      "bg": "#49454F"
+                    },
+                    {
+                      "name": "Frame 1597880224",
+                      "type": "FRAME",
+                      "w": 809,
+                      "h": 30
+                    },
+                    {
+                      "name": "Supporting text",
+                      "type": "TEXT",
+                      "w": 608,
+                      "h": 21,
+                      "text": "Connect/Verify to send notifications and messages to members via Community Channels",
+                      "bg": "#353945"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Frame 1707482183",
+              "type": "FRAME",
+              "w": 809,
+              "h": 101,
+              "children": [
+                {
+                  "name": "Frame 1707482180",
+                  "type": "FRAME",
+                  "w": 809,
+                  "h": 101,
+                  "border": "#DEE3E7",
+                  "radius": 8,
+                  "children": [
+                    {
+                      "name": "Frame 1707482181",
+                      "type": "FRAME",
+                      "w": 777,
+                      "h": 40
+                    },
+                    {
+                      "name": "Frame 1707482183",
+                      "type": "FRAME",
+                      "w": 777,
+                      "h": 21
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Frame 1707482184",
+              "type": "FRAME",
+              "w": 809,
+              "h": 101,
+              "border": "#DEE3E7",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Frame 1707482181",
+                  "type": "FRAME",
+                  "w": 777,
+                  "h": 40,
+                  "children": [
+                    {
+                      "name": "Frame",
+                      "type": "FRAME",
+                      "w": 32,
+                      "h": 32,
+                      "bg": "#F2F6FC",
+                      "radius": 100
+                    },
+                    {
+                      "name": "Content",
+                      "type": "FRAME",
+                      "w": 540,
+                      "h": 40
+                    },
+                    {
+                      "name": "Tag & Status",
+                      "type": "INSTANCE",
+                      "w": 105,
+                      "h": 26,
+                      "bg": "#DEE3E7",
+                      "radius": 8
+                    },
+                    {
+                      "name": "Actions",
+                      "type": "FRAME",
+                      "w": 76,
+                      "h": 40
+                    }
+                  ]
+                },
+                {
+                  "name": "Frame 1707482183",
+                  "type": "FRAME",
+                  "w": 777,
+                  "h": 21,
+                  "children": [
+                    {
+                      "name": "Frame 1707482185",
+                      "type": "FRAME",
+                      "w": 777,
+                      "h": 21
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

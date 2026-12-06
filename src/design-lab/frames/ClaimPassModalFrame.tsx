@@ -92,7 +92,7 @@ export function ClaimPassModalFrame() {
   const { locale, setLocale } = useLabLocale()
 
   const isVip = passType === 'vip'
-  const t = I18N[locale]
+  const t = I18N[locale === "ja" ? "ja" : "en"]
   const passInfo = isVip ? t.vip : t.community
 
   return (

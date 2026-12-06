@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-28T15:40:58.945Z",
+  "updatedAt": "2026-12-06T17:05:25.706Z",
   "flow": "redesign-page",
-  "intent": "Thiet ke lai 3 man hinh chuan style của scalably ",
+  "intent": "",
   "interactive": true,
   "viewports": [
     "desktop",
@@ -10,30 +10,5 @@
     "mobile"
   ],
   "screens": [],
-  "items": [
-    {
-      "kind": "frame",
-      "frameId": "flow-community-list",
-      "title": "Communities",
-      "detail": "Base screen from Lab",
-      "id": "frame_mx0bky9u_hjy1e",
-      "createdAt": "2026-11-28T11:21:20.514Z"
-    },
-    {
-      "kind": "frame",
-      "frameId": "flow-community-offers",
-      "title": "Offers",
-      "detail": "Base screen from Lab",
-      "id": "frame_mx0bkzdd_zs6en",
-      "createdAt": "2026-11-28T11:21:21.937Z"
-    },
-    {
-      "kind": "frame",
-      "frameId": "flow-community-offer-detail",
-      "title": "Offer Detail",
-      "detail": "Base screen from Lab",
-      "id": "frame_mx0bl07l_bay5v",
-      "createdAt": "2026-11-28T11:21:23.025Z"
-    }
-  ]
+  "items": []
 }

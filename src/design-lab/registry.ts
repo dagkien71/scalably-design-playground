@@ -95,6 +95,11 @@ const FlowE2eCreatorShopFrame = React.lazy(() => import('./frames/FlowE2eCreator
 const FlowE2eCreatorOrdersFrame = React.lazy(() => import('./frames/FlowE2eCreatorOrdersFrame'))
 const SyncDemoCockpitFrame = React.lazy(() => import('./frames/SyncDemoCockpitFrame'))
 const SyncDemoStorefrontFrame = React.lazy(() => import('./frames/SyncDemoStorefrontFrame'))
+const FigmaCompButtonPrimaryFrame = React.lazy(() => import('./frames/FigmaCompButtonPrimaryFrame'))
+const FigmaScreenFrameFrame = React.lazy(() => import('./frames/FigmaScreenFrameFrame'))
+const FigmaMigrationCampaignEmailFrame = React.lazy(
+  () => import('./frames/FigmaMigrationCampaignEmailFrame')
+)
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -979,6 +984,24 @@ export const LAB_FRAMES: LabFrame[] = [
     group: 'flow:sync-demo',
     notes: 'Live-synced storefront using all 6 Figma slots (Button Primary/Secondary, Input, Search, Badge, Card)',
     Component: SyncDemoStorefrontFrame
+  },
+  {
+    id: 'figma-comp-scalably-button-primary',
+    title: 'Scalably / Button / Primary (Figma Component)',
+    shortLabel: 'Button Primary',
+    version: 'v1',
+    group: 'components',
+    notes: 'Auto-coded from Figma Lab Components: 140×36px, #7879F1, 6px radius',
+    Component: FigmaCompButtonPrimaryFrame
+  },
+  {
+    id: 'figma-frame-mxbpz63z',
+    title: 'Create Identity Migration Campaign · Email Settings',
+    shortLabel: 'Migration Email',
+    version: 'v2',
+    group: 'flow:figma-screens',
+    notes: 'Auto-coded from Figma drop (1698×1132): Create Identity Migration Campaign Step 2 (Process 2)',
+    Component: FigmaMigrationCampaignEmailFrame
   }
 ]
 

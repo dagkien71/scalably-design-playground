@@ -63,7 +63,7 @@ export default function FlowCheckinConfirmFrame() {
       eventName: 'Tokyo Web3 Summit 2026',
       staffId: 'Staff #OP-882'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   const handleConfirm = () => {
     setConfirmed(true)

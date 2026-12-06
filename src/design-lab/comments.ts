@@ -1,3 +1,5 @@
+import { pushSharedLabPatch } from './sharedLabState'
+
 export type CommentAnchor =
   | { type: 'coords'; xPct: number; yPct: number }
   | { type: 'element'; selector: string; xPct: number; yPct: number }
@@ -33,6 +35,7 @@ export function loadComments(frameId: string): LabComment[] {
 
 export function saveComments(frameId: string, comments: LabComment[]) {
   localStorage.setItem(storageKey(frameId), JSON.stringify(comments))
+  pushSharedLabPatch({ commentsByFrame: { [frameId]: comments } })
 }
 
 export function uid() {

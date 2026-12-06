@@ -87,7 +87,7 @@ export default function FlowClaimSelectFrame() {
       ],
       nextBtn: 'Claim This Pass (Continue)'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   return (
     <ScalablyUIProvider>

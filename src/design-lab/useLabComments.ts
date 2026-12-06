@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   loadComments,
   saveComments,
@@ -7,17 +7,33 @@ import {
   type CommentAuthor,
   type LabComment
 } from './comments'
+import { LAB_COMMENTS_CHANGED_EVENT } from './sharedLabState'
 
 export function useLabComments(frameId: string) {
   const [comments, setComments] = useState<LabComment[]>(() => loadComments(frameId))
   const [activeId, setActiveId] = useState<string | null>(null)
+  const skipSaveRef = useRef(true)
 
   useEffect(() => {
+    skipSaveRef.current = true
     setComments(loadComments(frameId))
     setActiveId(null)
   }, [frameId])
 
   useEffect(() => {
+    const onRemote = () => {
+      skipSaveRef.current = true
+      setComments(loadComments(frameId))
+    }
+    window.addEventListener(LAB_COMMENTS_CHANGED_EVENT, onRemote)
+    return () => window.removeEventListener(LAB_COMMENTS_CHANGED_EVENT, onRemote)
+  }, [frameId])
+
+  useEffect(() => {
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false
+      return
+    }
     saveComments(frameId, comments)
   }, [frameId, comments])
 

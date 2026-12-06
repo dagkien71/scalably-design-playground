@@ -3,7 +3,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Folder, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
 import { useLabLocale } from './labLocale'
 import {
   LAB_WORKSPACE_CHANGED,
@@ -18,9 +18,11 @@ import {
 
 interface Props {
   onChange?: (id: WorkspaceId) => void
+  disabled?: boolean
+  size?: 'sm' | 'md'
 }
 
-export function WorkspaceSwitcher({ onChange }: Props) {
+export function WorkspaceSwitcher({ onChange, disabled = false, size = 'md' }: Props) {
   const { t } = useLabLocale()
   const [open, setOpen] = useState(false)
   const [activeId, setActiveId] = useState<WorkspaceId>(() => loadActiveWorkspaceId())
@@ -82,26 +84,34 @@ export function WorkspaceSwitcher({ onChange }: Props) {
   }
 
   return (
-    <div ref={rootRef} className="relative shrink-0" data-demo="workspace-switcher">
+    <div ref={rootRef} className="relative group shrink-0" data-demo="workspace-switcher">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`h-8 pl-1.5 pr-2 rounded-md border box-border flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer max-w-[200px] ${
-          open
-            ? 'border-[#36499B] bg-[#36499B]/10 text-[#36499B]'
-            : 'border-[var(--chrome-border)] text-[#232323] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        className={`${size === 'sm' ? 'h-7 px-2' : 'h-8 px-2.5'} rounded-full border box-border flex items-center gap-1.5 text-[11px] font-medium transition max-w-[124px] shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+          disabled
+            ? 'opacity-40 cursor-not-allowed border-[#E2E8F0] bg-[#F8FAFF] text-[#777E90]'
+            : open
+              ? 'cursor-pointer border-[#36499B]/45 bg-[#F8FAFF] text-[#36499B]'
+              : 'cursor-pointer border-[#E2E8F0] bg-white hover:border-[#36499B]/40 hover:bg-[#F8FAFF] text-[#232323]'
         }`}
-        title={`${active.name} — ${active.blurb}`}
+        aria-label={`Workspace: ${active.name}`}
       >
         <span
-          className="w-4 h-4 rounded flex items-center justify-center shrink-0"
-          style={{ background: `${active.accent}18`, color: active.accent }}
-        >
-          <Folder className="w-2.5 h-2.5" />
-        </span>
-        <span className="truncate">{active.name}</span>
-        <ChevronDown className={`w-3 h-3 shrink-0 text-[#777E90] transition ${open ? 'rotate-180' : ''}`} />
+          className="w-2 h-2 rounded-full shrink-0"
+          style={{ backgroundColor: active.accent }}
+        />
+        <span className="truncate font-medium">{active.name}</span>
+        <ChevronDown className={`w-3 h-3 shrink-0 text-[#777E90] transition ${open && !disabled ? 'rotate-180' : ''}`} />
       </button>
+      {(!open || disabled) && (
+        <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-1.5 px-2.5 py-1 rounded-md bg-[#111625] text-white text-[10.5px] font-medium whitespace-nowrap shadow-lg z-[300]">
+          {disabled
+            ? t({ en: 'Workspace (Design tab only)', ja: 'Workspace（Designのみ）', vi: 'Workspace (chỉ dùng ở tab Design)' })
+            : `${active.name} · ${active.blurb}`}
+        </span>
+      )}
 
       {open ? (
         <div

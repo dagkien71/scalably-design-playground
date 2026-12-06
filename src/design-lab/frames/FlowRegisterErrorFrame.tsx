@@ -32,7 +32,7 @@ const I18N = {
 
 export function FlowRegisterErrorFrame() {
   const { locale } = useLabLocale()
-  const t = I18N[locale]
+  const t = I18N[locale === "ja" ? "ja" : "en"]
 
   const [otp, setOtp] = useState('235429')
 

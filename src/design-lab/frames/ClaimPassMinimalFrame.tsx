@@ -51,7 +51,7 @@ export default function ClaimPassMinimalFrame() {
       copied: 'Copied',
       reopen: 'Open Popup'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   return (
     <ScalablyUIProvider>

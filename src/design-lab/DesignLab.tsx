@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
-import { Crosshair, Database, Focus, Frame, Globe, Layers, LayoutGrid, MessageSquare, Moon, PanelLeft, Play, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
+import { Database, MessageSquare, PanelLeft, SlidersHorizontal } from 'lucide-react'
 import { BoardCanvas } from './BoardCanvas'
 import { isComponentLabFrame, layoutBoardArtboards } from './boardLayout'
 import { CommentOverlay } from './CommentLayer'
@@ -7,12 +7,10 @@ import { CommentsPanel } from './CommentsPanel'
 import { InspectOverlay } from './ElementInspector'
 import { InspectorSidebar } from './InspectorSidebar'
 import { LayersRail, LayersSidebar, LAYERS_OPEN_KEY } from './LayersSidebar'
-import { LabUserMenu } from './LabUserMenu'
 import { loadFlowConnectors, LAB_CONNECTORS_CHANGED } from './connectors'
-import { ProfileSettings } from './ProfileSettings'
 import { getLabPreset, LAB_PRESETS, type LabPresetId } from './presets'
-import { loadLabTheme, saveLabTheme, type LabChromeTheme } from './labTheme'
-import { loadProfile, saveProfile, type LabProfile } from './profile'
+import { loadLabTheme, type LabChromeTheme } from './labTheme'
+import { loadProfile, type LabProfile } from './profile'
 import { useLabComments } from './useLabComments'
 import { LabPortalProvider } from './labPortal'
 import { useLabFrames } from './useLabFrames'
@@ -27,13 +25,19 @@ import { getAllLabFrames, LAB_FRAMES } from './registry'
 import { LabLocaleProvider, useLabLocale } from './labLocale'
 import { useBrief } from '../brief'
 import FocusCanvas from './FocusCanvas'
-import { ScreenSearchPicker } from './ScreenSearchPicker'
-import { FigmaExportMenu } from './FigmaExportMenu'
-import { SyncNotificationBell } from './SyncNotificationBell'
 import { ProductDemoTour, type DemoTourActions } from './ProductDemoTour'
+import { PrototypePlayer } from './PrototypePlayer'
+import {
+  hydrateSharedLabState,
+  LAB_REMOTE_STATE_EVENT
+} from './sharedLabState'
 import { useLabBridge } from './LabBridgeContext'
-import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { LAB_FLOW_NAV, type LabFlowNavDetail } from './labFlowNav'
+import {
+  LAB_CHROME_THEME_EVENT,
+  type LabHeaderActions,
+  type LabHeaderSnapshot
+} from './labHeaderBridge'
 import { filterFramesByWorkspace, pickFrameInWorkspace } from './workspaces'
 import { findLabFrameRootElement } from './exportToFigma'
 import { setupGlobalHistoryShortcuts } from './historyManager'
@@ -57,17 +61,19 @@ const VIEW_MODE_KEY = 'scalably-lab-view-mode'
 interface Props {
   frameId: LabFrameId
   onSelectFrame: (id: LabFrameId) => void
-  viewport?: 'desktop' | 'mobile'
-  studioMode?: 'reference' | 'lab' | 'ui' | 'api'
-  onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
+  viewport?: 'desktop' | 'tablet' | 'mobile'
+  onHeaderSnapshot?: (s: LabHeaderSnapshot) => void
+  headerActionsRef?: React.MutableRefObject<LabHeaderActions | null>
+  isActive?: boolean
 }
 
 function DesignLabInner({
   frameId,
   onSelectFrame,
   viewport = 'desktop',
-  studioMode = 'lab',
-  onStudioModeChange
+  onHeaderSnapshot,
+  headerActionsRef,
+  isActive = true
 }: Props) {
   const { brief, open: isBriefOpen, toggleOpen: toggleBriefOpen } = useBrief()
   const { locale, setLocale, t } = useLabLocale()
@@ -96,7 +102,11 @@ function DesignLabInner({
     } catch {
       /* ignore */
     }
-    return viewport === 'mobile' ? 'mobile-390' : 'desktop-1280'
+    return viewport === 'mobile'
+      ? 'mobile-390'
+      : viewport === 'tablet'
+        ? 'tablet-768'
+        : 'desktop-1280'
   })
 
   const [customWidth, setCustomWidth] = useState<string>(() => {
@@ -247,6 +257,18 @@ function DesignLabInner({
   const [commentMode, setCommentMode] = useState(false)
   const [commentsPanelOpen, setCommentsPanelOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
+  const [prototypeOpen, setPrototypeOpen] = useState(false)
+
+  useEffect(() => {
+    void hydrateSharedLabState()
+    const onRemote = () => {
+      void hydrateSharedLabState()
+    }
+    window.addEventListener(LAB_REMOTE_STATE_EVENT, onRemote)
+    return () => {
+      window.removeEventListener(LAB_REMOTE_STATE_EVENT, onRemote)
+    }
+  }, [])
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('scalably-lab-inspector-open') !== '0'
@@ -368,6 +390,7 @@ function DesignLabInner({
   }, [])
 
   useEffect(() => {
+    if (!isActive) return
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedElements([])
@@ -375,7 +398,7 @@ function DesignLabInner({
     }
     window.addEventListener('keydown', handleGlobalKeyDown)
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
-  }, [])
+  }, [isActive])
 
   const toggleInspector = () => {
     setInspectorOpen((cur) => {
@@ -489,9 +512,17 @@ function DesignLabInner({
     }
   }
 
-  const [profile, setProfile] = useState<LabProfile>(() => loadProfile())
-  const [profileOpen, setProfileOpen] = useState(false)
+  const [profile] = useState<LabProfile>(() => loadProfile())
   const [chromeTheme, setChromeTheme] = useState<LabChromeTheme>(() => loadLabTheme())
+
+  useEffect(() => {
+    const onTheme = (e: Event) => {
+      const next = (e as CustomEvent<LabChromeTheme>).detail
+      if (next === 'light' || next === 'dark') setChromeTheme(next)
+    }
+    window.addEventListener(LAB_CHROME_THEME_EVENT, onTheme)
+    return () => window.removeEventListener(LAB_CHROME_THEME_EVENT, onTheme)
+  }, [])
 
   const {
     comments,
@@ -577,10 +608,44 @@ function DesignLabInner({
   const focusWidth =
     artboard.width == null ? '100%' : Math.min(artboard.width, 1440)
 
-  const toggleChromeTheme = () => {
-    const next: LabChromeTheme = chromeTheme === 'light' ? 'dark' : 'light'
-    setChromeTheme(next)
-    saveLabTheme(next)
+  // Publish live state + actions to the shared StudioTopNav header
+  useEffect(() => {
+    onHeaderSnapshot?.({
+      viewMode,
+      commentMode,
+      openCommentCount: openCount,
+      connectorCount: connectors.length,
+      frames: labFrames,
+      activeFrame: frame
+    })
+  }, [onHeaderSnapshot, viewMode, commentMode, openCount, connectors.length, labFrames, frame])
+
+  if (headerActionsRef) {
+    headerActionsRef.current = {
+      setViewMode: (m) => {
+        handleViewModeChange(m)
+        if (m === 'board') handleZoomChange((z) => (z > 75 ? 50 : z))
+      },
+      toggleCommentMode: () => {
+        setCommentModeOn(!commentMode)
+        if (!commentMode) setInspectMode(false)
+      },
+      openPrototype: () => setPrototypeOpen(true),
+      selectWorkspace: (wsId) => {
+        const pool = filterFramesByWorkspace(getAllLabFrames(), wsId)
+        const next = pickFrameInWorkspace(pool, frameId)
+        if (next && next !== frameId) onSelectFrame(next)
+      },
+      applyViewportPreset: (vp) => {
+        selectPreset(
+          vp === 'mobile' ? 'mobile-390' : vp === 'tablet' ? 'tablet-768' : 'desktop-1280'
+        )
+      },
+      getExportTargetElement: () => findLabFrameRootElement(frame.id),
+      ensureBoardMode: () => {
+        if (viewMode !== 'board') handleViewModeChange('board')
+      }
+    }
   }
 
   // Lock browser window scrolling while in Lab (only canvas pans/zooms)
@@ -606,266 +671,29 @@ function DesignLabInner({
     return all.find((l) => l.id === frame.id)
   }, [labFrames, frame.id, artboard.width, artboard.maxHeight, artboard.minHeight, activeViewport])
 
+  const boardArtboardProp = useMemo(
+    () => ({
+      width: artboard.width ?? 1280,
+      minHeight: artboard.minHeight,
+      maxHeight: artboard.maxHeight,
+      radius: artboard.radius,
+      label: artboard.label
+    }),
+    [artboard.width, artboard.minHeight, artboard.maxHeight, artboard.radius, artboard.label]
+  )
+
   return (
     <div
-      className="design-lab-shell h-screen max-h-screen overflow-hidden flex flex-col"
+      className="design-lab-shell flex-1 min-h-0 overflow-hidden flex flex-col"
       data-theme={chromeTheme}
       data-lang={locale}
     >
-      <header className="lab-chrome-header relative z-40 shrink-0 flex flex-col gap-1.5 px-4 py-2 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]/95 backdrop-blur-md">
-        {/* Row 1: Brand, Mode, ScreenSearchPicker, Tools — unified control height h-8 */}
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0 min-h-8">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-            <div className="lab-chrome-brand flex items-center gap-1.5 shrink-0 h-8 px-1.5 rounded-md">
-              <Frame className="w-3.5 h-3.5 text-[#36499B]" />
-              <span className="text-[11px] font-semibold tracking-wider uppercase text-[#232323] dark:text-white leading-none">
-                Studio
-              </span>
-            </div>
-
-            <WorkspaceSwitcher
-              onChange={(wsId) => {
-                const pool = filterFramesByWorkspace(getAllLabFrames(), wsId)
-                const next = pickFrameInWorkspace(pool, frameId)
-                if (next && next !== frameId) onSelectFrame(next)
-              }}
-            />
-
-            {/* 3 Main Mode Tabs: Web UI | Design | Component */}
-            {onStudioModeChange && (
-              <div
-                className="shrink-0 h-8 flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shadow-2xs"
-                role="tablist"
-                aria-label="Studio mode"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'reference'}
-                  onClick={() => onStudioModeChange('reference')}
-                  className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                    studioMode === 'reference'
-                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                  }`}
-                  title={t({
-                    en: 'View original Web UI Reference cloned screens',
-                    ja: '元のWeb UIリファレンス画面を表示',
-                    vi: 'Xem giao diện Web gốc tham chiếu'
-                  })}
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>{t({ en: 'Web UI', ja: 'Web UI', vi: 'Giao diện Web' })}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'lab'}
-                  onClick={() => onStudioModeChange('lab')}
-                  className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                    studioMode === 'lab'
-                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                  }`}
-                  title={t({
-                    en: 'Design Lab canvas & artboards',
-                    ja: 'デザインラボのキャンバスとアートボード',
-                    vi: 'Canvas & màn hình Design Lab'
-                  })}
-                >
-                  <Frame className="w-3.5 h-3.5 text-[#36499B]" />
-                  <span>{t({ en: 'Design', ja: 'デザイン', vi: 'Thiết kế' })}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'ui'}
-                  onClick={() => onStudioModeChange('ui')}
-                  className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                    studioMode === 'ui'
-                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                  }`}
-                  title={t({
-                    en: 'Scalably UI component catalog showcase',
-                    ja: 'Scalably UIコンポーネント一覧',
-                    vi: 'Thư viện thành phần UI Scalably'
-                  })}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>{t({ en: 'Component', ja: 'コンポーネント', vi: 'Thành phần' })}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'api'}
-                  onClick={() => onStudioModeChange('api')}
-                  className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                    studioMode === 'api'
-                      ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                  }`}
-                  title={t({
-                    en: 'Swagger / OpenAPI Explorer & Live API Proxy',
-                    ja: 'Swagger / OpenAPIエクスプローラー＆APIプロキシ',
-                    vi: 'Trình khám phá API Swagger & Proxy trực tiếp'
-                  })}
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  <span>API</span>
-                </button>
-              </div>
-            )}
-
-            <span className="text-slate-300 dark:text-slate-700 text-xs shrink-0">|</span>
-
-            {/* View Mode Toggle: Board vs Focus */}
-            <div
-              className="shrink-0 h-8 flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shadow-2xs"
-              role="tablist"
-              aria-label="Lab view mode"
-            >
-              <button
-                type="button"
-                role="tab"
-                data-demo="view-board"
-                aria-selected={viewMode === 'board'}
-                onClick={() => {
-                  handleViewModeChange('board')
-                  handleZoomChange((z) => (z > 75 ? 50 : z))
-                }}
-                className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                  viewMode === 'board'
-                    ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                }`}
-                title={t({
-                  en: 'All frames on one canvas (Board view)',
-                  ja: 'すべての画面をキャンバスに表示（ボード表示）',
-                  vi: 'Hiển thị tất cả màn hình trên cùng canvas (Board)'
-                })}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{t({ en: 'Board', ja: 'ボード', vi: 'Bảng' })}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-demo="view-focus"
-                aria-selected={viewMode === 'focus'}
-                onClick={() => handleViewModeChange('focus')}
-                className={`flex items-center gap-1.5 h-full px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
-                  viewMode === 'focus'
-                    ? 'bg-white dark:bg-[#1E2330] shadow-xs text-[#36499B] dark:text-white font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#232323] dark:hover:text-white'
-                }`}
-                title={t({
-                  en: 'Single frame · auto Fit',
-                  ja: '単一画面 · 自動フィット',
-                  vi: 'Xem 1 màn hình · tự động Fit'
-                })}
-              >
-                <Focus className="w-3.5 h-3.5" />
-                <span>{t({ en: 'Focus', ja: 'フォーカス', vi: 'Tập trung' })}</span>
-              </button>
-            </div>
-
-            {/* Screen Search Picker */}
-            <ScreenSearchPicker
-              frames={labFrames}
-              currentFrameId={frame.id}
-              onSelectFrame={handleSelectFrame}
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 h-8">
-            {/* Export to Figma Menu */}
-            <div data-demo="export" className="inline-flex h-8 items-center">
-              <FigmaExportMenu
-                targetName={`${frame.shortLabel}${frame.version ? ` ${frame.version}` : ''}`}
-                frameId={frame.id}
-                getTargetElement={() => findLabFrameRootElement(frame.id)}
-                workspaceFrames={labFrames
-                  .filter((f) => f.group !== 'generating' && !String(f.id).startsWith('gen-'))
-                  .map((f) => ({
-                    id: f.id,
-                    name: `${f.shortLabel}${f.version ? ` ${f.version}` : ''}`
-                  }))}
-                onEnsureBoardMode={() => {
-                  if (viewMode !== 'board') handleViewModeChange('board')
-                }}
-              />
-            </div>
-
-            {/* Brief Primary CTA */}
-            <button
-              type="button"
-              data-demo="brief"
-              onClick={toggleBriefOpen}
-              className={`flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-semibold transition cursor-pointer select-none shadow-xs ${
-                isBriefOpen
-                  ? 'bg-[#2A3B85] text-white ring-2 ring-[#36499B]/25'
-                  : 'bg-[#36499B] hover:bg-[#2E3E84] text-white dark:bg-[#8B5CF6] dark:hover:bg-[#7C3AED]'
-              }`}
-              title={t({
-                en: 'Open Design Brief tray',
-                ja: 'デザインブリーフを開く',
-                vi: 'Mở khay Design Brief'
-              })}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>{t({ en: 'Brief', ja: 'ブリーフ', vi: 'Brief' })}</span>
-              {brief.items.length > 0 && (
-                <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center bg-white text-[#36499B]">
-                  {brief.items.length}
-                </span>
-              )}
-            </button>
-
-            <span className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
-
-            {/* Comment Tool (Compact Ghost Icon + Badge) */}
-            <button
-              type="button"
-              onClick={() => {
-                setCommentModeOn(!commentMode)
-                if (!commentMode) setInspectMode(false)
-              }}
-              className={`relative flex items-center justify-center w-8 h-8 rounded-md transition cursor-pointer select-none ${
-                commentMode
-                  ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
-                  : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
-              }`}
-              title={`${t({ en: 'Comment mode', ja: 'コメントモード', vi: 'Chế độ bình luận' })}${openCount > 0 ? ` (${openCount})` : ''}`}
-            >
-              <MessageSquare className="w-4 h-4" />
-              {openCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full text-[9.5px] font-bold bg-[#7C3AED] text-white flex items-center justify-center shadow-2xs">
-                  {openCount}
-                </span>
-              )}
-            </button>
-
-            {/* Sync Activity & 7-Day Notification Bell */}
-            <SyncNotificationBell
-              onSelectFrame={onSelectFrame}
-              onStudioModeChange={onStudioModeChange}
-            />
-
-            {/* Global Lab Multilingual Switcher (JA & EN), Theme & User Profile */}
-            <LabUserMenu
-              profile={profile}
-              locale={locale}
-              setLocale={setLocale}
-              chromeTheme={chromeTheme}
-              toggleChromeTheme={toggleChromeTheme}
-              onOpenProfile={() => setProfileOpen(true)}
-            />
-          </div>
-        </div>
-
-        {/* Row 2: Size Presets, Custom Width, Zoom, Inspector & Profile */}
-        <div className="flex items-center justify-between gap-2 min-w-0 pt-1 border-t border-[var(--chrome-border-soft)]">
+      {/* Canvas Sub-Toolbar (header bar is unified in StudioTopNav above) */}
+      <div
+        className="lab-chrome-header relative z-30 shrink-0 px-4 py-1.5 border-b border-[var(--chrome-border)] bg-[var(--chrome-panel)]"
+        style={{ contain: 'layout', transform: 'translateZ(0)' }}
+      >
+        <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span className="lab-chrome-label text-[10px] uppercase tracking-wider shrink-0 font-semibold text-slate-400 dark:text-slate-500">
               {t({ en: 'Size', ja: 'サイズ', vi: 'Cỡ' })}
@@ -881,11 +709,10 @@ function DesignLabInner({
                     key={p.id}
                     type="button"
                     onClick={() => selectPreset(p.id)}
-                    className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${
-                      active
-                        ? 'is-active border-[#36499B] bg-[#36499B]/10 text-[#36499B] font-semibold dark:border-[#8B5CF6] dark:bg-[#8B5CF6]/15 dark:text-[#a78bfa]'
-                        : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
+                    className={`lab-chrome-chip shrink-0 px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${active
+                      ? 'is-active border-[#36499B] bg-[#36499B]/10 text-[#36499B] dark:border-[#8B5CF6] dark:bg-[#8B5CF6]/15 dark:text-[#a78bfa]'
+                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
                     title={p.label}
                   >
                     {p.id === 'fluid'
@@ -932,11 +759,10 @@ function DesignLabInner({
               type="button"
               data-demo="layers"
               onClick={toggleLayers}
-              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${
-                layersOpen
-                  ? 'bg-[#EEF2FF] text-[#36499B] font-semibold dark:bg-[#36499B]/20 dark:text-[#93C5FD]'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
-              }`}
+              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${layersOpen
+                ? 'bg-[#EEF2FF] text-[#36499B] dark:bg-[#36499B]/20 dark:text-[#93C5FD]'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
+                }`}
               title={t({
                 en: 'Toggle Layers sidebar',
                 ja: 'レイヤーパネルを開閉',
@@ -952,11 +778,10 @@ function DesignLabInner({
               type="button"
               data-demo="inspector"
               onClick={toggleInspector}
-              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${
-                inspectorOpen
-                  ? 'bg-[#8B5CF6]/15 text-[#8B5CF6] font-semibold'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
-              }`}
+              className={`flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium transition cursor-pointer ${inspectorOpen
+                ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
+                }`}
               title={t({
                 en: 'Toggle Figma Inspector sidebar',
                 ja: 'インスペクターパネルを開閉',
@@ -968,7 +793,7 @@ function DesignLabInner({
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
         {layersOpen ? (
@@ -986,18 +811,16 @@ function DesignLabInner({
           />
         )}
 
-        <div className="flex-1 min-w-0 min-h-0 relative" data-demo="canvas">
+        <div
+          className="flex-1 min-w-0 min-h-0 relative overflow-hidden"
+          style={{ contain: 'strict' }}
+          data-demo="canvas"
+        >
           {viewMode === 'board' ? (
             <BoardCanvas
               selectedFrameId={frame.id}
               onSelectFrame={handleSelectFrame}
-              artboard={{
-                width: artboard.width ?? 1280,
-                minHeight: artboard.minHeight,
-                maxHeight: artboard.maxHeight,
-                radius: artboard.radius,
-                label: artboard.label
-              }}
+              artboard={boardArtboardProp}
               viewport={activeViewport}
               zoom={zoom}
               onZoomChange={handleZoomChange}
@@ -1015,13 +838,7 @@ function DesignLabInner({
           ) : (
             <FocusCanvas
               frame={frame}
-              artboard={{
-                width: artboard.width ?? 1280,
-                minHeight: artboard.minHeight,
-                maxHeight: artboard.maxHeight,
-                radius: artboard.radius,
-                label: artboard.label
-              }}
+              artboard={boardArtboardProp}
               zoom={zoom}
               onZoomChange={handleZoomChange}
               previewDevice={activeViewport}
@@ -1100,21 +917,18 @@ function DesignLabInner({
         ) : null}
       </div>
 
-      <ProfileSettings
-        open={profileOpen}
-        profile={profile}
-        onClose={() => setProfileOpen(false)}
-        onSave={(next) => {
-          saveProfile(next)
-          setProfile(next)
-        }}
-      />
-
       <ProductDemoTour
         open={demoOpen}
         onClose={() => setDemoOpen(false)}
         actions={demoActions}
         preferredFrameId={demoPreferredFrame}
+      />
+
+      <PrototypePlayer
+        open={prototypeOpen}
+        initialFrameId={frame.id}
+        frames={labFrames}
+        onClose={() => setPrototypeOpen(false)}
       />
     </div>
   )

@@ -1,3 +1,6 @@
 {
-  "7:1545": "7:1545:Store v1:1440:1498:1:::0|LU;PN;GS;Lumaris Member Store;Storefront;Product Catalog;Product Detail;Account / Switch User;"
+  "7:1545": "7:1545:Store v1:1440:1498:1:::10:0:0,0,0,0:0:100:0|LU;PN;GS;Lumaris Member Store;Storefront;Product Catalog;Product Detail;Account / Switch User;",
+  "5:429": "5:429:Detail v1:1440:990:1:::10:0:0,0,0,0:0:100:0|LU;PN;GS;Lumaris Member Store;Storefront;Product Catalog;Product Detail;Account / Switch User;",
+  "79:449": "79:449:Frame 1261158217:1351:439:4:::10:0:40,80,40,80:32:100:0|About Us;On Blockchain;Gift Now;Edit;About Us Content;General Information;Group Settings;",
+  "79:1801": "79:1801:Frame:1698:1132:2:::10:0:0,0,0,0:0:100:0|Group;Community name;"
 }

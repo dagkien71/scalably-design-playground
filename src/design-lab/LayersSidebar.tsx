@@ -640,7 +640,7 @@ interface Props {
   refreshKey?: string | number
 }
 
-export function LayersSidebar({
+export const LayersSidebar = React.memo(function LayersSidebar({
   frame,
   selectedElements: selectedElementsProp,
   selectedElement: selectedElementProp,
@@ -1066,7 +1066,7 @@ export function LayersSidebar({
       </div>
     </aside>
   )
-}
+})
 
 /** Thin Figma-style rail when Layers panel is collapsed */
 export function LayersRail({ onOpen, label }: { onOpen: () => void; label: string }) {

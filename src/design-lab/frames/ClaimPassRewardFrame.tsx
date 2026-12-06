@@ -50,7 +50,7 @@ export default function ClaimPassRewardFrame() {
       shareBtn: 'Share on X',
       reopen: 'Open Popup'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   return (
     <ScalablyUIProvider>

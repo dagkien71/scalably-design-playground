@@ -4,14 +4,23 @@ import {
   CheckCheck,
   Clock,
   Component,
+  Globe,
   Layout,
   Palette,
   Send,
+  Sparkles,
   Trash2
 } from 'lucide-react'
+import {
+  fetchPromptHistory,
+  PROMPT_HISTORY_CHANGED,
+  type PromptHistoryEntry
+} from '../brief/promptHistory'
 import { showPlaygroundToast } from '../utils/toast'
+import { LAB_STATUS_CHANGED } from './generating'
 import { useLabLocale, type LabLocale } from './labLocale'
 import type { LabFrameId } from './types'
+import type { PageId } from '../types/pages'
 
 export type SyncActivityKind =
   | 'component-added'
@@ -20,6 +29,9 @@ export type SyncActivityKind =
   | 'screen-updated'
   | 'tokens-updated'
   | 'pushed-to-figma'
+  | 'genai-running'
+  | 'genai-done'
+  | 'genai-queued'
 
 export interface SyncActivityItem {
   id: string
@@ -29,10 +41,63 @@ export interface SyncActivityItem {
   detail?: string
   targetId?: string
   targetName?: string
+  targetMode?: 'reference' | 'lab' | 'ui'
   read?: boolean
 }
 
-type FilterTab = 'all' | 'components' | 'screens' | 'styles'
+type FilterTab = 'all' | 'genai' | 'components' | 'screens' | 'styles'
+
+const GENAI_READ_KEY = 'scalably-genai-noti-read'
+const GENAI_CLEARED_KEY = 'scalably-genai-noti-cleared'
+
+function loadIdSet(key: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return new Set()
+    const arr = JSON.parse(raw)
+    return Array.isArray(arr) ? new Set(arr.filter((x) => typeof x === 'string')) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
+function saveIdSet(key: string, set: Set<string>) {
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-100)))
+  } catch {
+    /* ignore */
+  }
+}
+
+function mapPromptEntryToActivity(
+  entry: PromptHistoryEntry,
+  readSet: Set<string>
+): SyncActivityItem {
+  const kind: SyncActivityKind =
+    entry.status === 'done'
+      ? 'genai-done'
+      : entry.status === 'active' || entry.status === 'pending'
+        ? 'genai-running'
+        : 'genai-queued'
+  const isWebUiSync =
+    entry.source === 'webui-sync' ||
+    entry.scope === 'webui-sync' ||
+    entry.id.startsWith('webui-sync-')
+  const targetId = isWebUiSync
+    ? entry.generatingFrameId || entry.labFrameId || undefined
+    : entry.labFrameId || entry.generatingFrameId || undefined
+  return {
+    id: `genai:${entry.id}`,
+    at: entry.at,
+    kind,
+    title: entry.intent || 'GenAI Request',
+    detail: entry.message || entry.promptPreview,
+    targetId,
+    targetName: targetId,
+    targetMode: isWebUiSync ? 'reference' : 'lab',
+    read: readSet.has(`genai:${entry.id}`)
+  }
+}
 
 function formatRelativeTime(iso: string, locale: LabLocale): string {
   const ts = Date.parse(iso)
@@ -48,7 +113,33 @@ function formatRelativeTime(iso: string, locale: LabLocale): string {
   return locale === 'ja' ? `${diffDay}日前` : locale === 'vi' ? `${diffDay}d trước` : `${diffDay}d ago`
 }
 
-function kindMeta(kind: SyncActivityKind, t: <T>(d: { en: T; ja: T; vi: T }) => T) {
+function isWebUiActivity(item: SyncActivityItem): boolean {
+  return (
+    item.targetMode === 'reference' ||
+    item.id.startsWith('genai:webui-sync-') ||
+    /^Web UI Sync/i.test(item.title) ||
+    /^Sync Web UI/i.test(item.title)
+  )
+}
+
+function kindMeta(
+  kind: SyncActivityKind,
+  t: <T>(d: { en: T; ja: T; vi: T }) => T,
+  item?: SyncActivityItem
+) {
+  if (item && isWebUiActivity(item)) {
+    return {
+      Icon: Globe,
+      badge:
+        kind === 'genai-running'
+          ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+      label:
+        kind === 'genai-running'
+          ? t({ en: 'Web UI · Syncing', ja: 'Web UI · 同期中', vi: 'Web UI · Đang sync' })
+          : t({ en: 'Web UI · 1-1 Synced', ja: 'Web UI · 1-1同期完了', vi: 'Web UI · Đã sync 1-1' })
+    }
+  }
   switch (kind) {
     case 'component-added':
       return {
@@ -78,6 +169,24 @@ function kindMeta(kind: SyncActivityKind, t: <T>(d: { en: T; ja: T; vi: T }) => 
         badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
         label: t({ en: 'Styles', ja: 'スタイル', vi: 'Styles' })
       }
+    case 'genai-running':
+      return {
+        Icon: Sparkles,
+        badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+        label: t({ en: 'GenAI · Running', ja: 'GenAI · 実行中', vi: 'GenAI · Đang chạy' })
+      }
+    case 'genai-done':
+      return {
+        Icon: Sparkles,
+        badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+        label: t({ en: 'GenAI · Done', ja: 'GenAI · 完了', vi: 'GenAI · Hoàn thành' })
+      }
+    case 'genai-queued':
+      return {
+        Icon: Sparkles,
+        badge: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+        label: t({ en: 'GenAI · Queued', ja: 'GenAI · 待機', vi: 'GenAI · Đã lưu' })
+      }
     case 'pushed-to-figma':
     default:
       return {
@@ -89,10 +198,14 @@ function kindMeta(kind: SyncActivityKind, t: <T>(d: { en: T; ja: T; vi: T }) => 
 }
 
 export function SyncNotificationBell({
+  size = 'sm',
   onSelectFrame,
+  onSelectPage,
   onStudioModeChange
 }: {
+  size?: 'sm' | 'md'
   onSelectFrame?: (id: LabFrameId) => void
+  onSelectPage?: (id: PageId) => void
   onStudioModeChange?: (mode: 'reference' | 'lab' | 'ui' | 'api') => void
 }) {
   const { locale, t } = useLabLocale()
@@ -105,26 +218,43 @@ export function SyncNotificationBell({
 
   const fetchLogs = useCallback(async () => {
     try {
-      const res = await fetch('/__figma-sync?role=activity-log', { cache: 'no-store' })
-      if (!res.ok) return
-      const data = (await res.json()) as {
-        ok?: boolean
-        logs?: SyncActivityItem[]
-        unreadCount?: number
+      const [syncRes, promptFile] = await Promise.all([
+        fetch('/__figma-sync?role=activity-log', { cache: 'no-store' }).catch(() => null),
+        fetchPromptHistory().catch(() => null)
+      ])
+
+      let syncLogs: SyncActivityItem[] = []
+      if (syncRes && syncRes.ok) {
+        const data = (await syncRes.json()) as {
+          ok?: boolean
+          logs?: SyncActivityItem[]
+        }
+        if (Array.isArray(data.logs)) syncLogs = data.logs
       }
-      if (!Array.isArray(data.logs)) return
-      setLogs(data.logs)
-      setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : 0)
+
+      const readSet = loadIdSet(GENAI_READ_KEY)
+      const clearedSet = loadIdSet(GENAI_CLEARED_KEY)
+      const genaiLogs: SyncActivityItem[] = (promptFile?.entries ?? [])
+        .filter((e) => !clearedSet.has(`genai:${e.id}`))
+        .map((e) => mapPromptEntryToActivity(e, readSet))
+
+      const merged = [...genaiLogs, ...syncLogs].sort(
+        (a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)
+      )
+      setLogs(merged)
+      setUnreadCount(merged.filter((l) => !l.read).length)
 
       if (seenIdsRef.current === null) {
-        seenIdsRef.current = new Set(data.logs.map((l) => l.id))
+        seenIdsRef.current = new Set(merged.map((l) => `${l.id}:${l.kind}`))
       } else {
-        const newestUnread = data.logs.find((l) => !l.read && !seenIdsRef.current!.has(l.id))
-        for (const item of data.logs) seenIdsRef.current.add(item.id)
+        const newestUnread = merged.find(
+          (l) => !l.read && !seenIdsRef.current!.has(`${l.id}:${l.kind}`)
+        )
+        for (const item of merged) seenIdsRef.current.add(`${item.id}:${item.kind}`)
         if (newestUnread) {
           showPlaygroundToast(
             `${newestUnread.title}${newestUnread.detail ? ` — ${newestUnread.detail}` : ''}`,
-            'info'
+            newestUnread.kind === 'genai-done' ? 'success' : 'info'
           )
         }
       }
@@ -140,9 +270,13 @@ export function SyncNotificationBell({
       fetchLogs()
     }
     window.addEventListener('scalably-sync-activity-refresh', onRefresh)
+    window.addEventListener(PROMPT_HISTORY_CHANGED, onRefresh)
+    window.addEventListener(LAB_STATUS_CHANGED, onRefresh)
     return () => {
       window.clearInterval(timer)
       window.removeEventListener('scalably-sync-activity-refresh', onRefresh)
+      window.removeEventListener(PROMPT_HISTORY_CHANGED, onRefresh)
+      window.removeEventListener(LAB_STATUS_CHANGED, onRefresh)
     }
   }, [fetchLogs])
 
@@ -159,12 +293,21 @@ export function SyncNotificationBell({
 
   const filteredLogs = useMemo(() => {
     if (filter === 'all') return logs
+    if (filter === 'genai') {
+      return logs.filter(
+        (l) => l.kind === 'genai-running' || l.kind === 'genai-done' || l.kind === 'genai-queued'
+      )
+    }
     if (filter === 'components') {
       return logs.filter((l) => l.kind === 'component-added' || l.kind === 'component-updated')
     }
     if (filter === 'screens') {
       return logs.filter(
-        (l) => l.kind === 'screen-added' || l.kind === 'screen-updated' || l.kind === 'pushed-to-figma'
+        (l) =>
+          l.kind === 'screen-added' ||
+          l.kind === 'screen-updated' ||
+          l.kind === 'pushed-to-figma' ||
+          isWebUiActivity(l)
       )
     }
     return logs.filter((l) => l.kind === 'tokens-updated')
@@ -172,11 +315,16 @@ export function SyncNotificationBell({
 
   const markAllRead = async () => {
     try {
+      const readSet = loadIdSet(GENAI_READ_KEY)
+      for (const l of logs) {
+        if (l.id.startsWith('genai:')) readSet.add(l.id)
+      }
+      saveIdSet(GENAI_READ_KEY, readSet)
       await fetch('/__figma-sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'mark-activity-read' })
-      })
+      }).catch(() => null)
       setLogs((prev) => prev.map((l) => ({ ...l, read: true })))
       setUnreadCount(0)
     } catch {
@@ -186,11 +334,16 @@ export function SyncNotificationBell({
 
   const clearAll = async () => {
     try {
+      const clearedSet = loadIdSet(GENAI_CLEARED_KEY)
+      for (const l of logs) {
+        if (l.id.startsWith('genai:')) clearedSet.add(l.id)
+      }
+      saveIdSet(GENAI_CLEARED_KEY, clearedSet)
       await fetch('/__figma-sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'clear-activity-log' })
-      })
+      }).catch(() => null)
       setLogs([])
       setUnreadCount(0)
     } catch {
@@ -207,10 +360,12 @@ export function SyncNotificationBell({
           setOpen(next)
           if (next) fetchLogs()
         }}
-        className={`relative flex items-center justify-center w-7 h-7 rounded-md transition cursor-pointer select-none ${
+        className={`relative flex items-center justify-center rounded-full border transition cursor-pointer select-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+          size === 'md' ? 'w-8 h-8' : 'w-7 h-7'
+        } ${
           open
-            ? 'bg-[#36499B] text-white'
-            : 'text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800'
+            ? 'bg-gradient-to-b from-[#4E66CC] via-[#36499B] to-[#273880] border-[#36499B] text-white shadow-[0_2px_6px_rgba(54,73,155,0.28)]'
+            : 'bg-white border-[#E2E8F0] text-[#5E6577] hover:border-[#36499B]/40 hover:text-[#36499B] hover:bg-[#F8FAFF]'
         }`}
         title={t({
           en: 'Sync Activity & Notifications (7-day auto-retention)',
@@ -218,9 +373,9 @@ export function SyncNotificationBell({
           vi: 'Hoạt động Sync & Thông báo (tự xoá sau 7 ngày)'
         })}
       >
-        <Bell className="w-3.5 h-3.5" />
+        <Bell className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} strokeWidth={1.85} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center shadow-xs">
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#EA3540] text-white text-[9.5px] leading-none font-bold flex items-center justify-center ring-[1.5px] ring-white dark:ring-[#10141C] shadow-xs tabular-nums">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -270,10 +425,11 @@ export function SyncNotificationBell({
             </div>
           </div>
 
-          <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 bg-slate-50/70 dark:bg-slate-950/40">
+          <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 flex-wrap bg-slate-50/70 dark:bg-slate-950/40">
             {(
               [
                 { id: 'all', label: t({ en: 'All', ja: 'すべて', vi: 'Tất cả' }) },
+                { id: 'genai', label: 'GenAI' },
                 { id: 'components', label: t({ en: 'Components', ja: 'コンポーネント', vi: 'Components' }) },
                 { id: 'screens', label: t({ en: 'Screens', ja: '画面', vi: 'Screens' }) },
                 { id: 'styles', label: t({ en: 'Styles', ja: 'スタイル', vi: 'Styles' }) }
@@ -305,7 +461,7 @@ export function SyncNotificationBell({
               </div>
             ) : (
               filteredLogs.map((item) => {
-                const meta = kindMeta(item.kind, t)
+                const meta = kindMeta(item.kind, t, item)
                 const Icon = meta.Icon
                 return (
                   <button
@@ -313,11 +469,17 @@ export function SyncNotificationBell({
                     type="button"
                     onClick={() => {
                       if (!item.read) {
-                        fetch('/__figma-sync', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ action: 'mark-activity-read', id: item.id })
-                        }).catch(() => null)
+                        if (item.id.startsWith('genai:')) {
+                          const readSet = loadIdSet(GENAI_READ_KEY)
+                          readSet.add(item.id)
+                          saveIdSet(GENAI_READ_KEY, readSet)
+                        } else {
+                          fetch('/__figma-sync', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'mark-activity-read', id: item.id })
+                          }).catch(() => null)
+                        }
                         setLogs((prev) => prev.map((l) => (l.id === item.id ? { ...l, read: true } : l)))
                         setUnreadCount((c) => Math.max(0, c - 1))
                       }
@@ -338,8 +500,35 @@ export function SyncNotificationBell({
                         return
                       }
 
-                      if (item.targetId && onSelectFrame) {
-                        onSelectFrame(item.targetId as LabFrameId)
+                      if (isWebUiActivity(item)) {
+                        if (item.targetId && onSelectPage) {
+                          onSelectPage(item.targetId as PageId)
+                        } else {
+                          onStudioModeChange?.('reference')
+                          if (item.targetId) {
+                            window.location.hash = `#${item.targetId}`
+                          }
+                        }
+                        setOpen(false)
+                        return
+                      }
+
+                      if (item.targetId) {
+                        onStudioModeChange?.('lab')
+                        onSelectFrame?.(item.targetId as LabFrameId)
+                        const targetFrameId = item.targetId
+                        window.dispatchEvent(
+                          new CustomEvent('scalably-lab-pan-to-frame', {
+                            detail: { frameId: targetFrameId }
+                          })
+                        )
+                        window.setTimeout(() => {
+                          window.dispatchEvent(
+                            new CustomEvent('scalably-lab-pan-to-frame', {
+                              detail: { frameId: targetFrameId }
+                            })
+                          )
+                        }, 120)
                         setOpen(false)
                       }
                     }}

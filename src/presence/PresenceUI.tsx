@@ -17,11 +17,11 @@ export function PresenceBar({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${className}`}
+      className={`h-8 flex items-center gap-1.5 pl-2.5 pr-3 rounded-full text-[11px] font-medium transition-all shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}
       style={{
-        background: '#F8FAFF',
-        color: '#777E90',
-        border: '1px solid #E6E8EC'
+        background: '#FFFFFF',
+        color: '#646D82',
+        border: '1px solid #E2E8F0'
       }}
       title={connected ? `${count} viewers active in Studio` : 'Presence offline (only when dev server is running)'}
       aria-live="polite"

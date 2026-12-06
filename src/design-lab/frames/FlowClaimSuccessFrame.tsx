@@ -64,7 +64,7 @@ export default function FlowClaimSuccessFrame() {
       shareBtn: 'Share on X (Twitter)',
       dashboardBtn: 'View My Passes'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   return (
     <ScalablyUIProvider>

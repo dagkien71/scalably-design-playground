@@ -12,6 +12,7 @@ import {
   type FrameViewport
 } from './frameMeta'
 import staticOverrides from './frameOverrides.json'
+import { pushSharedLabPatch } from './sharedLabState'
 
 const STORAGE_KEY = 'scalably-lab-element-overrides'
 const VIEWPORTS: FrameViewport[] = ['desktop', 'tablet', 'mobile']
@@ -247,6 +248,7 @@ function saveLocalStore(store: ScreenOverridesStore) {
   if (typeof window === 'undefined') return
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+    pushSharedLabPatch({ overrides: store })
   } catch {
     /* ignore */
   }

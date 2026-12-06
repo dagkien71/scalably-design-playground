@@ -189,6 +189,12 @@ export function PresenceProvider({
                 : p
             )
           )
+          return
+        }
+        if (msg.type === 'lab-state-updated') {
+          window.dispatchEvent(
+            new CustomEvent('scalably-remote-lab-state-updated', { detail: msg })
+          )
         }
       }
 
@@ -227,12 +233,26 @@ export function PresenceProvider({
         })
       )
     }
+    const onLocalPush = (ev: Event) => {
+      const ws = wsRef.current
+      if (!ws || ws.readyState !== WebSocket.OPEN) return
+      const detail = (ev as CustomEvent<{ scopes?: string[]; updatedAt?: string }>).detail
+      ws.send(
+        JSON.stringify({
+          type: 'lab-state-updated',
+          scopes: detail?.scopes || [],
+          updatedAt: detail?.updatedAt || new Date().toISOString()
+        })
+      )
+    }
     window.addEventListener('scalably-profile-changed', onProfile)
+    window.addEventListener('scalably-local-lab-state-pushed', onLocalPush)
 
     return () => {
       closed = true
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('scalably-profile-changed', onProfile)
+      window.removeEventListener('scalably-local-lab-state-pushed', onLocalPush)
       if (retryTimer != null) window.clearTimeout(retryTimer)
       if (pingTimer != null) window.clearInterval(pingTimer)
       wsRef.current?.close()

@@ -2021,6 +2021,8 @@ export type FigmaComponentPayload = {
   /** Exact Main Component name for fallback find */
   componentName?: string | null
   figmaFileKey?: string | null
+  /** Target Figma Section/Frame Zone name on current page (e.g. '@scalably/ui') */
+  zoneName?: string | null
   svg: string
   exportedAt: string
 }
@@ -2054,6 +2056,7 @@ export type FigmaScreenPayload = {
   svg: string
   instances: FigmaScreenInstanceSlot[]
   figmaFileKey?: string | null
+  zoneName?: string | null
   exportedAt: string
 }
 
@@ -2220,7 +2223,7 @@ function withVisibleArtboard<T>(root: HTMLElement, fn: () => Promise<T>): Promis
  */
 export async function copyFigmaScreenWithInstancesPayload(
   root: HTMLElement,
-  options: FigmaExportOptions & { frameId?: string; skipClipboard?: boolean }
+  options: FigmaExportOptions & { frameId?: string; zoneName?: string | null; skipClipboard?: boolean }
 ): Promise<{ payload: FigmaScreenPayload; result: FigmaExportResult }> {
   return withVisibleArtboard(root, async () => {
   const { getFigmaComponentByName } = await import('./figmaComponentMap')
@@ -2269,6 +2272,7 @@ export async function copyFigmaScreenWithInstancesPayload(
     figmaFileKey: instances[0]
       ? getFigmaComponentByName(instances[0].componentName)?.figmaFileKey ?? null
       : null,
+    zoneName: options.zoneName ?? null,
     exportedAt: new Date().toISOString()
   }
 
@@ -2304,6 +2308,7 @@ export interface FigmaSyncStatus {
     createdMainsCount?: number
     fileName?: string
     pageName?: string
+    zoneName?: string
     error?: string
     at: number
   } | null
@@ -2329,6 +2334,7 @@ export async function pushFigmaScreenToPlugin(
     componentName?: string | null
     figmaFileKey?: string | null
     syncMode?: 'instance' | 'create'
+    zoneName?: string | null
     skipClipboard?: boolean
     waitForAckMs?: number
   }
@@ -2457,6 +2463,7 @@ export async function copyFigmaComponentPayload(
     componentName?: string | null
     figmaFileKey?: string | null
     syncMode?: 'instance' | 'create'
+    zoneName?: string | null
     skipClipboard?: boolean
   }
 ): Promise<{ payload: FigmaPluginPayload; result: FigmaExportResult }> {
@@ -2501,6 +2508,7 @@ export async function copyFigmaComponentPayload(
     componentNodeId: options.componentNodeId ?? binding?.componentNodeId ?? null,
     componentName: options.componentName ?? binding?.componentName ?? null,
     figmaFileKey: options.figmaFileKey ?? binding?.figmaFileKey ?? null,
+    zoneName: options.zoneName ?? null,
     svg,
     exportedAt: new Date().toISOString()
   }

@@ -76,7 +76,7 @@ export default function FlowClaimVerifyFrame() {
       signingBtn: 'Signing in Wallet...',
       confirmedBtn: 'Signed · Minting NFT'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   const handleSign = () => {
     setSigningState('signing')

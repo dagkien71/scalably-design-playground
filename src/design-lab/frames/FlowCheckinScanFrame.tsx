@@ -68,7 +68,7 @@ export default function FlowCheckinScanFrame() {
       recentLabel: 'Checked in:',
       footerEngine: 'Scalably Pass'
     }
-  }[locale]
+  }[locale === "ja" ? "ja" : "en"]
 
   const proceedToConfirm = (codeValue: string) => {
     const clean = codeValue.trim() || 'SCB-PASS-2026-VIP-088'

@@ -53,7 +53,7 @@ const I18N = {
 
 export function FlowRegisterWelcomeFrame() {
   const { locale, setLocale } = useLabLocale()
-  const t = I18N[locale]
+  const t = I18N[locale === "ja" ? "ja" : "en"]
   const [isPlaying, setIsPlaying] = useState(false)
 
   return (

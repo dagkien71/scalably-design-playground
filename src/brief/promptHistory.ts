@@ -6,13 +6,17 @@ export type PromptHistoryStatus = 'queued' | 'pending' | 'active' | 'done'
 export type PromptHistoryEntry = {
   id: string
   at: string
-  source: 'brief-copy'
-  signal: 'brief-ui-request'
+  source: string
+  signal: string
   generatingFrameId: string
+  labFrameId?: string
+  message?: string
   intent: string
   status: PromptHistoryStatus
   prompt: string
   promptPreview: string
+  scope?: string
+  dispatchMode?: 'primary' | 'parallel'
 }
 
 export type PromptHistoryFile = {

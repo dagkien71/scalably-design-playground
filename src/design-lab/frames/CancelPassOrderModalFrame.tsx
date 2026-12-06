@@ -92,7 +92,7 @@ const I18N = {
 
 export function CancelPassOrderModalFrame() {
   const { locale } = useLabLocale()
-  const t = I18N[locale]
+  const t = I18N[locale === "ja" ? "ja" : "en"]
 
   const [isOpen, setIsOpen] = useState(true)
   const [copied, setCopied] = useState(false)

@@ -1,0 +1,673 @@
+{
+  "name": "Frame",
+  "type": "FRAME",
+  "w": 1698,
+  "h": 1132,
+  "children": [
+    {
+      "name": "Left menu",
+      "type": "INSTANCE",
+      "w": 80,
+      "h": 1132,
+      "bg": "#FFFFFF",
+      "children": [
+        {
+          "name": "Frame 1707481436",
+          "type": "FRAME",
+          "w": 80,
+          "h": 844,
+          "children": [
+            {
+              "name": " New Sidebar",
+              "type": "FRAME",
+              "w": 80,
+              "h": 844,
+              "children": [
+                {
+                  "name": "Title",
+                  "type": "FRAME",
+                  "w": 24,
+                  "h": 64,
+                  "children": [
+                    {
+                      "name": "Group",
+                      "type": "TEXT",
+                      "w": 43,
+                      "h": 21,
+                      "text": "Group",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "Menu / Hamburger_MD",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Rectangle 34624473",
+                  "type": "RECTANGLE",
+                  "w": 68,
+                  "h": 56
+                },
+                {
+                  "name": "Rectangle 34624474",
+                  "type": "RECTANGLE",
+                  "w": 68,
+                  "h": 56,
+                  "bg": "#E1EAF8"
+                },
+                {
+                  "name": "All Menu",
+                  "type": "FRAME",
+                  "w": 48,
+                  "h": 664,
+                  "children": [
+                    {
+                      "name": "Arrow / Arrow Right 7",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    },
+                    {
+                      "name": "Frame 1261158656",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158657",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158658",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158659",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158660",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158661",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158662",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158663",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158664",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Frame 1261158668",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 48,
+                      "radius": 30
+                    },
+                    {
+                      "name": "Archive ",
+                      "type": "FRAME",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#FFFFFF",
+                      "border": "#DEE3E7",
+                      "radius": 30
+                    },
+                    {
+                      "name": "pause-circle",
+                      "type": "INSTANCE",
+                      "w": 20,
+                      "h": 20
+                    },
+                    {
+                      "name": "archive",
+                      "type": "INSTANCE",
+                      "w": 20,
+                      "h": 20
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Sidebar",
+              "type": "FRAME",
+              "w": 40,
+              "h": 896,
+              "children": [
+                {
+                  "name": "All Menu",
+                  "type": "FRAME",
+                  "w": 24,
+                  "h": 64,
+                  "border": "#E6E8EC",
+                  "children": [
+                    {
+                      "name": "MENU",
+                      "type": "FRAME",
+                      "w": 24,
+                      "h": 64,
+                      "border": "#E6E8EC"
+                    },
+                    {
+                      "name": "MENU",
+                      "type": "FRAME",
+                      "w": 244,
+                      "h": 264,
+                      "border": "#E6E8EC"
+                    },
+                    {
+                      "name": "MENU",
+                      "type": "FRAME",
+                      "w": 244,
+                      "h": 56,
+                      "border": "#E6E8EC"
+                    },
+                    {
+                      "name": "MENU",
+                      "type": "FRAME",
+                      "w": 244,
+                      "h": 56,
+                      "border": "#E6E8EC"
+                    },
+                    {
+                      "name": "MENU",
+                      "type": "FRAME",
+                      "w": 260,
+                      "h": 1024,
+                      "border": "#E6E8EC"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Frame 1707481435",
+          "type": "FRAME",
+          "w": 80,
+          "h": 288,
+          "children": [
+            {
+              "name": "MENU",
+              "type": "FRAME",
+              "w": 48,
+              "h": 208,
+              "bg": "#FFFFFF",
+              "border": "#E6E8EC",
+              "children": [
+                {
+                  "name": "Frame 1261158694",
+                  "type": "FRAME",
+                  "w": 48,
+                  "h": 48,
+                  "border": "#B1B5C3",
+                  "radius": 30,
+                  "children": [
+                    {
+                      "name": "Ellipse 305",
+                      "type": "ELLIPSE",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#D9D9D9",
+                      "border": "#B1B5C3"
+                    },
+                    {
+                      "name": "Group",
+                      "type": "GROUP",
+                      "w": 12,
+                      "h": 18
+                    },
+                    {
+                      "name": "Profile avt",
+                      "type": "INSTANCE",
+                      "w": 20,
+                      "h": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Frame 1261158693",
+                  "type": "FRAME",
+                  "w": 170,
+                  "h": 80,
+                  "border": "#E6E8EC",
+                  "children": [
+                    {
+                      "name": "Ellipse 305",
+                      "type": "ELLIPSE",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#D9D9D9",
+                      "border": "#B1B5C3"
+                    },
+                    {
+                      "name": "Offers",
+                      "type": "TEXT",
+                      "w": 41,
+                      "h": 21,
+                      "text": "Offers",
+                      "bg": "#353945"
+                    }
+                  ]
+                },
+                {
+                  "name": "Frame 1261158695",
+                  "type": "FRAME",
+                  "w": 48,
+                  "h": 48,
+                  "border": "#DEE3E7",
+                  "radius": 30,
+                  "children": [
+                    {
+                      "name": "Group",
+                      "type": "GROUP",
+                      "w": 12,
+                      "h": 18
+                    },
+                    {
+                      "name": "Ellipse 305",
+                      "type": "ELLIPSE",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#D9D9D9",
+                      "border": "#B1B5C3"
+                    },
+                    {
+                      "name": "icon with red badge/wallet",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "Frame 1261158696",
+                  "type": "FRAME",
+                  "w": 48,
+                  "h": 48,
+                  "border": "#DEE3E7",
+                  "radius": 30,
+                  "children": [
+                    {
+                      "name": "Group",
+                      "type": "GROUP",
+                      "w": 12,
+                      "h": 18
+                    },
+                    {
+                      "name": "Ellipse 305",
+                      "type": "ELLIPSE",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#D9D9D9",
+                      "border": "#B1B5C3"
+                    },
+                    {
+                      "name": "icon with red badge/notification",
+                      "type": "INSTANCE",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "MENU",
+              "type": "FRAME",
+              "w": 388,
+              "h": 80,
+              "bg": "#FFFFFF",
+              "border": "#E6E8EC",
+              "children": [
+                {
+                  "name": "Title",
+                  "type": "FRAME",
+                  "w": 230,
+                  "h": 18,
+                  "children": [
+                    {
+                      "name": "My Group",
+                      "type": "TEXT",
+                      "w": 57,
+                      "h": 18,
+                      "text": "My Group",
+                      "bg": "#777E90"
+                    }
+                  ]
+                },
+                {
+                  "name": "Frame 1261158692",
+                  "type": "FRAME",
+                  "w": 48,
+                  "h": 48,
+                  "children": [
+                    {
+                      "name": "Ellipse 305",
+                      "type": "ELLIPSE",
+                      "w": 48,
+                      "h": 48,
+                      "bg": "#D9D9D9",
+                      "border": "#B1B5C3"
+                    },
+                    {
+                      "name": "Username",
+                      "type": "TEXT",
+                      "w": 81,
+                      "h": 24,
+                      "text": "Username",
+                      "bg": "#353945"
+                    }
+                  ]
+                },
+                {
+                  "name": "All Menu",
+                  "type": "FRAME",
+                  "w": 356,
+                  "h": 48,
+                  "children": [
+                    {
+                      "name": "Menu",
+                      "type": "FRAME",
+                      "w": 207,
+                      "h": 52,
+                      "radius": 12
+                    },
+                    {
+                      "name": "Frame 1261158699",
+                      "type": "FRAME",
+                      "w": 356,
+                      "h": 48
+                    },
+                    {
+                      "name": "Frame 1261158690",
+                      "type": "FRAME",
+                      "w": 230,
+                      "h": 48
+                    },
+                    {
+                      "name": "Frame 1261158691",
+                      "type": "FRAME",
+                      "w": 121,
+                      "h": 48
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Frame 1597880214",
+              "type": "FRAME",
+              "w": 80,
+              "h": 80,
+              "border": "#E6E8EC",
+              "children": [
+                {
+                  "name": "Frame 1261158653",
+                  "type": "FRAME",
+                  "w": 32,
+                  "h": 32,
+                  "bg": "#FFFFFF",
+                  "border": "#E6E8EC",
+                  "radius": 30,
+                  "children": [
+                    {
+                      "name": "Vector",
+                      "type": "VECTOR",
+                      "w": 32,
+                      "h": 32
+                    },
+                    {
+                      "name": "logo",
+                      "type": "FRAME",
+                      "w": 160,
+                      "h": 37
+                    },
+                    {
+                      "name": "Group 517348",
+                      "type": "GROUP",
+                      "w": 208,
+                      "h": 30
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frame",
+      "type": "FRAME",
+      "w": 1618,
+      "h": 973,
+      "children": [
+        {
+          "name": "MainContentArea",
+          "type": "FRAME",
+          "w": 1298,
+          "h": 973,
+          "children": [
+            {
+              "name": "HeaderArea",
+              "type": "FRAME",
+              "w": 1250,
+              "h": 72,
+              "border": "#DEE3E7",
+              "children": [
+                {
+                  "name": "Arrow / Arrow Left 1",
+                  "type": "INSTANCE",
+                  "w": 24,
+                  "h": 24,
+                  "children": [
+                    {
+                      "name": "Icon Frame",
+                      "type": "FRAME",
+                      "w": 24,
+                      "h": 24
+                    }
+                  ]
+                },
+                {
+                  "name": "HeaderTitleAndActions",
+                  "type": "FRAME",
+                  "w": 1202,
+                  "h": 48,
+                  "children": [
+                    {
+                      "name": "Create Identity Migration Campaign",
+                      "type": "TEXT",
+                      "w": 852,
+                      "h": 36,
+                      "text": "Create Identity Migration Campaign",
+                      "bg": "#23262F"
+                    },
+                    {
+                      "name": "Buttons",
+                      "type": "INSTANCE",
+                      "w": 103,
+                      "h": 48
+                    },
+                    {
+                      "name": "Buttons",
+                      "type": "INSTANCE",
+                      "w": 231,
+                      "h": 48
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "ProgressStepper",
+              "type": "FRAME",
+              "w": 1250,
+              "h": 96,
+              "bg": "#FFFFFF",
+              "border": "#E6E8EC",
+              "radius": 8,
+              "children": [
+                {
+                  "name": "Progress Bar - Type 2 (Progressing)",
+                  "type": "INSTANCE",
+                  "w": 1090,
+                  "h": 80,
+                  "radius": 8,
+                  "children": [
+                    {
+                      "name": "Progress Line",
+                      "type": "FRAME",
+                      "w": 994,
+                      "h": 1
+                    },
+                    {
+                      "name": "Component 62",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 55
+                    },
+                    {
+                      "name": "Component 64",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 55
+                    },
+                    {
+                      "name": "Component 65",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 55
+                    },
+                    {
+                      "name": "Component 66",
+                      "type": "INSTANCE",
+                      "w": 48,
+                      "h": 51
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Step2SplitLayout",
+              "type": "FRAME",
+              "w": 1250,
+              "h": 709,
+              "children": [
+                {
+                  "name": "EmailConfigCard",
+                  "type": "FRAME",
+                  "w": 613,
+                  "h": 423,
+                  "bg": "#FFFFFF",
+                  "border": "#E6E8EC",
+                  "radius": 12,
+                  "children": [
+                    {
+                      "name": "Email Settings & Templates",
+                      "type": "TEXT",
+                      "w": 549,
+                      "h": 24,
+                      "text": "Email Settings & Templates",
+                      "bg": "#23262F"
+                    },
+                    {
+                      "name": "input",
+                      "type": "INSTANCE",
+                      "w": 549,
+                      "h": 95,
+                      "radius": 8
+                    },
+                    {
+                      "name": "input",
+                      "type": "INSTANCE",
+                      "w": 549,
+                      "h": 73,
+                      "radius": 8
+                    },
+                    {
+                      "name": "MergeTagsRow",
+                      "type": "FRAME",
+                      "w": 549,
+                      "h": 95,
+                      "bg": "#F9FAFB",
+                      "radius": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "EmailPreviewPanel",
+                  "type": "FRAME",
+                  "w": 613,
+                  "h": 629,
+                  "bg": "#F9FAFB",
+                  "border": "#E6E8EC",
+                  "radius": 12,
+                  "children": [
+                    {
+                      "name": "Email Layout Preview",
+                      "type": "TEXT",
+                      "w": 549,
+                      "h": 24,
+                      "text": "Email Layout Preview",
+                      "bg": "#777E90"
+                    },
+                    {
+                      "name": "EmailBodyCard",
+                      "type": "FRAME",
+                      "w": 549,
+                      "h": 525,
+                      "bg": "#FFFFFF",
+                      "border": "#E6E8EC",
+                      "radius": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
