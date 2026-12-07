@@ -2241,6 +2241,11 @@ export function briefSyncPlugin(): Plugin {
                     fontSize?: number
                     fontWeight?: number
                     letterSpacing?: string
+                    showIcon?: boolean
+                    showDot?: boolean
+                    showShortcut?: boolean
+                    disabled?: boolean
+                    componentProperties?: Record<string, { type: string; value: string | boolean }>
                   }
                 >
               }
@@ -2275,23 +2280,30 @@ export function briefSyncPlugin(): Plugin {
                 lines.push(`:root {\n${rootVars.join('\n')}\n}`)
               }
 
-              const SLOT_SELECTORS: Record<string, { target: string; textTarget?: string; isCard?: boolean }> = {
+              const SLOT_SELECTORS: Record<
+                string,
+                { target: string; textTarget?: string; iconTarget?: string; dotTarget?: string; isCard?: boolean }
+              > = {
                 'btn-primary': {
                   target: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button',
-                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg'
+                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg',
+                  iconTarget: '.design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg'
                 },
                 'btn-secondary': {
                   target: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button',
-                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button, .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button svg'
+                  textTarget: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button, .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button svg',
+                  iconTarget: '.design-lab-root [data-figma-component="Scalably / Button / Secondary"] button svg'
                 },
                 input: {
                   target: '.design-lab-root [data-figma-component="Scalably / Input / Text"] input, .design-lab-root [data-figma-component="Scalably / Input / Text"] textarea'
                 },
                 search: {
-                  target: '.design-lab-root [data-figma-component="Scalably / Search / Field"] input'
+                  target: '.design-lab-root [data-figma-component="Scalably / Search / Field"] input',
+                  iconTarget: '.design-lab-root [data-figma-component="Scalably / Search / Field"] svg'
                 },
                 badge: {
-                  target: '.design-lab-root [data-figma-component="Scalably / Badge / Status"] > span, .design-lab-root [data-figma-component="Scalably / Badge / Status"] > div'
+                  target: '.design-lab-root [data-figma-component="Scalably / Badge / Status"] > span, .design-lab-root [data-figma-component="Scalably / Badge / Status"] > div',
+                  dotTarget: '.design-lab-root [data-figma-component="Scalably / Badge / Status"] svg, .design-lab-root [data-figma-component="Scalably / Badge / Status"] .rounded-full'
                 },
                 card: {
                   target: '.design-lab-root [data-figma-component="Scalably / Card / Item"] > div, .design-lab-root [data-figma-component="Scalably / Card / Item"] > article',
@@ -2388,6 +2400,15 @@ export function briefSyncPlugin(): Plugin {
                 }
                 if (meta.textTarget && isHex(st.textColor)) {
                   lines.push(`${meta.textTarget} { color: ${st.textColor} !important; }`)
+                }
+                if (meta.iconTarget && st.showIcon === false) {
+                  lines.push(`${meta.iconTarget} { display: none !important; }`)
+                }
+                if (meta.dotTarget && st.showDot === false) {
+                  lines.push(`${meta.dotTarget} { display: none !important; }`)
+                }
+                if (st.disabled === true) {
+                  lines.push(`${meta.target} { opacity: 0.5 !important; pointer-events: none !important; }`)
                 }
               }
 

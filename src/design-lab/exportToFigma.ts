@@ -2037,8 +2037,16 @@ export type FigmaScreenInstanceSlot = {
   height: number
   /** Optional text override for the Instance’s first TEXT node */
   label?: string | null
-  /** Whether the DOM host renders a leading/trailing SVG icon */
+  /** Whether the DOM host renders a visible leading/trailing SVG icon */
   hasIcon?: boolean
+  /** Optional badge dot visibility */
+  showDot?: boolean
+  /** Optional search shortcut visibility */
+  showShortcut?: boolean
+  /** Whether the control is disabled */
+  disabled?: boolean
+  /** Explicit Figma component property overrides (from data-figma-props / data-figma-prop-*) */
+  properties?: Record<string, string | boolean>
   /** Computed background hex for instance fill override (e.g. success/warning/info badges) */
   bgColor?: string | null
   /** Computed text hex for instance text fill override */
@@ -2158,6 +2166,63 @@ export function collectFigmaInstanceSlots(root: HTMLElement): FigmaScreenInstanc
     } catch {
       /* ignore */
     }
+function hasVisibleSvg(el: HTMLElement): boolean {
+  const svgs = Array.from(el.querySelectorAll('svg'))
+  for (const svg of svgs) {
+    try {
+      const cs = getComputedStyle(svg)
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01) {
+        continue
+      }
+      const r = svg.getBoundingClientRect()
+      if (r.width > 0.5 && r.height > 0.5) return true
+    } catch {
+      return true
+    }
+  }
+  return false
+}
+
+function readFigmaSlotProperties(el: HTMLElement): Record<string, string | boolean> | undefined {
+  const out: Record<string, string | boolean> = {}
+  const rawJson = el.getAttribute('data-figma-props')
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'boolean' || typeof v === 'string') out[k] = v
+        }
+      }
+    } catch {
+      /* ignore invalid JSON */
+    }
+  }
+  for (const attr of Array.from(el.attributes)) {
+    if (!attr.name.startsWith('data-figma-prop-')) continue
+    const propName = attr.name
+      .slice('data-figma-prop-'.length)
+      .split('-')
+      .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
+      .join(' ')
+      .trim()
+    if (!propName) continue
+    const v = attr.value.trim()
+    if (v === 'true') out[propName] = true
+    else if (v === 'false') out[propName] = false
+    else out[propName] = v
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+    const btnEl = node.querySelector('button')
+    const isDisabled = Boolean(
+      btnEl?.disabled ||
+        btnEl?.getAttribute('aria-disabled') === 'true' ||
+        node.getAttribute('aria-disabled') === 'true'
+    )
+    const explicitProps = readFigmaSlotProperties(node)
+
     slots.push({
       componentName,
       x: Math.round(box.x),
@@ -2165,7 +2230,9 @@ export function collectFigmaInstanceSlots(root: HTMLElement): FigmaScreenInstanc
       width: Math.max(1, Math.round(box.w)),
       height: Math.max(1, Math.round(box.h)),
       label: readFigmaSlotLabel(node),
-      hasIcon: !!node.querySelector('svg'),
+      hasIcon: hasVisibleSvg(node),
+      ...(isDisabled ? { disabled: true } : {}),
+      ...(explicitProps ? { properties: explicitProps } : {}),
       bgColor,
       textColor
     })

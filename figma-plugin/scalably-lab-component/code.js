@@ -223,6 +223,14 @@ async function buildLibraryFrame(spec) {
     frame.strokeWeight = 1
     frame.cornerRadius = 6
 
+    const iconWrap = figma.createNodeFromSvg(
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 2.5V11.5M2.5 7H11.5" stroke="#232323" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    )
+    iconWrap.name = 'Icon'
+    iconWrap.resize(14, 14)
+    iconWrap.visible = false
+    frame.appendChild(iconWrap)
+
     const t = figma.createText()
     t.fontName = { family: 'Inter', style: 'Medium' }
     t.characters = String(spec.label || 'Secondary')
@@ -440,6 +448,115 @@ async function findMainPreferCurrentPage(data) {
   return null
 }
 
+function stripPropIdSuffix(key) {
+  return String(key || '').replace(/#[^#]+$/, '').trim()
+}
+
+function attachLibraryComponentProperties(component, spec) {
+  if (!isNodeAlive(component) || typeof component.addComponentProperty !== 'function') return
+  const kind = spec && spec.kind ? spec.kind : ''
+  try {
+    if (kind === 'btn-primary' || kind === 'btn-secondary') {
+      const iconChild = safeFindOne(component, function (n) {
+        return safeNodeName(n, '') === 'Icon'
+      })
+      if (isNodeAlive(iconChild)) {
+        const showIconKey = component.addComponentProperty('Show Icon', 'BOOLEAN', kind === 'btn-primary')
+        iconChild.componentPropertyReferences = Object.assign({}, iconChild.componentPropertyReferences || {}, {
+          visible: showIconKey
+        })
+      }
+      const textChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT'
+      })
+      if (isNodeAlive(textChild)) {
+        const labelKey = component.addComponentProperty('Label', 'TEXT', String(spec.label || textChild.characters || 'Button'))
+        textChild.componentPropertyReferences = Object.assign({}, textChild.componentPropertyReferences || {}, {
+          characters: labelKey
+        })
+      }
+    } else if (kind === 'badge') {
+      const dotChild = safeFindOne(component, function (n) {
+        return safeNodeName(n, '') === 'Dot'
+      })
+      if (isNodeAlive(dotChild)) {
+        const showDotKey = component.addComponentProperty('Show Dot', 'BOOLEAN', true)
+        dotChild.componentPropertyReferences = Object.assign({}, dotChild.componentPropertyReferences || {}, {
+          visible: showDotKey
+        })
+      }
+      const textChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT'
+      })
+      if (isNodeAlive(textChild)) {
+        const labelKey = component.addComponentProperty('Label', 'TEXT', String(spec.label || textChild.characters || 'Status'))
+        textChild.componentPropertyReferences = Object.assign({}, textChild.componentPropertyReferences || {}, {
+          characters: labelKey
+        })
+      }
+    } else if (kind === 'search') {
+      const iconChild = safeFindOne(component, function (n) {
+        return safeNodeName(n, '') === 'SearchIcon'
+      })
+      if (isNodeAlive(iconChild)) {
+        const showIconKey = component.addComponentProperty('Show Icon', 'BOOLEAN', true)
+        iconChild.componentPropertyReferences = Object.assign({}, iconChild.componentPropertyReferences || {}, {
+          visible: showIconKey
+        })
+      }
+      const kbdChild = safeFindOne(component, function (n) {
+        return safeNodeName(n, '') === 'Shortcut'
+      })
+      if (isNodeAlive(kbdChild)) {
+        const showKbdKey = component.addComponentProperty('Show Shortcut', 'BOOLEAN', true)
+        kbdChild.componentPropertyReferences = Object.assign({}, kbdChild.componentPropertyReferences || {}, {
+          visible: showKbdKey
+        })
+      }
+      const queryChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT' && safeNodeName(n, '') === 'Query'
+      })
+      if (isNodeAlive(queryChild)) {
+        const phKey = component.addComponentProperty('Placeholder', 'TEXT', String(spec.label || queryChild.characters || 'Search...'))
+        queryChild.componentPropertyReferences = Object.assign({}, queryChild.componentPropertyReferences || {}, {
+          characters: phKey
+        })
+      }
+    } else if (kind === 'input') {
+      const valChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT'
+      })
+      if (isNodeAlive(valChild)) {
+        const phKey = component.addComponentProperty('Placeholder', 'TEXT', String(spec.label || valChild.characters || 'Enter value...'))
+        valChild.componentPropertyReferences = Object.assign({}, valChild.componentPropertyReferences || {}, {
+          characters: phKey
+        })
+      }
+    } else if (kind === 'card') {
+      const titleChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT' && safeNodeName(n, '') === 'Title'
+      })
+      if (isNodeAlive(titleChild)) {
+        const titleKey = component.addComponentProperty('Title', 'TEXT', String(spec.label || titleChild.characters || 'Item'))
+        titleChild.componentPropertyReferences = Object.assign({}, titleChild.componentPropertyReferences || {}, {
+          characters: titleKey
+        })
+      }
+      const priceChild = safeFindOne(component, function (n) {
+        return n.type === 'TEXT' && safeNodeName(n, '') === 'Price'
+      })
+      if (isNodeAlive(priceChild)) {
+        const priceKey = component.addComponentProperty('Price', 'TEXT', String(priceChild.characters || '¥2,800'))
+        priceChild.componentPropertyReferences = Object.assign({}, priceChild.componentPropertyReferences || {}, {
+          characters: priceKey
+        })
+      }
+    }
+  } catch (e) {
+    /* ignore property attach failures */
+  }
+}
+
 async function createMainFromLibrarySpec(spec) {
   await loadUiFonts()
   const seed = await buildLibraryFrame(spec)
@@ -453,6 +570,7 @@ async function createMainFromLibrarySpec(spec) {
   } catch (e) {
     /* ignore */
   }
+  attachLibraryComponentProperties(component, spec)
   return component
 }
 
@@ -552,7 +670,92 @@ async function placeInstance(main, slot, parent) {
   const isBadge = compName.indexOf('badge') >= 0
   const isButton = compName.indexOf('button') >= 0
 
-  if (isButton && (slot.hasIcon === false || slotW < 92)) {
+function applyInstanceComponentProperties(instance, slot) {
+  const result = { appliedIconProp: false, appliedLabelProp: false, appliedDotProp: false }
+  if (!isNodeAlive(instance) || typeof instance.setProperties !== 'function') return result
+  let curProps = null
+  try {
+    curProps = instance.componentProperties
+  } catch (e) {
+    return result
+  }
+  if (!curProps || typeof curProps !== 'object') return result
+
+  const keys = Object.keys(curProps)
+  if (!keys.length) return result
+
+  const patch = {}
+  const explicit = slot && slot.properties && typeof slot.properties === 'object' ? slot.properties : null
+
+  if (explicit) {
+    const expKeys = Object.keys(explicit)
+    for (let i = 0; i < expKeys.length; i++) {
+      const ek = expKeys[i]
+      const rawVal = explicit[ek]
+      if (rawVal === undefined || rawVal === null) continue
+      const ekNorm = stripPropIdSuffix(ek).toLowerCase()
+      for (let j = 0; j < keys.length; j++) {
+        const figKey = keys[j]
+        const def = curProps[figKey]
+        if (!def) continue
+        if (figKey === ek || stripPropIdSuffix(figKey).toLowerCase() === ekNorm) {
+          if (def.type === 'BOOLEAN') {
+            patch[figKey] = typeof rawVal === 'boolean' ? rawVal : String(rawVal).toLowerCase() === 'true'
+            if (/icon|leading|prefix/i.test(ekNorm)) result.appliedIconProp = true
+            if (/dot|indicator/i.test(ekNorm)) result.appliedDotProp = true
+          } else if (def.type === 'TEXT' || def.type === 'VARIANT') {
+            patch[figKey] = String(rawVal)
+            if (def.type === 'TEXT' && /label|text|title|placeholder/i.test(ekNorm)) result.appliedLabelProp = true
+          }
+          break
+        }
+      }
+    }
+  }
+
+  for (let j = 0; j < keys.length; j++) {
+    const figKey = keys[j]
+    if (patch[figKey] !== undefined) continue
+    const def = curProps[figKey]
+    if (!def) continue
+    const base = stripPropIdSuffix(figKey).toLowerCase()
+
+    if (def.type === 'BOOLEAN') {
+      if (typeof slot.hasIcon === 'boolean' && /icon|leading|left.?icon|prefix/.test(base) && !/right|trailing/.test(base)) {
+        patch[figKey] = slot.hasIcon
+        result.appliedIconProp = true
+      } else if (typeof slot.showDot === 'boolean' && /dot|indicator/.test(base)) {
+        patch[figKey] = slot.showDot
+        result.appliedDotProp = true
+      } else if (typeof slot.showShortcut === 'boolean' && /shortcut|kbd/.test(base)) {
+        patch[figKey] = slot.showShortcut
+      } else if (typeof slot.disabled === 'boolean' && /disabled/.test(base)) {
+        patch[figKey] = slot.disabled
+      }
+    } else if (def.type === 'TEXT') {
+      if (slot.label && typeof slot.label === 'string' && /label|text|title|placeholder/.test(base) && !result.appliedLabelProp) {
+        patch[figKey] = slot.label
+        result.appliedLabelProp = true
+      }
+    }
+  }
+
+  if (Object.keys(patch).length > 0) {
+    try {
+      instance.setProperties(patch)
+    } catch (e) {
+      /* ignore individual property mismatches */
+      result.appliedIconProp = false
+      result.appliedLabelProp = false
+      result.appliedDotProp = false
+    }
+  }
+  return result
+}
+
+  const propRes = applyInstanceComponentProperties(instance, slot)
+
+  if (isButton && !propRes.appliedIconProp && slot.hasIcon === false) {
     const iconChild = safeFindOne(instance, function (n) {
       return safeNodeName(n, '') === 'Icon'
     })
@@ -566,7 +769,9 @@ async function placeInstance(main, slot, parent) {
   }
 
   // Override text BEFORE resizing so Auto Layout hug-contents doesn't shrink fixed/full-width slots
-  await applyTextOverride(instance, slot.label)
+  if (!propRes.appliedLabelProp) {
+    await applyTextOverride(instance, slot.label)
+  }
   if (!isNodeAlive(instance)) {
     throw new Error('Instance removed during placement')
   }
@@ -1355,6 +1560,82 @@ function extractNodeStyleProps(main) {
           props.letterSpacing = Math.round((txtNode.letterSpacing.value / 100) * 1000) / 1000 + 'em'
         }
       }
+    }
+
+    // Extract Figma Component Properties (Boolean / Text / Variant) & icon/dot visibility
+    try {
+      const compPropsOut = {}
+      let defs = null
+      if (main.type === 'COMPONENT_SET' && main.componentPropertyDefinitions) {
+        defs = main.componentPropertyDefinitions
+      } else if (main.type === 'COMPONENT') {
+        if (main.parent && main.parent.type === 'COMPONENT_SET' && main.parent.componentPropertyDefinitions) {
+          defs = main.parent.componentPropertyDefinitions
+        } else if (main.componentPropertyDefinitions) {
+          defs = main.componentPropertyDefinitions
+        }
+      } else if (main.type === 'INSTANCE' && main.componentProperties) {
+        defs = main.componentProperties
+      }
+
+      if (defs && typeof defs === 'object') {
+        const dKeys = Object.keys(defs)
+        for (let di = 0; di < dKeys.length; di++) {
+          const dk = dKeys[di]
+          const d = defs[dk]
+          if (!d) continue
+          const cleanName = stripPropIdSuffix(dk)
+          const val = d.value !== undefined ? d.value : d.defaultValue
+          if (d.type === 'BOOLEAN' || d.type === 'TEXT' || d.type === 'VARIANT') {
+            compPropsOut[cleanName] = { type: d.type, value: val }
+            const low = cleanName.toLowerCase()
+            if (d.type === 'BOOLEAN' && typeof val === 'boolean') {
+              if (/icon|leading|left.?icon|prefix/.test(low) && !/right|trailing/.test(low)) {
+                props.showIcon = val
+              } else if (/dot|indicator/.test(low)) {
+                props.showDot = val
+              } else if (/shortcut|kbd/.test(low)) {
+                props.showShortcut = val
+              } else if (/disabled/.test(low)) {
+                props.disabled = val
+              }
+            }
+          }
+        }
+      }
+
+      if (Object.keys(compPropsOut).length > 0) {
+        props.componentProperties = compPropsOut
+      }
+
+      // Fallback to direct Icon / Dot / Shortcut layer visibility when no explicit boolean prop exists
+      if (props.showIcon === undefined) {
+        const iconNode = safeFindOne(main, function (n) {
+          const nm = safeNodeName(n, '').toLowerCase()
+          return nm === 'icon' || nm === 'searchicon' || nm === 'left icon' || nm === 'leading icon'
+        })
+        if (isNodeAlive(iconNode)) {
+          props.showIcon = iconNode.visible !== false
+        }
+      }
+      if (props.showDot === undefined) {
+        const dotNode = safeFindOne(main, function (n) {
+          return safeNodeName(n, '').toLowerCase() === 'dot'
+        })
+        if (isNodeAlive(dotNode)) {
+          props.showDot = dotNode.visible !== false
+        }
+      }
+      if (props.showShortcut === undefined) {
+        const kbdNode = safeFindOne(main, function (n) {
+          return safeNodeName(n, '').toLowerCase() === 'shortcut'
+        })
+        if (isNodeAlive(kbdNode)) {
+          props.showShortcut = kbdNode.visible !== false
+        }
+      }
+    } catch (e) {
+      /* ignore property extraction errors */
     }
     return props
   } catch (e) {
