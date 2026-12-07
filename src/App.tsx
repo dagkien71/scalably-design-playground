@@ -36,20 +36,33 @@ import {
   fetchLabStatus,
   LAB_ARTBOARD_SWAP,
   loadGeneratingSessions,
+  pruneStaleGeneratingSessions,
   removeGeneratingSessionsByIds,
   writeLabStatus
 } from './design-lab/generating'
 import {
+  filterFramesByWorkspace,
+  frameMatchesWorkspace,
+  getWorkspace,
   loadActiveWorkspaceId,
+  loadCustomWorkspaces,
+  rememberCustomWorkspaceFrameIds,
   rememberDemoFrameIds,
+  resolveWorkspaceForFrame,
   setActiveWorkspaceId
 } from './design-lab/workspaces'
+import { requestBoardPanToFrame } from './design-lab/boardPanIntent'
 import {
   LAB_FRAMES_CHANGED,
   resolveViewportFromWidth,
   setFrameDimensions
 } from './design-lab/frameMeta'
-import { layoutBoardArtboards, pinArtboardPosition, pinArtboardSwap } from './design-lab/boardLayout'
+import {
+  clearArtboardPin,
+  layoutBoardArtboards,
+  pinArtboardPosition,
+  pinArtboardSwap
+} from './design-lab/boardLayout'
 import { consumeSlotRow, ensureSlotRow, getActiveTargetSlot, loadArtboardSlots } from './design-lab/slots'
 import { detectBriefTarget } from './design-lab/briefTarget'
 import {
@@ -1084,6 +1097,27 @@ export function App() {
     }
     return LAB_FRAMES[0]?.id || 'welcome'
   })
+
+  // Ensure initial #lab/<frameId> deep links align active workspace on mount so the frame actually renders
+  useEffect(() => {
+    if (studioMode !== 'lab' || !labFrameId || labFrameId.startsWith('gen-') || labFrameId === 'welcome') {
+      return
+    }
+    const allKnown = getAllLabFrames({ includeRevealTargets: true })
+    const activeWs = getWorkspace(loadActiveWorkspaceId())
+    const targetMeta = allKnown.find((f) => f.id === labFrameId)
+    if (targetMeta && !frameMatchesWorkspace(targetMeta, activeWs)) {
+      const ownerWs = resolveWorkspaceForFrame(targetMeta, allKnown)
+      if (ownerWs && ownerWs.id !== activeWs.id) {
+        setActiveWorkspaceId(ownerWs.id)
+      }
+    }
+    requestBoardPanToFrame(labFrameId)
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: labFrameId } }))
+    }, 120)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [activePage, setActivePage] = useState<PageId>('community-147')
   const [lastReferencePage, setLastReferencePage] = useState<PageId>('community-147')
   const [historyStack, setHistoryStack] = useState<PageId[]>(['community-147'])
@@ -1132,22 +1166,32 @@ export function App() {
     // Prefer the requested id. Only fall back to board[0] for truly unknown ids.
     // Falling back during AI ready (frame mid-HMR / mid-reveal) was yanking the
     // canvas to the first artboard instead of the loading slot.
-    const visible = getAllLabFrames()
+    const allKnown = getAllLabFrames({ includeRevealTargets: true })
     const known =
-      visible.some((f) => f.id === id) ||
+      allKnown.some((f) => f.id === id) ||
       isLabFrameId(id) ||
       id.startsWith('gen-') ||
       LAB_FRAMES.some((f) => f.id === id)
     const nextId =
       known || opts?.preferId
         ? id
-        : visible[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+        : allKnown[0]?.id || LAB_FRAMES[0]?.id || 'welcome'
+
+    // Keep workspace aligned with the target frame so BoardCanvas actually renders & pans to it
+    if (nextId && !nextId.startsWith('gen-') && nextId !== 'welcome') {
+      const ownerWs = resolveWorkspaceForFrame(nextId, allKnown)
+      if (ownerWs && ownerWs.id !== loadActiveWorkspaceId()) {
+        setActiveWorkspaceId(ownerWs.id)
+      }
+    }
+
     setLabFrameId(nextId)
     switchStudioMode('lab')
     const next = `#lab/${nextId}`
     if (window.location.hash !== next) {
       window.history.pushState({ studioMode: 'lab', labFrameId: nextId }, '', next)
     }
+    requestBoardPanToFrame(nextId)
   }
 
   const prepareLabForBrief = (frameId: string) => {
@@ -1166,6 +1210,8 @@ export function App() {
     goLabFrame(frameId)
   }
 
+  const revealInFlightUntilRef = useRef(0)
+
   // Skeleton only when LAB_STATUS=generating (AI started). Copy alone stays queued — no skeleton.
   // Ready → fade in-place then swap artboard (keep screen pos).
   useEffect(() => {
@@ -1178,12 +1224,11 @@ export function App() {
       readyFrameId: string,
       readyFrameIds?: string[],
       connectors?: StatusConnector[],
-      opts?: { promptId?: string; jobFrameIds?: string[] }
+      opts?: { promptId?: string; jobFrameIds?: string[]; briefWorkspaceId?: string }
     ) => {
       const width = 1280
       const height = 900
       const gens = loadGeneratingSessions()
-      const before = layoutBoardArtboards(getAllLabFrames(), width, height)
       const toIds =
         readyFrameIds && readyFrameIds.length
           ? readyFrameIds
@@ -1205,43 +1250,94 @@ export function App() {
       })()
       const genIds = packGens.map((g) => g.id)
       const startWorkspace =
+        opts?.briefWorkspaceId ||
         packGens.find((g) => g.workspaceId)?.workspaceId ||
         gens.find((g) => g.workspaceId)?.workspaceId ||
         loadActiveWorkspaceId()
-      // Keep results on the same canvas slots as their skeletons (and clear original redesign frame pin if swapped)
-      pinArtboardSwap(
-        genIds,
-        toIds,
-        before,
-        packGens.map((g) => g.targetFrameId)
+      const allReadyFrames = getAllLabFrames({ includeRevealTargets: true })
+      const before = layoutBoardArtboards(
+        filterFramesByWorkspace(allReadyFrames, startWorkspace),
+        width,
+        height
       )
-      const fromX = before.find((l) => l.id === genIds[0])?.x ?? 80
-      // Run AI from Demo → pin ready frames into Demo so they don't "vanish" into Scalably
+      const isRedesignTargetElsewhere = Boolean(
+        packGens[0]?.targetFrameId &&
+          !frameMatchesWorkspace(
+            allReadyFrames.find((f) => f.id === packGens[0]?.targetFrameId) || {
+              id: packGens[0]!.targetFrameId!,
+              title: packGens[0]!.targetFrameId!,
+              shortLabel: packGens[0]!.targetFrameId!
+            },
+            getWorkspace(startWorkspace)
+          )
+      )
+
+      // Keep newly created flow/screens right inside the active workspace where user ran AI
       if (startWorkspace === 'ws-demo') {
         rememberDemoFrameIds(toIds)
+      } else if (startWorkspace !== 'ws-scalably' && !isRedesignTargetElsewhere) {
+        rememberCustomWorkspaceFrameIds(startWorkspace, toIds)
       }
-      setActiveWorkspaceId(startWorkspace)
+      const resolvedWs =
+        startWorkspace !== 'ws-scalably' && !isRedesignTargetElsewhere
+          ? getWorkspace(startWorkspace)
+          : resolveWorkspaceForFrame(readyFrameId, allReadyFrames, startWorkspace)
+
+      const sameCountAndWs = genIds.length === toIds.length && startWorkspace === resolvedWs.id
+      if (sameCountAndWs) {
+        // Keep 1:1 slot coordinates on the same workspace
+        pinArtboardSwap(
+          genIds,
+          toIds,
+          before,
+          packGens.map((g) => g.targetFrameId)
+        )
+      } else {
+        // Multi-screen expansion (1 skeleton -> N flow screens) or cross-workspace: avoid pinning 1 frame away from its lane siblings
+        for (const tid of toIds) clearArtboardPin(tid)
+      }
+
+      const fromLayout = before.find((l) => l.id === genIds[0])
+      const fromX = fromLayout?.x ?? 80
+      const fromY = fromLayout?.y ?? 80
+      setActiveWorkspaceId(resolvedWs.id)
       applyFlowConnectorsFromStatus(connectors, toIds)
 
       // Navigate to ready frame FIRST — clearing gen-* before this left Focus/Board
       // on a deleted skeleton id for 1 paint → white/blank until reload.
       goLabFrame(readyFrameId, { preferId: true })
 
-      const after = layoutBoardArtboards(getAllLabFrames(), width, height)
-      const toX = after.find((l) => l.id === readyFrameId)?.x ?? fromX
+      const after = layoutBoardArtboards(
+        filterFramesByWorkspace(allReadyFrames, resolvedWs.id),
+        width,
+        height
+      )
+      const toLayout = after.find((l) => l.id === readyFrameId)
+      const toX = toLayout?.x ?? fromX
+      const toY = toLayout?.y ?? fromY
       window.dispatchEvent(
         new CustomEvent(LAB_ARTBOARD_SWAP, {
           detail: {
             fromId: genIds[0],
             toId: readyFrameId,
             fromX,
-            toX
+            fromY,
+            toX,
+            toY,
+            forcePan: !sameCountAndWs || Math.abs(fromY - toY) > 40
           }
         })
       )
+      window.setTimeout(() => {
+        window.dispatchEvent(
+          new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: readyFrameId } })
+        )
+      }, 220)
 
+      revealInFlightUntilRef.current = Date.now() + 2500
       const remaining = gens.filter((g) => !genIds.includes(g.id))
       const tearDown = () => {
+        revealInFlightUntilRef.current = 0
         if (remaining.length) removeGeneratingSessionsByIds(genIds)
         else clearGeneratingSessions()
         bumpForks((n) => n + 1)
@@ -1258,6 +1354,7 @@ export function App() {
               status: 'idle',
               frameId: readyFrameId,
               frameIds: toIds,
+              activeWorkspaceId: resolvedWs.id,
               promptId: opts?.promptId
             }
         )
@@ -1385,6 +1482,7 @@ export function App() {
         const brief = loadBrief()
         let spawnedAny = false
         let focusId: string | null = null
+        let spawnedWorkspaceId: string | undefined
         for (const job of jobList) {
           const jobBaseId = job.generatingFrameId
           if (!jobBaseId) continue
@@ -1396,6 +1494,13 @@ export function App() {
               (job.id && s.promptId === job.id)
           )
           if (alreadyHasJob) continue
+
+          const jobWs =
+            (job as { activeWorkspaceId?: string }).activeWorkspaceId ||
+            (job.id && latest?.id === job.id ? latest.activeWorkspaceId : undefined) ||
+            status.activeWorkspaceId ||
+            loadActiveWorkspaceId()
+          if (!spawnedWorkspaceId) spawnedWorkspaceId = jobWs
 
           const target = detectBriefTarget(brief, job as never)
           const titles =
@@ -1410,7 +1515,8 @@ export function App() {
             group: target.group,
             isNewGroup: target.isNewGroup,
             append: loadGeneratingSessions().length > 0,
-            promptId: job.id
+            promptId: job.id,
+            workspaceId: jobWs
           })
           const anchor = getActiveTargetSlot()
           if (anchor && pack.length) {
@@ -1451,6 +1557,9 @@ export function App() {
           'generating'
         if (spawnedAny) {
           lastGeneratingAt = key
+          if (spawnedWorkspaceId && spawnedWorkspaceId !== loadActiveWorkspaceId()) {
+            setActiveWorkspaceId(spawnedWorkspaceId)
+          }
           bumpForks((n) => n + 1)
           if (focusId) goLabFrame(focusId)
         } else if (loadGeneratingSessions().some((s) => s.phase === 'generating')) {
@@ -1486,6 +1595,15 @@ export function App() {
         if (stamp === lastReadyAt) return
         lastReadyAt = stamp
         const donePromptId = status.promptId || latest?.id
+
+        // Prefer real ready frame ids from status; jobFrameIds are skeleton ids
+        const revealToIds =
+          Array.isArray(status.frameIds) &&
+            status.frameIds.length &&
+            !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
+            ? status.frameIds
+            : [readyFrameId]
+
         if (
           donePromptId &&
           (latest?.status === 'queued' ||
@@ -1495,28 +1613,20 @@ export function App() {
         ) {
           void patchPromptHistoryStatus(donePromptId, 'done', {
             labFrameId: readyFrameId,
+            labFrameIds: revealToIds,
             message: status.message
           })
         }
 
         const gens = loadGeneratingSessions()
-        const packIds =
-          Array.isArray(status.jobFrameIds) && status.jobFrameIds.length
-            ? status.frameIds && status.frameIds.length === status.jobFrameIds.length
-              ? status.frameIds
-              : Array.isArray(status.frameIds) && status.frameIds.length
-                ? status.frameIds.slice(0, Math.max(1, status.jobFrameIds.length))
-                : [readyFrameId]
-            : Array.isArray(status.frameIds) && status.frameIds.length
-              ? status.frameIds
-              : [readyFrameId]
-        // Prefer real ready frame ids from status; jobFrameIds are skeleton ids
-        const revealToIds =
-          Array.isArray(status.frameIds) &&
-            status.frameIds.length &&
-            !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
-            ? status.frameIds
-            : [readyFrameId]
+        let briefWsFromRun =
+          status.activeWorkspaceId ||
+          (status.promptId && latest?.id === status.promptId ? latest?.activeWorkspaceId : undefined) ||
+          gens.find((g) => (status.promptId ? g.promptId === status.promptId : true))?.workspaceId
+        if (!briefWsFromRun && donePromptId) {
+          const hist = await fetchPromptHistory().catch(() => null)
+          briefWsFromRun = hist?.entries?.find((e) => e.id === donePromptId)?.activeWorkspaceId
+        }
         const jobSkeletonIds =
           Array.isArray(status.jobFrameIds) && status.jobFrameIds.length
             ? status.jobFrameIds
@@ -1524,25 +1634,71 @@ export function App() {
               .filter((g) => (status.promptId ? g.promptId === status.promptId : true))
               .map((g) => g.id)
               .slice(0, revealToIds.length)
-        const genId = jobSkeletonIds[0] || gens[0]?.id
+        const matchedSkeletons = gens.filter((g) =>
+          jobSkeletonIds.length ? jobSkeletonIds.includes(g.id) : false
+        )
+        const genId =
+          matchedSkeletons[0]?.id || (!status.jobFrameIds?.length ? gens[0]?.id : undefined)
         if (!genId) {
-          // Agent skipped skeleton — open ready frame directly
-          const startWorkspace = loadActiveWorkspaceId()
+          // Agent skipped skeleton or watchdog cleared it — keep inside Brief's originating workspace & pan directly onto ready frame
+          const startWorkspace = briefWsFromRun || loadActiveWorkspaceId()
           if (startWorkspace === 'ws-demo') {
             rememberDemoFrameIds(revealToIds)
+          } else if (startWorkspace !== 'ws-scalably') {
+            rememberCustomWorkspaceFrameIds(startWorkspace, revealToIds)
           }
-          setActiveWorkspaceId(startWorkspace)
+          const resolvedWs =
+            startWorkspace !== 'ws-scalably'
+              ? getWorkspace(startWorkspace)
+              : resolveWorkspaceForFrame(
+                  readyFrameId,
+                  getAllLabFrames({ includeRevealTargets: true }),
+                  startWorkspace
+                )
+          setActiveWorkspaceId(resolvedWs.id)
           bumpForks((n) => n + 1)
           applyFlowConnectorsFromStatus(status.connectors, revealToIds)
           goLabFrame(readyFrameId, { preferId: true })
+          requestBoardPanToFrame(readyFrameId)
+          window.setTimeout(() => {
+            window.dispatchEvent(
+              new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: readyFrameId } })
+            )
+          }, 220)
           void writeLabStatus({
             status: loadGeneratingSessions().length ? 'generating' : 'idle',
             frameId: readyFrameId,
             frameIds: revealToIds,
+            activeWorkspaceId: resolvedWs.id,
             promptId: status.promptId,
             message: status.message
           })
           return
+        }
+
+        const startWsEarly =
+          briefWsFromRun ||
+          gens.find((g) => (status.promptId ? g.promptId === status.promptId : true))?.workspaceId ||
+          loadActiveWorkspaceId()
+        const earlyAll = getAllLabFrames({ includeRevealTargets: true })
+        const earlyGenTarget = gens.find((g) =>
+          status.promptId ? g.promptId === status.promptId : true
+        )?.targetFrameId
+        const isEarlyRedesignElsewhere = Boolean(
+          earlyGenTarget &&
+            !frameMatchesWorkspace(
+              earlyAll.find((f) => f.id === earlyGenTarget) || {
+                id: earlyGenTarget,
+                title: earlyGenTarget,
+                shortLabel: earlyGenTarget
+              },
+              getWorkspace(startWsEarly)
+            )
+        )
+        if (startWsEarly === 'ws-demo') {
+          rememberDemoFrameIds(revealToIds)
+        } else if (startWsEarly !== 'ws-scalably' && !isEarlyRedesignElsewhere) {
+          rememberCustomWorkspaceFrameIds(startWsEarly, revealToIds)
         }
 
         const revealed = beginGeneratingRevealPack(revealToIds, {
@@ -1550,7 +1706,7 @@ export function App() {
           promptId: status.promptId
         })
         bumpForks((n) => n + 1)
-        if (revealed[0]?.id) goLabFrame(revealed[0].id)
+        if (revealed[0]?.id) goLabFrame(revealed[0].id, { preferId: true })
         const readyConnectors = status.connectors
 
         if (revealTimer != null) window.clearTimeout(revealTimer)
@@ -1568,7 +1724,8 @@ export function App() {
             if (registered || attempt >= 40) {
               finalizeReveal(readyFrameId, revealToIds, readyConnectors, {
                 promptId: status.promptId,
-                jobFrameIds: jobSkeletonIds
+                jobFrameIds: jobSkeletonIds,
+                briefWorkspaceId: briefWsFromRun
               })
               return
             }
@@ -1579,10 +1736,25 @@ export function App() {
       }
 
       if (status.status === 'idle') {
+        if (
+          status.activeWorkspaceId &&
+          Array.isArray(status.frameIds) &&
+          status.frameIds.length &&
+          !status.frameIds.every((id: string) => String(id).startsWith('gen-'))
+        ) {
+          if (status.activeWorkspaceId === 'ws-demo') {
+            rememberDemoFrameIds(status.frameIds)
+          } else if (status.activeWorkspaceId !== 'ws-scalably') {
+            rememberCustomWorkspaceFrameIds(status.activeWorkspaceId, status.frameIds)
+          }
+        }
         const gens = loadGeneratingSessions()
-        if (gens.length > 0 && gens.every((s) => s.phase !== 'revealing')) {
+        const activeReveal = Date.now() < revealInFlightUntilRef.current
+        if (gens.length > 0 && !activeReveal) {
           clearGeneratingSessions()
           bumpForks((n) => n + 1)
+        } else {
+          pruneStaleGeneratingSessions()
         }
       }
     }
@@ -1817,7 +1989,20 @@ export function App() {
       if (raw.startsWith('lab/') || raw === 'lab') {
         const id = raw === 'lab' ? LAB_FRAMES[0]?.id : raw.slice(4)
         switchStudioMode('lab')
-        if (id && isLabFrameId(id)) setLabFrameId(id)
+        if (id && isLabFrameId(id)) {
+          if (!id.startsWith('gen-') && id !== 'welcome') {
+            const allKnown = getAllLabFrames({ includeRevealTargets: true })
+            const ownerWs = resolveWorkspaceForFrame(id, allKnown)
+            if (ownerWs && ownerWs.id !== loadActiveWorkspaceId()) {
+              setActiveWorkspaceId(ownerWs.id)
+            }
+          }
+          setLabFrameId(id)
+          requestBoardPanToFrame(id)
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: id } }))
+          }, 120)
+        }
         return
       }
       if (raw === 'ui' || raw.startsWith('ui/')) {
@@ -2131,6 +2316,7 @@ export function App() {
                     getAllLabFrames().find((f) => f.id === labFrameId)?.shortLabel || labFrameId
                   }
                   onPrepareLab={prepareLabForBrief}
+                  onSelectLabFrame={goLabFrame}
                 />
 
                 <ForkToLabModal

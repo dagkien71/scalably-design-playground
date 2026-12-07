@@ -38,7 +38,14 @@ import {
   type LabHeaderActions,
   type LabHeaderSnapshot
 } from './labHeaderBridge'
-import { filterFramesByWorkspace, pickFrameInWorkspace } from './workspaces'
+import {
+  filterFramesByWorkspace,
+  loadActiveWorkspaceId,
+  pickFrameInWorkspace,
+  resolveWorkspaceForFrame,
+  setActiveWorkspaceId
+} from './workspaces'
+import { requestBoardPanToFrame } from './boardPanIntent'
 import { findLabFrameRootElement } from './exportToFigma'
 import { setupGlobalHistoryShortcuts } from './historyManager'
 import type { LabFrameId } from './types'
@@ -183,6 +190,22 @@ function DesignLabInner({
   }, [])
 
   const handleViewModeChange = (mode: LabViewMode) => {
+    if (mode === 'board' && frameId && !frameId.startsWith('gen-') && frameId !== 'welcome') {
+      if (!labFrames.some((f) => f.id === frameId)) {
+        const allKnown = getAllLabFrames({ includeRevealTargets: true })
+        const ownerWs = resolveWorkspaceForFrame(frameId, allKnown)
+        if (ownerWs && ownerWs.id !== loadActiveWorkspaceId()) {
+          setActiveWorkspaceId(ownerWs.id)
+        }
+      }
+      requestBoardPanToFrame(frameId)
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId } }))
+      }, 100)
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId } }))
+      }, 260)
+    }
     setViewMode(mode)
     try {
       localStorage.setItem(VIEW_MODE_KEY, mode)
@@ -221,6 +244,25 @@ function DesignLabInner({
   useEffect(() => {
     if (!labFrames.length || !frameId) return
     if (labFrames.some((f) => f.id === frameId)) return
+
+    // If frameId exists in another workspace (e.g. opened from link, Brief, History, or Focus → Board),
+    // align active workspace immediately so BoardCanvas renders & pans to it just like Focus.
+    if (!String(frameId).startsWith('gen-') && frameId !== 'welcome') {
+      const allKnown = getAllLabFrames({ includeRevealTargets: true })
+      if (allKnown.some((f) => f.id === frameId)) {
+        const ownerWs = resolveWorkspaceForFrame(frameId, allKnown)
+        if (ownerWs && ownerWs.id !== loadActiveWorkspaceId()) {
+          setActiveWorkspaceId(ownerWs.id)
+          requestBoardPanToFrame(frameId)
+          window.setTimeout(() => {
+            window.dispatchEvent(
+              new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId } })
+            )
+          }, 120)
+        }
+        return
+      }
+    }
     if (LAB_FRAMES.some((f) => f.id === frameId)) return
 
     // If frameId is a generating session, check if it revealed into a target frame
@@ -633,6 +675,15 @@ function DesignLabInner({
       openPrototype: () => setPrototypeOpen(true),
       selectWorkspace: (wsId) => {
         const pool = filterFramesByWorkspace(getAllLabFrames(), wsId)
+        if (!pool.length) {
+          setViewMode('board')
+          try {
+            localStorage.setItem(VIEW_MODE_KEY, 'board')
+          } catch {
+            /* ignore */
+          }
+          return
+        }
         const next = pickFrameInWorkspace(pool, frameId)
         if (next && next !== frameId) onSelectFrame(next)
       },

@@ -19,6 +19,7 @@ export interface BoardSection {
   badge: string
   isFlow: boolean
   isComponent?: boolean
+  frameIds: string[]
   x: number
   y: number
   width: number
@@ -474,6 +475,7 @@ export function getBoardSections(
       badge: meta.badge,
       isFlow: meta.isFlow,
       isComponent: meta.isComponent,
+      frameIds: gFrames.map((f) => f.id),
       x: minX,
       y: minY,
       width: maxX - minX,

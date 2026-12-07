@@ -1,14 +1,42 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T17:05:25.706Z",
-  "flow": "redesign-page",
-  "intent": "",
+  "updatedAt": "2026-12-07T08:06:29.448Z",
+  "flow": "new-screen",
+  "intent": "https://md.is.community/#/workspace/file/8665e430-7c78-4853-b6dc-81ca252b327e vào\n## PHẦN 2: THIẾT KẾ FIGMA, TRẠNG THÁI MÀN HÌNH & ĐẶC TẢ GIAO DIỆN \nVào đây đọc và làm giúp tôi theo requiment yêu cầu trong này, số lượng màn hình bạn tự đánh giá dựa trên requiment giúp tôi ",
   "interactive": true,
   "viewports": [
-    "desktop",
     "tablet",
+    "desktop",
     "mobile"
   ],
   "screens": [],
-  "items": []
+  "items": [
+    {
+      "kind": "component",
+      "packageName": "Figma",
+      "componentName": "Scalably / Card / Item",
+      "title": "Scalably / Card / Item",
+      "detail": "Wrap with <div data-figma-component=\"Scalably / Card / Item\">...</div> (220×176px)",
+      "id": "component_mxcynql1_r3bm3",
+      "createdAt": "2026-12-07T07:40:35.797Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "Figma",
+      "componentName": "Scalably / Search / Field",
+      "title": "Scalably / Search / Field",
+      "detail": "Wrap with <div data-figma-component=\"Scalably / Search / Field\">...</div> (220×36px)",
+      "id": "component_mxcynrg4_a6d0q",
+      "createdAt": "2026-12-07T07:40:36.916Z"
+    },
+    {
+      "kind": "component",
+      "packageName": "Figma",
+      "componentName": "Scalably / Button / Primary",
+      "title": "Scalably / Button / Primary",
+      "detail": "Wrap with <div data-figma-component=\"Scalably / Button / Primary\">...</div> (140×36px)",
+      "id": "component_mxcynsk4_s11o6",
+      "createdAt": "2026-12-07T07:40:38.356Z"
+    }
+  ]
 }

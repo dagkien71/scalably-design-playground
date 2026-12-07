@@ -3,13 +3,15 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { useLabLocale } from './labLocale'
 import {
   LAB_WORKSPACE_CHANGED,
   createCustomWorkspace,
+  deleteCustomWorkspace,
   getAllWorkspaces,
   getWorkspace,
+  isBuiltInWorkspace,
   loadActiveWorkspaceId,
   setActiveWorkspaceId,
   type LabWorkspace,
@@ -29,6 +31,7 @@ export function WorkspaceSwitcher({ onChange, disabled = false, size = 'md' }: P
   const [workspaces, setWorkspaces] = useState<LabWorkspace[]>(() => getAllWorkspaces())
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
+  const [confirmDeleteId, setConfirmDeleteId] = useState<WorkspaceId | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const active = getWorkspace(activeId)
 
@@ -79,8 +82,17 @@ export function WorkspaceSwitcher({ onChange, disabled = false, size = 'md' }: P
     setActiveId(created.id)
     setNewName('')
     setCreating(false)
+    setConfirmDeleteId(null)
     setOpen(false)
     onChange?.(created.id)
+  }
+
+  const handleConfirmDeleteWorkspace = (wsId: WorkspaceId) => {
+    const nextActive = deleteCustomWorkspace(wsId)
+    setWorkspaces(getAllWorkspaces())
+    setActiveId(nextActive)
+    setConfirmDeleteId(null)
+    onChange?.(nextActive)
   }
 
   return (
@@ -168,34 +180,94 @@ export function WorkspaceSwitcher({ onChange, disabled = false, size = 'md' }: P
           <ul className="m-0 p-1.5 list-none max-h-[280px] overflow-y-auto">
             {workspaces.map((ws) => {
               const on = ws.id === activeId
+              const isCustom = !isBuiltInWorkspace(ws.id)
+              const confirming = confirmDeleteId === ws.id
               return (
-                <li key={ws.id}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={on}
-                    data-demo={`workspace-${ws.id}`}
-                    onClick={() => select(ws)}
-                    className={`w-full flex items-start gap-2.5 px-2 py-2 rounded-md text-left transition cursor-pointer ${
+                <li key={ws.id} className="group/ws-row">
+                  <div
+                    className={`w-full flex items-start gap-1.5 px-2 py-2 rounded-md transition ${
                       on
                         ? 'bg-[#36499B]/10'
                         : 'hover:bg-[#F8FAFF] dark:hover:bg-slate-800/80'
                     }`}
                   >
-                    <span
-                      className="mt-0.5 w-2 h-2 rounded-full shrink-0"
-                      style={{ background: ws.accent }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] font-medium text-[#232323] dark:text-white truncate">
-                        {ws.name}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={on}
+                      data-demo={`workspace-${ws.id}`}
+                      onClick={() => select(ws)}
+                      className="flex-1 min-w-0 flex items-start gap-2.5 text-left cursor-pointer"
+                    >
+                      <span
+                        className="mt-0.5 w-2 h-2 rounded-full shrink-0"
+                        style={{ background: ws.accent }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12px] font-medium text-[#232323] dark:text-white truncate">
+                          {ws.name}
+                        </span>
+                        <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
+                          {ws.blurb}
+                        </span>
                       </span>
-                      <span className="block text-[11px] text-[#777E90] leading-snug mt-0.5">
-                        {ws.blurb}
+                      {on ? <Check className="w-3.5 h-3.5 text-[#36499B] shrink-0 mt-0.5" /> : null}
+                    </button>
+
+                    {isCustom && !confirming && (
+                      <button
+                        type="button"
+                        data-demo={`delete-workspace-${ws.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setConfirmDeleteId(ws.id)
+                        }}
+                        title={t({
+                          en: 'Delete workspace',
+                          ja: 'ワークスペースを削除',
+                          vi: 'Xoá workspace này'
+                        })}
+                        className="mt-0.5 p-1 rounded text-[#777E90] hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {confirming && (
+                    <div className="mx-2 mb-1.5 mt-0.5 px-2.5 py-1.5 rounded-md bg-red-50 border border-red-200 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-red-700 truncate">
+                        {t({
+                          en: `Delete "${ws.name}"?`,
+                          ja: `「${ws.name}」を削除？`,
+                          vi: `Xoá "${ws.name}"?`
+                        })}
                       </span>
-                    </span>
-                    {on ? <Check className="w-3.5 h-3.5 text-[#36499B] shrink-0 mt-0.5" /> : null}
-                  </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setConfirmDeleteId(null)
+                          }}
+                          className="px-2 py-0.5 rounded text-[10.5px] font-medium text-[#777E90] hover:bg-white border border-transparent hover:border-[#E6E8EC] cursor-pointer"
+                        >
+                          {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
+                        </button>
+                        <button
+                          type="button"
+                          data-demo={`confirm-delete-workspace-${ws.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleConfirmDeleteWorkspace(ws.id)
+                          }}
+                          className="px-2 py-0.5 rounded text-[10.5px] font-medium text-white bg-red-600 hover:bg-red-700 cursor-pointer"
+                        >
+                          {t({ en: 'Delete', ja: '削除', vi: 'Xoá' })}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               )
             })}

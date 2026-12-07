@@ -2,6 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import type { Plugin } from 'vite'
+import {
+  captureDesignTree,
+  diffDesignTrees,
+  restoreDesignTree,
+  withSnapshotLock,
+  type TouchedFile
+} from './designSnapshot'
 
 /**
  * Dev-only: POST /__brief writes Brief files OUTSIDE `src/` so Vite watch
@@ -119,6 +126,23 @@ export function briefSyncPlugin(): Plugin {
   const latestPath = () => path.join(outDir(), 'PROMPT_LATEST.json')
   const jobsPath = () => path.join(outDir(), 'PROMPT_JOBS.json')
 
+  type BriefSnapshot = {
+    flow?: string
+    intent?: string
+    screens?: string[]
+    interactive?: boolean
+    viewports?: string[]
+    thinkingMode?: 'thinking' | 'fast'
+  }
+
+  type RevertBackupMeta = {
+    at: string
+    backupTreeHash: string
+    targetPromptId: string
+    mode: 'full' | 'scoped'
+    targetLabel?: string
+  }
+
   type HistoryEntry = {
     id: string
     at: string
@@ -130,11 +154,19 @@ export function briefSyncPlugin(): Plugin {
     prompt: string
     promptPreview: string
     labFrameId?: string
+    labFrameIds?: string[]
     message?: string
     imagePaths?: string[]
     /** primary = reuse Antigravity chat; parallel = new chat while busy */
     dispatchMode?: 'primary' | 'parallel'
     scope?: 'screen' | 'element' | 'component' | 'webui-sync'
+    thinkingMode?: 'thinking' | 'fast'
+    preTreeHash?: string
+    postTreeHash?: string
+    touchedFiles?: TouchedFile[]
+    snapshotAt?: string
+    activeWorkspaceId?: string
+    briefSnapshot?: BriefSnapshot
   }
 
   type PromptJob = {
@@ -145,7 +177,10 @@ export function briefSyncPlugin(): Plugin {
     generatingFrameId?: string
     intent?: string
     labFrameId?: string
+    labFrameIds?: string[]
     message?: string
+    imagePaths?: string[]
+    activeWorkspaceId?: string
     dispatchedAt?: string
     updatedAt?: string
   }
@@ -236,9 +271,15 @@ export function briefSyncPlugin(): Plugin {
     version: 1
     latestId: string | null
     entries: HistoryEntry[]
+    lastRevertBackup?: RevertBackupMeta | null
   }
 
-  const emptyHistory = (): HistoryFile => ({ version: 1, latestId: null, entries: [] })
+  const emptyHistory = (): HistoryFile => ({
+    version: 1,
+    latestId: null,
+    entries: [],
+    lastRevertBackup: null
+  })
 
   const readHistory = (): HistoryFile => {
     try {
@@ -248,11 +289,58 @@ export function briefSyncPlugin(): Plugin {
       return {
         version: 1,
         latestId: parsed.latestId ?? parsed.entries[0]?.id ?? null,
-        entries: parsed.entries
+        entries: parsed.entries,
+        lastRevertBackup: parsed.lastRevertBackup ?? null
       }
     } catch {
       return emptyHistory()
     }
+  }
+
+  const readBriefSnapshotFromDisk = (): BriefSnapshot | undefined => {
+    try {
+      if (!fs.existsSync(jsonPath())) return undefined
+      const raw = JSON.parse(fs.readFileSync(jsonPath(), 'utf8')) as Record<string, unknown>
+      return {
+        flow: typeof raw.flow === 'string' ? raw.flow : undefined,
+        intent: typeof raw.intent === 'string' ? raw.intent : undefined,
+        screens: Array.isArray(raw.screens) ? raw.screens.map(String) : undefined,
+        interactive: typeof raw.interactive === 'boolean' ? raw.interactive : undefined,
+        viewports: Array.isArray(raw.viewports) ? raw.viewports.map(String) : undefined,
+        thinkingMode:
+          raw.thinkingMode === 'fast' || raw.thinkingMode === 'thinking'
+            ? raw.thinkingMode
+            : undefined
+      }
+    } catch {
+      return undefined
+    }
+  }
+
+  const finalizeEntrySnapshot = (entryId: string, force = false) => {
+    const file = readHistory()
+    const target = file.entries.find((e) => e.id === entryId)
+    if (!target || (target.postTreeHash && !force)) return
+    const post = captureDesignTree(root, `post-${entryId}`)
+    if (!post.ok || !post.treeHash) return
+    const touchedFiles = diffDesignTrees(root, target.preTreeHash, post.treeHash)
+    const nextFile = readHistory()
+    const entries = nextFile.entries.map((e) =>
+      e.id === entryId
+        ? {
+          ...e,
+          postTreeHash: post.treeHash,
+          touchedFiles,
+          snapshotAt: new Date().toISOString()
+        }
+        : e
+    )
+    writeHistory({
+      version: 1,
+      latestId: nextFile.latestId,
+      entries,
+      lastRevertBackup: nextFile.lastRevertBackup ?? null
+    })
   }
 
   const writeHistory = (file: HistoryFile) => {
@@ -264,21 +352,23 @@ export function briefSyncPlugin(): Plugin {
       JSON.stringify(
         latest
           ? {
-              id: latest.id,
-              at: latest.at,
-              source: latest.source,
-              signal: latest.signal,
-              generatingFrameId: latest.generatingFrameId,
-              intent: latest.intent,
-              status: latest.status,
-              promptPreview: latest.promptPreview,
-              labFrameId: latest.labFrameId,
-              message: latest.message,
-              imagePaths: latest.imagePaths,
-              dispatchMode: latest.dispatchMode,
-              scope: latest.scope,
-              updatedAt: new Date().toISOString()
-            }
+            id: latest.id,
+            at: latest.at,
+            source: latest.source,
+            signal: latest.signal,
+            generatingFrameId: latest.generatingFrameId,
+            intent: latest.intent,
+            status: latest.status,
+            promptPreview: latest.promptPreview,
+            labFrameId: latest.labFrameId,
+            labFrameIds: latest.labFrameIds,
+            message: latest.message,
+            imagePaths: latest.imagePaths,
+            dispatchMode: latest.dispatchMode,
+            scope: latest.scope,
+            activeWorkspaceId: latest.activeWorkspaceId,
+            updatedAt: new Date().toISOString()
+          }
           : { id: null, status: 'idle', updatedAt: new Date().toISOString() },
         null,
         2
@@ -539,18 +629,37 @@ export function briefSyncPlugin(): Plugin {
               id?: string
               status?: string
               labFrameId?: string
+              labFrameIds?: string[]
               message?: string
             }
             const file = readHistory()
             const action = body.action || 'append'
 
             if (action === 'append' && body.entry?.id) {
-              const max = Math.min(Math.max(body.maxEntries ?? 30, 5), 50)
-              const nextEntries = [body.entry, ...file.entries.filter((e) => e.id !== body.entry!.id)].slice(
-                0,
-                max
-              )
-              writeHistory({ version: 1, latestId: body.entry.id, entries: nextEntries })
+              await withSnapshotLock(() => {
+                const max = Math.min(Math.max(body.maxEntries ?? 30, 5), 50)
+                let preTreeHash = body.entry!.preTreeHash
+                if (!preTreeHash) {
+                  const snap = captureDesignTree(root, `pre-${body.entry!.id}`)
+                  if (snap.ok && snap.treeHash) preTreeHash = snap.treeHash
+                }
+                const nextEntry: HistoryEntry = {
+                  ...body.entry!,
+                  preTreeHash,
+                  briefSnapshot: body.entry!.briefSnapshot ?? readBriefSnapshotFromDisk()
+                }
+                const fresh = readHistory()
+                const nextEntries = [
+                  nextEntry,
+                  ...fresh.entries.filter((e) => e.id !== nextEntry.id)
+                ].slice(0, max)
+                writeHistory({
+                  version: 1,
+                  latestId: nextEntry.id,
+                  entries: nextEntries,
+                  lastRevertBackup: fresh.lastRevertBackup ?? null
+                })
+              })
               res.setHeader('Content-Type', 'application/json')
               res.end(
                 JSON.stringify({
@@ -564,20 +673,30 @@ export function briefSyncPlugin(): Plugin {
             }
 
             if (action === 'patch' && body.id && body.status) {
-              const entries = file.entries.map((e) =>
-                e.id === body.id
-                  ? {
+              await withSnapshotLock(() => {
+                const fresh = readHistory()
+                const entries = fresh.entries.map((e) =>
+                  e.id === body.id
+                    ? {
                       ...e,
                       status: body.status!,
                       labFrameId: body.labFrameId ?? e.labFrameId,
+                      labFrameIds: Array.isArray(body.labFrameIds)
+                        ? body.labFrameIds
+                        : e.labFrameIds,
                       message: body.message ?? e.message
                     }
-                  : e
-              )
-              writeHistory({
-                version: 1,
-                latestId: file.latestId,
-                entries
+                    : e
+                )
+                writeHistory({
+                  version: 1,
+                  latestId: fresh.latestId,
+                  entries,
+                  lastRevertBackup: fresh.lastRevertBackup ?? null
+                })
+                if (body.status === 'done') {
+                  finalizeEntrySnapshot(body.id!)
+                }
               })
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: true, id: body.id, status: body.status }))
@@ -756,17 +875,25 @@ export function briefSyncPlugin(): Plugin {
         req.on('end', async () => {
           try {
             const raw = Buffer.concat(chunks).toString('utf8')
-            const body = JSON.parse(raw) as { frameId?: string }
-            const frameId = body.frameId?.trim()
-            if (!frameId) {
+            const body = JSON.parse(raw) as { frameId?: string; frameIds?: string[] }
+            const targetIds = Array.from(
+              new Set(
+                [
+                  ...(Array.isArray(body.frameIds) ? body.frameIds : []),
+                  ...(body.frameId ? [body.frameId] : [])
+                ]
+                  .map((s) => String(s || '').trim())
+                  .filter((id) => Boolean(id) && id !== 'welcome')
+              )
+            )
+            if (!targetIds.length) {
               res.statusCode = 400
-              res.end(JSON.stringify({ ok: false, error: 'Missing frameId' }))
-              return
-            }
-
-            if (frameId === 'welcome') {
-              res.statusCode = 400
-              res.end(JSON.stringify({ ok: false, error: 'Cannot delete default welcome frame' }))
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error: 'Missing frameId / frameIds (cannot delete welcome)'
+                })
+              )
               return
             }
 
@@ -778,67 +905,94 @@ export function briefSyncPlugin(): Plugin {
             }
 
             let registryContent = fs.readFileSync(registryPath, 'utf8')
+            const deletedFiles: string[] = []
+            const dimPath = path.resolve(root, 'src/design-lab/frameDimensions.json')
+            let dims: Record<string, unknown> | null = null
+            if (fs.existsSync(dimPath)) {
+              try {
+                dims = JSON.parse(fs.readFileSync(dimPath, 'utf8')) as Record<string, unknown>
+              } catch {
+                dims = null
+              }
+            }
+            let dimsChanged = false
 
-            // Locate frame block in registry.ts
-            const blockRegex = new RegExp(`\\s*\\{[^\\}]*?id:\\s*['"]${frameId}['"][\\s\\S]*?\\},?`, 'm')
-            const blockMatch = registryContent.match(blockRegex)
-            let deletedFile: string | null = null
+            for (const frameId of targetIds) {
+              const escId = frameId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+              const blockRegex = new RegExp(
+                `\\s*\\{[^\\}]*?id:\\s*['"]${escId}['"][\\s\\S]*?\\},?`,
+                'm'
+              )
+              const blockMatch = registryContent.match(blockRegex)
 
-            if (blockMatch) {
-              const frameBlock = blockMatch[0]
-              const compMatch = frameBlock.match(/Component:\s*([A-Za-z0-9_]+)/)
-              if (compMatch) {
-                const compName = compMatch[1]
-                const importRegex = new RegExp(`import\\s+${compName}\\s+from\\s+['"]([^'"]+)['"]\\s*\\n?`)
-                const importMatch = registryContent.match(importRegex)
+              if (blockMatch) {
+                const frameBlock = blockMatch[0]
+                const compMatch = frameBlock.match(/Component:\s*([A-Za-z0-9_]+)/)
+                if (compMatch) {
+                  const compName = compMatch[1]
+                  const staticImportRegex = new RegExp(
+                    `import\\s+${compName}\\s+from\\s+['"]([^'"]+)['"]\\s*\\n?`
+                  )
+                  const lazyImportRegex = new RegExp(
+                    `const\\s+${compName}\\s*=\\s*React\\.lazy\\(\\s*\\(\\)\\s*=>\\s*import\\(\\s*['"]([^'"]+)['"]\\s*\\)\\s*\\)\\s*\\n?`,
+                    'm'
+                  )
+                  const importMatch =
+                    registryContent.match(staticImportRegex) ||
+                    registryContent.match(lazyImportRegex)
 
-                if (importMatch) {
-                  const importRelPath = importMatch[1]
-                  let sourceFile = path.resolve(path.dirname(registryPath), importRelPath)
-                  if (!sourceFile.endsWith('.tsx') && !sourceFile.endsWith('.ts')) {
-                    if (fs.existsSync(`${sourceFile}.tsx`)) sourceFile = `${sourceFile}.tsx`
-                    else if (fs.existsSync(`${sourceFile}.ts`)) sourceFile = `${sourceFile}.ts`
-                  }
+                  if (importMatch) {
+                    const importRelPath = importMatch[1]
+                    let sourceFile = path.resolve(path.dirname(registryPath), importRelPath)
+                    if (!sourceFile.endsWith('.tsx') && !sourceFile.endsWith('.ts')) {
+                      if (fs.existsSync(`${sourceFile}.tsx`)) sourceFile = `${sourceFile}.tsx`
+                      else if (fs.existsSync(`${sourceFile}.ts`)) sourceFile = `${sourceFile}.ts`
+                    }
 
-                  // Remove import statement
-                  registryContent = registryContent.replace(importMatch[0], '')
-
-                  // Delete file if it's a generated or standalone frame
-                  if (
-                    sourceFile.includes('/frames/') &&
-                    !sourceFile.endsWith('WelcomeFrame.tsx') &&
-                    !sourceFile.endsWith('HtmlForkFrame.tsx') &&
-                    !sourceFile.endsWith('GeneratingSkeletonFrame.tsx')
-                  ) {
-                    if (fs.existsSync(sourceFile)) {
-                      fs.unlinkSync(sourceFile)
-                      deletedFile = path.basename(sourceFile)
+                    // Only delete import & file if no other remaining block references Comp
+                    const restRegistry = registryContent.replace(frameBlock, '')
+                    const stillUsed = new RegExp(`Component:\\s*${compName}\\b`).test(restRegistry)
+                    if (!stillUsed) {
+                      registryContent = registryContent.replace(importMatch[0], '')
+                      if (
+                        sourceFile.includes('/frames/') &&
+                        !sourceFile.endsWith('WelcomeFrame.tsx') &&
+                        !sourceFile.endsWith('HtmlForkFrame.tsx') &&
+                        !sourceFile.endsWith('GeneratingSkeletonFrame.tsx')
+                      ) {
+                        if (fs.existsSync(sourceFile)) {
+                          fs.unlinkSync(sourceFile)
+                          deletedFiles.push(path.basename(sourceFile))
+                        }
+                      }
                     }
                   }
                 }
+
+                registryContent = registryContent.replace(blockMatch[0], '')
               }
 
-              // Remove frame block from registry.ts
-              registryContent = registryContent.replace(blockMatch[0], '')
-              fs.writeFileSync(registryPath, registryContent, 'utf8')
+              if (dims && dims[frameId]) {
+                delete dims[frameId]
+                dimsChanged = true
+              }
             }
 
-            // Also clean up frameDimensions.json
-            const dimPath = path.resolve(root, 'src/design-lab/frameDimensions.json')
-            if (fs.existsSync(dimPath)) {
-              try {
-                const dims = JSON.parse(fs.readFileSync(dimPath, 'utf8'))
-                if (dims[frameId]) {
-                  delete dims[frameId]
-                  fs.writeFileSync(dimPath, JSON.stringify(dims, null, 2), 'utf8')
-                }
-              } catch {
-                /* ignore */
-              }
+            fs.writeFileSync(registryPath, registryContent, 'utf8')
+            if (dims && dimsChanged) {
+              fs.writeFileSync(dimPath, JSON.stringify(dims, null, 2), 'utf8')
             }
 
             res.setHeader('Content-Type', 'application/json')
-            res.end(JSON.stringify({ ok: true, frameId, deletedFile }))
+            res.end(
+              JSON.stringify({
+                ok: true,
+                frameId: targetIds[0],
+                frameIds: targetIds,
+                deletedFile: deletedFiles[0] || null,
+                deletedFiles
+              })
+            )
           } catch (e) {
             console.error('[__delete-frame] Error:', e)
             res.statusCode = 500
@@ -1135,10 +1289,24 @@ export function briefSyncPlugin(): Plugin {
               ? (JSON.parse(fs.readFileSync(statusPath(), 'utf8')) as Record<string, unknown>)
               : { status: 'idle' }
             if ((status.status === 'ready' || status.status === 'idle') && typeof status.promptId === 'string' && status.promptId) {
-              markJobDone(status.promptId, {
+              const targetPid = status.promptId
+              const existingEntry = readHistory().entries.find((e) => e.id === targetPid)
+              const frameIdsArr = Array.isArray(status.frameIds)
+                ? (status.frameIds as string[]).filter((x) => typeof x === 'string')
+                : undefined
+              if (!status.activeWorkspaceId && existingEntry?.activeWorkspaceId) {
+                status.activeWorkspaceId = existingEntry.activeWorkspaceId
+              }
+              markJobDone(targetPid, {
                 labFrameId: typeof status.frameId === 'string' ? status.frameId : undefined,
+                labFrameIds: frameIdsArr,
                 message: typeof status.message === 'string' ? status.message : undefined
               })
+              if (status.status === 'ready') {
+                if (existingEntry && !existingEntry.postTreeHash) {
+                  void withSnapshotLock(() => finalizeEntrySnapshot(targetPid))
+                }
+              }
             }
             res.setHeader('Content-Type', 'application/json; charset=utf-8')
             res.end(JSON.stringify(status))
@@ -1161,18 +1329,30 @@ export function briefSyncPlugin(): Plugin {
             const raw = Buffer.concat(chunks).toString('utf8')
             const body = JSON.parse(raw) as Record<string, unknown>
             fs.mkdirSync(outDir(), { recursive: true })
+            const readyPromptId =
+              (typeof body.promptId === 'string' && body.promptId) ||
+              (typeof body.jobId === 'string' && body.jobId) ||
+              ''
+            const fileForWs = readHistory()
+            const matchedForWs =
+              (readyPromptId && fileForWs.entries.find((e) => e.id === readyPromptId)) ||
+              (typeof body.generatingFrameId === 'string'
+                ? fileForWs.entries.find((e) => e.generatingFrameId === body.generatingFrameId)
+                : undefined) ||
+              (fileForWs.latestId
+                ? fileForWs.entries.find((e) => e.id === fileForWs.latestId)
+                : undefined)
             const payload = {
               ...body,
+              ...(!body.activeWorkspaceId && matchedForWs?.activeWorkspaceId
+                ? { activeWorkspaceId: matchedForWs.activeWorkspaceId }
+                : {}),
               updatedAt: new Date().toISOString()
             }
             fs.writeFileSync(statusPath(), JSON.stringify(payload, null, 2), 'utf8')
 
             if (body.status === 'ready') {
-              const file = readHistory()
-              const readyPromptId =
-                (typeof body.promptId === 'string' && body.promptId) ||
-                (typeof body.jobId === 'string' && body.jobId) ||
-                ''
+              const file = fileForWs
               const matchId =
                 readyPromptId ||
                 (typeof body.generatingFrameId === 'string'
@@ -1183,20 +1363,32 @@ export function briefSyncPlugin(): Plugin {
                 const entries = file.entries.map((e) =>
                   e.id === matchId
                     ? {
-                        ...e,
-                        status: 'done',
-                        labFrameId: (body.frameId as string) ?? e.labFrameId,
-                        message: (body.message as string) ?? e.message
-                      }
+                      ...e,
+                      status: 'done',
+                      labFrameId: (body.frameId as string) ?? e.labFrameId,
+                      labFrameIds: Array.isArray(body.frameIds)
+                        ? (body.frameIds as string[]).filter((x) => typeof x === 'string')
+                        : e.labFrameIds,
+                      message: (body.message as string) ?? e.message
+                    }
                     : e
                 )
-                // Keep latestId on newest still-active job if any; else the completed one
-                const stillActive = entries.find((e) => e.status === 'active')
+                // Keep latestId ONLY on genuinely active jobs tracked in PROMPT_JOBS (never resurrect stale legacy active entries)
+                const activeJobIds = new Set(
+                  readJobs()
+                    .jobs.filter((j) => j.status === 'active')
+                    .map((j) => j.id)
+                )
+                const stillActive = entries.find(
+                  (e) => e.status === 'active' && activeJobIds.has(e.id)
+                )
                 writeHistory({
                   version: 1,
                   latestId: stillActive?.id ?? matchId,
-                  entries
+                  entries,
+                  lastRevertBackup: file.lastRevertBackup ?? null
                 })
+                await withSnapshotLock(() => finalizeEntrySnapshot(matchId, true))
                 markJobDone(matchId, {
                   labFrameId: body.frameId as string | undefined,
                   message: body.message as string | undefined
@@ -1243,8 +1435,8 @@ export function briefSyncPlugin(): Plugin {
             const safeName = rawTarget.replace(/[^a-zA-Z0-9._-]/g, '_')
             const filename =
               safeName.startsWith('brief-') ||
-              safeName.startsWith('inspect-') ||
-              safeName.startsWith('img-')
+                safeName.startsWith('inspect-') ||
+                safeName.startsWith('img-')
                 ? safeName
                 : `${defaultPrefix}-${Date.now()}-${idx + 1}-${safeName}`
             fs.writeFileSync(path.join(imgDir, filename), Buffer.from(base64Data, 'base64'))
@@ -1413,11 +1605,18 @@ export function briefSyncPlugin(): Plugin {
               generatingFrameId?: string
               intent?: string
               scope?: 'screen' | 'element' | 'component'
+              thinkingMode?: 'thinking' | 'fast'
+              activeWorkspaceId?: string
+              briefSnapshot?: BriefSnapshot
             }
 
             const promptId = body.id || `ph-${Date.now()}`
             const reservedGenId = body.generatingFrameId || `gen-${Date.now().toString(36)}`
             const isElementEdit = body.scope === 'element'
+            const thinkingMode =
+              body.thinkingMode === 'fast' || (isElementEdit && !body.thinkingMode)
+                ? 'fast'
+                : 'thinking'
             // Busy screen/Brief job → parallel chat (including Inspector element prompts).
             // Idle → primary reuse. Element parallel still skips Lab skeleton (below).
             const dispatchMode: 'primary' | 'parallel' = hasActiveScreenJob()
@@ -1467,6 +1666,7 @@ export function briefSyncPlugin(): Plugin {
                     promptId,
                     dispatchMode,
                     jobFrameIds: genFrameIds,
+                    ...(body.activeWorkspaceId ? { activeWorkspaceId: body.activeWorkspaceId } : {}),
                     message:
                       dispatchMode === 'parallel'
                         ? `Parallel AI job ${promptId}…`
@@ -1487,34 +1687,65 @@ export function briefSyncPlugin(): Plugin {
                   ? `\n\n[PARALLEL_JOB][ELEMENT] PROMPT_ID: ${promptId}\nMain agent is busy — you are a PARALLEL Antigravity chat for an ELEMENT edit. Edit the target element/frame in place. Do NOT spawn a new Lab skeleton/screen. When done mark prompt ${promptId} done (LAB_STATUS scope element / ready with promptId if needed).\n`
                   : `\n\n[PARALLEL_JOB] PROMPT_ID: ${promptId} · generatingFrameId: ${reservedGenId}\nMain agent is already busy — you are a PARALLEL Antigravity chat. Use unique Lab frameId(s). When done write LAB_STATUS ready with promptId \"${promptId}\".\n`
                 : `\n\n[PRIMARY_JOB] PROMPT_ID: ${promptId} · generatingFrameId: ${reservedGenId}\n`
+            const hasModeMarker =
+              String(body.prompt || '').includes('[AI_MODE:') ||
+              String(body.prompt || '').includes('[SCALABLY_IMPLICIT_GUARDRAILS]')
+            const implicitReuseBanner = hasModeMarker
+              ? ''
+              : thinkingMode === 'fast'
+                ? '\n\n[AI_MODE: FAST / NO_THINKING]\n' +
+                'Rapid direct edit requested — do NOT read multiple UI Root screenshots or run Puppeteer Visual QA. ' +
+                'Use `@scalably/ui` primitives & Scalably tokens directly, preserve Mobile 390px zero horizontal scroll, run `npx tsc -p . --noEmit` only, and finish immediately.'
+                : '\n\n[AI_MODE: THINKING / DEEP_ARCHITECT]\n[SCALABLY_IMPLICIT_GUARDRAILS]\n' +
+                'Auto-enforced Scalably Reuse & Keep-vs-New Rules (apply even if user prompt did not mention them):\n' +
+                '1. STEP 0 — MANDATORY UI ROOT CHECK BEFORE CODING: NEVER design in a vacuum. Before writing any UI `.tsx`, ALWAYS open & view 1–2 matching Live UI Root screenshots via `read_file` in `src/cloned-pages/` (`auth-community-147.png`, `auth-community-project-create-pass.png`, `auth-community-project-pass-detail.png`, `auth-access-limited-cards.png`, `auth-community-settings.png`, `auth-dashboard-147.png`, etc.) + `src/design-lab/SCALABLY_REUSE_RULES.md` + `SCALABLY_UI_CATALOG.md` so layout, card proportions, tables, buttons, and sidebar match live Scalably 100%.\n' +
+                '2. KEEP & REUSE (DO NOT REINVENT): `ScalablyProjectShell.tsx` (`ScalablyProjectSidebarShell`, `ScalablyProjectTabs`, `ScalablyProjectSearch`, `ScalablyProjectCard`), and ALL matching `@scalably/ui` components (`Sidebar`, `Button`, `IconButton`, `Input`, `SearchInput`, `Textarea`, `Select`, `DatePicker`, `QuantityInput`, `CheckBox`, `Radio`, `Switch`, `OtpInput`, `Card`, `Table`, `List`, `Tabs`, `TabItem`, `Accordion`, `Badge`, `StatusBadge`, `Tag`, `Avatar`, `EmptyState`, `Pagination`, `Alert`, `Toast`, `Tooltip`, `Popover`, `DropdownMenu`, `FileUpload`, `LoadingSpinner`, `AppLogo`, and native `@scalably/ui` SVG icons). Wrap overlays in `LabModal`. Use `useLabLocale()` (never inline EN/JA toggles) and `useArtboardDevice()` (390px: zero horizontal scroll / zero outbox).\n' +
+                '3. FORBIDDEN: raw `<button>`, `<input>`, `<select>`, `<textarea>`, `lucide-react`, custom `*Sidebar` rebuilds.\n' +
+                '4. INNOVATE ONLY ON: business logic flow, domain IA/layout, new screen composition built from those canonical bricks.\n' +
+                '5. If any URL/link is present, read/inspect it first (Figma MCP / Chrome / web doc) before designing.'
             const promptWithImages =
               imagePaths.length > 0 && !String(body.prompt || '').includes('brief-active/images/')
                 ? `${body.prompt || ''}\n\n[ATTACHED_IMAGE_FILES — Read with read_file and design matching the image(s)]:\n${imagePaths
-                    .map((p) => `- ${p}`)
-                    .join('\n')}`
+                  .map((p) => `- ${p}`)
+                  .join('\n')}`
                 : body.prompt || ''
-            const finalPrompt = `${promptWithImages}${parallelHint}`
-            const file = readHistory()
-            const entry: HistoryEntry = {
-              id: promptId,
-              at: new Date().toISOString(),
-              source: isElementEdit
-                ? 'inspect-element'
-                : body.scope === 'screen'
-                  ? 'inspect-screen'
-                  : 'brief-run-btn',
-              signal: 'active',
-              generatingFrameId: reservedGenId,
-              intent: body.intent || '',
-              status: 'active',
-              prompt: finalPrompt,
-              promptPreview: finalPrompt.slice(0, 120),
-              dispatchMode,
-              scope: isElementEdit ? 'element' : 'screen',
-              ...(imagePaths.length > 0 ? { imagePaths } : {})
-            }
-            const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(0, 30)
-            writeHistory({ version: 1, latestId: entry.id, entries: nextEntries })
+            const finalPrompt = `${promptWithImages}${implicitReuseBanner}${parallelHint}`
+            await withSnapshotLock(() => {
+              const preSnap = captureDesignTree(root, `pre-${promptId}`)
+              const file = readHistory()
+              const entry: HistoryEntry = {
+                id: promptId,
+                at: new Date().toISOString(),
+                source: isElementEdit
+                  ? 'inspect-element'
+                  : body.scope === 'screen'
+                    ? 'inspect-screen'
+                    : 'brief-run-btn',
+                signal: 'active',
+                generatingFrameId: reservedGenId,
+                intent: body.intent || '',
+                status: 'active',
+                prompt: finalPrompt,
+                promptPreview: finalPrompt.slice(0, 120),
+                dispatchMode,
+                thinkingMode,
+                scope: isElementEdit ? 'element' : 'screen',
+                preTreeHash: preSnap.ok ? preSnap.treeHash : undefined,
+                activeWorkspaceId: body.activeWorkspaceId,
+                briefSnapshot: body.briefSnapshot ?? readBriefSnapshotFromDisk(),
+                ...(imagePaths.length > 0 ? { imagePaths } : {})
+              }
+              const nextEntries = [entry, ...file.entries.filter((e) => e.id !== entry.id)].slice(
+                0,
+                30
+              )
+              writeHistory({
+                version: 1,
+                latestId: entry.id,
+                entries: nextEntries,
+                lastRevertBackup: file.lastRevertBackup ?? null
+              })
+            })
 
             upsertJob({
               id: promptId,
@@ -1523,6 +1754,7 @@ export function briefSyncPlugin(): Plugin {
               scope: isElementEdit ? 'element' : 'screen',
               generatingFrameId: isElementEdit ? undefined : reservedGenId,
               intent: body.intent || '',
+              activeWorkspaceId: body.activeWorkspaceId,
               updatedAt: new Date().toISOString()
             })
 
@@ -1538,6 +1770,243 @@ export function briefSyncPlugin(): Plugin {
                 parallel: dispatchMode === 'parallel'
               })
             )
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      // Save a manual Design Lab checkpoint into PROMPT_HISTORY
+      server.middlewares.use('/__design-snapshot', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = (raw ? JSON.parse(raw) : {}) as {
+              intent?: string
+              labFrameId?: string
+              activeWorkspaceId?: string
+              briefSnapshot?: BriefSnapshot
+            }
+            const id = `cp-${Date.now().toString(36)}`
+            const result = await withSnapshotLock(() => {
+              const snap = captureDesignTree(root, `cp-${id}`)
+              if (!snap.ok || !snap.treeHash) {
+                return { ok: false as const, error: snap.error || 'Snapshot failed' }
+              }
+              const file = readHistory()
+              const prevLatestPost = file.entries.find((e) => e.postTreeHash)?.postTreeHash
+              const touchedFiles = prevLatestPost
+                ? diffDesignTrees(root, prevLatestPost, snap.treeHash)
+                : []
+              const label =
+                (body.intent || '').trim() ||
+                `Checkpoint · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              const entry: HistoryEntry = {
+                id,
+                at: new Date().toISOString(),
+                source: 'manual-checkpoint',
+                signal: 'checkpoint',
+                generatingFrameId: body.labFrameId || id,
+                labFrameId: body.labFrameId,
+                intent: label,
+                status: 'done',
+                prompt: label,
+                promptPreview: label,
+                preTreeHash: prevLatestPost || snap.treeHash,
+                postTreeHash: snap.treeHash,
+                touchedFiles,
+                snapshotAt: new Date().toISOString(),
+                activeWorkspaceId: body.activeWorkspaceId,
+                briefSnapshot: body.briefSnapshot ?? readBriefSnapshotFromDisk()
+              }
+              const nextEntries = [entry, ...file.entries].slice(0, 30)
+              writeHistory({
+                version: 1,
+                latestId: file.latestId || entry.id,
+                entries: nextEntries,
+                lastRevertBackup: file.lastRevertBackup ?? null
+              })
+              return { ok: true as const, entry }
+            })
+            res.setHeader('Content-Type', 'application/json')
+            if (!result.ok) {
+              res.statusCode = 500
+              res.end(JSON.stringify(result))
+              return
+            }
+            res.end(JSON.stringify(result))
+          } catch (e) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: String(e) }))
+          }
+        })
+      })
+
+      // Safe Design Lab Revert & Undo-Revert
+      server.middlewares.use('/__design-revert', (req, res, next) => {
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204
+          res.end()
+          return
+        }
+        if (req.method !== 'POST') {
+          next()
+          return
+        }
+        const chunks: Buffer[] = []
+        req.on('data', (c) => chunks.push(Buffer.from(c)))
+        req.on('end', async () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const body = JSON.parse(raw) as {
+              action?: 'revert' | 'undo-revert'
+              id?: string
+              mode?: 'full' | 'scoped'
+              target?: 'post' | 'pre'
+              force?: boolean
+            }
+
+            if (hasActiveScreenJob() && !body.force) {
+              res.statusCode = 409
+              res.setHeader('Content-Type', 'application/json')
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error:
+                    'AI đang tạo UI (generating). Hãy đợi job hiện tại hoàn tất rồi mới Revert để tránh xung đột ghi đè file.'
+                })
+              )
+              return
+            }
+
+            const result = await withSnapshotLock(() => {
+              const file = readHistory()
+
+              if (body.action === 'undo-revert') {
+                const backup = file.lastRevertBackup
+                if (!backup?.backupTreeHash) {
+                  return { status: 404, body: { ok: false, error: 'Không có bản backup Undo Revert.' } }
+                }
+                const restored = restoreDesignTree(root, backup.backupTreeHash, {
+                  mode: 'full',
+                  backupLabel: `before-undo-${Date.now()}`
+                })
+                if (!restored.ok) {
+                  return { status: 422, body: restored }
+                }
+                writeHistory({
+                  version: 1,
+                  latestId: file.latestId,
+                  entries: file.entries,
+                  lastRevertBackup: null
+                })
+                return {
+                  status: 200,
+                  body: {
+                    ...restored,
+                    undone: true,
+                    restoredFromBackupOf: backup.targetPromptId
+                  }
+                }
+              }
+
+              const entry = file.entries.find((e) => e.id === body.id)
+              if (!entry) {
+                return { status: 404, body: { ok: false, error: 'Không tìm thấy mốc prompt trong lịch sử.' } }
+              }
+
+              const mode: 'full' | 'scoped' = body.mode === 'scoped' ? 'scoped' : 'full'
+              const wantTarget = body.target || (mode === 'scoped' ? 'pre' : 'post')
+              const targetHash =
+                wantTarget === 'pre'
+                  ? entry.preTreeHash
+                  : entry.postTreeHash || entry.preTreeHash
+
+              if (!targetHash) {
+                return {
+                  status: 400,
+                  body: {
+                    ok: false,
+                    error: 'Mốc prompt này chưa có dữ liệu snapshot trên đĩa (được tạo trước khi bật tính năng Snapshot).'
+                  }
+                }
+              }
+
+              const restored = restoreDesignTree(root, targetHash, {
+                mode,
+                touchedFiles: entry.touchedFiles,
+                backupLabel: `pre-revert-${entry.id}`
+              })
+              if (!restored.ok) {
+                return { status: 422, body: restored }
+              }
+
+              const lastRevertBackup: RevertBackupMeta | null = restored.backupTreeHash
+                ? {
+                  at: new Date().toISOString(),
+                  backupTreeHash: restored.backupTreeHash,
+                  targetPromptId: entry.id,
+                  mode,
+                  targetLabel: entry.intent || entry.promptPreview
+                }
+                : null
+
+              writeHistory({
+                version: 1,
+                latestId: file.latestId,
+                entries: file.entries,
+                lastRevertBackup
+              })
+
+              if (entry.labFrameId) {
+                try {
+                  fs.writeFileSync(
+                    statusPath(),
+                    JSON.stringify(
+                      {
+                        status: 'idle',
+                        frameId: entry.labFrameId,
+                        message: 'Reverted Design Lab checkpoint',
+                        updatedAt: new Date().toISOString()
+                      },
+                      null,
+                      2
+                    ),
+                    'utf8'
+                  )
+                } catch {
+                  /* ignore */
+                }
+              }
+
+              return {
+                status: 200,
+                body: {
+                  ...restored,
+                  id: entry.id,
+                  labFrameId: entry.labFrameId,
+                  activeWorkspaceId: entry.activeWorkspaceId,
+                  briefSnapshot: entry.briefSnapshot,
+                  lastRevertBackup
+                }
+              }
+            })
+
+            res.statusCode = result.status
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify(result.body))
           } catch (e) {
             res.statusCode = 400
             res.end(JSON.stringify({ ok: false, error: String(e) }))
@@ -1666,9 +2135,9 @@ export function briefSyncPlugin(): Plugin {
               pluginOnline,
               pluginTarget: pluginOnline
                 ? {
-                    fileName: figmaSyncState.pluginFileName || 'Figma File',
-                    pageName: figmaSyncState.pluginPageName || 'Current Page'
-                  }
+                  fileName: figmaSyncState.pluginFileName || 'Figma File',
+                  pageName: figmaSyncState.pluginPageName || 'Current Page'
+                }
                 : null,
               pendingCount: figmaSyncState.pendingJobs.length,
               lastResult: figmaSyncState.lastResult
@@ -1688,17 +2157,17 @@ export function briefSyncPlugin(): Plugin {
           try {
             const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
               action?:
-                | 'push'
-                | 'clear-queue'
-                | 'ack'
-                | 'sync-tokens'
-                | 'push-figma-components'
-                | 'sync-workspace-components'
-                | 'delete-figma-component'
-                | 'sync-screen-drop'
-                | 'sync-component-drop'
-                | 'mark-activity-read'
-                | 'clear-activity-log'
+              | 'push'
+              | 'clear-queue'
+              | 'ack'
+              | 'sync-tokens'
+              | 'push-figma-components'
+              | 'sync-workspace-components'
+              | 'delete-figma-component'
+              | 'sync-screen-drop'
+              | 'sync-component-drop'
+              | 'mark-activity-read'
+              | 'clear-activity-log'
               screen?: {
                 id: string
                 name: string
@@ -2506,9 +2975,9 @@ if ($wshell.AppActivate('Figma')) {
                 launchError,
                 pluginTarget: pluginOnline
                   ? {
-                      fileName: figmaSyncState.pluginFileName || 'Figma File',
-                      pageName: figmaSyncState.pluginPageName || 'Current Page'
-                    }
+                    fileName: figmaSyncState.pluginFileName || 'Figma File',
+                    pageName: figmaSyncState.pluginPageName || 'Current Page'
+                  }
                   : null
               })
             )
@@ -2658,14 +3127,14 @@ if ($wshell.AppActivate('Figma')) {
                 const tags = Array.isArray(op.tags) ? op.tags : ['Default']
                 const params = Array.isArray(op.parameters)
                   ? op.parameters.map((prm) => {
-                      const pr = prm as Record<string, unknown>
-                      return {
-                        name: pr.name,
-                        in: pr.in,
-                        required: !!pr.required,
-                        schema: resolveSchemaRef(doc, pr.schema, 0)
-                      }
-                    })
+                    const pr = prm as Record<string, unknown>
+                    return {
+                      name: pr.name,
+                      in: pr.in,
+                      required: !!pr.required,
+                      schema: resolveSchemaRef(doc, pr.schema, 0)
+                    }
+                  })
                   : []
                 const reqContent = ((op.requestBody as Record<string, unknown> | undefined)?.content || {}) as Record<
                   string,
@@ -2711,7 +3180,7 @@ if ($wshell.AppActivate('Figma')) {
             // Auto-regenerate strongly-typed SDK (`src/design-lab/api/generated.ts`)
             try {
               const genChild = spawn('node', [path.join(root, 'scripts', 'gen-swagger-sdk.mjs')], { cwd: root })
-              genChild.on('error', () => {})
+              genChild.on('error', () => { })
             } catch {
               /* ignore */
             }
@@ -2930,11 +3399,11 @@ if ($wshell.AppActivate('Figma')) {
               all[frameId] = list.map((x) =>
                 String(x.id) === String(body.id)
                   ? {
-                      ...x,
-                      ...(body.note !== undefined ? { note: body.note } : {}),
-                      ...(body.status !== undefined ? { status: body.status } : {}),
-                      updatedAt: new Date().toISOString()
-                    }
+                    ...x,
+                    ...(body.note !== undefined ? { note: body.note } : {}),
+                    ...(body.status !== undefined ? { status: body.status } : {}),
+                    updatedAt: new Date().toISOString()
+                  }
                   : x
               )
               writeScreenApis(all)

@@ -100,6 +100,26 @@ const FigmaScreenFrameFrame = React.lazy(() => import('./frames/FigmaScreenFrame
 const FigmaMigrationCampaignEmailFrame = React.lazy(
   () => import('./frames/FigmaMigrationCampaignEmailFrame')
 )
+const Feat003PassesListFrame = React.lazy(() => import('./frames/Feat003PassesListFrame'))
+const Feat003PassEditorFrame = React.lazy(() => import('./frames/Feat003PassEditorFrame'))
+const Feat003PassDetailFrame = React.lazy(() => import('./frames/Feat003PassDetailFrame'))
+const Feat003GroupSettingsFrame = React.lazy(() => import('./frames/Feat003GroupSettingsFrame'))
+const FigmaGroupChannelSettingsFrame = React.lazy(
+  () => import('./frames/FigmaGroupChannelSettingsFrame')
+)
+const CoPassesListFrame = React.lazy(() => import('./frames/CoPassesListFrame'))
+const CoPassEditorFrame = React.lazy(() => import('./frames/CoPassEditorFrame'))
+const CoPassDetailFrame = React.lazy(() => import('./frames/CoPassDetailFrame'))
+const CoGroupSettingsFrame = React.lazy(() => import('./frames/CoGroupSettingsFrame'))
+const GroupPassHubListFrame = React.lazy(() => import('./frames/GroupPassHubListFrame'))
+const GroupPassHubEditorFrame = React.lazy(() => import('./frames/GroupPassHubEditorFrame'))
+const GroupPassHubDetailFrame = React.lazy(() => import('./frames/GroupPassHubDetailFrame'))
+const GroupPassHubSettingsFrame = React.lazy(() => import('./frames/GroupPassHubSettingsFrame'))
+const PassV11ListFrame = React.lazy(() => import('./frames/PassV11ListFrame'))
+const PassV11EditorFrame = React.lazy(() => import('./frames/PassV11EditorFrame'))
+const PassV11DetailFrame = React.lazy(() => import('./frames/PassV11DetailFrame'))
+const PassV11StoreFrame = React.lazy(() => import('./frames/PassV11StoreFrame'))
+const PassV11SettingsFrame = React.lazy(() => import('./frames/PassV11SettingsFrame'))
 import HtmlForkFrame from './frames/HtmlForkFrame'
 import GeneratingSkeletonFrame from './frames/GeneratingSkeletonFrame'
 import { loadForks } from './forks'
@@ -986,22 +1006,179 @@ export const LAB_FRAMES: LabFrame[] = [
     Component: SyncDemoStorefrontFrame
   },
   {
-    id: 'figma-comp-scalably-button-primary',
-    title: 'Scalably / Button / Primary (Figma Component)',
-    shortLabel: 'Button Primary',
+    id: 'feat003-passes-list',
+    title: 'FEAT-003 (1) · Group Passes List (CO)',
+    shortLabel: '1. Passes List',
     version: 'v1',
-    group: 'components',
-    notes: 'Auto-coded from Figma Lab Components: 140×36px, #7879F1, 6px radius',
-    Component: FigmaCompButtonPrimaryFrame
+    group: 'flow:feat-003-passes',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Flat Group Passes list, Draft/Listed/Unlisted/Private, Project filter (>=2 projects), List/Unlist & Delete policy',
+    Component: Feat003PassesListFrame
   },
   {
-    id: 'figma-frame-mxbpz63z',
-    title: 'Create Identity Migration Campaign · Email Settings',
-    shortLabel: 'Migration Email',
-    version: 'v2',
+    id: 'feat003-pass-editor',
+    title: 'FEAT-003 (2) · Create / Edit Pass (Single Screen)',
+    shortLabel: '2. Pass Editor',
+    version: 'v1',
+    group: 'flow:feat-003-passes',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Single-screen Config + Live Preview, JPY pricing, Collapsible Advanced, 1280x800 Crop modal, Draft/Publish Stripe rules',
+    Component: Feat003PassEditorFrame
+  },
+  {
+    id: 'feat003-pass-detail',
+    title: 'FEAT-003 (3) · Pass Admin Detail (Release 11/12)',
+    shortLabel: '3. Pass Detail',
+    version: 'v1',
+    group: 'flow:feat-003-passes',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Admin Pass Detail matching auth-community-project-pass-detail.png, List/Unlist Stripe gate, server Delete policy, legacy sale qty, zero NFT/Gift UI',
+    Component: Feat003PassDetailFrame
+  },
+  {
+    id: 'feat003-group-settings',
+    title: 'FEAT-003 (4) · Group Settings (Yama Order)',
+    shortLabel: '4. Group Settings',
+    version: 'v1',
+    group: 'flow:feat-003-passes',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Connected channels -> Edit Group -> Group Privacy -> Pause Group -> Archive Group + Frequency Cap',
+    Component: Feat003GroupSettingsFrame
+  },
+  {
+    id: 'figma-frame-1261158217-mxasdse1',
+    title: 'Group Settings · Channel Settings (Figma Auto-Code)',
+    shortLabel: 'Channel Settings',
+    version: 'v1',
     group: 'flow:figma-screens',
-    notes: 'Auto-coded from Figma drop (1698×1132): Create Identity Migration Campaign Step 2 (Process 2)',
-    Component: FigmaMigrationCampaignEmailFrame
+    notes: 'Auto-coded from Figma drop (1351×439): Group Settings -> Channel Settings (LINE & Email)',
+    Component: FigmaGroupChannelSettingsFrame
+  },
+  {
+    id: 'co-passes-list',
+    title: 'CO Passes (1) · Group Passes List',
+    shortLabel: '1. CO Passes List',
+    version: 'v1',
+    group: 'flow:co-passes-v2',
+    notes: 'FEAT-003-01: Flat Group Passes list with Draft/Listed/Unlisted/Private, >=2 Project filter, Stripe & Delete guards',
+    Component: CoPassesListFrame
+  },
+  {
+    id: 'co-pass-editor',
+    title: 'CO Passes (2) · Create / Edit Pass',
+    shortLabel: '2. Create / Edit Pass',
+    version: 'v1',
+    group: 'flow:co-passes-v2',
+    notes: 'FEAT-003-01: Unified single-screen Config + Preview, JPY pricing, collapsible Advanced, 1280x800 Crop modal, Draft/Publish validation',
+    Component: CoPassEditorFrame
+  },
+  {
+    id: 'co-pass-detail',
+    title: 'CO Passes (3) · Pass Admin Detail',
+    shortLabel: '3. Pass Admin Detail',
+    version: 'v1',
+    group: 'flow:co-passes-v2',
+    notes: 'FEAT-003-01: Release 11/12 Admin Pass Detail, invite link copy, List/Unlist Stripe check, server Delete policy, zero legacy NFT/Gift UI',
+    Component: CoPassDetailFrame
+  },
+  {
+    id: 'co-group-settings',
+    title: 'CO Passes (4) · Group Settings',
+    shortLabel: '4. CO Group Settings',
+    version: 'v1',
+    group: 'flow:co-passes-v2',
+    notes: 'FEAT-003-01: Yama order (Connected channels -> Edit Group -> Privacy -> Pause -> Archive) + Frequency Cap',
+    Component: CoGroupSettingsFrame
+  },
+  {
+    id: 'group-pass-hub-list',
+    title: 'Group Passes Hub (1) · Flat Passes List',
+    shortLabel: '1. Group Passes',
+    version: 'v1',
+    group: 'flow:group-pass-hub',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Flat Group Passes list, >=2 searchable Project filter (>100 safe), Draft/Listed/Unlisted/Private, Stripe List gate, server Delete block',
+    Component: GroupPassHubListFrame
+  },
+  {
+    id: 'group-pass-hub-editor',
+    title: 'Group Passes Hub (2) · Create / Edit Pass',
+    shortLabel: '2. Create / Edit Pass',
+    version: 'v1',
+    group: 'flow:group-pass-hub',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Single-screen Configuration + Live Card Preview, Collapsible Advanced, JPY integer, 1280x800 Crop modal, Draft vs Publish rules, Published locks',
+    Component: GroupPassHubEditorFrame
+  },
+  {
+    id: 'group-pass-hub-detail',
+    title: 'Group Passes Hub (3) · Admin Pass Detail',
+    shortLabel: '3. Pass Admin Detail',
+    version: 'v1',
+    group: 'flow:group-pass-hub',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Release 11/12 Admin Pass Detail, Invite Link copy, Legacy Sale Qty row, List/Unlist Stripe check, Delete block, zero NFT/Gift/Crowdfunding UI',
+    Component: GroupPassHubDetailFrame
+  },
+  {
+    id: 'group-pass-hub-settings',
+    title: 'Group Passes Hub (4) · Group Settings',
+    shortLabel: '4. Group Settings',
+    version: 'v1',
+    group: 'flow:group-pass-hub',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003-01: Yama priority order (Connected channels -> Edit Group -> Privacy -> Pause -> Archive) + preserved Frequency Cap & Stripe setup',
+    Component: GroupPassHubSettingsFrame
+  },
+  {
+    id: 'pass-v11-list',
+    title: 'FEAT-003 v11 (1) · Group Passes List',
+    shortLabel: '1. Passes List',
+    version: 'v1',
+    group: 'flow:pass-v11',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003 v11: Flat Group Passes list, Draft/Listed/Unlisted only, >=2 Project filter & 0/1 hidden, 4-element Empty State & Clear Filters',
+    Component: PassV11ListFrame
+  },
+  {
+    id: 'pass-v11-editor',
+    title: 'FEAT-003 v11 (2) · Create / Edit Pass (1-Page)',
+    shortLabel: '2. Create / Edit Pass',
+    version: 'v1',
+    group: 'flow:pass-v11',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003 v11: 5 core fields + oldest Default Project (>=2) + collapsed Advanced + Bg/Text Color Preview + 1280x800 Crop + 1-click Publish Check',
+    Component: PassV11EditorFrame
+  },
+  {
+    id: 'pass-v11-detail',
+    title: 'FEAT-003 v11 (3) · Pass Page (Share / Overview / Settings)',
+    shortLabel: '3. Pass Share & Detail',
+    version: 'v1',
+    group: 'flow:pass-v11',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003 v11: Post-publish Share target, Legacy Listing Qty row, zero NFT/WAX/Gift/Crowdfunding/Promo UI, Delete guard & List Stripe check',
+    Component: PassV11DetailFrame
+  },
+  {
+    id: 'pass-v11-store',
+    title: 'FEAT-003 v11 (4) · Store Listed Passes',
+    shortLabel: '4. Store Listed Passes',
+    version: 'v1',
+    group: 'flow:pass-v11',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003 v11 DEC-02: Storefront showing strictly Listed non-Private Passes with zero Create Pass button',
+    Component: PassV11StoreFrame
+  },
+  {
+    id: 'pass-v11-settings',
+    title: 'FEAT-003 v11 (5) · Group Settings (DEC-09 Order)',
+    shortLabel: '5. Group Settings',
+    version: 'v1',
+    group: 'flow:pass-v11',
+    workspaceId: 'ws-e2e-suite',
+    notes: 'FEAT-003 v11 DEC-09: Opens #1 Connected channels (LINE + Email + Stripe) by default with Pause/Archive at bottom',
+    Component: PassV11SettingsFrame
   }
 ]
 
@@ -1106,8 +1283,16 @@ export function getAllLabFrames(opts?: { includeRevealTargets?: boolean }): LabF
     }
   }
 
+  // Only suppress a ready target during the brief (~500ms) in-tab crossfade window;
+  // never hide completed frames on Board if a revealing session lingered across HMR/reload.
+  const now = Date.now()
   const revealingInto = new Set(
     sessions
+      .filter((s) => {
+        if (s.phase !== 'revealing' || !s.revealFrameId) return false
+        const startedAt = s.revealStartedAt ?? Date.parse(s.createdAt)
+        return Number.isFinite(startedAt) && now - startedAt <= 8000
+      })
       .map((s) => s.revealFrameId)
       .filter((id): id is string => Boolean(id))
   )

@@ -17,8 +17,18 @@ import {
   type PromptHistoryEntry
 } from '../brief/promptHistory'
 import { showPlaygroundToast } from '../utils/toast'
-import { LAB_STATUS_CHANGED } from './generating'
+import { LAB_STATUS_CHANGED, pruneStaleGeneratingSessions } from './generating'
+import { requestBoardPanToFrame } from './boardPanIntent'
 import { useLabLocale, type LabLocale } from './labLocale'
+import { getAllLabFrames, isLabFrameId } from './registry'
+import {
+  getWorkspace,
+  loadActiveWorkspaceId,
+  rememberCustomWorkspaceFrameIds,
+  rememberDemoFrameIds,
+  resolveWorkspaceForFrame,
+  setActiveWorkspaceId
+} from './workspaces'
 import type { LabFrameId } from './types'
 import type { PageId } from '../types/pages'
 
@@ -42,6 +52,9 @@ export interface SyncActivityItem {
   targetId?: string
   targetName?: string
   targetMode?: 'reference' | 'lab' | 'ui'
+  workspaceId?: string
+  workspaceName?: string
+  labFrameIds?: string[]
   read?: boolean
 }
 
@@ -86,6 +99,14 @@ function mapPromptEntryToActivity(
   const targetId = isWebUiSync
     ? entry.generatingFrameId || entry.labFrameId || undefined
     : entry.labFrameId || entry.generatingFrameId || undefined
+  const allFrames = !isWebUiSync ? getAllLabFrames({ includeRevealTargets: true }) : []
+  const matchedFrame = targetId ? allFrames.find((f) => f.id === targetId) : undefined
+  const ownerWs =
+    !isWebUiSync && entry.activeWorkspaceId
+      ? getWorkspace(entry.activeWorkspaceId)
+      : !isWebUiSync && targetId && !targetId.startsWith('gen-')
+        ? resolveWorkspaceForFrame(targetId, allFrames)
+        : null
   return {
     id: `genai:${entry.id}`,
     at: entry.at,
@@ -93,8 +114,11 @@ function mapPromptEntryToActivity(
     title: entry.intent || 'GenAI Request',
     detail: entry.message || entry.promptPreview,
     targetId,
-    targetName: targetId,
+    targetName: matchedFrame?.shortLabel || targetId,
     targetMode: isWebUiSync ? 'reference' : 'lab',
+    workspaceId: ownerWs?.id,
+    workspaceName: isWebUiSync ? 'Web UI' : ownerWs?.name,
+    labFrameIds: entry.labFrameIds,
     read: readSet.has(`genai:${entry.id}`)
   }
 }
@@ -514,21 +538,63 @@ export function SyncNotificationBell({
                       }
 
                       if (item.targetId) {
-                        onStudioModeChange?.('lab')
-                        onSelectFrame?.(item.targetId as LabFrameId)
                         const targetFrameId = item.targetId
-                        window.dispatchEvent(
-                          new CustomEvent('scalably-lab-pan-to-frame', {
-                            detail: { frameId: targetFrameId }
-                          })
-                        )
-                        window.setTimeout(() => {
-                          window.dispatchEvent(
-                            new CustomEvent('scalably-lab-pan-to-frame', {
-                              detail: { frameId: targetFrameId }
-                            })
+                        const allFrames = getAllLabFrames({ includeRevealTargets: true })
+                        const exists =
+                          allFrames.some((f) => f.id === targetFrameId) ||
+                          isLabFrameId(targetFrameId)
+
+                        if (targetFrameId.startsWith('gen-') && !exists) {
+                          showPlaygroundToast(
+                            t({
+                              en: `Skeleton ${targetFrameId} has already completed or been cleared.`,
+                              ja: `スケルトン ${targetFrameId} はすでに完了または削除されています。`,
+                              vi: `Khung tạo ${targetFrameId} đã chuyển thành màn hoàn chỉnh hoặc không còn tồn tại.`
+                            }),
+                            'info'
                           )
-                        }, 120)
+                          setOpen(false)
+                          return
+                        }
+
+                        if (item.kind === 'genai-done') {
+                          pruneStaleGeneratingSessions({ forceClearRevealing: true })
+                        }
+
+                        const ownerWs = item.workspaceId
+                          ? getWorkspace(item.workspaceId)
+                          : resolveWorkspaceForFrame(targetFrameId, allFrames)
+                        const bindIds =
+                          item.labFrameIds && item.labFrameIds.length
+                            ? item.labFrameIds
+                            : [targetFrameId]
+                        if (ownerWs.id === 'ws-demo') {
+                          rememberDemoFrameIds(bindIds)
+                        } else if (ownerWs.id !== 'ws-scalably') {
+                          rememberCustomWorkspaceFrameIds(ownerWs.id, bindIds)
+                        }
+                        const prevWsId = loadActiveWorkspaceId()
+                        if (ownerWs && ownerWs.id !== prevWsId) {
+                          setActiveWorkspaceId(ownerWs.id)
+                          showPlaygroundToast(
+                            t({
+                              en: `Switched workspace to "${ownerWs.name}" → ${item.targetName || targetFrameId}`,
+                              ja: `ワークスペースを「${ownerWs.name}」に切り替えました`,
+                              vi: `Đã chuyển sang Workspace "${ownerWs.name}" → ${item.targetName || targetFrameId}`
+                            }),
+                            'info'
+                          )
+                        }
+
+                        if (onSelectFrame) {
+                          onSelectFrame(targetFrameId as LabFrameId)
+                        } else {
+                          onStudioModeChange?.('lab')
+                        }
+                        requestBoardPanToFrame(targetFrameId)
+                        window.setTimeout(() => {
+                          requestBoardPanToFrame(targetFrameId)
+                        }, 160)
                         setOpen(false)
                       }
                     }}
@@ -551,8 +617,23 @@ export function SyncNotificationBell({
                           {item.detail}
                         </p>
                       )}
-                      <div className="text-[9.5px] text-slate-400 dark:text-slate-500 mt-1">
-                        {meta.label} · {formatRelativeTime(item.at, locale)}
+                      <div className="text-[9.5px] text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span>{meta.label} · {formatRelativeTime(item.at, locale)}</span>
+                        {(item.workspaceName || (!isWebUiActivity(item) && item.targetId)) && (() => {
+                          const wsLabel =
+                            item.workspaceName ||
+                            (item.targetId && !item.targetId.startsWith('gen-')
+                              ? resolveWorkspaceForFrame(
+                                  item.targetId,
+                                  getAllLabFrames({ includeRevealTargets: true })
+                                ).name
+                              : undefined)
+                          return wsLabel ? (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+                              {wsLabel}
+                            </span>
+                          ) : null
+                        })()}
                       </div>
                     </div>
                   </button>

@@ -27,7 +27,9 @@ import {
   Undo2,
   Redo2,
   Save,
-  Database
+  Database,
+  Brain,
+  Zap
 } from 'lucide-react'
 import { ScreenApiBindingsPanel } from './ScreenApiBindingsPanel'
 import type { LabFrame } from './types'
@@ -766,6 +768,10 @@ function AiPromptSection({
   const [isSending, setIsSending] = useState(false)
   const [success, setSuccess] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  // Default: element edits use rapid no-thinking mode; full-screen redesigns use deep thinking mode
+  const [thinkingMode, setThinkingMode] = useState<'fast' | 'thinking'>(() =>
+    scope === 'element' ? 'fast' : 'thinking'
+  )
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const targets =
@@ -914,6 +920,9 @@ function AiPromptSection({
             userText ||
               'Please refine and restyle all selected elements following the attached image reference and Scalably tokens.',
             '',
+            thinkingMode === 'fast'
+              ? '[AI_MODE: FAST / NO_THINKING]\nRapid surgical edit: skip reading UI Root screenshots and skip headless Puppeteer QA. Update target cleanly with @scalably/ui tokens (#36499B, #E6E8EC) & run tsc only.'
+              : '[AI_MODE: THINKING / DEEP_ARCHITECT]\nDeep mode: inspect Live UI Root (`src/cloned-pages/*.png`), follow `SCALABLY_REUSE_RULES.md` + `SCALABLY_UI_CATALOG.md`, verify Mobile 390px & Visual QA.',
             'Apply this instruction to **every** target element above. Update each in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Keep product UI parity — do not drop unrelated siblings. Mobile (~390px) rule: ZERO horizontal scroll (no overflow-x-auto) and ZERO content outbox/clipping (fit 100% inside 390px).'
           ]
             .filter(Boolean)
@@ -947,6 +956,9 @@ function AiPromptSection({
             userText ||
               'Please refine and restyle this element following the attached image reference and Scalably tokens.',
             '',
+            thinkingMode === 'fast'
+              ? '[AI_MODE: FAST / NO_THINKING]\nRapid surgical edit: skip reading UI Root screenshots and skip headless Puppeteer QA. Update target cleanly with @scalably/ui tokens & run tsc only.'
+              : '[AI_MODE: THINKING / DEEP_ARCHITECT]\nDeep mode: inspect Live UI Root (`src/cloned-pages/*.png`), follow `SCALABLY_REUSE_RULES.md`, verify Mobile 390px & Visual QA.',
             'Please update this element/component directly in `src/design-lab/frames/` or `@scalably/ui` following Scalably design habits and tokens. Mobile (~390px) rule: ZERO horizontal scroll (no overflow-x-auto) and ZERO content outbox/clipping (fit 100% inside 390px).'
           ]
             .filter(Boolean)
@@ -979,6 +991,9 @@ function AiPromptSection({
           userText ||
             'Please redesign/update this screen following the attached reference image(s) and Scalably tokens.',
           '',
+          thinkingMode === 'fast'
+            ? '[AI_MODE: FAST / NO_THINKING]\nRapid edit: skip multi-image UI Root audit and skip headless Puppeteer QA; apply requested screen tweak directly with @scalably/ui & tsc.'
+            : '[AI_MODE: THINKING / DEEP_ARCHITECT]\nDeep mode: inspect matching UI Root screenshots (`src/cloned-pages/*.png`), follow `SCALABLY_REUSE_RULES.md`, check Mobile 390px + Visual QA.',
           'Please update this screen component directly in `src/design-lab/frames/` following Scalably design habits, mobile-first responsiveness, and tokens.'
         ]
           .filter(Boolean)
@@ -999,6 +1014,7 @@ function AiPromptSection({
           prompt: fullPrompt,
           intent,
           scope,
+          thinkingMode,
           generatingFrameId: frame.id,
           images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl }))
         })
@@ -1155,6 +1171,46 @@ function AiPromptSection({
             <ImageIcon className="w-3 h-3 text-[#36499B]" />
             <span>{t({ en: 'Image', ja: '画像', vi: 'Ảnh' })}</span>
           </button>
+          <div
+            className="inline-flex items-center p-0.5 rounded-md border border-[#E6E8EC] bg-[#F8FAFF]"
+            role="group"
+            aria-label="AI Mode"
+          >
+            <button
+              type="button"
+              onClick={() => setThinkingMode('fast')}
+              className={`h-6 px-1.5 rounded text-[10px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
+                thinkingMode === 'fast'
+                  ? 'bg-[#36499B] text-white'
+                  : 'text-[#777E90] hover:text-[#232323]'
+              }`}
+              title={t({
+                en: 'Fast: Quick UI tweaks, skip deep planning & Visual QA',
+                ja: 'Fast：小さな修正を素早く実行',
+                vi: 'Fast: Sửa nhanh UI nhỏ, bỏ qua suy nghĩ sâu & QA'
+              })}
+            >
+              <Zap className="w-2.5 h-2.5" />
+              <span>Fast</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setThinkingMode('thinking')}
+              className={`h-6 px-1.5 rounded text-[10px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
+                thinkingMode === 'thinking'
+                  ? 'bg-[#36499B] text-white'
+                  : 'text-[#777E90] hover:text-[#232323]'
+              }`}
+              title={t({
+                en: 'Thinking Mode: Full UI Root & rules verification for complex changes',
+                ja: '思考モード：ルール・UIルートを徹底確認',
+                vi: 'Thinking: Đọc kỹ UI Root & quy tắc cho luồng phức tạp'
+              })}
+            >
+              <Brain className="w-2.5 h-2.5" />
+              <span>Think</span>
+            </button>
+          </div>
           <span className="text-[9px] text-[#777E90] font-mono ml-0.5">⌘↵</span>
         </div>
 

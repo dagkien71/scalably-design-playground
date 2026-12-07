@@ -67,6 +67,8 @@ function triggerAntigravity(prompt, promptId, opts = {}) {
 
   const parallel = Boolean(opts.parallel)
   const scope = opts.scope || 'screen'
+  const thinkingMode =
+    opts.thinkingMode === 'fast' || prompt.includes('[AI_MODE: FAST') ? 'fast' : 'thinking'
   inFlight.add(promptId)
 
   const isWin = process.platform === 'win32'
@@ -129,11 +131,22 @@ function triggerAntigravity(prompt, promptId, opts = {}) {
       }
     })
 
+    const hasModeMarker =
+      prompt.includes('[AI_MODE:') || prompt.includes('[SCALABLY_IMPLICIT_GUARDRAILS]')
+    const implicitGuardrails =
+      scope !== 'webui-sync' && !hasModeMarker
+        ? thinkingMode === 'fast'
+          ? `\n[AI_MODE: FAST / NO_THINKING] Rapid surgical edit — skip UI Root screenshot sweeps & Puppeteer QA; edit target with @scalably/ui tokens + quick tsc only.\n\n`
+          : `\n[AI_MODE: THINKING / DEEP_ARCHITECT]\n[SCALABLY_IMPLICIT_GUARDRAILS] Auto-enforced even if prompt omitted it: STEP 0 READ UI ROOT FIRST via read_file on 1-2 matching screenshots in src/cloned-pages/*.png (e.g. auth-community-147.png, auth-community-project-create-pass.png, auth-community-project-pass-detail.png, auth-access-limited-cards.png, auth-community-settings.png, auth-dashboard-147.png) + read src/design-lab/SCALABLY_REUSE_RULES.md + SCALABLY_UI_CATALOG.md. KEEP & REUSE ScalablyProjectShell.tsx (ScalablyProjectSidebarShell, ScalablyProjectTabs, ScalablyProjectSearch, ScalablyProjectCard) + ALL matching @scalably/ui components (Sidebar, Button, IconButton, Input, SearchInput, Select, DatePicker, QuantityInput, CheckBox, Radio, Switch, OtpInput, Card, Table, List, Tabs, TabItem, Accordion, Badge, StatusBadge, Tag, Avatar, EmptyState, Pagination, Alert, Toast, Tooltip, Popover, DropdownMenu, FileUpload, LoadingSpinner, AppLogo, native @scalably/ui SVG icons) + LabModal + useLabLocale() + useArtboardDevice(). FORBIDDEN: raw <button>/<input>/<select>/<textarea>, lucide-react, custom *Sidebar rebuilds, inline [EN|JA] toggle. INNOVATE ONLY ON business flow & domain layout composed from those bricks matching live UI root aesthetics. If links exist, inspect them first.\n\n`
+        : ''
+
     const banner = parallel
       ? scope === 'webui-sync'
         ? `[PARALLEL_JOB][WEBUI_SYNC] PROMPT_ID: ${promptId}\nThis is a PARALLEL Web UI 1-1 Sync job. Do NOT spawn Lab skeletons or modify LAB_STATUS.json. When done complete via /__sync-webui.\n\n`
-        : `[PARALLEL_JOB] PROMPT_ID: ${promptId}\nThis is a PARALLEL Studio Run AI job. Do NOT wait on other agents. Use a unique Lab frameId. When done write LAB_STATUS ready with promptId \"${promptId}\".\n\n`
-      : `[PRIMARY_JOB] PROMPT_ID: ${promptId}\n\n`
+        : `[PARALLEL_JOB] PROMPT_ID: ${promptId}\nThis is a PARALLEL Studio Run AI job. Do NOT wait on other agents. Use a unique Lab frameId. When done write LAB_STATUS ready with promptId \"${promptId}\".\n` +
+          implicitGuardrails +
+          `\n`
+      : `[PRIMARY_JOB] PROMPT_ID: ${promptId}\n` + implicitGuardrails + `\n`
 
     proc.stdin?.write(banner + prompt)
     proc.stdin?.end()
@@ -178,7 +191,11 @@ function considerEntry(entry) {
   console.log(
     `\n\x1b[35m[AI TRIGGER]\x1b[0m ${entry.id} (${entry.intent || 'Element Inspect'}) → ${parallel ? 'PARALLEL new chat' : 'PRIMARY reuse'}`
   )
-  triggerAntigravity(fullPrompt, entry.id, { parallel, scope: entry.scope })
+  triggerAntigravity(fullPrompt, entry.id, {
+    parallel,
+    scope: entry.scope,
+    thinkingMode: entry.thinkingMode
+  })
 }
 
 // Seed delivered with EVERY known id at boot — never re-fire stale history

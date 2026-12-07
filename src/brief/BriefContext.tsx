@@ -21,6 +21,7 @@ import {
   type BriefFlowId,
   type BriefItem,
   type BriefItemDraft,
+  type BriefThinkingMode,
   type BriefViewportId,
   type DesignBrief
 } from './types'
@@ -40,6 +41,7 @@ interface BriefContextValue {
   setIntent: (intent: string) => void
   setFlow: (flow: BriefFlowId) => void
   setInteractive: (interactive: boolean) => void
+  setThinkingMode: (mode: BriefThinkingMode) => void
   setViewports: (viewports: BriefViewportId[]) => void
   toggleViewport: (viewport: BriefViewportId) => void
   addScreen: (title: string) => void
@@ -50,6 +52,14 @@ interface BriefContextValue {
   clearItems: () => void
   clearAll: () => void
   togglePin: (id: string) => void
+  restoreBriefSnapshot: (snap: {
+    flow?: string
+    intent?: string
+    screens?: string[]
+    interactive?: boolean
+    viewports?: string[]
+    thinkingMode?: 'thinking' | 'fast'
+  }) => void
   copyAiPrompt: (opts?: {
     generatingFrameId?: string
     promptHistoryId?: string
@@ -166,6 +176,13 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
   const setInteractive = useCallback(
     (interactive: boolean) => {
       void persist({ ...briefRef.current, interactive })
+    },
+    [persist]
+  )
+
+  const setThinkingMode = useCallback(
+    (thinkingMode: BriefThinkingMode) => {
+      void persist({ ...briefRef.current, thinkingMode })
     },
     [persist]
   )
@@ -299,6 +316,41 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
     [persist]
   )
 
+  const restoreBriefSnapshot = useCallback(
+    (snap: {
+      flow?: string
+      intent?: string
+      screens?: string[]
+      interactive?: boolean
+      viewports?: string[]
+      thinkingMode?: 'thinking' | 'fast'
+    }) => {
+      const current = briefRef.current
+      const validFlow =
+        snap.flow === 'redesign-page' || snap.flow === 'new-screen' || snap.flow === 'ui-component'
+          ? snap.flow
+          : current.flow
+      const validViewports = Array.isArray(snap.viewports)
+        ? snap.viewports.filter(
+            (v): v is BriefViewportId => v === 'desktop' || v === 'tablet' || v === 'mobile'
+          )
+        : current.viewports
+      void persist({
+        ...current,
+        flow: validFlow,
+        intent: snap.intent ?? current.intent,
+        screens: Array.isArray(snap.screens) ? snap.screens : current.screens,
+        interactive: typeof snap.interactive === 'boolean' ? snap.interactive : current.interactive,
+        viewports: validViewports?.length ? validViewports : current.viewports,
+        thinkingMode:
+          snap.thinkingMode === 'fast' || snap.thinkingMode === 'thinking'
+            ? snap.thinkingMode
+            : current.thinkingMode
+      })
+    },
+    [persist]
+  )
+
   const copyAiPrompt = useCallback(
     async (opts?: { generatingFrameId?: string; promptHistoryId?: string }) => {
       const prompt = serializeBriefPrompt(briefRef.current, {
@@ -326,6 +378,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       setIntent,
       setFlow,
       setInteractive,
+      setThinkingMode,
       setViewports,
       toggleViewport,
       addScreen,
@@ -336,6 +389,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       clearItems,
       clearAll,
       togglePin,
+      restoreBriefSnapshot,
       copyAiPrompt,
       syncNow,
       itemCount: brief.items.length,
@@ -348,6 +402,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       setIntent,
       setFlow,
       setInteractive,
+      setThinkingMode,
       setViewports,
       toggleViewport,
       addScreen,
@@ -358,6 +413,7 @@ export function BriefProvider({ children }: { children: React.ReactNode }) {
       clearItems,
       clearAll,
       togglePin,
+      restoreBriefSnapshot,
       copyAiPrompt,
       syncNow,
       savedAt

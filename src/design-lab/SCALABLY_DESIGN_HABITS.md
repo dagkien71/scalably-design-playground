@@ -25,9 +25,10 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
   - Labels & Body: **13–14px**, weight **400** hoặc **500**, line-height ~150%.
   - Subtitle & Helper: **12px**, muted `#777E90`.
   - Badges & meta: **11–12px**.
-- Component & Asset reuse: **BẮT BUỘC 100%** sử dụng component và icon từ `@scalably/ui` theo hướng dẫn tại [`SCALABLY_UI_CATALOG.md`](SCALABLY_UI_CATALOG.md).
-  - **CẤM HOÀN TOÀN** viết thẻ `<button>`, `<input>`, `<select>`, `<textarea>` thô. Bắt buộc dùng `Button`, `Input`, `OtpInput`, `CheckBox`, `Switch`...
-  - **CẤM HOÀN TOÀN** import icon từ thư viện ngoài (`lucide-react`) khi `@scalably/ui` đã có sẵn hơn 120+ SVG icons (`LineIcon`, `GoogleIcon`, `CheckIcon`, `CloseIcon`, `FlagJaIcon`, `FlagEnIcon`, `ArrowLeftIcon`, v.v.).
+- Component & Asset reuse: **BẮT BUỘC 100%** sử dụng component và icon từ `@scalably/ui` theo hướng dẫn tại [`SCALABLY_UI_CATALOG.md`](SCALABLY_UI_CATALOG.md) và [`SCALABLY_REUSE_RULES.md`](SCALABLY_REUSE_RULES.md).
+  - **CẤM HOÀN TOÀN** tự code lại **Sidebar, Card, Tab, Input Search** hay viết thẻ `<button>`, `<input>`, `<select>`, `<textarea>` thô. Phải tái sử dụng [`ScalablyProjectShell.tsx`](ScalablyProjectShell.tsx) (`ScalablyProjectSidebarShell`, `ScalablyProjectTabs`, `ScalablyProjectSearch`, `ScalablyProjectCard`) hoặc các component chuẩn tương ứng từ `@scalably/ui` (`Button`, `Input`, `SearchInput`, `Card`, `TabItem`, `Tabs`, `StatusBadge`).
+  - **CẤM HOÀN TOÀN** import icon từ thư viện ngoài (`lucide-react`) khi `@scalably/ui` đã có sẵn hơn 120+ SVG icons (`HomeIcon`, `DigitalCardIcon`, `StoreIcon`, `UsersIcon`, `ShoppingBagIcon`, `LinkIcon`, `SocialCampaignIcon`, `GlobeIcon`, `SearchIcon`, `FilterIcon`, `SettingsIcon`, `ArrowLeftIcon`, v.v.).
+  - **CẤM HOÀN TOÀN** gắn nút toggle ngôn ngữ `[EN | JA]` bên trong màn hình con — luôn dùng `useLabLocale()`.
 - Radius (Gọn gàng, thanh thoát, KHÔNG bo tròn quá mức):
   - Buttons, Inputs & OTP boxes: **4px–6px** (`rounded-md`). Tuyệt đối tránh `rounded-xl`, `rounded-2xl` hay `rounded-full` dạng viên thuốc.
   - Containers & Panels: **8px–10px** (`rounded-lg`), tối đa `12px` cho modal. Không dùng `rounded-2xl` (16px) hay `rounded-3xl` gây cảm giác bầu bĩnh trẻ con.
@@ -38,8 +39,9 @@ Inferred from live clones (`src/cloned-pages`), `@scalably/ui` usage, and `token
 
 1. **One job per screen** — Settings = account management; list = browse/filter; detail = one entity.
 1b. **Fresh code per new-screen run** — Same Brief/Intent input is fine; **output must be newly written**. Never clone/rename a prior Lab frame pack and call it done. Anchor Scalably language (tokens, `@scalably/ui`), vary composition.
-2. **Sidebar-first shell (web/desktop — thói quen cốt lõi, xem UI root)**:
-   - Product web **dùng sidebar nhiều hơn header**. Root layout (`LiveOriginalHome`, Dashboard, Settings, Admin): rail trái ~72–80px (avatar cộng đồng / collapse) + panel menu ~220–330px khi mở; logo Scalably nằm **đáy sidebar**, không phải top page chrome.
+2. **Sidebar-first shell (web/desktop — thói quen cốt lõi, xem [`ScalablyProjectShell.tsx`](ScalablyProjectShell.tsx))**:
+   - **BẮT BUỘC tái sử dụng `ScalablyProjectSidebarShell`** từ `src/design-lab/ScalablyProjectShell.tsx` (hoặc `E2eFlowShell` cho flow E2E Swagger) cho mọi màn hình workspace/admin mới. CẤM tự viết lại `<aside>` / `*Sidebar` mới từ đầu!
+   - Product web **dùng sidebar nhiều hơn header**. Root layout (`LiveOriginalHome`, Dashboard, Settings, Admin): rail trái ~68–80px (avatar cộng đồng) + panel menu ~228px khi mở; logo `<AppLogo />` nằm **đáy sidebar**, không phải top page chrome.
    - **Desktop / tablet app screens**: mặc định `flex` sidebar + `flex-1` content. Title / actions nằm **trong vùng content** (H1 + subtitle + action cluster), **không** bọc sticky top bar `h-[56–64] border-b` trên mọi màn.
    - **CẤM lạm dụng sticky page header** trên web: đừng gắn `sticky top-0 bg-white border-b` + Logo + title lên mỗi Lab frame. Sticky top bar chỉ khi Intent/Base clone thật sự có (hiếm), hoặc mobile-only thin bar (`lg:hidden`) kiểu guest lang/login.
    - **Mobile**: drill-down dùng ghost Back + H1 trong content (hoặc thanh mỏng Back + title giữa **chỉ khi** clone checkout/detail yêu cầu). Không bịa strip Logo / desk badge.

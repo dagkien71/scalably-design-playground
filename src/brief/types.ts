@@ -17,6 +17,12 @@ export type BriefFlowId = 'redesign-page' | 'new-screen' | 'ui-component'
 /** Target surfaces for the Brief deliverable (multi-select). */
 export type BriefViewportId = 'desktop' | 'mobile' | 'tablet'
 
+export type BriefThinkingMode = 'thinking' | 'fast'
+
+export function normalizeBriefThinkingMode(raw: unknown): BriefThinkingMode {
+  return raw === 'fast' ? 'fast' : 'thinking'
+}
+
 export const BRIEF_VIEWPORT_META: Record<
   BriefViewportId,
   { label: string; labHint: string }
@@ -138,6 +144,12 @@ export interface DesignBrief {
    * When false/undefined, visual mock is enough — controls may be non-functional.
    */
   interactive?: boolean
+  /**
+   * AI Execution Mode:
+   * - 'thinking': Deep planning — reads UI Root clones, SCALABLY_REUSE_RULES.md, linked docs, & Visual QA.
+   * - 'fast': No-thinking rapid mode — surgical UI edit with @scalably/ui tokens + quick tsc only.
+   */
+  thinkingMode?: BriefThinkingMode
   /**
    * Target viewports for the deliverable. Multi-select.
    * Default: desktop + mobile. AI should cover every listed viewport (responsive frame

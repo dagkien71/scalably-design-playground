@@ -3,6 +3,28 @@
 /** queued = copied only; active = agent/skeleton running; done = UI ready */
 export type PromptHistoryStatus = 'queued' | 'pending' | 'active' | 'done'
 
+export type PromptTouchedFile = {
+  status: 'A' | 'M' | 'D'
+  path: string
+}
+
+export type BriefSnapshotMeta = {
+  flow?: string
+  intent?: string
+  screens?: string[]
+  interactive?: boolean
+  viewports?: string[]
+  thinkingMode?: 'thinking' | 'fast'
+}
+
+export type RevertBackupMeta = {
+  at: string
+  backupTreeHash: string
+  targetPromptId: string
+  mode: 'full' | 'scoped'
+  targetLabel?: string
+}
+
 export type PromptHistoryEntry = {
   id: string
   at: string
@@ -10,6 +32,7 @@ export type PromptHistoryEntry = {
   signal: string
   generatingFrameId: string
   labFrameId?: string
+  labFrameIds?: string[]
   message?: string
   intent: string
   status: PromptHistoryStatus
@@ -17,12 +40,20 @@ export type PromptHistoryEntry = {
   promptPreview: string
   scope?: string
   dispatchMode?: 'primary' | 'parallel'
+  thinkingMode?: 'thinking' | 'fast'
+  preTreeHash?: string
+  postTreeHash?: string
+  touchedFiles?: PromptTouchedFile[]
+  snapshotAt?: string
+  activeWorkspaceId?: string
+  briefSnapshot?: BriefSnapshotMeta
 }
 
 export type PromptHistoryFile = {
   version: 1
   latestId: string | null
   entries: PromptHistoryEntry[]
+  lastRevertBackup?: RevertBackupMeta | null
 }
 
 export const PROMPT_HISTORY_CHANGED = 'scalably-prompt-history-changed'
@@ -39,6 +70,8 @@ export async function appendPromptHistory(input: {
   intent: string
   prompt: string
   status?: PromptHistoryStatus
+  activeWorkspaceId?: string
+  briefSnapshot?: BriefSnapshotMeta
 }): Promise<PromptHistoryEntry | null> {
   const id = input.id || newPromptHistoryId()
   const prompt = input.prompt.trim()
@@ -51,7 +84,9 @@ export async function appendPromptHistory(input: {
     intent: (input.intent || '').trim(),
     status: input.status || 'pending',
     prompt,
-    promptPreview: prompt.length > 180 ? `${prompt.slice(0, 178)}…` : prompt
+    promptPreview: prompt.length > 180 ? `${prompt.slice(0, 178)}…` : prompt,
+    activeWorkspaceId: input.activeWorkspaceId,
+    briefSnapshot: input.briefSnapshot
   }
 
   try {
@@ -71,7 +106,7 @@ export async function appendPromptHistory(input: {
 export async function patchPromptHistoryStatus(
   id: string,
   status: PromptHistoryStatus,
-  extras?: { labFrameId?: string; message?: string }
+  extras?: { labFrameId?: string; labFrameIds?: string[]; message?: string }
 ): Promise<boolean> {
   try {
     const res = await fetch('/__prompt-history', {
@@ -82,6 +117,7 @@ export async function patchPromptHistoryStatus(
         id,
         status,
         labFrameId: extras?.labFrameId,
+        labFrameIds: extras?.labFrameIds,
         message: extras?.message
       })
     })
@@ -138,6 +174,75 @@ export async function fetchPromptJobs(): Promise<PromptJobsFile | null> {
     return (await res.json()) as PromptJobsFile
   } catch {
     return null
+  }
+}
+
+export type DesignRevertResponse = {
+  ok: boolean
+  id?: string
+  mode?: 'full' | 'scoped'
+  restoredCount?: number
+  removedCount?: number
+  brokenImports?: string[]
+  labFrameId?: string
+  activeWorkspaceId?: string
+  briefSnapshot?: BriefSnapshotMeta
+  lastRevertBackup?: RevertBackupMeta | null
+  undone?: boolean
+  error?: string
+}
+
+export async function createDesignCheckpoint(input: {
+  intent?: string
+  labFrameId?: string
+  activeWorkspaceId?: string
+  briefSnapshot?: BriefSnapshotMeta
+}): Promise<{ ok: boolean; entry?: PromptHistoryEntry; error?: string }> {
+  try {
+    const res = await fetch('/__design-snapshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    })
+    const data = (await res.json()) as { ok: boolean; entry?: PromptHistoryEntry; error?: string }
+    if (data.ok) window.dispatchEvent(new Event(PROMPT_HISTORY_CHANGED))
+    return data
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+export async function revertDesignCheckpoint(input: {
+  id: string
+  mode?: 'full' | 'scoped'
+  target?: 'post' | 'pre'
+}): Promise<DesignRevertResponse> {
+  try {
+    const res = await fetch('/__design-revert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'revert', ...input })
+    })
+    const data = (await res.json()) as DesignRevertResponse
+    if (data.ok) window.dispatchEvent(new Event(PROMPT_HISTORY_CHANGED))
+    return data
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+export async function undoDesignRevert(): Promise<DesignRevertResponse> {
+  try {
+    const res = await fetch('/__design-revert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'undo-revert' })
+    })
+    const data = (await res.json()) as DesignRevertResponse
+    if (data.ok) window.dispatchEvent(new Event(PROMPT_HISTORY_CHANGED))
+    return data
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
 }
 

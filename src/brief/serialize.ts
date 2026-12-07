@@ -3,6 +3,7 @@ import {
   BRIEF_VIEWPORT_META,
   normalizeBriefFlow,
   normalizeBriefScreens,
+  normalizeBriefThinkingMode,
   normalizeBriefViewports,
   type BriefItem,
   type DesignBrief
@@ -84,21 +85,43 @@ function itemLine(item: BriefItem): string {
 }
 
 function orderedItems(brief: DesignBrief): BriefItem[] {
-  const usable = brief.items.filter((i) => i.kind !== 'note' && i.kind !== 'link')
+  const usable = brief.items.filter((i) => i.kind !== 'note')
   const pinned = usable.filter((i) => i.pinned)
   const rest = usable.filter((i) => !i.pinned)
   return [...pinned, ...rest]
+}
+
+const URL_EXTRACT_RE = /https?:\/\/[^\s)>"'\]]+/gi
+
+function extractBriefLinks(brief: DesignBrief, ordered: BriefItem[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  const add = (raw: string) => {
+    const cleaned = raw.trim().replace(/[.,;:!?]+$/, '')
+    if (!cleaned || seen.has(cleaned)) return
+    seen.add(cleaned)
+    out.push(cleaned)
+  }
+  for (const item of ordered) {
+    if (item.kind === 'link') add(item.url)
+  }
+  for (const match of brief.intent.matchAll(URL_EXTRACT_RE)) {
+    if (match[0]) add(match[0])
+  }
+  return out
 }
 
 /** Compact markdown Brief — only sections that have content (no empty Intent noise). */
 export function serializeBriefMarkdown(brief: DesignBrief): string {
   const flowId = normalizeBriefFlow(brief.flow)
   const flow = BRIEF_FLOW_META[flowId]
+  const thinkingMode = normalizeBriefThinkingMode(brief.thinkingMode)
   const ordered = orderedItems(brief)
   const bases = ordered.filter((i) => i.kind === 'page' || i.kind === 'frame')
   const rest = ordered.filter((i) => i.kind !== 'page' && i.kind !== 'frame')
   const hasRef = bases.some((i) => i.kind === 'page')
   const hasImages = ordered.some((i) => i.kind === 'image')
+  const externalLinks = extractBriefLinks(brief, ordered)
   const intent = brief.intent.trim()
   const interactive = Boolean(brief.interactive)
 
@@ -172,16 +195,54 @@ export function serializeBriefMarkdown(brief: DesignBrief): string {
   const matchLabel = matchBits.length ? matchBits.join(' + ') : 'Brief'
 
   lines.push(
+    thinkingMode === 'fast'
+      ? [
+          '## [AI_MODE: FAST / NO_THINKING]',
+          '- **Fast / Direct Mode Active**: Nhiệm vụ sửa/tạo nhanh UI nhỏ — KHÔNG dành nhiều bước đọc doc/planning dài dòng và BỎ QUA vòng chạy Playwright/Puppeteer Visual QA tự động.',
+          '- Thực hiện sửa trực tiếp trong `src/design-lab/frames/` (dùng `@scalably/ui`, `ScalablyProjectShell.tsx`, `#36499B` / `#E6E8EC`, 0 `<button>/<input>/<select>/<textarea>` thô, 0 `lucide-react`, Mobile 390px không scroll ngang), chạy nhanh `npx tsc -p . --noEmit` rồi báo hoàn tất ngay.',
+          ''
+        ].join('\n')
+      : [
+          '## [AI_MODE: THINKING / DEEP_ARCHITECT]',
+          '- **Deep Thinking Mode Active**: BẮT BUỘC đọc kỹ UI Root (`src/cloned-pages/*.png`), `src/design-lab/SCALABLY_REUSE_RULES.md`, phân rã toàn bộ flow/states (Loading/Empty/Error/Success) & chạy Visual QA `scripts/visual-qa-audit.mjs` cho Desktop 1280px + Mobile 390px trước khi báo xong.',
+          ''
+        ].join('\n'),
     '## Scalably Style & Tokens (Mandatory for ALL flows)',
     '- **Brand Palette & Color Density**: Cực kỳ ít màu, tối giản, thanh lịch. 90% là nền trắng `#FFFFFF`, viền xám siêu mỏng `#E5E7EB`, chữ `#232323`/`#777E90`. Chỉ dùng DUY NHẤT 1 màu Primary `#36499B` cho CTA chính. Tuyệt đối KHÔNG phối nhiều màu sắc, không dùng badge cầu vồng, không nền icon nhiều màu pastel, không ambient glow.',
     '- **Typography**: Font family `Poppins`, `Noto Sans JP`. KHÔNG lạm dụng font-bold (700) hay chữ to thô. Tiêu đề H1/H2 font-weight 500 (18px–22px), labels 12px–13px, body 13px–14px, helper 12px muted `#777E90`.',
     '- **Geometry & Bo góc (Anti Over-rounded)**: Nút bấm, ô input, OTP boxes bo góc nhỏ gọn `4px–6px` (`rounded` hoặc `rounded-md`). KHÔNG dùng `rounded-xl`, `rounded-2xl` hay pill `rounded-full` cho nút bấm/input. Containers/Cards bo góc `8px–10px` (`rounded-lg`), tối đa `12px` cho modal. Shadow phẳng hoặc `shadow-xs`.',
     '- **Bố cục thoáng đãng & Tối giản**: Không trang trí rườm rà, không thêm hero tags, không sparkles, không lồng card trong card. Chỉ gồm Logo -> Title -> Subtitle -> Form fields -> 1 CTA chính -> link/nút phụ -> Footnote.',
-    '- **Components & Asset Reuse (BẮT BUỘC DÙNG `@scalably/ui`)**: Tra cứu `src/design-lab/SCALABLY_UI_CATALOG.md`. TUYỆT ĐỐI CẤM dùng thẻ `<button>`, `<input>`, `<select>`, `<textarea>` thô. BẮT BUỘC 100% dùng `Button`, `Input`, `OtpInput`, `CodeInput`, `CheckBox`, `Switch`, `Badge`, `Logo` từ `@scalably/ui`. TUYỆT ĐỐI CẤM import icon từ `lucide-react` khi `@scalably/ui` đã có sẵn hơn 120+ SVG icons (`LineIcon`, `GoogleIcon`, `CheckIcon`, `CloseIcon`, `FlagJaIcon`, `FlagEnIcon`, `ArrowLeftIcon`, v.v.). Dùng `LabModal` (`src/design-lab/labPortal.tsx`) cho overlays.',
-    '- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA dictionary/toggle). Japanese uses Noto Sans JP; English uses Poppins.',
-    '- **Forbidden (AI Drift)**: NO over-colored layouts, NO rainbow badges, NO over-rounded 16px/24px bubbles, NO generic AI purple gradients, NO ambient glows.',
+    ...(thinkingMode === 'thinking'
+      ? [
+          '- **STEP 0 — BẮT BUỘC MỞ XEM UI ROOT (`src/cloned-pages/*.png`) TRƯỚC KHI CODE**: Dù Brief không chọn Reference base hay chỉ gửi link spec, AI **TUYỆT ĐỐI KHÔNG ĐƯỢC THIẾT KẾ MÙ**. Trước khi viết code UI, phải dùng `read_file` mở xem tối thiểu 1–2 ảnh UI Root cùng phân hệ trong `src/cloned-pages/` (`auth-community-147.png`, `auth-community-project-create-pass.png`, `auth-community-project-pass-detail.png`, `auth-access-limited-cards.png`, `auth-community-settings.png`, `auth-dashboard-147.png`, `auth-community-147-members.png`…) để bám sát 100% ngôn ngữ thị giác, bố cục thẻ/bảng/sidebar/nút bấm của sản phẩm thật.',
+          '- **Canonical Project Reuse & Implicit Keep-vs-New Rule (`src/design-lab/SCALABLY_REUSE_RULES.md` + `[SCALABLY_IMPLICIT_GUARDRAILS]`)**: Dù đề bài không liệt kê từng component, **BẮT BUỘC phân tách rõ CÁI NÀO GIỮ vs CÁI NÀO LÀM MỚI**:',
+          '  - **PHẢI GIỮ & IMPORT TÁI SỬ DỤNG 100% (KHÔNG tự code lại)**:',
+          '    - Shell & Nav: `ScalablyProjectSidebarShell` (`src/design-lab/ScalablyProjectShell.tsx`) hoặc `E2eFlowShell` / `@scalably/ui` `Sidebar`, `Breadcrumb`, `BottomNavigation`, `Drawer`, `DropdownMenu`.',
+          '    - Tabs & View Controls: `ScalablyProjectTabs` (`TabItem`, `Tabs`), `ViewToggle`, `Pagination`.',
+          '    - Data Display & Surface: `ScalablyProjectCard` (`Card`), `GalleryCard`, `Table` (`TableRoot`, `TableHeader`, `TableRow`, `TableHead`, `TableCell`, `TableEmpty`), `List`/`ListItem`, `Accordion`, `EmptyState`, `Skeleton`, `Avatar`/`AvatarGroup`, `Badge`, `StatusBadge`, `Tag`, `VerifiedBadge`, `Countdown`, `Rating`, `Divider`.',
+          '    - Search, Inputs & Controls: `ScalablyProjectSearch` (`SearchInput`), `Button`, `IconButton`, `Input`, `PasswordInput`, `Textarea`, `Select`, `TagInput`, `DatePicker`/`DateInput`, `TimePicker`, `QuantityInput`, `CheckBox`, `Radio`, `Switch`, `OtpInput`/`CodeInput`/`PinInput`, `Slider`, `FileUpload`, `DragableList`.',
+          '    - Overlays, Feedback & Media: `LabModal` (`src/design-lab/labPortal.tsx`), `Alert`, `Toast`, `Tooltip`, `Popover`, `ConfirmDialog`, `LoadingSpinner`, `ProgressBar`, `AppLogo`/`Logo`, và **100% icon SVG từ `@scalably/ui`** (xem `SCALABLY_UI_CATALOG.md`).',
+          '    - **CẤM TUYỆT ĐỐI**: tự dựng `*Sidebar` mới, `<button>/<input>/<select>/<textarea>` HTML thô, `lucide-react`, inline `[EN | JA]` toggle trong màn hình con (dùng `useLabLocale()`), `md:/lg:` media queries (dùng `useArtboardDevice()`).',
+          '  - **ĐƯỢC LÀM MỚI (Sáng tạo trên nền gạch chuẩn)**: cấu trúc nghiệp vụ mới, flow đa bước/trạng thái, domain layout, filter/table columns, preview & tương tác mới — **lắp ghép từ các `@scalably/ui` primitives & `ScalablyProjectShell` ở trên**.'
+        ]
+      : [
+          '- **Canonical `@scalably/ui` & Reuse (`[SCALABLY_IMPLICIT_GUARDRAILS]`)**: Dùng component từ `@scalably/ui` (`Button`, `Input`, `SearchInput`, `Select`, `Card`, `TabItem`, `StatusBadge`, SVG icons) + `ScalablyProjectShell.tsx` + `LabModal` + `useLabLocale()` + `useArtboardDevice()`. Cấm raw `<button>/<input>/<select>/<textarea>`, cấm `lucide-react`.'
+        ]),
+    '- **Multilingual (EN & JA)**: Scalably serves Japanese & Global users. Support bilingual copy (EN & JA via `useLabLocale()` only, NEVER per-screen locale toggle). Japanese uses Noto Sans JP; English uses Poppins.',
+    '- **Forbidden (AI Drift)**: NO rebuilding canonical Sidebar/Card/Tabs/SearchInput, NO `lucide-react`, NO inline `[EN | JA]` header toggles, NO over-colored layouts, NO rainbow badges, NO over-rounded 16px/24px bubbles, NO generic AI purple gradients, NO ambient glows.',
     '',
+    ...(externalLinks.length > 0
+      ? [
+          '## Linked Task / Spec Docs (READ & DECOMPOSE BEFORE CODING)',
+          'External URL(s) detected in Brief/Intent — **MANDATORY** workflow before writing UI:',
+          ...externalLinks.map((u) => `- Link: ${u}`),
+          '1. **Inspect every link first**: If Figma URL → call Figma MCP (`get_design_context` / `get_metadata` after loading required `figma-design-to-code` skill). If Jira / Notion / GitHub / Google Docs / web spec URL → read via appropriate tool (`search_web` or Chrome `browser` subagent if interactive/authenticated) or ask user if access/login is blocked. **NEVER guess unseen spec requirements.**',
+          '2. **Decompose full task pack**: Extract every screen, user role, state (empty/loading/error/success), field validation, and acceptance criteria into a complete `new-screen` flow while keeping Scalably canonical shell (`ScalablyProjectShell.tsx`) & `@scalably/ui` primitives intact.',
+          ''
+        ]
+      : []),
     '## Rules',
+    '- Read `src/design-lab/SCALABLY_REUSE_RULES.md` + `src/design-lab/SCALABLY_UI_CATALOG.md` BEFORE creating any file.',
     '- Prefer listed `@scalably/ui` when Items name them.',
     '- Work in Lab (`src/design-lab/frames` / forks). Never edit `src/cloned-pages`.',
     hasRef

@@ -300,5 +300,17 @@
     "desktop": {
       "height": 960
     }
+  },
+  "gen-mxcxij8k": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "group-pass-hub-editor": {
+    "desktop": {
+      "width": 1280,
+      "height": 960
+    }
   }
 }

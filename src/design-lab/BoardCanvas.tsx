@@ -66,7 +66,12 @@ import {
   type FrameViewport
 } from './frameMeta'
 import { deleteFork, duplicateFork, renameFork } from './forks'
-import { LAB_ARTBOARD_SWAP } from './generating'
+import { LAB_ARTBOARD_SWAP, removeGeneratingSessionsByIds } from './generating'
+import {
+  isBuiltInWorkspace,
+  loadActiveWorkspaceId,
+  removeCustomWorkspaceFrameIds
+} from './workspaces'
 import { LabPortalProvider } from './labPortal'
 import { useLabLocale } from './labLocale'
 import { useLabFrames } from './useLabFrames'
@@ -75,6 +80,7 @@ import type { LabProfile } from './profile'
 import type { LabFrame, LabFrameId } from './types'
 import { downloadFigmaSvg, findLabFrameRootElement } from './exportToFigma'
 import { showPlaygroundToast } from '../utils/toast'
+import { clearPendingBoardPanId, getPendingBoardPanId } from './boardPanIntent'
 
 type BoardTool = 'select' | 'interact' | 'pan' | 'zoom' | 'connect' | 'slot'
 
@@ -189,6 +195,7 @@ export function BoardCanvas({
   const viewportRef = useRef<HTMLDivElement>(null)
   const boardWorldRef = useRef<HTMLDivElement>(null)
   const presence = usePresenceOptional()
+  const { t } = useLabLocale()
   const [pan, setPan] = useState(() => boardCameraMemory.pan)
   const panRef = useRef(pan)
   const [localZoom, setLocalZoom] = useState(zoom)
@@ -525,6 +532,7 @@ export function BoardCanvas({
 
   const [panSmooth, setPanSmooth] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
+  const [deleteFlowTarget, setDeleteFlowTarget] = useState<BoardSection | null>(null)
   /** Only auto-pan when selection changes — not on HMR or initial page reload when canvas position was saved. */
   const lastPannedToRef = useRef<string | null>(
     boardCameraMemory.lastPannedTo || (boardCameraMemory.hasSavedPan ? selectedFrameId : null)
@@ -534,16 +542,36 @@ export function BoardCanvas({
   // Also pin lastPannedTo to the ready id so selection change does NOT auto-pan to board[0].
   useEffect(() => {
     const onSwap = (e: Event) => {
-      const detail = (e as CustomEvent<{ fromX?: number; toX?: number; toId?: string }>).detail
+      const detail = (
+        e as CustomEvent<{
+          fromX?: number
+          toX?: number
+          fromY?: number
+          toY?: number
+          toId?: string
+          forcePan?: boolean
+        }>
+      ).detail
       if (detail?.toId) {
+        if (detail.forcePan) {
+          lastPannedToRef.current = null
+          boardCameraMemory.lastPannedTo = null
+          window.dispatchEvent(
+            new CustomEvent('scalably-lab-pan-to-frame', { detail: { frameId: detail.toId } })
+          )
+          return
+        }
         lastPannedToRef.current = detail.toId
         boardCameraMemory.lastPannedTo = detail.toId
       }
       if (detail?.fromX == null || detail?.toX == null) return
-      const delta = ((detail.fromX - detail.toX) * zoomRef.current) / 100
-      if (Math.abs(delta) < 1) return
+      const zoomScale = zoomRef.current / 100
+      const deltaX = (detail.fromX - detail.toX) * zoomScale
+      const deltaY =
+        detail.fromY != null && detail.toY != null ? (detail.fromY - detail.toY) * zoomScale : 0
+      if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return
       setPanSmooth(true)
-      const next = { x: panRef.current.x + delta, y: panRef.current.y }
+      const next = { x: panRef.current.x + deltaX, y: panRef.current.y + deltaY }
       panRef.current = next
       saveBoardCameraPan(next)
       setPan(next)
@@ -602,9 +630,57 @@ export function BoardCanvas({
     [labFrames, layoutsById, onSelectFrame]
   )
 
+  const confirmDeleteFlow = useCallback(
+    (mode: 'workspace' | 'permanent') => {
+      if (!deleteFlowTarget) return
+      const deletableIds = deleteFlowTarget.frameIds.filter((id) => id !== 'welcome')
+      if (!deletableIds.length) {
+        setDeleteFlowTarget(null)
+        return
+      }
+      const dropSet = new Set(deletableIds)
+      const remaining = labFrames.filter((f) => !dropSet.has(f.id))
+      const activeWsId = loadActiveWorkspaceId()
+
+      if (mode === 'workspace' && !isBuiltInWorkspace(activeWsId)) {
+        removeCustomWorkspaceFrameIds(activeWsId, deletableIds)
+      } else {
+        const genIds: string[] = []
+        const staticIds: string[] = []
+        for (const id of deletableIds) {
+          if (id.startsWith('fork-')) {
+            deleteFork(id)
+          } else if (id.startsWith('gen-')) {
+            genIds.push(id)
+          } else {
+            hideLabFrame(id)
+            staticIds.push(id)
+          }
+        }
+        if (genIds.length) removeGeneratingSessionsByIds(genIds)
+        if (!isBuiltInWorkspace(activeWsId)) {
+          removeCustomWorkspaceFrameIds(activeWsId, deletableIds)
+        }
+        if (staticIds.length) {
+          fetch('/__delete-frame', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ frameIds: staticIds })
+          }).catch((e) => console.error('[BoardCanvas] delete flow error:', e))
+        }
+      }
+
+      setDeleteFlowTarget(null)
+      if (dropSet.has(selectedFrameId)) {
+        onSelectFrame(remaining[0]?.id || 'welcome')
+      }
+    },
+    [deleteFlowTarget, labFrames, onSelectFrame, selectedFrameId]
+  )
+
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return
-    if (labFrames.length <= 1) {
+    if (deleteTarget.id === 'welcome' || (labFrames.length <= 1 && isBuiltInWorkspace(loadActiveWorkspaceId()))) {
       setDeleteTarget(null)
       return
     }
@@ -612,6 +688,8 @@ export function BoardCanvas({
     const remaining = labFrames.filter((f) => f.id !== id)
     if (id.startsWith('fork-')) {
       deleteFork(id)
+    } else if (id.startsWith('gen-')) {
+      removeGeneratingSessionsByIds([id])
     } else {
       hideLabFrame(id)
       // Call permanent delete endpoint to remove from registry.ts and delete file from disk
@@ -642,15 +720,35 @@ export function BoardCanvas({
     window.setTimeout(() => setPanSmooth(false), 380)
   }, [])
 
+  const pendingPanFrameIdRef = useRef<string | null>(null)
+
   const panToFrame = useCallback(
     (frameId: string) => {
-      if (!layoutsById.size) return
+      if (!layoutsById.size) {
+        pendingPanFrameIdRef.current = frameId
+        return
+      }
       const target = layoutsById.get(frameId)
-      if (!target) return
+      if (!target) {
+        pendingPanFrameIdRef.current = frameId
+        return
+      }
+      pendingPanFrameIdRef.current = null
       panToWorldRect(target)
     },
     [layoutsById, panToWorldRect]
   )
+
+  useEffect(() => {
+    const pending = pendingPanFrameIdRef.current
+    if (!pending) return
+    const target = layoutsById.get(pending)
+    if (!target) return
+    pendingPanFrameIdRef.current = null
+    lastPannedToRef.current = pending
+    boardCameraMemory.lastPannedTo = pending
+    panToWorldRect(target)
+  }, [layoutsById, panToWorldRect])
 
   // Listen for explicit pan-to-frame / pan-to-rect commands (demo, search, slots)
   useEffect(() => {
@@ -683,29 +781,51 @@ export function BoardCanvas({
   /** Smoothly fly camera to selected artboard when selection changes, or if selected frame is off-screen on mount */
   useEffect(() => {
     if (!selectedFrameId) return
-    const target = layoutsById.get(selectedFrameId)
-    if (lastPannedToRef.current === selectedFrameId) {
-      if (target && viewportRef.current) {
-        const rect = viewportRef.current.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) {
-          const scale = zoomRef.current / 100
-          const left = target.x * scale + panRef.current.x
-          const right = left + target.width * scale
-          const top = target.y * scale + panRef.current.y
-          const bottom = top + Math.min(target.height, 800) * scale
-          const isVisible =
-            right >= 80 && left <= rect.width - 80 && bottom >= 80 && top <= rect.height - 80
-          if (!isVisible) {
-            panToWorldRect(target)
-          }
+    let rafId = 0
+    let attempts = 0
+    const tryPan = () => {
+      const target = layoutsById.get(selectedFrameId)
+      const pendingIntent = getPendingBoardPanId()
+      const hasExplicitPanIntent = pendingIntent === selectedFrameId
+      if (!target) return
+
+      const vp = viewportRef.current
+      if (!vp) return
+      const rect = vp.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) {
+        if (attempts < 30) {
+          attempts += 1
+          rafId = requestAnimationFrame(tryPan)
         }
+        return
       }
-      return
+
+      if (hasExplicitPanIntent || lastPannedToRef.current !== selectedFrameId) {
+        lastPannedToRef.current = selectedFrameId
+        boardCameraMemory.lastPannedTo = selectedFrameId
+        panToWorldRect(target)
+        if (hasExplicitPanIntent) {
+          clearPendingBoardPanId(selectedFrameId)
+        }
+        return
+      }
+
+      const scale = zoomRef.current / 100
+      const left = target.x * scale + panRef.current.x
+      const right = left + target.width * scale
+      const top = target.y * scale + panRef.current.y
+      const bottom = top + Math.min(target.height, 800) * scale
+      const isVisible =
+        right >= 160 && left <= rect.width - 160 && bottom >= 120 && top <= rect.height - 160
+      if (!isVisible) {
+        panToWorldRect(target)
+      }
     }
-    lastPannedToRef.current = selectedFrameId
-    boardCameraMemory.lastPannedTo = selectedFrameId
-    panToFrame(selectedFrameId)
-  }, [selectedFrameId, layoutsById, panToFrame, panToWorldRect])
+    tryPan()
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+    }
+  }, [selectedFrameId, layoutsById, panToWorldRect])
 
   const onKeyDown = useCallback((e: ReactKeyboardEvent) => {
     // Never intercept keyboard actions when user is typing in any input or textarea
@@ -1411,6 +1531,28 @@ export function BoardCanvas({
                       <Pencil className="w-3.5 h-3.5 inline" />
                     </span>
                   )}
+
+                  {editingSectionId !== sec.id &&
+                  sec.frameIds.some((fid) => fid !== 'welcome') ? (
+                    <button
+                      type="button"
+                      data-demo={`delete-flow-${sec.id}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDeleteFlowTarget(sec)
+                      }}
+                      onDoubleClick={(e) => e.stopPropagation()}
+                      title={t({
+                        en: `Delete entire flow (${sec.frameIds.length} screens)`,
+                        ja: `フロー全体を削除 (${sec.frameIds.length}画面)`,
+                        vi: `Xoá cả flow này (${sec.frameIds.length} màn hình)`
+                      })}
+                      className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 h-6 px-2 rounded-md text-[11px] font-medium text-red-600 bg-red-50/90 hover:bg-red-100 border border-red-200 transition cursor-pointer ml-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>{t({ en: 'Delete flow', ja: '削除', vi: 'Xoá flow' })}</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -1536,6 +1678,40 @@ export function BoardCanvas({
         {/* Peer cursors subscribe separately — pointer ticks must not re-render BoardCanvas */}
         <BoardPeerCursors />
       </div>
+
+      {labFrames.length === 0 && slots.length === 0 ? (
+        <div
+          data-board-ui="1"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 z-[5]"
+        >
+          <div className="pointer-events-auto max-w-[360px] w-full rounded-lg border border-[#E6E8EC] bg-white/95 backdrop-blur px-5 py-4 text-center shadow-xs">
+            <p className="m-0 text-[13px] font-medium text-[#232323]">
+              {t({
+                en: 'Empty Workspace',
+                ja: '空のワークスペース',
+                vi: 'Workspace đang trống'
+              })}
+            </p>
+            <p className="m-0 mt-1 text-[11.5px] text-[#777E90] leading-relaxed">
+              {t({
+                en: 'Add a slot (+ Add Slot) or run AI from Design Brief to start designing here.',
+                ja: 'スロット追加またはDesign BriefからAI実行してデザインを開始できます。',
+                vi: 'Tạo Slot (+ Add Slot) hoặc mở Design Brief chạy AI để bắt đầu thiết kế tại đây.'
+              })}
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTool('slot')}
+                className="h-7 px-3 rounded-md bg-[#36499B] text-white text-[11px] font-medium hover:bg-[#2E3E84] transition cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <SquareDashed className="w-3.5 h-3.5" />
+                <span>+ Add Slot</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div
         data-board-ui="1"
@@ -1772,6 +1948,84 @@ export function BoardCanvas({
           </button>
         </div>
       </div>
+
+      {deleteFlowTarget ? (
+        <div
+          data-board-ui="1"
+          className="absolute inset-0 z-20 flex items-center justify-center p-4"
+          style={{ background: 'rgba(15, 23, 42, 0.45)' }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setDeleteFlowTarget(null)}
+        >
+          <div
+            className="w-full max-w-[360px] rounded-2xl border p-4 shadow-2xl"
+            style={{
+              background: 'var(--chrome-panel)',
+              borderColor: 'var(--chrome-border)',
+              color: 'var(--chrome-text)'
+            }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lab-delete-flow-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p id="lab-delete-flow-title" className="text-[14px] font-semibold mb-1">
+              {t({
+                en: 'Delete entire flow?',
+                ja: 'フロー全体を削除しますか？',
+                vi: 'Xoá cả flow này?'
+              })}
+            </p>
+            <p className="text-[12px] mb-4" style={{ color: 'var(--chrome-text-2)' }}>
+              {t({
+                en: `Remove "${deleteFlowTarget.title}" (${deleteFlowTarget.frameIds.filter((id) => id !== 'welcome').length} screens).`,
+                ja: `「${deleteFlowTarget.title}」の全 ${deleteFlowTarget.frameIds.filter((id) => id !== 'welcome').length} 画面を削除します。`,
+                vi: `Xoá "${deleteFlowTarget.title}" gồm ${deleteFlowTarget.frameIds.filter((id) => id !== 'welcome').length} màn hình.`
+              })}
+            </p>
+            <div className="flex justify-end gap-2 flex-wrap">
+              <button
+                type="button"
+                className="h-9 px-3 rounded-lg text-[12px] font-semibold border cursor-pointer"
+                style={{
+                  borderColor: 'var(--chrome-border)',
+                  color: 'var(--chrome-text-2)',
+                  background: 'transparent'
+                }}
+                onClick={() => setDeleteFlowTarget(null)}
+              >
+                {t({ en: 'Cancel', ja: 'キャンセル', vi: 'Huỷ' })}
+              </button>
+              {!isBuiltInWorkspace(loadActiveWorkspaceId()) ? (
+                <button
+                  type="button"
+                  data-demo="confirm-remove-flow-workspace"
+                  className="h-9 px-3 rounded-lg text-[12px] font-semibold border border-[#36499B]/30 text-[#36499B] bg-[#E1EAF8] hover:bg-[#36499B]/15 cursor-pointer"
+                  onClick={() => confirmDeleteFlow('workspace')}
+                >
+                  {t({
+                    en: 'Remove from workspace',
+                    ja: 'ワークスペースから外す',
+                    vi: 'Gỡ khỏi workspace'
+                  })}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-demo="confirm-delete-flow"
+                className="h-9 px-3 rounded-lg text-[12px] font-semibold text-white bg-red-600 hover:bg-red-700 cursor-pointer"
+                onClick={() => confirmDeleteFlow('permanent')}
+              >
+                {t({
+                  en: 'Delete flow',
+                  ja: 'フローを削除',
+                  vi: 'Xoá flow'
+                })}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {deleteTarget ? (
         <div
@@ -2139,6 +2393,8 @@ const BoardArtboard = memo(
   if (prev.layout.x !== next.layout.x || prev.layout.y !== next.layout.y) return false
   if (prev.layout.width !== next.layout.width || prev.layout.height !== next.layout.height) return false
   if (prev.frame.id !== next.frame.id || prev.frame.shortLabel !== next.frame.shortLabel) return false
+  if (prev.FrameComponent !== next.FrameComponent) return false
+  if (prev.previewDevice !== next.previewDevice) return false
   if (prev.comments !== next.comments) return false
   if (prev.activeId !== next.activeId) return false
   if (prev.inspectMode !== next.inspectMode || prev.commentMode !== next.commentMode) return false

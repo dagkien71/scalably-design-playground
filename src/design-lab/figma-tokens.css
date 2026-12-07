@@ -1,8 +1,8 @@
-/* Auto-synced from Figma (Pge a / Page 1) at 2026-12-06T10:33:09.095Z */
+/* Auto-synced from Figma (Pge a / Page 1) at 2026-12-07T07:38:29.722Z */
 :root {
-  --lab-primary: #7879F1;
+  --lab-primary: #222244;
 }
-.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { background-color: #7879F1 !important; border-width: 0px !important; border-radius: 6px !important; min-height: 36px !important; height: 36px !important; padding: 8px 14px 8px 14px !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; }
+.design-lab-root [data-figma-component="Scalably / Button / Primary"] button { background-color: #222244 !important; border-width: 0px !important; border-radius: 6px !important; min-height: 36px !important; height: 36px !important; padding: 8px 14px 8px 14px !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; }
 .design-lab-root [data-figma-component="Scalably / Button / Primary"] button, .design-lab-root [data-figma-component="Scalably / Button / Primary"] button svg { color: #FFFFFF !important; }
 .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button { background-color: #FFFFFF !important; border-color: #E6E8EC !important; border-width: 1px !important; border-style: solid !important; border-radius: 6px !important; min-height: 32px !important; height: 32px !important; font-size: 12px !important; font-weight: 500 !important; }
 .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button, .design-lab-root [data-figma-component="Scalably / Button / Secondary"] button svg { color: #232323 !important; }

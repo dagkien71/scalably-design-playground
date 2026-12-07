@@ -39,64 +39,368 @@
     }
   ],
   "flow-e2e-login": [
-    { "id": "e2e-1a", "frameId": "flow-e2e-login", "method": "POST", "path": "/auth/login", "tag": "Auth", "summary": "Authenticate member and store JWT authToken", "note": "Saves JWT into Swagger config & syncs GET /auth/me", "status": "wired" },
-    { "id": "e2e-1b", "frameId": "flow-e2e-login", "method": "GET", "path": "/auth/me", "tag": "Auth", "summary": "Fetch logged-in member profile", "note": "Hydrates user displayName & email", "status": "wired" }
+    {
+      "id": "e2e-1a",
+      "frameId": "flow-e2e-login",
+      "method": "POST",
+      "path": "/auth/login",
+      "tag": "Auth",
+      "summary": "Authenticate member and store JWT authToken",
+      "note": "Saves JWT into Swagger config & syncs GET /auth/me",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-1b",
+      "frameId": "flow-e2e-login",
+      "method": "GET",
+      "path": "/auth/me",
+      "tag": "Auth",
+      "summary": "Fetch logged-in member profile",
+      "note": "Hydrates user displayName & email",
+      "status": "wired"
+    }
   ],
   "flow-e2e-register": [
-    { "id": "e2e-2a", "frameId": "flow-e2e-register", "method": "POST", "path": "/auth/check-email-have-account", "tag": "Auth", "summary": "Verify email availability", "note": "Pre-checks account existence", "status": "wired" },
-    { "id": "e2e-2b", "frameId": "flow-e2e-register", "method": "POST", "path": "/auth/register", "tag": "Auth", "summary": "Register new Scalably account", "note": "Creates account and triggers verification code", "status": "wired" },
-    { "id": "e2e-2c", "frameId": "flow-e2e-register", "method": "POST", "path": "/auth/send-code-email", "tag": "Auth", "summary": "Send 6-digit email verification code", "note": "Routes into flow-e2e-verify-otp", "status": "wired" }
+    {
+      "id": "e2e-2a",
+      "frameId": "flow-e2e-register",
+      "method": "POST",
+      "path": "/auth/check-email-have-account",
+      "tag": "Auth",
+      "summary": "Verify email availability",
+      "note": "Pre-checks account existence",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-2b",
+      "frameId": "flow-e2e-register",
+      "method": "POST",
+      "path": "/auth/register",
+      "tag": "Auth",
+      "summary": "Register new Scalably account",
+      "note": "Creates account and triggers verification code",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-2c",
+      "frameId": "flow-e2e-register",
+      "method": "POST",
+      "path": "/auth/send-code-email",
+      "tag": "Auth",
+      "summary": "Send 6-digit email verification code",
+      "note": "Routes into flow-e2e-verify-otp",
+      "status": "wired"
+    }
   ],
   "flow-e2e-verify-otp": [
-    { "id": "e2e-3a", "frameId": "flow-e2e-verify-otp", "method": "PATCH", "path": "/auth/verify-code", "tag": "Auth", "summary": "Verify registration email OTP", "note": "Activates account session", "status": "wired" },
-    { "id": "e2e-3b", "frameId": "flow-e2e-verify-otp", "method": "POST", "path": "/auth/verify-code-forgot-pass", "tag": "Auth", "summary": "Reset password with OTP code", "note": "Supports password reset flow", "status": "wired" }
+    {
+      "id": "e2e-3a",
+      "frameId": "flow-e2e-verify-otp",
+      "method": "PATCH",
+      "path": "/auth/verify-code",
+      "tag": "Auth",
+      "summary": "Verify registration email OTP",
+      "note": "Activates account session",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-3b",
+      "frameId": "flow-e2e-verify-otp",
+      "method": "POST",
+      "path": "/auth/verify-code-forgot-pass",
+      "tag": "Auth",
+      "summary": "Reset password with OTP code",
+      "note": "Supports password reset flow",
+      "status": "wired"
+    }
   ],
   "flow-e2e-communities": [
-    { "id": "e2e-4a", "frameId": "flow-e2e-communities", "method": "GET", "path": "/communities/beta", "tag": "Community", "summary": "List public communities", "note": "Search and filter public/private communities", "status": "wired" },
-    { "id": "e2e-4b", "frameId": "flow-e2e-communities", "method": "POST", "path": "/communities/join-by-code/{code}", "tag": "Community", "summary": "Join community by invite code", "note": "Accepts invite code input", "status": "wired" }
+    {
+      "id": "e2e-4a",
+      "frameId": "flow-e2e-communities",
+      "method": "GET",
+      "path": "/communities/beta",
+      "tag": "Community",
+      "summary": "List public communities",
+      "note": "Search and filter public/private communities",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-4b",
+      "frameId": "flow-e2e-communities",
+      "method": "POST",
+      "path": "/communities/join-by-code/{code}",
+      "tag": "Community",
+      "summary": "Join community by invite code",
+      "note": "Accepts invite code input",
+      "status": "wired"
+    }
   ],
   "flow-e2e-community-home": [
-    { "id": "e2e-5a", "frameId": "flow-e2e-community-home", "method": "GET", "path": "/communities/{id}/public-info", "tag": "Community", "summary": "Load community overview & member count", "note": "Displays selected community profile", "status": "wired" },
-    { "id": "e2e-5b", "frameId": "flow-e2e-community-home", "method": "GET", "path": "/communities/{id}/is-membership", "tag": "Community", "summary": "Check current membership status", "note": "Enables Join CTA when non-member", "status": "wired" },
-    { "id": "e2e-5c", "frameId": "flow-e2e-community-home", "method": "POST", "path": "/communities/{id}/join-by-id", "tag": "Community", "summary": "Join community by ID", "note": "Instant membership activation", "status": "wired" }
+    {
+      "id": "e2e-5a",
+      "frameId": "flow-e2e-community-home",
+      "method": "GET",
+      "path": "/communities/{id}/public-info",
+      "tag": "Community",
+      "summary": "Load community overview & member count",
+      "note": "Displays selected community profile",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-5b",
+      "frameId": "flow-e2e-community-home",
+      "method": "GET",
+      "path": "/communities/{id}/is-membership",
+      "tag": "Community",
+      "summary": "Check current membership status",
+      "note": "Enables Join CTA when non-member",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-5c",
+      "frameId": "flow-e2e-community-home",
+      "method": "POST",
+      "path": "/communities/{id}/join-by-id",
+      "tag": "Community",
+      "summary": "Join community by ID",
+      "note": "Instant membership activation",
+      "status": "wired"
+    }
   ],
   "flow-e2e-store-catalog": [
-    { "id": "e2e-6a", "frameId": "flow-e2e-store-catalog", "method": "GET", "path": "/product-offers/on-sale", "tag": "Product Offer", "summary": "List community store offers", "note": "Search, eligibility tier filter, pagination, add-to-cart", "status": "wired" }
+    {
+      "id": "e2e-6a",
+      "frameId": "flow-e2e-store-catalog",
+      "method": "GET",
+      "path": "/product-offers/on-sale",
+      "tag": "Product Offer",
+      "summary": "List community store offers",
+      "note": "Search, eligibility tier filter, pagination, add-to-cart",
+      "status": "wired"
+    }
   ],
   "flow-e2e-product-detail": [
-    { "id": "e2e-7a", "frameId": "flow-e2e-product-detail", "method": "GET", "path": "/product-offers/{id}", "tag": "Product Offer", "summary": "Load product offer detail", "note": "Reads pricing, stock, tax inclusion", "status": "wired" },
-    { "id": "e2e-7b", "frameId": "flow-e2e-product-detail", "method": "GET", "path": "/reviews", "tag": "Review", "summary": "List member reviews for offer", "note": "Renders review feed", "status": "wired" },
-    { "id": "e2e-7c", "frameId": "flow-e2e-product-detail", "method": "POST", "path": "/reviews", "tag": "Review", "summary": "Publish member product review", "note": "Submits score + feedback", "status": "wired" }
+    {
+      "id": "e2e-7a",
+      "frameId": "flow-e2e-product-detail",
+      "method": "GET",
+      "path": "/product-offers/{id}",
+      "tag": "Product Offer",
+      "summary": "Load product offer detail",
+      "note": "Reads pricing, stock, tax inclusion",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-7b",
+      "frameId": "flow-e2e-product-detail",
+      "method": "GET",
+      "path": "/reviews",
+      "tag": "Review",
+      "summary": "List member reviews for offer",
+      "note": "Renders review feed",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-7c",
+      "frameId": "flow-e2e-product-detail",
+      "method": "POST",
+      "path": "/reviews",
+      "tag": "Review",
+      "summary": "Publish member product review",
+      "note": "Submits score + feedback",
+      "status": "wired"
+    }
   ],
   "flow-e2e-cart-preview": [
-    { "id": "e2e-8a", "frameId": "flow-e2e-cart-preview", "method": "POST", "path": "/orders/preview-cart", "tag": "Order", "summary": "Calculate shipping fee, discount, and order total", "note": "Updates dynamically on quantity/promo changes", "status": "wired" }
+    {
+      "id": "e2e-8a",
+      "frameId": "flow-e2e-cart-preview",
+      "method": "POST",
+      "path": "/orders/preview-cart",
+      "tag": "Order",
+      "summary": "Calculate shipping fee, discount, and order total",
+      "note": "Updates dynamically on quantity/promo changes",
+      "status": "wired"
+    }
   ],
   "flow-e2e-checkout": [
-    { "id": "e2e-9a", "frameId": "flow-e2e-checkout", "method": "POST", "path": "/orders", "tag": "Order", "summary": "Create new order (JPY or WAX)", "note": "Submits cart items, promoCode, and address", "status": "wired" },
-    { "id": "e2e-9b", "frameId": "flow-e2e-checkout", "method": "POST", "path": "/orders/checkout-by-local-currency", "tag": "Order", "summary": "Settle order payment by local currency", "note": "Runs post-order confirmation", "status": "wired" }
+    {
+      "id": "e2e-9a",
+      "frameId": "flow-e2e-checkout",
+      "method": "POST",
+      "path": "/orders",
+      "tag": "Order",
+      "summary": "Create new order (JPY or WAX)",
+      "note": "Submits cart items, promoCode, and address",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-9b",
+      "frameId": "flow-e2e-checkout",
+      "method": "POST",
+      "path": "/orders/checkout-by-local-currency",
+      "tag": "Order",
+      "summary": "Settle order payment by local currency",
+      "note": "Runs post-order confirmation",
+      "status": "wired"
+    }
   ],
   "flow-e2e-order-confirmation": [
-    { "id": "e2e-10a", "frameId": "flow-e2e-order-confirmation", "method": "GET", "path": "/orders/order/{id}", "tag": "Order", "summary": "Fetch live order receipt by ID", "note": "Confirms status and shipping state", "status": "wired" },
-    { "id": "e2e-10b", "frameId": "flow-e2e-order-confirmation", "method": "PATCH", "path": "/orders/{id}/cancel", "tag": "Order", "summary": "Cancel placed order", "note": "Triggered from receipt cancel action", "status": "wired" }
+    {
+      "id": "e2e-10a",
+      "frameId": "flow-e2e-order-confirmation",
+      "method": "GET",
+      "path": "/orders/order/{id}",
+      "tag": "Order",
+      "summary": "Fetch live order receipt by ID",
+      "note": "Confirms status and shipping state",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-10b",
+      "frameId": "flow-e2e-order-confirmation",
+      "method": "PATCH",
+      "path": "/orders/{id}/cancel",
+      "tag": "Order",
+      "summary": "Cancel placed order",
+      "note": "Triggered from receipt cancel action",
+      "status": "wired"
+    }
   ],
   "flow-e2e-order-history": [
-    { "id": "e2e-11a", "frameId": "flow-e2e-order-history", "method": "GET", "path": "/orders", "tag": "Order", "summary": "List member order history", "note": "Paginated order ledger", "status": "wired" },
-    { "id": "e2e-11b", "frameId": "flow-e2e-order-history", "method": "GET", "path": "/nfts", "tag": "NFT", "summary": "List member digital passes & vouchers", "note": "Switches cleanly between Orders & Passes", "status": "wired" }
+    {
+      "id": "e2e-11a",
+      "frameId": "flow-e2e-order-history",
+      "method": "GET",
+      "path": "/orders",
+      "tag": "Order",
+      "summary": "List member order history",
+      "note": "Paginated order ledger",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-11b",
+      "frameId": "flow-e2e-order-history",
+      "method": "GET",
+      "path": "/nfts",
+      "tag": "NFT",
+      "summary": "List member digital passes & vouchers",
+      "note": "Switches cleanly between Orders & Passes",
+      "status": "wired"
+    }
   ],
   "flow-e2e-account-profile": [
-    { "id": "e2e-12a", "frameId": "flow-e2e-account-profile", "method": "PATCH", "path": "/auth/me", "tag": "Auth", "summary": "Update profile display name, phone, address, language", "note": "Persists member contact defaults", "status": "wired" },
-    { "id": "e2e-12b", "frameId": "flow-e2e-account-profile", "method": "PATCH", "path": "/auth/change-password", "tag": "Auth", "summary": "Change member password", "note": "Validates old and new password", "status": "wired" }
+    {
+      "id": "e2e-12a",
+      "frameId": "flow-e2e-account-profile",
+      "method": "PATCH",
+      "path": "/auth/me",
+      "tag": "Auth",
+      "summary": "Update profile display name, phone, address, language",
+      "note": "Persists member contact defaults",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-12b",
+      "frameId": "flow-e2e-account-profile",
+      "method": "PATCH",
+      "path": "/auth/change-password",
+      "tag": "Auth",
+      "summary": "Change member password",
+      "note": "Validates old and new password",
+      "status": "wired"
+    }
   ],
   "flow-e2e-notifications": [
-    { "id": "e2e-13a", "frameId": "flow-e2e-notifications", "method": "GET", "path": "/notifications", "tag": "Notification", "summary": "List member & creator notifications", "note": "Paired with /notifications/unread-count", "status": "wired" },
-    { "id": "e2e-13b", "frameId": "flow-e2e-notifications", "method": "PATCH", "path": "/notifications/read-all", "tag": "Notification", "summary": "Mark all notifications read", "note": "Supports single and bulk mark-read", "status": "wired" }
+    {
+      "id": "e2e-13a",
+      "frameId": "flow-e2e-notifications",
+      "method": "GET",
+      "path": "/notifications",
+      "tag": "Notification",
+      "summary": "List member & creator notifications",
+      "note": "Paired with /notifications/unread-count",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-13b",
+      "frameId": "flow-e2e-notifications",
+      "method": "PATCH",
+      "path": "/notifications/read-all",
+      "tag": "Notification",
+      "summary": "Mark all notifications read",
+      "note": "Supports single and bulk mark-read",
+      "status": "wired"
+    }
   ],
   "flow-e2e-creator-shop": [
-    { "id": "e2e-14a", "frameId": "flow-e2e-creator-shop", "method": "GET", "path": "/brand-marketer/shops/my-shop", "tag": "Brand Marketer", "summary": "Load creator shop profile", "note": "Displays storefront identity", "status": "wired" },
-    { "id": "e2e-14b", "frameId": "flow-e2e-creator-shop", "method": "GET", "path": "/product-offers/my-offers", "tag": "Product Offer", "summary": "List creator-managed offers", "note": "Toggles onSale / closed via PATCH /product-offers/{id}/status", "status": "wired" }
+    {
+      "id": "e2e-14a",
+      "frameId": "flow-e2e-creator-shop",
+      "method": "GET",
+      "path": "/brand-marketer/shops/my-shop",
+      "tag": "Brand Marketer",
+      "summary": "Load creator shop profile",
+      "note": "Displays storefront identity",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-14b",
+      "frameId": "flow-e2e-creator-shop",
+      "method": "GET",
+      "path": "/product-offers/my-offers",
+      "tag": "Product Offer",
+      "summary": "List creator-managed offers",
+      "note": "Toggles onSale / closed via PATCH /product-offers/{id}/status",
+      "status": "wired"
+    }
   ],
   "flow-e2e-creator-orders": [
-    { "id": "e2e-15a", "frameId": "flow-e2e-creator-orders", "method": "GET", "path": "/orders/for-community", "tag": "Order", "summary": "Community GMV & fulfillment ledger", "note": "Paired with GET /reviews/summary", "status": "wired" },
-    { "id": "e2e-15b", "frameId": "flow-e2e-creator-orders", "method": "POST", "path": "/brand-marketer/products", "tag": "Brand Marketer", "summary": "Create new creator draft product", "note": "Inline draft product creation form", "status": "wired" }
+    {
+      "id": "e2e-15a",
+      "frameId": "flow-e2e-creator-orders",
+      "method": "GET",
+      "path": "/orders/for-community",
+      "tag": "Order",
+      "summary": "Community GMV & fulfillment ledger",
+      "note": "Paired with GET /reviews/summary",
+      "status": "wired"
+    },
+    {
+      "id": "e2e-15b",
+      "frameId": "flow-e2e-creator-orders",
+      "method": "POST",
+      "path": "/brand-marketer/products",
+      "tag": "Brand Marketer",
+      "summary": "Create new creator draft product",
+      "note": "Inline draft product creation form",
+      "status": "wired"
+    }
+  ],
+  "group-pass-hub-list": [
+    {
+      "method": "POST",
+      "path": "/users/like",
+      "tag": "users",
+      "summary": "UserController_likeUser",
+      "note": "CHỗ này. gọi api này cho tao",
+      "requestBodySchema": {
+        "type": "object",
+        "properties": {
+          "likedUserId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "likedUserId"
+        ]
+      },
+      "responseSchema": null,
+      "status": "wired",
+      "id": "api-1796630211696-v21t",
+      "frameId": "group-pass-hub-list",
+      "updatedAt": "2026-12-07T07:56:51.702Z"
+    }
   ]
 }

@@ -53,6 +53,9 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
 
 ### Rules when executing a Brief
 
+0. **Chế độ AI Thinking vs Fast (`[AI_MODE: FAST / NO_THINKING]` vs `[AI_MODE: THINKING / DEEP_ARCHITECT]`)**:
+   - **`[AI_MODE: FAST / NO_THINKING]`** *(Sửa nhanh lỗi UI nhỏ/gấp)*: KHÔNG suy nghĩ dài dòng, **BỎ QUA** bước mở nhiều ảnh UI Root `src/cloned-pages/*.png` và **BỎ QUA** vòng chạy Puppeteer/headless `visual-qa-audit.mjs` tốn thời gian. Đọc đúng file mục tiêu → sửa gọn bằng `@scalably/ui` & tokens (`#36499B`, `#E6E8EC`, `#232323`, không raw `<button>/<input>/<select>/<textarea>`, không `lucide-react`) → chạy nhanh `npx tsc -p . --noEmit` → cập nhật `LAB_STATUS` xong ngay.
+   - **`[AI_MODE: THINKING / DEEP_ARCHITECT]`** *(Mặc định cho New flow / Logic phức tạp)*: Thực hiện đầy đủ **STEP 0** (mở xem ảnh UI Root `src/cloned-pages/*.png`), đọc kỹ `SCALABLY_REUSE_RULES.md` + `SCALABLY_UI_CATALOG.md`, đọc & phân rã toàn bộ link task/spec, hoàn thiện đầy đủ state (Loading/Empty/Error/Success) + Responsive `390/768/1280` + Visual QA screenshot audit.
 1. Follow whatever the Brief actually lists (Intent / Base / Items / Options). Skip missing sections — do not invent an Intent or ask about empty fields unless Base/Items are also empty.
 2. Prefer listed `@scalably/ui` (`ui \`Name\`` lines).
 3. Put new UI in **Lab** (`src/design-lab/frames` / Lab forks). Never edit frozen `src/cloned-pages`. For overlays in Lab frames use **`LabModal`** (`src/design-lab/labPortal.tsx`) — not bare `@scalably/ui` `Modal` (bare Modal portals to the whole Studio).
@@ -143,7 +146,7 @@ That file is written by the Studio Brief tray via Vite `POST /__brief` while `np
               - Đầy đủ 2–4 cột (sidebar chuẩn 300px–320px, nội dung rộng rãi thoáng đãng `max-w-6xl` hoặc full-bleed).
      - **TUYỆT ĐỐI KHÔNG TÁCH THÀNH NHIỀU FILE RIÊNG LẺ** (không tạo `<frameId>-mobile.tsx` hay `<frameId>-tablet.tsx`). Mỗi màn hình là một đơn vị mã nguồn thống nhất, duy nhất và đáp ứng trọn vẹn cả 3 thiết bị.
 10. If Brief is empty, ask the designer to fill Intent / items instead of guessing.
-11. **Scalably look:** read [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings.
+11. **Scalably look & Canonical Reuse:** read [`src/design-lab/SCALABLY_REUSE_RULES.md`](src/design-lab/SCALABLY_REUSE_RULES.md) + [`src/design-lab/SCALABLY_DESIGN_HABITS.md`](src/design-lab/SCALABLY_DESIGN_HABITS.md) + [`tokens.css`](src/design-lab/tokens.css) before painting. Product screens ≠ marketing landings. **Khi làm UI mới (`new-screen`), BẮT BUỘC tái sử dụng shell & primitives quy chuẩn** (`ScalablyProjectSidebarShell`, `ScalablyProjectTabs` / `TabItem`, `ScalablyProjectSearch` / `SearchInput`, `ScalablyProjectCard` / `Card` từ [`src/design-lab/ScalablyProjectShell.tsx`](src/design-lab/ScalablyProjectShell.tsx) và `@scalably/ui`) — tuyệt đối **KHÔNG** tự code lại Sidebar, SearchInput, Tab hay Card từ đầu.
 12. Always obey **Product UI parity**, **Pattern anchoring**, and the **Scalably Style Rules** below — they override “make it look new” instincts.
 13. **Visual QA & Screenshot Evaluation (QUY TẮC CHỤP ẢNH & THẨM ĐỊNH LAYOUT BẮT BUỘC)**:
     - **Bắt buộc chụp ảnh thực tế sau khi design**: Trước khi đánh dấu `ready` hoặc phản hồi xong, Agent **BẮT BUỘC 100%** phải chạy script chụp ảnh màn hình (Puppeteer) frame vừa tạo/sửa ở các kích thước chuẩn (Mobile 390px và Desktop 1280px), lưu ảnh tạm để kiểm tra.
@@ -205,15 +208,17 @@ All Lab designs must strictly conform to Scalably's visual system:
    - **QUY TẮC CẤM CHỈ TUYỆT ĐỐI (ZERO-TOLERANCE HARD RULE)**:
      - **CẤM HOÀN TOÀN** viết các thẻ HTML thô: `<button>`, `<input>`, `<select>`, `<textarea>`. Khi cần controls, **BẮT BUỘC** import từ `@scalably/ui`.
      - **CẤM HOÀN TOÀN** import icon từ thư viện ngoài (`lucide-react`, `heroicons`...) cho các icon đã có trong `@scalably/ui` (xem danh mục trong `SCALABLY_UI_CATALOG.md`).
-   - **Bảng Map Bắt Buộc 1:1**:
-     - Nút bấm: `<Button variant="default|outline|secondary">` hoặc `<IconButton>`.
-     - Nhập liệu: `<Input>`, `<PasswordInput>`, `<SearchInput>`.
-     - Nhập mã OTP / Verify Code: `<OtpInput>`, `<CodeInput>`, `<PinInput>`.
-     - Checkbox / Radio / Switch: `<CheckBox>`, `<CheckBoxGroup>`, `<Radio>`, `<RadioGroup>`, `<Switch>`.
-     - Hiển thị & Dữ liệu: `<Card>`, `<Badge>`, `<StatusBadge>`, `<Tag>`, `<Avatar>`, `<AvatarGroup>`, `<Logo>`, `<AppLogo>`, `<Table>`, `<Tabs>`, `<TabItem>`, `<LoadingSpinner>`, `<Countdown>`, `<Rating>`, `<Alert>`.
-     - Icon nội bộ: `CheckIcon`, `CloseIcon`, `SearchIcon`, `SettingsIcon`, `BellIcon`, `UserIcon`, `HomeIcon`, `LineIcon`, `GoogleIcon`, `DiscordIcon`, `TelegramIcon`, `XIcon`, `FlagEnIcon`, `FlagJaIcon`, `ArrowLeftIcon`, `ArrowRightIcon`, `CopyIcon`, `LockIcon`, `WalletIcon`... (hơn 120+ icon chuẩn).
+   - **STEP 0 — BẮT BUỘC MỞ XEM UI ROOT (`src/cloned-pages/*.png`) TRƯỚC KHI CODE**: Kể cả khi người dùng chỉ gửi link spec hoặc mô tả ngắn mà không chọn Reference base, **TUYỆT ĐỐI KHÔNG ĐƯỢC THIẾT KẾ MÙ**. Trước khi code `.tsx`, BẮT BUỘC mở xem ít nhất 1–2 ảnh **Live UI Root** cùng phân hệ bằng `read_file` trong `src/cloned-pages/` (`auth-community-147.png`, `auth-access-limited-cards.png`, `auth-community-project-create-pass.png`, `auth-community-project-pass-detail.png`, `auth-community-settings.png`, `auth-dashboard-147.png`, `auth-community-147-members.png`…) để bám chuẩn bố cục, tỷ lệ thẻ/bảng, nút bấm và sidebar của sản phẩm thật.
+   - **Quy chuẩn Dự án Bắt buộc Giữ Lại — Áp dụng NGẦM ngay cả khi user không nhắc trong prompt ([`SCALABLY_REUSE_RULES.md`](src/design-lab/SCALABLY_REUSE_RULES.md))**:
+     - **Nguyên tắc phân biệt "GIỮ" vs "LÀM MỚI"**: Trước khi viết bất kỳ khối UI nào, AI tự kiểm tra xem trong `@scalably/ui` hoặc `ScalablyProjectShell.tsx` đã có sẵn chưa. **Có sẵn = BẮT BUỘC GIỮ & IMPORT DÙNG LẠI; chỉ sáng tạo phần flow, cấu trúc nghiệp vụ & nội dung mới ghép từ các viên gạch chuẩn này**:
+       - **Shell & Điều hướng**: `ScalablyProjectSidebarShell` (`src/design-lab/ScalablyProjectShell.tsx`) / `E2eFlowShell` / `@scalably/ui` `Sidebar` (`SidebarRail`, `SidebarPanel`, `SidebarFooter`, `WorkspaceList`), `Breadcrumb`, `BottomNavigation`, `Drawer`, `DropdownMenu`. Cấm tự dựng `*Sidebar` mới.
+       - **Tabs, Search & Phân trang**: `ScalablyProjectTabs` (`TabItem`, `Tabs`), `ScalablyProjectSearch` (`SearchInput`), `ViewToggle`, `Pagination`.
+       - **Cards, Bảng & Data Display**: `ScalablyProjectCard` (`Card`), `GalleryCard`, `Table` (`TableRoot`, `TableHeader`, `TableRow`, `TableHead`, `TableCell`, `TableEmpty`), `List`/`ListItem`, `Accordion`, `Collapsible`, `EmptyState`, `Skeleton`, `Avatar`/`AvatarGroup`, `Badge`, `StatusBadge`, `Tag`, `VerifiedBadge`, `Countdown`, `Rating`, `Carousel`, `Divider`.
+       - **Inputs, Forms & Pickers**: `Button`, `IconButton`, `Input`, `PasswordInput`, `TextField`, `Textarea`, `Select`, `TagInput`, `DateInput`, `DatePicker`, `TimePicker`, `QuantityInput`, `CheckBox`, `CheckBoxGroup`, `Radio`, `RadioGroup`, `Switch`, `OtpInput`, `CodeInput`, `PinInput`, `Slider`, `FileUpload`, `DragableList`, `ImageCrop`, `RichTextEditor`.
+       - **Feedback & Brand**: `LabModal` (`src/design-lab/labPortal.tsx`), `Alert`, `Toast`, `Tooltip`, `Popover`, `ConfirmDialog`, `LoadingSpinner`, `ProgressBar`, `Logo`, `AppLogo`, `CampaignLogo`, `ScalablyIcon`.
+       - **120+ Icons nội bộ**: Dùng 100% icon SVG của `@scalably/ui` (`HomeIcon`, `DigitalCardIcon`, `StoreIcon`, `UsersIcon`, `ShoppingBagIcon`, `LinkIcon`, `SocialCampaignIcon`, `GlobeIcon`, `SearchIcon`, `FilterIcon`, `PlusIcon`, `SettingsIcon`, `BellIcon`, `UserIcon`, `LineIcon`, `GoogleIcon`, `DiscordIcon`, `TelegramIcon`, `XIcon`, `FlagEnIcon`, `FlagJaIcon`, `ArrowLeftIcon`, `ArrowRightIcon`, `CopyIcon`, `LockIcon`, `WalletIcon`…). Cấm `lucide-react`.
    - Overlays: ALWAYS use `LabModal` (`src/design-lab/labPortal.tsx`) so dialogs stay contained within the artboard.
-   - **Trước khi code bất kỳ frame nào**, BẮT BUỘC đọc file [`src/design-lab/SCALABLY_UI_CATALOG.md`](src/design-lab/SCALABLY_UI_CATALOG.md) để lấy đúng tên component và icon.
+   - **Trước khi code bất kỳ frame nào**, BẮT BUỘC đọc [`src/design-lab/SCALABLY_REUSE_RULES.md`](src/design-lab/SCALABLY_REUSE_RULES.md) + [`src/design-lab/SCALABLY_UI_CATALOG.md`](src/design-lab/SCALABLY_UI_CATALOG.md) để lấy đúng component quy chuẩn và icon.
    - **Kiểm tra tuân thủ**: Chạy `npm run check:ui-compliance` để đảm bảo không sót thẻ HTML thô nào.
 5. **Multilingual (EN & JA / Bilingual UI) & Global Placement Rule**:
    - Scalably serves both Japanese and global English communities.

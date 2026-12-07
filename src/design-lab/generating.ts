@@ -25,6 +25,8 @@ export interface GeneratingSession {
   isNewGroup?: boolean
   /** Workspace active when Run AI started — ready frames stay in this project. */
   workspaceId?: WorkspaceId
+  /** Timestamp when revealing crossfade began — used to auto-expire stuck reveals. */
+  revealStartedAt?: number
   /** Prompt history id — isolates parallel Run AI packs on the board. */
   promptId?: string
 }
@@ -41,6 +43,8 @@ export type LabWorkStatus = {
   jobFrameIds?: string[]
   /** Prompt history / job id for parallel Run AI. */
   promptId?: string
+  /** Workspace where this Brief run was triggered. */
+  activeWorkspaceId?: string
   dispatchMode?: 'primary' | 'parallel'
   /** Optional Board flow arrows — prefer element anchors (frameId + selector + xPct/yPct). */
   connectors?: Array<{
@@ -63,8 +67,18 @@ let sessionsCache: GeneratingSession[] | null = null
 let progressPersistTimer: ReturnType<typeof setTimeout> | null = null
 
 function normalizeSessions(parsed: GeneratingSession[]): GeneratingSession[] {
+  const now = Date.now()
   return parsed
-    .filter((s) => !(s.revealFrameId && s.revealFrameId === s.id))
+    .filter((s) => {
+      if (s.revealFrameId && s.revealFrameId === s.id) return false
+      if (s.phase === 'revealing') {
+        const startedAt = s.revealStartedAt ?? Date.parse(s.createdAt)
+        if (Number.isFinite(startedAt) && now - startedAt > 15000) {
+          return false
+        }
+      }
+      return true
+    })
     .map((s) => ({
       ...s,
       progress: typeof s.progress === 'number' ? s.progress : 8,
@@ -157,6 +171,8 @@ export function createGeneratingSessionsPack(input: {
   /** Keep other parallel packs; append this job's skeletons */
   append?: boolean
   promptId?: string
+  /** Explicit workspace id where this Brief run originated */
+  workspaceId?: WorkspaceId
 }): GeneratingSession[] {
   const targetIds =
     input.targetFrameIds && input.targetFrameIds.length > 0
@@ -194,7 +210,7 @@ export function createGeneratingSessionsPack(input: {
     samePack[0]?.id === baseId &&
     samePack.every((s) => s.phase !== 'revealing')
 
-  const workspaceId = loadActiveWorkspaceId()
+  const workspaceId = input.workspaceId || loadActiveWorkspaceId()
 
   if (alreadyPack) {
     const refreshedSame = samePack.map((s, i) => ({
@@ -303,12 +319,14 @@ export function beginGeneratingRevealPack(
   })
   const packIds = new Set((pack.length ? pack : sessions).map((s) => s.id))
   const revealSource = pack.length ? pack : sessions
+  const now = Date.now()
   const next = sessions.map((s) => {
     if (!packIds.has(s.id)) return s
     const idx = revealSource.findIndex((x) => x.id === s.id)
     return {
       ...s,
       phase: 'revealing' as const,
+      revealStartedAt: s.revealStartedAt ?? now,
       progress: 100,
       revealFrameId: revealFrameIds[idx] || revealFrameIds[0],
       shortLabel: 'Ready'
@@ -324,6 +342,26 @@ export function clearGeneratingSessions() {
 
 export function removeGeneratingSession(id: string) {
   saveGeneratingSessions(loadGeneratingSessions().filter((s) => s.id !== id))
+}
+
+/** Drop stuck `revealing` skeletons so newly created frames never stay hidden on Board. */
+export function pruneStaleGeneratingSessions(opts?: {
+  forceClearRevealing?: boolean
+  maxRevealAgeMs?: number
+}): boolean {
+  const sessions = loadGeneratingSessions()
+  if (!sessions.length) return false
+  const now = Date.now()
+  const maxAge = opts?.maxRevealAgeMs ?? 8000
+  const next = sessions.filter((s) => {
+    if (s.phase !== 'revealing') return true
+    if (opts?.forceClearRevealing) return false
+    const startedAt = s.revealStartedAt ?? Date.parse(s.createdAt)
+    return Number.isFinite(startedAt) && now - startedAt <= maxAge
+  })
+  if (next.length === sessions.length) return false
+  saveGeneratingSessions(next)
+  return true
 }
 
 export async function writeLabStatus(status: LabWorkStatus): Promise<boolean> {

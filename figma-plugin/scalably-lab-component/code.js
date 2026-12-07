@@ -15,6 +15,71 @@ const COMPONENT_KIND = 'scalably-lab-figma-component'
 const SCREEN_KIND = 'scalably-lab-figma-screen'
 const SETUP_LIBRARY_KIND = 'scalably-lab-figma-setup-library'
 
+function isNodeMissingError(err) {
+  const msg = err && err.message ? String(err.message) : String(err || '')
+  return msg.indexOf('does not exist') >= 0 || msg.indexOf('removed') >= 0
+}
+
+function isNodeAlive(node) {
+  if (!node) return false
+  try {
+    if (node.removed === true) return false
+    return typeof node.id === 'string' && !node.removed
+  } catch (e) {
+    return false
+  }
+}
+
+function safeNodeName(node, fallback) {
+  if (!isNodeAlive(node)) return fallback || ''
+  try {
+    return node.name || fallback || ''
+  } catch (e) {
+    return fallback || ''
+  }
+}
+
+function safeChildren(node) {
+  if (!isNodeAlive(node)) return []
+  try {
+    return 'children' in node && Array.isArray(node.children) ? node.children : []
+  } catch (e) {
+    return []
+  }
+}
+
+function safeFindOne(root, predicate) {
+  if (!isNodeAlive(root) || typeof root.findOne !== 'function') return null
+  try {
+    return root.findOne(function (n) {
+      if (!isNodeAlive(n)) return false
+      try {
+        return !!predicate(n)
+      } catch (e) {
+        return false
+      }
+    })
+  } catch (e) {
+    return null
+  }
+}
+
+function safeFindAll(root, predicate) {
+  if (!isNodeAlive(root) || typeof root.findAll !== 'function') return []
+  try {
+    return root.findAll(function (n) {
+      if (!isNodeAlive(n)) return false
+      try {
+        return !!predicate(n)
+      } catch (e) {
+        return false
+      }
+    })
+  } catch (e) {
+    return []
+  }
+}
+
 const LIBRARY_SPECS = [
   {
     name: 'Scalably / Button / Primary',
@@ -323,14 +388,14 @@ async function findMainOnCurrentPage(name, preferId) {
   if (preferId) {
     try {
       const byId = await figma.getNodeByIdAsync(String(preferId))
-      if (byId && byId.type === 'COMPONENT') return byId
+      if (isNodeAlive(byId) && byId.type === 'COMPONENT') return byId
     } catch (e) {
       /* ignore */
     }
   }
   if (!name) return null
-  return figma.currentPage.findOne(function (n) {
-    return n.type === 'COMPONENT' && n.name === name
+  return safeFindOne(figma.currentPage, function (n) {
+    return n.type === 'COMPONENT' && safeNodeName(n, '') === name
   })
 }
 
@@ -341,32 +406,34 @@ async function findMainPreferCurrentPage(data) {
   if (nodeId) {
     try {
       const byId = await figma.getNodeByIdAsync(nodeId)
-      if (byId && byId.type === 'COMPONENT') return byId
+      if (isNodeAlive(byId) && byId.type === 'COMPONENT') return byId
     } catch (e) {
       /* ignore */
     }
   }
 
   const local = await findMainOnCurrentPage(name, null)
-  if (local) return local
+  if (isNodeAlive(local)) return local
 
   // Search other pages but ALWAYS restore the starting page
   const startPage = figma.currentPage
   try {
-    for (let i = 0; i < figma.root.children.length; i++) {
-      const page = figma.root.children[i]
-      if (page.type !== 'PAGE' || page.id === startPage.id) continue
+    const pages = safeChildren(figma.root)
+    for (let i = 0; i < pages.length; i++) {
+      const page = pages[i]
+      if (!isNodeAlive(page) || page.type !== 'PAGE' || (isNodeAlive(startPage) && page.id === startPage.id)) continue
       await figma.setCurrentPageAsync(page)
-      const found = page.findOne(function (n) {
-        return n.type === 'COMPONENT' && n.name === name
+      if (!isNodeAlive(page)) continue
+      const found = safeFindOne(page, function (n) {
+        return n.type === 'COMPONENT' && safeNodeName(n, '') === name
       })
-      if (found) {
-        await figma.setCurrentPageAsync(startPage)
+      if (isNodeAlive(found)) {
+        if (isNodeAlive(startPage)) await figma.setCurrentPageAsync(startPage)
         return found
       }
     }
   } finally {
-    if (figma.currentPage.id !== startPage.id) {
+    if (isNodeAlive(startPage) && (!isNodeAlive(figma.currentPage) || figma.currentPage.id !== startPage.id)) {
       await figma.setCurrentPageAsync(startPage)
     }
   }
@@ -393,7 +460,10 @@ const mainCache = Object.create(null)
 
 async function resolveMainOrCreate(slot, createdMains) {
   const name = (slot.componentName || '').trim()
-  if (name && mainCache[name]) return mainCache[name]
+  if (name && mainCache[name]) {
+    if (isNodeAlive(mainCache[name])) return mainCache[name]
+    delete mainCache[name]
+  }
 
   let main = null
   try {
@@ -402,7 +472,7 @@ async function resolveMainOrCreate(slot, createdMains) {
     main = null
   }
 
-  if (main) {
+  if (isNodeAlive(main)) {
     if (name) mainCache[name] = main
     return main
   }
@@ -431,39 +501,42 @@ async function resolveMainOrCreate(slot, createdMains) {
     )
   }
 
-  if (name) mainCache[name] = main
-  if (createdMains && createdMains.indexOf(main.name) < 0) createdMains.push(main.name)
+  if (name && isNodeAlive(main)) mainCache[name] = main
+  const mainLabel = safeNodeName(main, spec.name)
+  if (createdMains && mainLabel && createdMains.indexOf(mainLabel) < 0) createdMains.push(mainLabel)
   return main
 }
 
 async function applyTextOverride(instance, label) {
-  if (!label || typeof label !== 'string') return
-  let texts = []
-  try {
-    texts = instance.findAll(function (n) {
-      return n.type === 'TEXT'
-    })
-  } catch (e) {
-    return
-  }
+  if (!label || typeof label !== 'string' || !isNodeAlive(instance)) return
+  const texts = safeFindAll(instance, function (n) {
+    return n.type === 'TEXT'
+  })
   if (!texts.length) return
   const text = texts[0]
+  if (!isNodeAlive(text)) return
   try {
     if (text.fontName === figma.mixed) {
       await loadUiFonts()
     } else {
       await figma.loadFontAsync(text.fontName)
     }
-    text.characters = label
+    if (isNodeAlive(text)) {
+      text.characters = label
+    }
   } catch (err) {
     /* ignore override failures */
   }
 }
 
 async function placeInstance(main, slot, parent) {
+  if (!isNodeAlive(main) || !isNodeAlive(parent)) {
+    throw new Error('Main or parent node no longer exists')
+  }
+  const mainName = safeNodeName(main, 'Lab Instance')
   const instance = main.createInstance()
   try {
-    instance.name = String(slot.label || slot.componentName || main.name || 'Lab Instance').slice(0, 64)
+    instance.name = String(slot.label || slot.componentName || mainName).slice(0, 64)
   } catch (e) {
     /* ignore */
   }
@@ -475,23 +548,28 @@ async function placeInstance(main, slot, parent) {
   const slotW = Math.max(1, Number(slot.width) || instance.width)
   const slotH = Math.max(1, Number(slot.height) || instance.height)
 
-  const compName = String(slot.componentName || main.name || '').toLowerCase()
+  const compName = String(slot.componentName || mainName || '').toLowerCase()
   const isBadge = compName.indexOf('badge') >= 0
   const isButton = compName.indexOf('button') >= 0
 
   if (isButton && (slot.hasIcon === false || slotW < 92)) {
-    try {
-      const iconChild = instance.findOne(function (n) {
-        return n.name === 'Icon'
-      })
-      if (iconChild) iconChild.visible = false
-    } catch (e) {
-      /* ignore */
+    const iconChild = safeFindOne(instance, function (n) {
+      return safeNodeName(n, '') === 'Icon'
+    })
+    if (isNodeAlive(iconChild)) {
+      try {
+        iconChild.visible = false
+      } catch (e) {
+        /* ignore */
+      }
     }
   }
 
   // Override text BEFORE resizing so Auto Layout hug-contents doesn't shrink fixed/full-width slots
   await applyTextOverride(instance, slot.label)
+  if (!isNodeAlive(instance)) {
+    throw new Error('Instance removed during placement')
+  }
 
   if ((isBadge || isButton) && (slot.bgColor || slot.textColor)) {
     try {
@@ -500,16 +578,16 @@ async function placeInstance(main, slot, parent) {
       }
       if (slot.textColor && /^#[0-9a-fA-F]{3,6}$/.test(String(slot.textColor))) {
         const textPaint = [hexPaint(slot.textColor)]
-        const textNodes = instance.findAll(function (n) {
+        const textNodes = safeFindAll(instance, function (n) {
           return n.type === 'TEXT'
         })
         for (let ti = 0; ti < textNodes.length; ti++) {
-          textNodes[ti].fills = textPaint
+          if (isNodeAlive(textNodes[ti])) textNodes[ti].fills = textPaint
         }
-        const dotNode = instance.findOne(function (n) {
-          return n.name === 'Dot'
+        const dotNode = safeFindOne(instance, function (n) {
+          return safeNodeName(n, '') === 'Dot'
         })
-        if (dotNode && 'fills' in dotNode) {
+        if (isNodeAlive(dotNode) && 'fills' in dotNode) {
           dotNode.fills = textPaint
         }
       }
@@ -531,10 +609,10 @@ async function placeInstance(main, slot, parent) {
       // If still wider than web slot, hide leading dot so it never collides with adjacent buttons
       if (instance.width > slotW + 2) {
         try {
-          const dotChild = instance.findOne(function (n) {
-            return n.name === 'Dot'
+          const dotChild = safeFindOne(instance, function (n) {
+            return safeNodeName(n, '') === 'Dot'
           })
-          if (dotChild) dotChild.visible = false
+          if (isNodeAlive(dotChild)) dotChild.visible = false
         } catch (e) {
           /* ignore */
         }
@@ -602,9 +680,10 @@ function parsePayload(raw) {
 
 /** Place a newly imported Screen/Component cleanly without overlapping any existing node on currentPage. */
 function placeWithoutOverlap(node, preferY) {
+  if (!isNodeAlive(node)) return
   const gap = 80
-  const siblings = figma.currentPage.children.filter(function (c) {
-    return c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
+  const siblings = safeChildren(figma.currentPage).filter(function (c) {
+    return isNodeAlive(c) && c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
   })
   if (!siblings.length) {
     node.x = 80
@@ -674,12 +753,13 @@ async function createScreenFromPayload(data) {
   } catch (err) {
     throw new Error('SVG import failed: ' + (err && err.message ? err.message : String(err)))
   }
-  frame.name = data.name || 'Lab Screen'
-  const existingScreen = figma.currentPage.children.find(function (c) {
-    return c.name === frame.name && (c.type === 'FRAME' || c.type === 'COMPONENT')
+  const frameName = data.name || 'Lab Screen'
+  frame.name = frameName
+  const existingScreen = safeChildren(figma.currentPage).find(function (c) {
+    return isNodeAlive(c) && safeNodeName(c, '') === frameName && (c.type === 'FRAME' || c.type === 'COMPONENT')
   })
   figma.currentPage.appendChild(frame)
-  if (existingScreen) {
+  if (isNodeAlive(existingScreen)) {
     frame.x = existingScreen.x
     frame.y = existingScreen.y
     try {
@@ -701,17 +781,18 @@ async function createScreenFromPayload(data) {
     const slot = slots[i]
     try {
       const main = await resolveMainOrCreate(slot, createdMains)
-      if (!main) {
+      if (!isNodeAlive(main)) {
         const key = slot.componentName || slot.componentNodeId || '(unknown)'
         if (missing.indexOf(key) < 0) missing.push(key)
         continue
       }
       const inst = await placeInstance(main, slot, frame)
+      if (!isNodeAlive(inst)) continue
       placed.push({
         id: inst.id,
-        name: inst.name,
-        mainId: main.id,
-        mainName: main.name,
+        name: safeNodeName(inst, 'Lab Instance'),
+        mainId: isNodeAlive(main) ? main.id : null,
+        mainName: safeNodeName(main, slot.componentName || 'Lab Component'),
         label: slot.label || null
       })
     } catch (err) {
@@ -721,18 +802,20 @@ async function createScreenFromPayload(data) {
   }
 
   try {
-    figma.viewport.scrollAndZoomIntoView([frame])
-    figma.currentPage.selection = [frame]
+    if (isNodeAlive(frame)) {
+      figma.viewport.scrollAndZoomIntoView([frame])
+      figma.currentPage.selection = [frame]
+    }
   } catch (e) {
     /* ignore */
   }
 
   return {
     mode: 'screen',
-    name: frame.name,
-    id: frame.id,
-    width: Math.round(frame.width),
-    height: Math.round(frame.height),
+    name: safeNodeName(frame, frameName),
+    id: isNodeAlive(frame) ? frame.id : null,
+    width: isNodeAlive(frame) ? Math.round(frame.width) : 0,
+    height: isNodeAlive(frame) ? Math.round(frame.height) : 0,
     instanceCount: placed.length,
     instances: placed,
     missing: missing,
@@ -742,17 +825,19 @@ async function createScreenFromPayload(data) {
 }
 
 async function createInstanceFromMain(main, data) {
+  if (!isNodeAlive(main)) throw new Error('Main component no longer exists')
+  const mainName = safeNodeName(main, 'Lab Instance')
   const instance = main.createInstance()
-  instance.name = data.name || main.name || 'Lab Instance'
+  instance.name = data.name || mainName || 'Lab Instance'
   figma.currentPage.appendChild(instance)
   figma.viewport.scrollAndZoomIntoView([instance])
   figma.currentPage.selection = [instance]
   return {
     mode: 'instance',
-    name: instance.name,
+    name: safeNodeName(instance, mainName),
     id: instance.id,
     mainId: main.id,
-    mainName: main.name,
+    mainName: mainName,
     componentKey: main.key || data.componentKey || null
   }
 }
@@ -840,13 +925,13 @@ async function createComponentFromPayload(data) {
 
   return {
     mode: mode,
-    name: resultNode.name,
-    id: resultNode.id,
-    key: resultNode.type === 'COMPONENT' ? resultNode.key : null,
-    zoneName: placedZone ? placedZone.name : null,
-    zoneId: placedZone ? placedZone.id : null,
-    width: Math.round(resultNode.width),
-    height: Math.round(resultNode.height)
+    name: safeNodeName(resultNode, data.name || 'Lab Component'),
+    id: isNodeAlive(resultNode) ? resultNode.id : null,
+    key: isNodeAlive(resultNode) && resultNode.type === 'COMPONENT' ? resultNode.key : null,
+    zoneName: isNodeAlive(placedZone) ? safeNodeName(placedZone, null) : null,
+    zoneId: isNodeAlive(placedZone) ? placedZone.id : null,
+    width: isNodeAlive(resultNode) ? Math.round(resultNode.width) : 0,
+    height: isNodeAlive(resultNode) ? Math.round(resultNode.height) : 0
   }
 }
 
@@ -857,7 +942,7 @@ async function ensureLibraryMains() {
   let startY = 120
   try {
     const primary = await figma.getNodeByIdAsync('6:20')
-    if (primary && 'x' in primary) {
+    if (isNodeAlive(primary) && 'x' in primary) {
       startX = Math.round(primary.x)
       startY = Math.round(primary.y + primary.height + 72)
     }
@@ -865,7 +950,7 @@ async function ensureLibraryMains() {
     /* ignore */
   }
 
-  let title = figma.currentPage.findOne(function (n) {
+  let title = safeFindOne(figma.currentPage, function (n) {
     return n.type === 'TEXT' && String(n.characters || '').indexOf('LAB SYNC LIBRARY') === 0
   })
   if (!title) {
@@ -907,7 +992,7 @@ async function ensureLibraryMains() {
       }
     }
 
-    if (main && main.parent === figma.currentPage && main.description === 'Lab sync Main') {
+    if (isNodeAlive(main) && main.parent === figma.currentPage && main.description === 'Lab sync Main') {
       try {
         main.remove()
         main = null
@@ -916,13 +1001,14 @@ async function ensureLibraryMains() {
       }
     }
 
-    if (!main) {
+    if (!isNodeAlive(main)) {
       main = await createMainFromLibrarySpec(spec)
       main.x = cursorX
       main.y = rowY
-      created.push({ id: main.id, name: main.name })
+      created.push({ id: main.id, name: safeNodeName(main, spec.name) })
     } else {
-      reused.push({ id: main.id, name: main.name })
+      const mName = safeNodeName(main, spec.name)
+      reused.push({ id: main.id, name: mName })
       // Only move if already a page-level child (never yank out of a set)
       if (main.parent === figma.currentPage) {
         const huge = main.width > 280 || main.height > 80
@@ -937,7 +1023,7 @@ async function ensureLibraryMains() {
             inst.x = cursorX
             inst.y = rowY
             cursorX += Math.round(inst.width) + 32
-            all.push({ id: main.id, name: main.name })
+            all.push({ id: main.id, name: mName })
             continue
           } catch (e) {
             /* ignore */
@@ -946,12 +1032,14 @@ async function ensureLibraryMains() {
       }
     }
 
-    all.push({ id: main.id, name: main.name })
-    cursorX += Math.round(main.width) + 32
+    if (isNodeAlive(main)) {
+      all.push({ id: main.id, name: safeNodeName(main, spec.name) })
+      cursorX += Math.round(main.width) + 32
+    }
   }
 
   try {
-    figma.viewport.scrollAndZoomIntoView([title])
+    if (isNodeAlive(title)) figma.viewport.scrollAndZoomIntoView([title])
   } catch (e) {
     /* ignore */
   }
@@ -960,21 +1048,22 @@ async function ensureLibraryMains() {
     created: created,
     reused: reused,
     all: all,
-    pageName: figma.currentPage.name,
-    titleId: title.id
+    pageName: safeNodeName(figma.currentPage, 'Current Page'),
+    titleId: isNodeAlive(title) ? title.id : null
   }
 }
 
 async function listLocalComponents() {
-  const pageNodes = figma.currentPage.findAll(function (n) {
+  const pageNodes = safeFindAll(figma.currentPage, function (n) {
     return n.type === 'COMPONENT'
   })
   const rows = []
   for (let i = 0; i < Math.min(pageNodes.length, 80); i++) {
     const node = pageNodes[i]
+    if (!isNodeAlive(node)) continue
     rows.push({
       id: node.id,
-      name: node.name,
+      name: safeNodeName(node, 'Component'),
       key: node.key,
       remote: !!node.remote,
       width: Math.round(node.width),
@@ -1089,17 +1178,19 @@ async function extractTokensFromVariablesAndStyles(out) {
 
 async function findMainAcrossPages(name, preferId) {
   const local = await findMainOnCurrentPage(name, preferId)
-  if (local) return local
-  const pages = (figma.root && figma.root.children) || []
+  if (isNodeAlive(local)) return local
+  const pages = safeChildren(figma.root)
+  const curId = isNodeAlive(figma.currentPage) ? figma.currentPage.id : null
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i]
-    if (!page || page.type !== 'PAGE' || page.id === figma.currentPage.id) continue
+    if (!isNodeAlive(page) || page.type !== 'PAGE' || (curId && page.id === curId)) continue
     try {
       if (typeof page.loadAsync === 'function') await page.loadAsync()
-      const found = page.findOne(function (n) {
-        return n.type === 'COMPONENT' && n.name === name
+      if (!isNodeAlive(page)) continue
+      const found = safeFindOne(page, function (n) {
+        return n.type === 'COMPONENT' && safeNodeName(n, '') === name
       })
-      if (found) return found
+      if (isNodeAlive(found)) return found
     } catch (e) {
       /* ignore */
     }
@@ -1125,22 +1216,30 @@ function matchesFuzzyRole(nodeName, role) {
 }
 
 async function findFuzzyComponentAcrossPages(role) {
-  const pages = (figma.root && figma.root.children) || []
-  const ordered = [figma.currentPage].concat(
+  const pages = safeChildren(figma.root)
+  const curPage = isNodeAlive(figma.currentPage) ? figma.currentPage : null
+  const ordered = (curPage ? [curPage] : []).concat(
     pages.filter(function (p) {
-      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
+      return isNodeAlive(p) && p.type === 'PAGE' && (!curPage || p.id !== curPage.id)
     })
   )
   for (let i = 0; i < ordered.length; i++) {
     const page = ordered[i]
-    if (!page) continue
+    if (!isNodeAlive(page)) continue
     try {
-      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') await page.loadAsync()
-      const found = page.findOne(function (n) {
-        return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && matchesFuzzyRole(n.name, role)
+      if (curPage && page.id !== curPage.id && typeof page.loadAsync === 'function') await page.loadAsync()
+      if (!isNodeAlive(page)) continue
+      const found = safeFindOne(page, function (n) {
+        return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && matchesFuzzyRole(safeNodeName(n, ''), role)
       })
-      if (found) {
-        return found.type === 'COMPONENT_SET' ? found.defaultVariant || (found.children && found.children[0]) || null : found
+      if (isNodeAlive(found)) {
+        if (found.type === 'COMPONENT_SET') {
+          const dv = found.defaultVariant
+          if (isNodeAlive(dv)) return dv
+          const kids = safeChildren(found)
+          return isNodeAlive(kids[0]) ? kids[0] : null
+        }
+        return found
       }
     } catch (e) {
       /* ignore */
@@ -1184,79 +1283,83 @@ function effectToCssShadow(effects) {
 }
 
 function extractNodeStyleProps(main) {
-  if (!main) return {}
-  const props = {}
-  const bg = 'fills' in main ? paintToHex(main.fills) : null
-  if (bg) props.bg = bg
-  else if ('fills' in main && Array.isArray(main.fills) && main.fills.length === 0) props.bg = 'transparent'
+  if (!isNodeAlive(main)) return {}
+  try {
+    const props = {}
+    const bg = 'fills' in main ? paintToHex(main.fills) : null
+    if (bg) props.bg = bg
+    else if ('fills' in main && Array.isArray(main.fills) && main.fills.length === 0) props.bg = 'transparent'
 
-  const border = 'strokes' in main ? paintToHex(main.strokes) : null
-  if (border) {
-    props.border = border
-    if (typeof main.strokeWeight === 'number') {
-      props.borderWidth = Math.round(main.strokeWeight * 10) / 10
-    } else if ('strokeTopWeight' in main && typeof main.strokeTopWeight === 'number') {
-      props.borderWidth = Math.round(main.strokeTopWeight * 10) / 10
+    const border = 'strokes' in main ? paintToHex(main.strokes) : null
+    if (border) {
+      props.border = border
+      if (typeof main.strokeWeight === 'number') {
+        props.borderWidth = Math.round(main.strokeWeight * 10) / 10
+      } else if ('strokeTopWeight' in main && typeof main.strokeTopWeight === 'number') {
+        props.borderWidth = Math.round(main.strokeTopWeight * 10) / 10
+      }
+      if (Array.isArray(main.dashPattern) && main.dashPattern.length > 0) {
+        props.borderStyle = 'dashed'
+      } else {
+        props.borderStyle = 'solid'
+      }
+    } else if ('strokes' in main && Array.isArray(main.strokes) && main.strokes.length === 0) {
+      props.borderWidth = 0
     }
-    if (Array.isArray(main.dashPattern) && main.dashPattern.length > 0) {
-      props.borderStyle = 'dashed'
-    } else {
-      props.borderStyle = 'solid'
+
+    if (typeof main.cornerRadius === 'number') {
+      props.radius = Math.round(main.cornerRadius)
+    } else if ('topLeftRadius' in main && typeof main.topLeftRadius === 'number') {
+      props.radiusCss =
+        Math.round(main.topLeftRadius || 0) + 'px ' +
+        Math.round(main.topRightRadius || 0) + 'px ' +
+        Math.round(main.bottomRightRadius || 0) + 'px ' +
+        Math.round(main.bottomLeftRadius || 0) + 'px'
     }
-  } else if ('strokes' in main && Array.isArray(main.strokes) && main.strokes.length === 0) {
-    props.borderWidth = 0
-  }
 
-  if (typeof main.cornerRadius === 'number') {
-    props.radius = Math.round(main.cornerRadius)
-  } else if ('topLeftRadius' in main && typeof main.topLeftRadius === 'number') {
-    props.radiusCss =
-      Math.round(main.topLeftRadius || 0) + 'px ' +
-      Math.round(main.topRightRadius || 0) + 'px ' +
-      Math.round(main.bottomRightRadius || 0) + 'px ' +
-      Math.round(main.bottomLeftRadius || 0) + 'px'
-  }
+    if (typeof main.height === 'number' && main.height > 0) props.height = Math.round(main.height)
+    if (typeof main.width === 'number' && main.width > 0) props.width = Math.round(main.width)
 
-  if (typeof main.height === 'number' && main.height > 0) props.height = Math.round(main.height)
-  if (typeof main.width === 'number' && main.width > 0) props.width = Math.round(main.width)
-
-  if ('layoutMode' in main && main.layoutMode && main.layoutMode !== 'NONE') {
-    const pt = Math.round(main.paddingTop || 0)
-    const pr = Math.round(main.paddingRight || 0)
-    const pb = Math.round(main.paddingBottom || 0)
-    const pl = Math.round(main.paddingLeft || 0)
-    props.padding = pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px'
-    if (typeof main.itemSpacing === 'number') {
-      props.gap = Math.round(main.itemSpacing)
-    }
-  }
-
-  if (typeof main.opacity === 'number' && main.opacity < 0.995) {
-    props.opacity = Math.round(main.opacity * 100) / 100
-  }
-
-  if ('effects' in main) {
-    const shadow = effectToCssShadow(main.effects)
-    if (shadow) props.shadow = shadow
-  }
-
-  const txtNode = typeof main.findOne === 'function' ? main.findOne(function (n) { return n.type === 'TEXT' }) : null
-  if (txtNode) {
-    const fg = paintToHex(txtNode.fills)
-    if (fg) props.textColor = fg
-    if (typeof txtNode.fontSize === 'number') props.fontSize = Math.round(txtNode.fontSize)
-    if (txtNode.fontName && txtNode.fontName !== figma.mixed && txtNode.fontName.style) {
-      props.fontWeight = fontStyleToWeight(txtNode.fontName.style)
-    }
-    if (txtNode.letterSpacing && txtNode.letterSpacing !== figma.mixed && typeof txtNode.letterSpacing.value === 'number') {
-      if (txtNode.letterSpacing.unit === 'PIXELS' && txtNode.letterSpacing.value !== 0) {
-        props.letterSpacing = Math.round(txtNode.letterSpacing.value * 10) / 10 + 'px'
-      } else if (txtNode.letterSpacing.unit === 'PERCENT' && txtNode.letterSpacing.value !== 0) {
-        props.letterSpacing = Math.round((txtNode.letterSpacing.value / 100) * 1000) / 1000 + 'em'
+    if ('layoutMode' in main && main.layoutMode && main.layoutMode !== 'NONE') {
+      const pt = Math.round(main.paddingTop || 0)
+      const pr = Math.round(main.paddingRight || 0)
+      const pb = Math.round(main.paddingBottom || 0)
+      const pl = Math.round(main.paddingLeft || 0)
+      props.padding = pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px'
+      if (typeof main.itemSpacing === 'number') {
+        props.gap = Math.round(main.itemSpacing)
       }
     }
+
+    if (typeof main.opacity === 'number' && main.opacity < 0.995) {
+      props.opacity = Math.round(main.opacity * 100) / 100
+    }
+
+    if ('effects' in main) {
+      const shadow = effectToCssShadow(main.effects)
+      if (shadow) props.shadow = shadow
+    }
+
+    const txtNode = safeFindOne(main, function (n) { return n.type === 'TEXT' })
+    if (isNodeAlive(txtNode)) {
+      const fg = paintToHex(txtNode.fills)
+      if (fg) props.textColor = fg
+      if (typeof txtNode.fontSize === 'number') props.fontSize = Math.round(txtNode.fontSize)
+      if (txtNode.fontName && txtNode.fontName !== figma.mixed && txtNode.fontName.style) {
+        props.fontWeight = fontStyleToWeight(txtNode.fontName.style)
+      }
+      if (txtNode.letterSpacing && txtNode.letterSpacing !== figma.mixed && typeof txtNode.letterSpacing.value === 'number') {
+        if (txtNode.letterSpacing.unit === 'PIXELS' && txtNode.letterSpacing.value !== 0) {
+          props.letterSpacing = Math.round(txtNode.letterSpacing.value * 10) / 10 + 'px'
+        } else if (txtNode.letterSpacing.unit === 'PERCENT' && txtNode.letterSpacing.value !== 0) {
+          props.letterSpacing = Math.round((txtNode.letterSpacing.value / 100) * 1000) / 1000 + 'em'
+        }
+      }
+    }
+    return props
+  } catch (e) {
+    return {}
   }
-  return props
 }
 
 function applyNodeTokensForKind(kind, main, out) {
@@ -1294,11 +1397,11 @@ async function extractLibraryTokens() {
   // Tier 2: Exact library component specs across all pages (test & structured files)
   for (let i = 0; i < LIBRARY_SPECS.length; i++) {
     const spec = LIBRARY_SPECS[i]
-    const byName = figma.currentPage.findOne(function (n) {
-      return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME') && n.name === spec.name
+    const byName = safeFindOne(figma.currentPage, function (n) {
+      return (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME') && safeNodeName(n, '') === spec.name
     })
     const main = byName || (await findMainAcrossPages(spec.name, spec.preferId || null))
-    if (main) applyNodeTokensForKind(spec.kind, main, out)
+    if (isNodeAlive(main)) applyNodeTokensForKind(spec.kind, main, out)
   }
 
   // Tier 3: Fuzzy component name fallback across all pages for any remaining token roles
@@ -1307,7 +1410,7 @@ async function extractLibraryTokens() {
     const role = roles[i]
     if (out.styles && out.styles[role]) continue
     const fuzzy = await findFuzzyComponentAcrossPages(role)
-    if (fuzzy) applyNodeTokensForKind(role, fuzzy, out)
+    if (isNodeAlive(fuzzy)) applyNodeTokensForKind(role, fuzzy, out)
   }
   return out
 }
@@ -1315,8 +1418,8 @@ async function extractLibraryTokens() {
 function postContext() {
   figma.ui.postMessage({
     type: 'context',
-    fileName: (figma.root && figma.root.name) || 'Figma File',
-    pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page'
+    fileName: safeNodeName(figma.root, 'Figma File'),
+    pageName: safeNodeName(figma.currentPage, 'Current Page')
   })
 }
 
@@ -1327,170 +1430,199 @@ let lastTokensJson = ''
 let lastWorkspaceSig = ''
 
 async function collectWatchWorkspaceNodes() {
-  const pages = (figma.root && figma.root.children) || []
-  const ordered = [figma.currentPage].concat(
+  const pages = safeChildren(figma.root)
+  const curPage = isNodeAlive(figma.currentPage) ? figma.currentPage : null
+  const ordered = (curPage ? [curPage] : []).concat(
     pages.filter(function (p) {
-      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
+      return isNodeAlive(p) && p.type === 'PAGE' && (!curPage || p.id !== curPage.id)
     })
   )
 
   for (let i = 0; i < ordered.length; i++) {
     const page = ordered[i]
-    if (!page) continue
+    if (!isNodeAlive(page)) continue
     try {
-      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') {
+      if (curPage && page.id !== curPage.id && typeof page.loadAsync === 'function') {
         await page.loadAsync()
       }
-      const pName = String(page.name || '').trim().toLowerCase()
+      if (!isNodeAlive(page)) continue
+      const pageTitle = safeNodeName(page, '')
+      const pName = String(pageTitle).trim().toLowerCase()
+      const pageKids = safeChildren(page)
       if (pName === 'lab components' || pName === 'figma components') {
-        const list = page.children.filter(function (n) {
-          return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET'
+        const list = pageKids.filter(function (n) {
+          return isNodeAlive(n) && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET')
         })
-        if (list.length > 0) return { nodes: list, pageName: page.name || 'Lab Components' }
+        if (list.length > 0) return { nodes: list, pageName: pageTitle || 'Lab Components' }
       }
-      const zone = page.children.find(function (n) {
-        const nm = String(n.name || '').trim().toLowerCase()
+      const zone = pageKids.find(function (n) {
+        if (!isNodeAlive(n)) return false
+        const nm = String(safeNodeName(n, '')).trim().toLowerCase()
         return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
       })
-      if (zone && 'children' in zone) {
-        const list = zone.children.filter(function (n) {
-          return n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME'
+      if (isNodeAlive(zone) && 'children' in zone) {
+        const list = safeChildren(zone).filter(function (n) {
+          return isNodeAlive(n) && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME')
         })
-        return { nodes: list, pageName: page.name || 'Current Page' }
+        return { nodes: list, pageName: pageTitle || 'Current Page' }
       }
     } catch (e) {
       /* ignore */
     }
   }
-  return { nodes: [], pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page' }
+  return { nodes: [], pageName: safeNodeName(figma.currentPage, 'Current Page') }
 }
 
 function buildNodeSignature(n) {
-  const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
-  const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
-  const strokeW = 'strokeWeight' in n && typeof n.strokeWeight === 'number' ? Math.round(n.strokeWeight * 10) : ''
-  const childCount = 'children' in n && Array.isArray(n.children) ? n.children.length : 0
-  const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
-  const pad = 'paddingTop' in n ? [n.paddingTop, n.paddingRight, n.paddingBottom, n.paddingLeft].map(function (v) { return Math.round(v || 0) }).join(',') : ''
-  const gap = 'itemSpacing' in n && typeof n.itemSpacing === 'number' ? Math.round(n.itemSpacing) : ''
-  const op = 'opacity' in n && typeof n.opacity === 'number' ? Math.round(n.opacity * 100) : ''
-  const eff = 'effects' in n && Array.isArray(n.effects) ? n.effects.length : 0
-  return [n.id, n.name, Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, strokeW, radius, pad, gap, op, eff].join(':')
+  if (!isNodeAlive(n)) return ''
+  try {
+    const fills = 'fills' in n ? paintToHex(n.fills) || '' : ''
+    const strokes = 'strokes' in n ? paintToHex(n.strokes) || '' : ''
+    const strokeW = 'strokeWeight' in n && typeof n.strokeWeight === 'number' ? Math.round(n.strokeWeight * 10) : ''
+    const childCount = safeChildren(n).length
+    const radius = 'cornerRadius' in n && typeof n.cornerRadius === 'number' ? Math.round(n.cornerRadius) : ''
+    const pad = 'paddingTop' in n ? [n.paddingTop, n.paddingRight, n.paddingBottom, n.paddingLeft].map(function (v) { return Math.round(v || 0) }).join(',') : ''
+    const gap = 'itemSpacing' in n && typeof n.itemSpacing === 'number' ? Math.round(n.itemSpacing) : ''
+    const op = 'opacity' in n && typeof n.opacity === 'number' ? Math.round(n.opacity * 100) : ''
+    const eff = 'effects' in n && Array.isArray(n.effects) ? n.effects.length : 0
+    return [n.id, safeNodeName(n, ''), Math.round(n.width || 0), Math.round(n.height || 0), childCount, fills, strokes, strokeW, radius, pad, gap, op, eff].join(':')
+  } catch (e) {
+    return ''
+  }
 }
 
 function buildStructuralSignature(n, depth, budget) {
-  if (!n || depth > 3 || budget.count >= 40) return ''
+  if (!isNodeAlive(n) || depth > 3 || budget.count >= 40) return ''
   budget.count += 1
-  const parts = [
-    n.type,
-    n.name || '',
-    Math.round(n.width || 0),
-    Math.round(n.height || 0),
-    'layoutMode' in n ? n.layoutMode || '' : '',
-    'children' in n && Array.isArray(n.children) ? n.children.length : 0
-  ]
-  if (n.type === 'TEXT' && typeof n.characters === 'string') {
-    parts.push(n.characters.slice(0, 30))
-  }
-  if ('children' in n && Array.isArray(n.children)) {
-    for (let i = 0; i < n.children.length && budget.count < 40; i++) {
-      parts.push(buildStructuralSignature(n.children[i], depth + 1, budget))
+  try {
+    const kids = safeChildren(n)
+    const parts = [
+      n.type,
+      safeNodeName(n, ''),
+      Math.round(n.width || 0),
+      Math.round(n.height || 0),
+      'layoutMode' in n ? n.layoutMode || '' : '',
+      kids.length
+    ]
+    if (n.type === 'TEXT' && typeof n.characters === 'string') {
+      parts.push(n.characters.slice(0, 30))
     }
+    for (let i = 0; i < kids.length && budget.count < 40; i++) {
+      parts.push(buildStructuralSignature(kids[i], depth + 1, budget))
+    }
+    return parts.join('|')
+  } catch (e) {
+    return ''
   }
-  return parts.join('|')
 }
 
 function buildWorkspaceSignature(nodes) {
-  return nodes
+  return (nodes || [])
     .slice(0, 200)
+    .filter(isNodeAlive)
     .map(buildNodeSignature)
+    .filter(Boolean)
     .join('|')
 }
 
 const workspaceItemCache = {}
 
 async function collectWatchScreensNodes() {
-  const pages = (figma.root && figma.root.children) || []
-  const ordered = [figma.currentPage].concat(
+  const pages = safeChildren(figma.root)
+  const curPage = isNodeAlive(figma.currentPage) ? figma.currentPage : null
+  const ordered = (curPage ? [curPage] : []).concat(
     pages.filter(function (p) {
-      return p && p.type === 'PAGE' && p.id !== figma.currentPage.id
+      return isNodeAlive(p) && p.type === 'PAGE' && (!curPage || p.id !== curPage.id)
     })
   )
 
   for (let i = 0; i < ordered.length; i++) {
     const page = ordered[i]
-    if (!page) continue
+    if (!isNodeAlive(page)) continue
     try {
-      if (page.id !== figma.currentPage.id && typeof page.loadAsync === 'function') {
+      if (curPage && page.id !== curPage.id && typeof page.loadAsync === 'function') {
         await page.loadAsync()
       }
-      const pName = String(page.name || '').trim().toLowerCase()
+      if (!isNodeAlive(page)) continue
+      const pageTitle = safeNodeName(page, '')
+      const pName = String(pageTitle).trim().toLowerCase()
+      const pageKids = safeChildren(page)
       if (pName === 'lab screens' || pName === 'figma screens') {
-        const list = page.children.filter(function (n) {
-          return (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
+        const list = pageKids.filter(function (n) {
+          return isNodeAlive(n) && (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
         })
-        if (list.length > 0) return { nodes: list, pageName: page.name || 'Lab Screens' }
+        if (list.length > 0) return { nodes: list, pageName: pageTitle || 'Lab Screens' }
       }
-      const zone = page.children.find(function (n) {
-        const nm = String(n.name || '').trim().toLowerCase()
+      const zone = pageKids.find(function (n) {
+        if (!isNodeAlive(n)) return false
+        const nm = String(safeNodeName(n, '')).trim().toLowerCase()
         return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab screens' || nm === 'figma screens')
       })
-      if (zone && 'children' in zone) {
-        const list = zone.children.filter(function (n) {
-          return (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
+      if (isNodeAlive(zone) && 'children' in zone) {
+        const list = safeChildren(zone).filter(function (n) {
+          return isNodeAlive(n) && (n.type === 'FRAME' || n.type === 'COMPONENT') && (n.width || 0) >= 320 && (n.height || 0) >= 400
         })
-        return { nodes: list, pageName: page.name || 'Current Page' }
+        return { nodes: list, pageName: pageTitle || 'Current Page' }
       }
     } catch (e) {
       /* ignore */
     }
   }
-  return { nodes: [], pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page' }
+  return { nodes: [], pageName: safeNodeName(figma.currentPage, 'Current Page') }
 }
 
 function extractScreenTreeSummary(node, depth, budget) {
-  if (!node || depth > 5 || budget.count >= 120) return null
+  if (!isNodeAlive(node) || depth > 5 || budget.count >= 120) return null
   budget.count += 1
-  const out = {
-    name: node.name || node.type,
-    type: node.type,
-    w: Math.round(node.width || 0),
-    h: Math.round(node.height || 0)
-  }
-  if (node.type === 'TEXT' && typeof node.characters === 'string') {
-    out.text = node.characters.slice(0, 140)
-  }
-  const bg = 'fills' in node ? paintToHex(node.fills) : null
-  if (bg) out.bg = bg
-  const border = 'strokes' in node ? paintToHex(node.strokes) : null
-  if (border) out.border = border
-  if ('cornerRadius' in node && typeof node.cornerRadius === 'number' && node.cornerRadius > 0) {
-    out.radius = Math.round(node.cornerRadius)
-  }
-  if ('children' in node && Array.isArray(node.children) && node.children.length > 0 && depth < 5) {
-    const kids = []
-    for (let i = 0; i < node.children.length && budget.count < 120; i++) {
-      const childSummary = extractScreenTreeSummary(node.children[i], depth + 1, budget)
-      if (childSummary) kids.push(childSummary)
+  try {
+    const nodeType = node.type
+    const out = {
+      name: safeNodeName(node, nodeType),
+      type: nodeType,
+      w: Math.round(node.width || 0),
+      h: Math.round(node.height || 0)
     }
-    if (kids.length) out.children = kids
+    if (nodeType === 'TEXT' && typeof node.characters === 'string') {
+      out.text = node.characters.slice(0, 140)
+    }
+    const bg = 'fills' in node ? paintToHex(node.fills) : null
+    if (bg) out.bg = bg
+    const border = 'strokes' in node ? paintToHex(node.strokes) : null
+    if (border) out.border = border
+    if ('cornerRadius' in node && typeof node.cornerRadius === 'number' && node.cornerRadius > 0) {
+      out.radius = Math.round(node.cornerRadius)
+    }
+    const nodeKids = safeChildren(node)
+    if (nodeKids.length > 0 && depth < 5) {
+      const kids = []
+      for (let i = 0; i < nodeKids.length && budget.count < 120; i++) {
+        const childSummary = extractScreenTreeSummary(nodeKids[i], depth + 1, budget)
+        if (childSummary) kids.push(childSummary)
+      }
+      if (kids.length) out.children = kids
+    }
+    return out
+  } catch (e) {
+    return null
   }
-  return out
 }
 
 function buildDeepTextHash(node, budget) {
-  if (!node || budget.count >= 80) return ''
+  if (!isNodeAlive(node) || budget.count >= 80) return ''
   budget.count += 1
-  let acc = ''
-  if (node.type === 'TEXT' && typeof node.characters === 'string') {
-    acc += node.characters.slice(0, 40) + ';'
-  }
-  if ('children' in node && Array.isArray(node.children)) {
-    for (let i = 0; i < node.children.length && budget.count < 80; i++) {
-      acc += buildDeepTextHash(node.children[i], budget)
+  try {
+    let acc = ''
+    if (node.type === 'TEXT' && typeof node.characters === 'string') {
+      acc += node.characters.slice(0, 40) + ';'
     }
+    const nodeKids = safeChildren(node)
+    for (let i = 0; i < nodeKids.length && budget.count < 80; i++) {
+      acc += buildDeepTextHash(nodeKids[i], budget)
+    }
+    return acc
+  } catch (e) {
+    return ''
   }
-  return acc
 }
 
 const SCREEN_DROP_STORAGE_KEY = 'scalably_screen_drop_sigs_v1'
@@ -1540,11 +1672,12 @@ async function ensurePushZoneOnPage(rawZoneName) {
       ? ['@scalably/ui', 'scalably/ui', 'scalably ui', '@scalably/ui zone']
       : [norm]
 
-  const existing = figma.currentPage.children.find(function (n) {
-    const nm = String(n.name || '').trim().toLowerCase()
+  const existing = safeChildren(figma.currentPage).find(function (n) {
+    if (!isNodeAlive(n)) return false
+    const nm = String(safeNodeName(n, '')).trim().toLowerCase()
     return (n.type === 'SECTION' || n.type === 'FRAME') && aliases.indexOf(nm) !== -1
   })
-  if (existing) return existing
+  if (isNodeAlive(existing)) return existing
 
   let zone
   const zoneW = 1280
@@ -1570,12 +1703,13 @@ async function ensurePushZoneOnPage(rawZoneName) {
 }
 
 function placeInsideZone(zone, node) {
+  if (!isNodeAlive(zone) || !isNodeAlive(node)) return
   const pad = 48
   const gap = 32
   const maxRowRight = Math.max(1480, Math.round(zone.width || 1280) - pad)
-  const siblings = ('children' in zone && Array.isArray(zone.children) ? zone.children : []).filter(
+  const siblings = safeChildren(zone).filter(
     function (c) {
-      return c && c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
+      return isNodeAlive(c) && c.id !== node.id && 'x' in c && 'y' in c && 'width' in c && 'height' in c
     }
   )
 
@@ -1639,11 +1773,12 @@ async function createWatchZoneOnPage(zoneType) {
   const zoneH = isScreens ? 960 : 420
   const fillHex = isScreens ? '#F4F6FB' : '#F8FAFF'
 
-  const existing = figma.currentPage.children.find(function (n) {
-    const nm = String(n.name || '').trim().toLowerCase()
+  const existing = safeChildren(figma.currentPage).find(function (n) {
+    if (!isNodeAlive(n)) return false
+    const nm = String(safeNodeName(n, '')).trim().toLowerCase()
     return (n.type === 'SECTION' || n.type === 'FRAME') && targetNames.indexOf(nm) !== -1
   })
-  if (existing) {
+  if (isNodeAlive(existing)) {
     figma.viewport.scrollAndZoomIntoView([existing])
     figma.currentPage.selection = [existing]
     return existing
@@ -1684,8 +1819,8 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'import-ok',
         jobId: msg.jobId || null,
-        fileName: (figma.root && figma.root.name) || 'Figma File',
-        pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+        fileName: safeNodeName(figma.root, 'Figma File'),
+        pageName: safeNodeName(figma.currentPage, 'Current Page'),
         result: result
       })
       return
@@ -1717,8 +1852,8 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'tokens-extracted',
         auto: msg.type === 'check-tokens',
-        fileName: (figma.root && figma.root.name) || 'Figma File',
-        pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+        fileName: safeNodeName(figma.root, 'Figma File'),
+        pageName: safeNodeName(figma.currentPage, 'Current Page'),
         tokens: tokens
       })
       return
@@ -1729,8 +1864,8 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'watch-zone-ready',
         zoneType: 'components',
-        name: zone.name,
-        id: zone.id
+        name: safeNodeName(zone, 'Lab Components'),
+        id: isNodeAlive(zone) ? zone.id : null
       })
       return
     }
@@ -1740,8 +1875,8 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'watch-zone-ready',
         zoneType: 'ui',
-        name: zone.name,
-        id: zone.id
+        name: safeNodeName(zone, '@scalably/ui'),
+        id: isNodeAlive(zone) ? zone.id : null
       })
       return
     }
@@ -1751,50 +1886,78 @@ figma.ui.onmessage = async function (msg) {
       figma.ui.postMessage({
         type: 'watch-zone-ready',
         zoneType: 'screens',
-        name: zone.name,
-        id: zone.id
+        name: safeNodeName(zone, 'Lab Screens'),
+        id: isNodeAlive(zone) ? zone.id : null
       })
       return
     }
 
     if (msg.type === 'check-workspace') {
       const found = await collectWatchWorkspaceNodes()
-      const nodes = found.nodes
+      const nodes = (found.nodes || []).filter(isNodeAlive)
       const sig = buildWorkspaceSignature(nodes)
       if (!nodes.length && !lastWorkspaceSig) return
       if (sig === lastWorkspaceSig) return
-      lastWorkspaceSig = sig
-      const fileName = (figma.root && figma.root.name) || 'Figma File'
-      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const activeIds = {}
+      for (let k = 0; k < nodes.length; k++) {
+        activeIds[nodes[k].id] = true
+      }
+      for (const cachedId in workspaceItemCache) {
+        if (Object.prototype.hasOwnProperty.call(workspaceItemCache, cachedId) && !activeIds[cachedId]) {
+          delete workspaceItemCache[cachedId]
+        }
+      }
+      const fileName = safeNodeName(figma.root, 'Figma File')
+      const pageName = found.pageName || safeNodeName(figma.currentPage, 'Current Page')
       const items = []
       const limit = Math.min(nodes.length, 200)
       for (let i = 0; i < limit; i++) {
         const node = nodes[i]
-        if (!('exportAsync' in node)) continue
-        const nsig = buildNodeSignature(node)
-        const cached = workspaceItemCache[node.id]
-        if (cached && cached.sig === nsig && cached.fileName === fileName && cached.pageName === pageName) {
-          items.push(cached.item)
-          continue
+        if (!isNodeAlive(node) || !('exportAsync' in node)) continue
+        const nodeId = node.id
+        try {
+          const nsig = buildNodeSignature(node)
+          if (!nsig) continue
+          const cached = workspaceItemCache[nodeId]
+          if (cached && cached.sig === nsig && cached.fileName === fileName && cached.pageName === pageName) {
+            items.push(cached.item)
+            continue
+          }
+          const nodeNameBefore = safeNodeName(node, 'Figma Component')
+          const nodeTypeBefore = node.type
+          const nodeKeyBefore = nodeTypeBefore === 'COMPONENT' ? node.key : null
+          const nodeWBefore = Math.round(node.width || 0)
+          const nodeHBefore = Math.round(node.height || 0)
+          const svg = await node.exportAsync({ format: 'SVG_STRING' })
+          if (!isNodeAlive(node)) {
+            delete workspaceItemCache[nodeId]
+            continue
+          }
+          const item = {
+            id: fileName + ':ws:' + nodeId,
+            figmaNodeId: nodeId,
+            name: safeNodeName(node, nodeNameBefore),
+            nodeType: nodeTypeBefore,
+            key: nodeKeyBefore,
+            width: Math.round(node.width || nodeWBefore),
+            height: Math.round(node.height || nodeHBefore),
+            fileName: fileName,
+            pageName: pageName,
+            source: 'workspace',
+            svg: svg,
+            updatedAt: new Date().toISOString()
+          }
+          workspaceItemCache[nodeId] = { sig: nsig, fileName: fileName, pageName: pageName, item: item }
+          items.push(item)
+        } catch (nodeErr) {
+          if (isNodeMissingError(nodeErr)) {
+            delete workspaceItemCache[nodeId]
+            continue
+          }
+          throw nodeErr
         }
-        const svg = await node.exportAsync({ format: 'SVG_STRING' })
-        const item = {
-          id: fileName + ':ws:' + node.id,
-          figmaNodeId: node.id,
-          name: node.name || 'Figma Component',
-          nodeType: node.type,
-          key: node.type === 'COMPONENT' ? node.key : null,
-          width: Math.round(node.width || 0),
-          height: Math.round(node.height || 0),
-          fileName: fileName,
-          pageName: pageName,
-          source: 'workspace',
-          svg: svg,
-          updatedAt: new Date().toISOString()
-        }
-        workspaceItemCache[node.id] = { sig: nsig, fileName: fileName, pageName: pageName, item: item }
-        items.push(item)
       }
+      lastWorkspaceSig = buildWorkspaceSignature(nodes.filter(isNodeAlive))
       figma.ui.postMessage({
         type: 'workspace-synced',
         fileName: fileName,
@@ -1807,43 +1970,60 @@ figma.ui.onmessage = async function (msg) {
     if (msg.type === 'check-screen-drops') {
       await ensureScreenDropStateLoaded()
       const found = await collectWatchScreensNodes()
-      const nodes = found.nodes || []
+      const nodes = (found.nodes || []).filter(isNodeAlive)
       const now = Date.now()
-      const fileName = (figma.root && figma.root.name) || 'Figma File'
-      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const fileName = safeNodeName(figma.root, 'Figma File')
+      const pageName = found.pageName || safeNodeName(figma.currentPage, 'Current Page')
       const limit = Math.min(nodes.length, 10)
       for (let i = 0; i < limit; i++) {
         const node = nodes[i]
-        if (!('exportAsync' in node)) continue
-        const nsig = buildNodeSignature(node) + '|' + buildDeepTextHash(node, { count: 0 })
-        if (screenDropState.lastSigById[node.id] !== nsig) {
-          screenDropState.lastSigById[node.id] = nsig
-          screenDropState.lastChangeAtById[node.id] = now
-          continue
-        }
-        if (
-          screenDropState.exportedSigById[node.id] !== nsig &&
-          now - (screenDropState.lastChangeAtById[node.id] || now) >= 4000
-        ) {
-          await saveScreenDropSig(node.id, nsig)
-          const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } })
-          const pngBase64 = figma.base64Encode(pngBytes)
-          const tree = extractScreenTreeSummary(node, 0, { count: 0 })
-          figma.ui.postMessage({
-            type: 'screen-drop-ready',
-            screen: {
-              id: node.id,
-              name: node.name || 'Figma Screen',
-              width: Math.round(node.width || 0),
-              height: Math.round(node.height || 0),
-              fileName: fileName,
-              pageName: pageName,
-              sig: nsig,
-              pngBase64: pngBase64,
-              tree: tree
-            }
-          })
-          break
+        if (!isNodeAlive(node) || !('exportAsync' in node)) continue
+        const nodeId = node.id
+        try {
+          const nsig = buildNodeSignature(node) + '|' + buildDeepTextHash(node, { count: 0 })
+          if (!nsig || nsig === '|') continue
+          if (screenDropState.lastSigById[nodeId] !== nsig) {
+            screenDropState.lastSigById[nodeId] = nsig
+            screenDropState.lastChangeAtById[nodeId] = now
+            continue
+          }
+          if (
+            screenDropState.exportedSigById[nodeId] !== nsig &&
+            now - (screenDropState.lastChangeAtById[nodeId] || now) >= 4000
+          ) {
+            await saveScreenDropSig(nodeId, nsig)
+            if (!isNodeAlive(node)) continue
+            const screenNameBefore = safeNodeName(node, 'Figma Screen')
+            const screenWBefore = Math.round(node.width || 0)
+            const screenHBefore = Math.round(node.height || 0)
+            const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 1 } })
+            if (!isNodeAlive(node)) continue
+            const pngBase64 = figma.base64Encode(pngBytes)
+            const tree = extractScreenTreeSummary(node, 0, { count: 0 })
+            if (!isNodeAlive(node)) continue
+            figma.ui.postMessage({
+              type: 'screen-drop-ready',
+              screen: {
+                id: nodeId,
+                name: safeNodeName(node, screenNameBefore),
+                width: Math.round(node.width || screenWBefore),
+                height: Math.round(node.height || screenHBefore),
+                fileName: fileName,
+                pageName: pageName,
+                sig: nsig,
+                pngBase64: pngBase64,
+                tree: tree
+              }
+            })
+            break
+          }
+        } catch (nodeErr) {
+          if (isNodeMissingError(nodeErr)) {
+            delete screenDropState.lastSigById[nodeId]
+            delete screenDropState.lastChangeAtById[nodeId]
+            continue
+          }
+          throw nodeErr
         }
       }
       return
@@ -1851,16 +2031,17 @@ figma.ui.onmessage = async function (msg) {
 
     if (msg.type === 'check-component-drops') {
       const found = await collectWatchWorkspaceNodes()
-      const nodes = found.nodes || []
+      const nodes = (found.nodes || []).filter(isNodeAlive)
       const now = Date.now()
-      const fileName = (figma.root && figma.root.name) || 'Figma File'
-      const pageName = found.pageName || (figma.currentPage && figma.currentPage.name) || 'Lab Components'
+      const fileName = safeNodeName(figma.root, 'Figma File')
+      const pageName = found.pageName || safeNodeName(figma.currentPage, 'Lab Components')
       const limit = Math.min(nodes.length, 60)
 
       if (!componentDropState.baselined) {
         componentDropState.baselined = true
         for (let i = 0; i < limit; i++) {
           const node = nodes[i]
+          if (!isNodeAlive(node)) continue
           const ssig = buildStructuralSignature(node, 0, { count: 0 })
           componentDropState.lastSigById[node.id] = ssig
           componentDropState.exportedSigById[node.id] = ssig
@@ -1870,48 +2051,67 @@ figma.ui.onmessage = async function (msg) {
 
       for (let i = 0; i < limit; i++) {
         const node = nodes[i]
-        if (!('exportAsync' in node)) continue
-        const ssig = buildStructuralSignature(node, 0, { count: 0 })
-        if (componentDropState.lastSigById[node.id] !== ssig) {
-          componentDropState.lastSigById[node.id] = ssig
-          componentDropState.lastChangeAtById[node.id] = now
-          continue
-        }
-        if (
-          componentDropState.exportedSigById[node.id] !== ssig &&
-          now - (componentDropState.lastChangeAtById[node.id] || now) >= 4000
-        ) {
-          componentDropState.exportedSigById[node.id] = ssig
-          const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } })
-          const pngBase64 = figma.base64Encode(pngBytes)
-          const svg = await node.exportAsync({ format: 'SVG_STRING' })
-          const tree = extractScreenTreeSummary(node, 0, { count: 0 })
-          const styles = extractNodeStyleProps(node)
-          figma.ui.postMessage({
-            type: 'component-drop-ready',
-            component: {
-              id: node.id,
-              name: node.name || 'Figma Component',
-              nodeType: node.type,
-              width: Math.round(node.width || 0),
-              height: Math.round(node.height || 0),
-              fileName: fileName,
-              pageName: pageName,
-              sig: ssig,
-              pngBase64: pngBase64,
-              svg: svg,
-              styles: styles,
-              tree: tree
-            }
-          })
-          break
+        if (!isNodeAlive(node) || !('exportAsync' in node)) continue
+        const nodeId = node.id
+        try {
+          const ssig = buildStructuralSignature(node, 0, { count: 0 })
+          if (!ssig) continue
+          if (componentDropState.lastSigById[nodeId] !== ssig) {
+            componentDropState.lastSigById[nodeId] = ssig
+            componentDropState.lastChangeAtById[nodeId] = now
+            continue
+          }
+          if (
+            componentDropState.exportedSigById[nodeId] !== ssig &&
+            now - (componentDropState.lastChangeAtById[nodeId] || now) >= 4000
+          ) {
+            componentDropState.exportedSigById[nodeId] = ssig
+            const compNameBefore = safeNodeName(node, 'Figma Component')
+            const compTypeBefore = node.type
+            const compWBefore = Math.round(node.width || 0)
+            const compHBefore = Math.round(node.height || 0)
+            const pngBytes = await node.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: 2 } })
+            if (!isNodeAlive(node)) continue
+            const pngBase64 = figma.base64Encode(pngBytes)
+            const svg = await node.exportAsync({ format: 'SVG_STRING' })
+            if (!isNodeAlive(node)) continue
+            const tree = extractScreenTreeSummary(node, 0, { count: 0 })
+            const styles = extractNodeStyleProps(node)
+            if (!isNodeAlive(node)) continue
+            figma.ui.postMessage({
+              type: 'component-drop-ready',
+              component: {
+                id: nodeId,
+                name: safeNodeName(node, compNameBefore),
+                nodeType: compTypeBefore,
+                width: Math.round(node.width || compWBefore),
+                height: Math.round(node.height || compHBefore),
+                fileName: fileName,
+                pageName: pageName,
+                sig: ssig,
+                pngBase64: pngBase64,
+                svg: svg,
+                styles: styles,
+                tree: tree
+              }
+            })
+            break
+          }
+        } catch (nodeErr) {
+          if (isNodeMissingError(nodeErr)) {
+            delete componentDropState.lastSigById[nodeId]
+            delete componentDropState.lastChangeAtById[nodeId]
+            delete componentDropState.exportedSigById[nodeId]
+            continue
+          }
+          throw nodeErr
         }
       }
       return
     }
 
     if (msg.type === 'push-selection-to-lab') {
-      const sel = figma.currentPage.selection || []
+      const sel = (isNodeAlive(figma.currentPage) && Array.isArray(figma.currentPage.selection) ? figma.currentPage.selection : []).filter(isNodeAlive)
       if (!sel.length) {
         figma.ui.postMessage({
           type: 'error',
@@ -1919,27 +2119,39 @@ figma.ui.onmessage = async function (msg) {
         })
         return
       }
-      const fileName = (figma.root && figma.root.name) || 'Figma File'
-      const pageName = (figma.currentPage && figma.currentPage.name) || 'Current Page'
+      const fileName = safeNodeName(figma.root, 'Figma File')
+      const pageName = safeNodeName(figma.currentPage, 'Current Page')
       const items = []
       const limit = Math.min(sel.length, 20)
       for (let i = 0; i < limit; i++) {
         const node = sel[i]
-        if (!('exportAsync' in node)) continue
-        const svg = await node.exportAsync({ format: 'SVG_STRING' })
-        items.push({
-          id: fileName + ':' + node.id,
-          figmaNodeId: node.id,
-          name: node.name || 'Figma Component',
-          nodeType: node.type,
-          key: node.type === 'COMPONENT' ? node.key : null,
-          width: Math.round(node.width || 0),
-          height: Math.round(node.height || 0),
-          fileName: fileName,
-          pageName: pageName,
-          svg: svg,
-          updatedAt: new Date().toISOString()
-        })
+        if (!isNodeAlive(node) || !('exportAsync' in node)) continue
+        const nodeId = node.id
+        try {
+          const nodeNameBefore = safeNodeName(node, 'Figma Component')
+          const nodeTypeBefore = node.type
+          const nodeKeyBefore = nodeTypeBefore === 'COMPONENT' ? node.key : null
+          const nodeWBefore = Math.round(node.width || 0)
+          const nodeHBefore = Math.round(node.height || 0)
+          const svg = await node.exportAsync({ format: 'SVG_STRING' })
+          if (!isNodeAlive(node)) continue
+          items.push({
+            id: fileName + ':' + nodeId,
+            figmaNodeId: nodeId,
+            name: safeNodeName(node, nodeNameBefore),
+            nodeType: nodeTypeBefore,
+            key: nodeKeyBefore,
+            width: Math.round(node.width || nodeWBefore),
+            height: Math.round(node.height || nodeHBefore),
+            fileName: fileName,
+            pageName: pageName,
+            svg: svg,
+            updatedAt: new Date().toISOString()
+          })
+        } catch (nodeErr) {
+          if (isNodeMissingError(nodeErr)) continue
+          throw nodeErr
+        }
       }
       if (!items.length) {
         figma.ui.postMessage({
@@ -1963,12 +2175,21 @@ figma.ui.onmessage = async function (msg) {
       figma.closePlugin()
     }
   } catch (err) {
+    const isBgPoll =
+      msg &&
+      (msg.type === 'check-workspace' ||
+        msg.type === 'check-screen-drops' ||
+        msg.type === 'check-component-drops' ||
+        msg.type === 'check-tokens')
+    if (isBgPoll && isNodeMissingError(err)) {
+      return
+    }
     const message = err && err.message ? err.message : String(err)
     figma.ui.postMessage({
       type: 'error',
-      jobId: msg.jobId || null,
-      fileName: (figma.root && figma.root.name) || 'Figma File',
-      pageName: (figma.currentPage && figma.currentPage.name) || 'Current Page',
+      jobId: msg && msg.jobId ? msg.jobId : null,
+      fileName: safeNodeName(figma.root, 'Figma File'),
+      pageName: safeNodeName(figma.currentPage, 'Current Page'),
       message: message
     })
   }
