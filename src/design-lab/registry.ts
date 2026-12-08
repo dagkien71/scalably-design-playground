@@ -28,6 +28,9 @@ const ClaimPassCelebrationFrame = React.lazy(() => import('./frames/ClaimPassCel
 const ClaimPassMinimalFrame = React.lazy(() => import('./frames/ClaimPassMinimalFrame'))
 const ClaimPassRewardFrame = React.lazy(() => import('./frames/ClaimPassRewardFrame'))
 const CancelPassOrderModalFrame = React.lazy(() => import('./frames/CancelPassOrderModalFrame'))
+const Cr003TrackingLinksListFrame = React.lazy(() => import('./frames/Cr003TrackingLinksListFrame'))
+const Cr003TrackingLinkEditorFrame = React.lazy(() => import('./frames/Cr003TrackingLinkEditorFrame'))
+const Cr003LinkExpiredPageFrame = React.lazy(() => import('./frames/Cr003LinkExpiredPageFrame'))
 const FlowClaimSelectFrame = React.lazy(() => import('./frames/FlowClaimSelectFrame'))
 const FlowClaimVerifyFrame = React.lazy(() => import('./frames/FlowClaimVerifyFrame'))
 const FlowClaimSuccessFrame = React.lazy(() => import('./frames/FlowClaimSuccessFrame'))
@@ -1179,6 +1182,36 @@ export const LAB_FRAMES: LabFrame[] = [
     workspaceId: 'ws-e2e-suite',
     notes: 'FEAT-003 v11 DEC-09: Opens #1 Connected channels (LINE + Email + Stripe) by default with Pause/Archive at bottom',
     Component: PassV11SettingsFrame
+  },
+  {
+    id: 'cr003-tracking-links-list',
+    title: 'CR-003-01 (1) · Tracking Links Overview',
+    shortLabel: '1. Tracking Links',
+    version: 'v1',
+    group: 'flow:cr003-tracking-links',
+    workspaceId: 'ws-demo',
+    notes: 'CR-003-01 / REQ-003: Tracking Links list with per-link expiration status, quick toggle, live post-expiry click attribution test',
+    Component: Cr003TrackingLinksListFrame
+  },
+  {
+    id: 'cr003-tracking-link-editor',
+    title: 'CR-003-01 (2) · Tracking Link Expiration Form',
+    shortLabel: '2. Link Expiration',
+    version: 'v1',
+    group: 'flow:cr003-tracking-links',
+    workspaceId: 'ws-demo',
+    notes: 'CR-003-01 / REQ-003: Set Expiration toggle (default OFF), Expires at with timezone + UTC ms, 2 post-expiry actions (Show expired page / Redirect to fallback URL)',
+    Component: Cr003TrackingLinkEditorFrame
+  },
+  {
+    id: 'cr003-link-expired-page',
+    title: 'CR-003-01 (3) · Link Expired Public Page',
+    shortLabel: '3. Link Expired Page',
+    version: 'v1',
+    group: 'flow:cr003-tracking-links',
+    workspaceId: 'ws-demo',
+    notes: 'CR-003-01 / REQ-003: Public Link expired state + Fallback URL preview & attribution-blocked QA simulator',
+    Component: Cr003LinkExpiredPageFrame
   }
 ]
 

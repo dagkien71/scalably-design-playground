@@ -13,6 +13,7 @@ export interface FigmaLibraryItem {
   height: number
   fileName?: string
   pageName?: string
+  zoneName?: string
   svg: string
   updatedAt: string
 }
@@ -66,6 +67,8 @@ export function FigmaComponentsTab({
       (it) =>
         it.name.toLowerCase().includes(q) ||
         (it.fileName || '').toLowerCase().includes(q) ||
+        (it.pageName || '').toLowerCase().includes(q) ||
+        (it.zoneName || '').toLowerCase().includes(q) ||
         (it.figmaNodeId || '').toLowerCase().includes(q)
     )
   }, [items, query])
@@ -194,7 +197,8 @@ export function FigmaComponentsTab({
                       </span>
                     </div>
                     <p className="text-[11px] text-[#777E90] truncate mt-0.5">
-                      {item.width}×{item.height}px · {item.fileName || 'Figma'} / {item.pageName || 'Page'} · #{item.figmaNodeId}
+                      {item.width}×{item.height}px · {item.pageName || 'Page'}
+                      {item.zoneName && item.zoneName !== item.pageName ? ` / ${item.zoneName}` : ''} · #{item.figmaNodeId}
                     </p>
                   </div>
 

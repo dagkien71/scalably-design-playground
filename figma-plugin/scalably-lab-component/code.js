@@ -423,26 +423,24 @@ async function findMainPreferCurrentPage(data) {
   const local = await findMainOnCurrentPage(name, null)
   if (isNodeAlive(local)) return local
 
-  // Search other pages but ALWAYS restore the starting page
-  const startPage = figma.currentPage
-  try {
-    const pages = safeChildren(figma.root)
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i]
-      if (!isNodeAlive(page) || page.type !== 'PAGE' || (isNodeAlive(startPage) && page.id === startPage.id)) continue
-      await figma.setCurrentPageAsync(page)
+  // Search other pages using page.loadAsync() WITHOUT switching figma.currentPage
+  // (switching currentPage in dynamic-page mode can unload nodes / invalidate parent frame!)
+  const startPageId = isNodeAlive(figma.currentPage) ? figma.currentPage.id : null
+  const pages = safeChildren(figma.root)
+  for (let i = 0; i < pages.length; i++) {
+    const page = pages[i]
+    if (!isNodeAlive(page) || page.type !== 'PAGE' || (startPageId && page.id === startPageId)) continue
+    try {
+      if (typeof page.loadAsync === 'function') {
+        await page.loadAsync()
+      }
       if (!isNodeAlive(page)) continue
       const found = safeFindOne(page, function (n) {
         return n.type === 'COMPONENT' && safeNodeName(n, '') === name
       })
-      if (isNodeAlive(found)) {
-        if (isNodeAlive(startPage)) await figma.setCurrentPageAsync(startPage)
-        return found
-      }
-    }
-  } finally {
-    if (isNodeAlive(startPage) && (!isNodeAlive(figma.currentPage) || figma.currentPage.id !== startPage.id)) {
-      await figma.setCurrentPageAsync(startPage)
+      if (isNodeAlive(found)) return found
+    } catch (e) {
+      /* ignore unloaded/inaccessible page */
     }
   }
   return null
@@ -952,19 +950,22 @@ async function createScreenFromPayload(data) {
     if (Object.prototype.hasOwnProperty.call(mainCache, k)) delete mainCache[k]
   }
 
+  const frameName = data.name || 'Lab Screen'
+  const existingScreen = safeChildren(figma.currentPage).find(function (c) {
+    return isNodeAlive(c) && safeNodeName(c, '') === frameName && (c.type === 'FRAME' || c.type === 'COMPONENT')
+  })
+
   let frame
   try {
     frame = figma.createNodeFromSvg(data.svg)
   } catch (err) {
     throw new Error('SVG import failed: ' + (err && err.message ? err.message : String(err)))
   }
-  const frameName = data.name || 'Lab Screen'
   frame.name = frameName
-  const existingScreen = safeChildren(figma.currentPage).find(function (c) {
-    return isNodeAlive(c) && safeNodeName(c, '') === frameName && (c.type === 'FRAME' || c.type === 'COMPONENT')
-  })
-  figma.currentPage.appendChild(frame)
-  if (isNodeAlive(existingScreen)) {
+  if (frame.parent !== figma.currentPage) {
+    figma.currentPage.appendChild(frame)
+  }
+  if (isNodeAlive(existingScreen) && existingScreen.id !== frame.id) {
     frame.x = existingScreen.x
     frame.y = existingScreen.y
     try {
@@ -1705,10 +1706,40 @@ function postContext() {
 }
 
 postContext()
-figma.on('currentpagechange', postContext)
+figma.on('currentpagechange', function () {
+  lastWorkspaceSig = ''
+  postContext()
+})
 
 let lastTokensJson = ''
 let lastWorkspaceSig = ''
+
+function isComponentZoneName(rawName) {
+  const nm = String(rawName || '').trim().toLowerCase()
+  if (!nm) return false
+  if (/^(lab|figma)\s+components($|[\s·/:\-_#(\[])/.test(nm)) return true
+  if (nm.indexOf('[lab-components]') >= 0 || nm.indexOf('[sync]') >= 0) return true
+  return false
+}
+
+function collectComponentZonesInContainer(container, outZones) {
+  const kids = safeChildren(container)
+  for (let i = 0; i < kids.length; i++) {
+    const n = kids[i]
+    if (!isNodeAlive(n)) continue
+    const isContainer = n.type === 'SECTION' || n.type === 'FRAME'
+    if (!isContainer) continue
+    if (isComponentZoneName(safeNodeName(n, ''))) {
+      outZones.push(n)
+      // Do not descend into an already-matched component zone
+      continue
+    }
+    // Allow component zones nested inside a grouping Section
+    if (n.type === 'SECTION') {
+      collectComponentZonesInContainer(n, outZones)
+    }
+  }
+}
 
 async function collectWatchWorkspaceNodes() {
   const pages = safeChildren(figma.root)
@@ -1719,6 +1750,22 @@ async function collectWatchWorkspaceNodes() {
     })
   )
 
+  const collected = []
+  const seenIds = {}
+  const metaById = {}
+  const matchedPageNames = []
+  let zoneCount = 0
+
+  const addNode = function (n, pageTitle, zoneTitle) {
+    if (!isNodeAlive(n) || seenIds[n.id]) return
+    seenIds[n.id] = true
+    collected.push(n)
+    metaById[n.id] = {
+      pageName: pageTitle || 'Current Page',
+      zoneName: zoneTitle || 'Lab Components'
+    }
+  }
+
   for (let i = 0; i < ordered.length; i++) {
     const page = ordered[i]
     if (!isNodeAlive(page)) continue
@@ -1727,31 +1774,67 @@ async function collectWatchWorkspaceNodes() {
         await page.loadAsync()
       }
       if (!isNodeAlive(page)) continue
-      const pageTitle = safeNodeName(page, '')
-      const pName = String(pageTitle).trim().toLowerCase()
+      const pageTitle = safeNodeName(page, '') || 'Current Page'
       const pageKids = safeChildren(page)
-      if (pName === 'lab components' || pName === 'figma components') {
-        const list = pageKids.filter(function (n) {
-          return isNodeAlive(n) && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET')
-        })
-        if (list.length > 0) return { nodes: list, pageName: pageTitle || 'Lab Components' }
+      let pageMatched = false
+
+      if (isComponentZoneName(pageTitle)) {
+        zoneCount++
+        pageMatched = true
+        for (let j = 0; j < pageKids.length; j++) {
+          const kid = pageKids[j]
+          if (isNodeAlive(kid) && (kid.type === 'COMPONENT' || kid.type === 'COMPONENT_SET')) {
+            addNode(kid, pageTitle, pageTitle)
+          }
+        }
       }
-      const zone = pageKids.find(function (n) {
-        if (!isNodeAlive(n)) return false
-        const nm = String(safeNodeName(n, '')).trim().toLowerCase()
-        return (n.type === 'SECTION' || n.type === 'FRAME') && (nm === 'lab components' || nm === 'figma components')
-      })
-      if (isNodeAlive(zone) && 'children' in zone) {
-        const list = safeChildren(zone).filter(function (n) {
-          return isNodeAlive(n) && (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'FRAME')
-        })
-        return { nodes: list, pageName: pageTitle || 'Current Page' }
+
+      const zones = []
+      collectComponentZonesInContainer(page, zones)
+      for (let z = 0; z < zones.length; z++) {
+        const zone = zones[z]
+        if (!isNodeAlive(zone) || !('children' in zone)) continue
+        zoneCount++
+        pageMatched = true
+        const zName = safeNodeName(zone, 'Lab Components')
+        const zKids = safeChildren(zone)
+        for (let k = 0; k < zKids.length; k++) {
+          const item = zKids[k]
+          if (
+            isNodeAlive(item) &&
+            item.visible !== false &&
+            'exportAsync' in item &&
+            item.type !== 'SLICE' &&
+            item.type !== 'CONNECTOR' &&
+            item.type !== 'STICKY'
+          ) {
+            addNode(item, pageTitle, zName)
+          }
+        }
+      }
+
+      if (pageMatched && matchedPageNames.indexOf(pageTitle) < 0) {
+        matchedPageNames.push(pageTitle)
       }
     } catch (e) {
       /* ignore */
     }
   }
-  return { nodes: [], pageName: safeNodeName(figma.currentPage, 'Current Page') }
+
+  const summaryPageName =
+    matchedPageNames.length === 1
+      ? matchedPageNames[0]
+      : matchedPageNames.length > 1
+        ? matchedPageNames[0] + ' (+' + (matchedPageNames.length - 1) + ' pages)'
+        : safeNodeName(figma.currentPage, 'Current Page')
+
+  return {
+    nodes: collected,
+    metaById: metaById,
+    zoneCount: zoneCount,
+    pageNames: matchedPageNames,
+    pageName: summaryPageName
+  }
 }
 
 function buildNodeSignature(n) {
@@ -2049,20 +2132,39 @@ async function createWatchZoneOnPage(zoneType) {
   const targetNames = isScreens
     ? ['lab screens', 'figma screens']
     : ['lab components', 'figma components']
-  const displayName = isScreens ? 'Lab Screens' : 'Lab Components'
+  let displayName = isScreens ? 'Lab Screens' : 'Lab Components'
   const zoneW = isScreens ? 1440 : 960
   const zoneH = isScreens ? 960 : 420
   const fillHex = isScreens ? '#F4F6FB' : '#F8FAFF'
 
-  const existing = safeChildren(figma.currentPage).find(function (n) {
-    if (!isNodeAlive(n)) return false
-    const nm = String(safeNodeName(n, '')).trim().toLowerCase()
-    return (n.type === 'SECTION' || n.type === 'FRAME') && targetNames.indexOf(nm) !== -1
-  })
-  if (isNodeAlive(existing)) {
-    figma.viewport.scrollAndZoomIntoView([existing])
-    figma.currentPage.selection = [existing]
-    return existing
+  if (isScreens) {
+    const existing = safeChildren(figma.currentPage).find(function (n) {
+      if (!isNodeAlive(n)) return false
+      const nm = String(safeNodeName(n, '')).trim().toLowerCase()
+      return (n.type === 'SECTION' || n.type === 'FRAME') && targetNames.indexOf(nm) !== -1
+    })
+    if (isNodeAlive(existing)) {
+      figma.viewport.scrollAndZoomIntoView([existing])
+      figma.currentPage.selection = [existing]
+      return existing
+    }
+  } else {
+    // Allow multiple component zones on the same page (Lab Components, Lab Components · 2, ...)
+    const existingZones = []
+    collectComponentZonesInContainer(figma.currentPage, existingZones)
+    if (existingZones.length > 0) {
+      const taken = {}
+      for (let i = 0; i < existingZones.length; i++) {
+        taken[String(safeNodeName(existingZones[i], '')).trim().toLowerCase()] = true
+      }
+      let idx = existingZones.length + 1
+      let candidate = 'Lab Components · ' + idx
+      while (taken[candidate.toLowerCase()]) {
+        idx++
+        candidate = 'Lab Components · ' + idx
+      }
+      displayName = candidate
+    }
   }
   let zone
   if (typeof figma.createSection === 'function') {
@@ -2142,6 +2244,7 @@ figma.ui.onmessage = async function (msg) {
 
     if (msg.type === 'create-watch-zone') {
       const zone = await createWatchZoneOnPage('components')
+      lastWorkspaceSig = ''
       figma.ui.postMessage({
         type: 'watch-zone-ready',
         zoneType: 'components',
@@ -2189,18 +2292,28 @@ figma.ui.onmessage = async function (msg) {
         }
       }
       const fileName = safeNodeName(figma.root, 'Figma File')
-      const pageName = found.pageName || safeNodeName(figma.currentPage, 'Current Page')
+      const summaryPageName = found.pageName || safeNodeName(figma.currentPage, 'Current Page')
+      const metaById = found.metaById || {}
       const items = []
       const limit = Math.min(nodes.length, 200)
       for (let i = 0; i < limit; i++) {
         const node = nodes[i]
         if (!isNodeAlive(node) || !('exportAsync' in node)) continue
         const nodeId = node.id
+        const nodeMeta = metaById[nodeId] || null
+        const itemPageName = (nodeMeta && nodeMeta.pageName) || summaryPageName
+        const itemZoneName = (nodeMeta && nodeMeta.zoneName) || 'Lab Components'
         try {
           const nsig = buildNodeSignature(node)
           if (!nsig) continue
           const cached = workspaceItemCache[nodeId]
-          if (cached && cached.sig === nsig && cached.fileName === fileName && cached.pageName === pageName) {
+          if (
+            cached &&
+            cached.sig === nsig &&
+            cached.fileName === fileName &&
+            cached.pageName === itemPageName &&
+            cached.zoneName === itemZoneName
+          ) {
             items.push(cached.item)
             continue
           }
@@ -2223,26 +2336,35 @@ figma.ui.onmessage = async function (msg) {
             width: Math.round(node.width || nodeWBefore),
             height: Math.round(node.height || nodeHBefore),
             fileName: fileName,
-            pageName: pageName,
+            pageName: itemPageName,
+            zoneName: itemZoneName,
             source: 'workspace',
             svg: svg,
             updatedAt: new Date().toISOString()
           }
-          workspaceItemCache[nodeId] = { sig: nsig, fileName: fileName, pageName: pageName, item: item }
+          workspaceItemCache[nodeId] = {
+            sig: nsig,
+            fileName: fileName,
+            pageName: itemPageName,
+            zoneName: itemZoneName,
+            item: item
+          }
           items.push(item)
         } catch (nodeErr) {
           if (isNodeMissingError(nodeErr)) {
             delete workspaceItemCache[nodeId]
-            continue
+          } else if (workspaceItemCache[nodeId] && workspaceItemCache[nodeId].item) {
+            items.push(workspaceItemCache[nodeId].item)
           }
-          throw nodeErr
+          continue
         }
       }
       lastWorkspaceSig = buildWorkspaceSignature(nodes.filter(isNodeAlive))
       figma.ui.postMessage({
         type: 'workspace-synced',
         fileName: fileName,
-        pageName: pageName,
+        pageName: summaryPageName,
+        zoneCount: found.zoneCount || 0,
         items: items
       })
       return
@@ -2315,7 +2437,8 @@ figma.ui.onmessage = async function (msg) {
       const nodes = (found.nodes || []).filter(isNodeAlive)
       const now = Date.now()
       const fileName = safeNodeName(figma.root, 'Figma File')
-      const pageName = found.pageName || safeNodeName(figma.currentPage, 'Lab Components')
+      const summaryPageName = found.pageName || safeNodeName(figma.currentPage, 'Lab Components')
+      const metaById = found.metaById || {}
       const limit = Math.min(nodes.length, 60)
 
       if (!componentDropState.baselined) {
@@ -2334,6 +2457,8 @@ figma.ui.onmessage = async function (msg) {
         const node = nodes[i]
         if (!isNodeAlive(node) || !('exportAsync' in node)) continue
         const nodeId = node.id
+        const nodeMeta = metaById[nodeId] || null
+        const pageName = (nodeMeta && nodeMeta.pageName) || summaryPageName
         try {
           const ssig = buildStructuralSignature(node, 0, { count: 0 })
           if (!ssig) continue

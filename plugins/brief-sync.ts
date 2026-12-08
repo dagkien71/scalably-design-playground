@@ -2206,6 +2206,7 @@ export function briefSyncPlugin(): Plugin {
                 height: number
                 fileName?: string
                 pageName?: string
+                zoneName?: string
                 svg: string
                 updatedAt: string
               }>
